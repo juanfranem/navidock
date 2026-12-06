@@ -40,19 +40,32 @@ async function save(page: Page) {
 }
 
 test('a tile card shows its icon above its centred label', async ({ page, request }) => {
-	await seedWith(request, (d) => (media(d).cards[0].variant = 'tile'));
+	await seedWith(request, (d) => {
+		media(d).cards[0].variant = 'tile'; // Jellyfin, one row high
+		Object.assign(media(d).cards[1], { variant: 'tile', h: 2 }); // Sonarr
+		media(d).cards[2].variant = 'tile'; // radarr, one column wide
+	});
 	await page.goto('/');
 	const jelly = card(page, 'Jellyfin');
 	await expect(jelly).toHaveAttribute('data-type', 'link');
 	await expect(jelly).toHaveAttribute('data-variant', 'tile');
-	await expect(card(page, 'Sonarr')).toHaveAttribute('data-variant', 'compact');
+	await expect(card(page, 'Router')).toHaveAttribute('data-variant', 'compact');
 
-	const cell = await box(jelly);
-	const icon = await box(jelly.locator('.icon'));
-	const label = await box(jelly.locator('.label'));
-	expect(icon.y + icon.height).toBeLessThanOrEqual(label.y);
-	expect(Math.abs(icon.x + icon.width / 2 - (cell.x + cell.width / 2))).toBeLessThan(2);
-	expect(Math.abs(label.x + label.width / 2 - (cell.x + cell.width / 2))).toBeLessThan(2);
+	for (const tile of [jelly, card(page, 'Sonarr'), card(page, 'radarr')]) {
+		const cell = await box(tile);
+		const icon = await box(tile.locator('.icon'));
+		const label = await box(tile.locator('.label'));
+		expect(label.height).toBeGreaterThan(10);
+		expect(icon.y + icon.height).toBeLessThanOrEqual(label.y);
+		expect(Math.abs(icon.x + icon.width / 2 - (cell.x + cell.width / 2))).toBeLessThan(2);
+		expect(Math.abs(label.x + label.width / 2 - (cell.x + cell.width / 2))).toBeLessThan(2);
+		// Nothing is clipped, even in a one-row cell.
+		expect(icon.y).toBeGreaterThanOrEqual(cell.y);
+		expect(label.y + label.height).toBeLessThanOrEqual(cell.y + cell.height);
+	}
+	// Taller cells get the full-size icon (3rem).
+	expect((await box(card(page, 'Sonarr').locator('.icon'))).height).toBe(48);
+	expect((await box(jelly.locator('.icon'))).height).toBeLessThan(48);
 });
 
 test('a list section shows short full-width rows and keeps the grid sizes', async ({

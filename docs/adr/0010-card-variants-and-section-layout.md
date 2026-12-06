@@ -16,7 +16,7 @@ Two of the four styles do not fit "a card variant" cleanly:
 Option 2, schema **v5** (migration 4→5 is a no-op):
 - Card `variant` (on the card, not in `options`, so every future card type gets it): `"compact"` (default when omitted: icon left, label right, today's look) or `"tile"` (large icon above a centred label). Other values → `invalid_format` at `….cards[k].variant`.
 - Section `layout`: `"grid"` (default when omitted) or `"list"`: one column, rows of automatic height, card `w`/`h` kept in the file but ignored while the section is a list (switching back restores the grid sizes).
-- Card shell styles (background, padding, radius, hover) move into a shared stylesheet keyed on `data-variant`, so card types only render their content. Card wrappers carry `data-type` and `data-variant` attributes (used by tests; also the natural hooks for M2c custom CSS if it is approved).
+- Variant and layout styles live in one shared stylesheet keyed on `data-variant` / `data-layout`, overriding the card types' own (compact) styles. Card wrappers carry `data-type` and `data-variant` attributes (used by tests; also the natural hooks for M2c custom CSS if it is approved).
 - **`stat`** is added in M4 together with the integration value contract; the roadmap's M4 entry lists it.
 
 ## Consequences
