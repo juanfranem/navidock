@@ -9,12 +9,13 @@
 	import { editMode, stopEditing } from '#lib/config/mode.svelte.js';
 	import { moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
 	import { configState } from '#lib/config/state.svelte.js';
-	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
+	import type { Card, LinkOptions, Section, Settings } from '#lib/config/types.js';
 	import { t } from '#lib/i18n/index.js';
 	import BoardDialog from './BoardDialog.svelte';
 	import CardDialog from './CardDialog.svelte';
 	import { locate } from './paths.js';
 	import SectionDialog from './SectionDialog.svelte';
+	import SettingsDialog from './SettingsDialog.svelte';
 	import { sortable, type DropTarget } from './sortable.js';
 	import type { BoardValue, CardValue, SectionValue } from './types.js';
 
@@ -115,7 +116,8 @@
 	type Form =
 		| { kind: 'board'; isNew: boolean; value: BoardValue }
 		| { kind: 'section'; id?: string; value: SectionValue }
-		| { kind: 'card'; section: string; id?: string; value: CardValue };
+		| { kind: 'card'; section: string; id?: string; value: CardValue }
+		| { kind: 'settings' };
 	let form = $state<Form | null>(null);
 
 	const otherSlugs = (exceptId?: string) =>
@@ -427,6 +429,9 @@
 			→
 		</button>
 	{/if}
+	<button type="button" onclick={() => (form = { kind: 'settings' })}>
+		{$t('edit.dashboardSettings')}
+	</button>
 	<span class="spacer"></span>
 	<button type="button" onclick={cancel}>{$t('edit.cancel')}</button>
 	<button type="button" class="primary" onclick={save} disabled={!editor.dirty || editor.saving}>
@@ -603,6 +608,16 @@
 		onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
 		onclose={() => (form = null)}
 		ondelete={f.id ? () => deleteCard(f.id!, f.value.options.label) : undefined}
+	/>
+{:else if form?.kind === 'settings'}
+	<SettingsDialog
+		value={draft.settings ?? {}}
+		onapply={(v: Settings) =>
+			editor.apply((d) => {
+				if (Object.keys(v).length) d.settings = v;
+				else delete d.settings;
+			})}
+		onclose={() => (form = null)}
 	/>
 {/if}
 

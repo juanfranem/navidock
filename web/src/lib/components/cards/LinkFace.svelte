@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { iconKind } from '#lib/config/links.js';
+	import { editMode } from '#lib/config/mode.svelte.js';
+	import { configState } from '#lib/config/state.svelte.js';
 	import type { LinkOptions } from '#lib/config/types.js';
 
 	/** Icon + label of a link card; shared by the view and edit mode. */
@@ -7,7 +9,13 @@
 
 	/** The icon URL that failed to load; a new URL gets a fresh try. */
 	let failedSrc = $state<string>();
-	const kind = $derived(failedSrc === options.icon ? 'letter' : iconKind(options.icon));
+	/** The dashboard setting; while editing, the draft's (a live preview). */
+	const blockRemote = $derived(
+		(editMode.editor?.draft ?? configState.doc)?.settings?.blockRemoteIcons === true
+	);
+	const kind = $derived(
+		failedSrc === options.icon ? 'letter' : iconKind(options.icon, blockRemote)
+	);
 	const letter = $derived(options.label.trim().charAt(0).toUpperCase());
 </script>
 

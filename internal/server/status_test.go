@@ -23,7 +23,7 @@ func statusStore(t *testing.T, url string) *config.Store {
 	card := func(id string, checked bool) string {
 		return fmt.Sprintf(`{"id":%q,"type":"link","w":1,"h":1,"options":{"label":%q,"url":%q,"status":%t}}`, id, id, url, checked)
 	}
-	body := `{"version":2,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[` +
+	body := `{"version":3,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[` +
 		card("c1", true) + "," + card("c2", true) + "," + card("c3", false) + `]}]}]}`
 	doc, err := config.Decode(strings.NewReader(body))
 	if err != nil {
@@ -95,7 +95,7 @@ func TestStatusEndpointAnswersByTheDeadline(t *testing.T) {
 	defer close(release) // runs first: unblock the handler so Close can return
 	store := testStore(t)
 	_, etag := store.Get()
-	body := fmt.Sprintf(`{"version":2,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[`+
+	body := fmt.Sprintf(`{"version":3,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[`+
 		`{"id":"fast","type":"link","w":1,"h":1,"options":{"label":"F","url":%q,"status":true}},`+
 		`{"id":"slow","type":"link","w":1,"h":1,"options":{"label":"S","url":%q,"status":true}}]}]}]}`,
 		target.URL+"/fast", target.URL+"/slow")

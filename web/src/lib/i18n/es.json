@@ -97,5 +97,8 @@
 	"status.unknown": "Comprobando estado…",
 	"form.status": "Mostrar si el servicio está en línea",
 	"form.insecureTls": "No verificar el certificado TLS",
-	"form.insecureTlsWarning": "Solo para tus propios servicios con un certificado autofirmado: la comprobación aceptará cualquier certificado, también uno falso."
+	"form.insecureTlsWarning": "Solo para tus propios servicios con un certificado autofirmado: la comprobación aceptará cualquier certificado, también uno falso.",
+	"edit.dashboardSettings": "Ajustes del panel",
+	"form.loadRemoteIcons": "Cargar iconos de otros sitios",
+	"form.loadRemoteIconsHint": "Los iconos indicados con una dirección web los descarga el navegador de cada visitante desde ese sitio. Desactívalo para mostrar la primera letra en su lugar."
 }

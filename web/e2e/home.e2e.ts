@@ -1,10 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers';
 
 test.describe('home (en)', () => {
 	test.use({ locale: 'en-US' });
 
 	test('shows the title and the backend health', async ({ page }) => {
-		await page.goto('/');
+		const res = await page.goto('/');
+		expect(res?.headers()['content-security-policy']).toContain("script-src 'self' 'sha256-");
 		await expect(page.getByRole('link', { name: 'NaviDock' })).toBeVisible();
 		await expect(page).toHaveTitle('NaviDock');
 		await expect(page.getByTestId('health')).toHaveText(/^Server online · version /);

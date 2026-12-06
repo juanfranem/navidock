@@ -1,5 +1,5 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
-import { fixture, seed } from './helpers';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
+import { expect, fixture, seed, test } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -141,7 +141,7 @@ test.describe('boards, sections and cards', () => {
 
 	test('changing a board slug moves the URL with it', async ({ page, request }) => {
 		await startEditing(page, '/b/lab');
-		await page.getByRole('button', { name: 'Board settings' }).click();
+		await page.getByRole('button', { name: 'Board settings', exact: true }).click();
 		const dlg = page.getByRole('dialog', { name: 'Edit board' });
 		await dlg.getByLabel('Address (slug)').fill('home');
 		await dlg.getByRole('button', { name: 'Apply' }).click();
@@ -164,7 +164,7 @@ test.describe('boards, sections and cards', () => {
 		const nav = page.getByRole('navigation', { name: 'Boards' });
 		await expect(nav.getByRole('link')).toHaveText(['Lab', 'Home']);
 		await expect(page).toHaveURL(/\/b\/home$/);
-		await page.getByRole('button', { name: 'Board settings' }).click();
+		await page.getByRole('button', { name: 'Board settings', exact: true }).click();
 		page.once('dialog', (d) => void d.accept());
 		await page
 			.getByRole('dialog', { name: 'Edit board' })

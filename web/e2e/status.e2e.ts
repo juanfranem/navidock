@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { fixture, seed } from './helpers';
+import { expect, fixture, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -60,7 +59,7 @@ test('the card form turns the check and the TLS option on', async ({ page, reque
 		version: number;
 		boards: { sections: { cards: { options: Record<string, unknown> }[] }[] }[];
 	};
-	expect(doc.version).toBe(2);
+	expect(doc.version).toBe(3);
 	expect(doc.boards[0].sections[0].cards[1].options).toMatchObject({
 		label: 'Sonarr',
 		status: true,

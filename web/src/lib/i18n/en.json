@@ -97,5 +97,8 @@
 	"status.unknown": "Checking status…",
 	"form.status": "Show if the service is online",
 	"form.insecureTls": "Skip TLS certificate verification",
-	"form.insecureTlsWarning": "Only for your own services with a self-signed certificate: the check will trust any certificate, including a fake one."
+	"form.insecureTlsWarning": "Only for your own services with a self-signed certificate: the check will trust any certificate, including a fake one.",
+	"edit.dashboardSettings": "Dashboard settings",
+	"form.loadRemoteIcons": "Load icons from other sites",
+	"form.loadRemoteIconsHint": "Icons given as a web address are downloaded by each visitor's browser from that site. Turn this off to show the first letter instead."
 }
