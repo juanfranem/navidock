@@ -2,9 +2,11 @@ package config
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -210,5 +212,62 @@ func TestConcurrentReplace(t *testing.T) {
 	}
 	if ok != 1 || stale != n-1 {
 		t.Fatalf("ok = %d, stale = %d", ok, stale)
+	}
+}
+
+func TestReplaceStoresOnlyValidatedOptions(t *testing.T) {
+	// encoding/json matches keys case-insensitively and the last one wins, so
+	// "url" + "URL" validates "URL" while a browser would read "url". Only the
+	// validated values may be stored.
+	s, err := Load(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, etag := s.Get()
+	doc := validDoc()
+	doc.Boards[0].Sections[0].Cards[0].Options = json.RawMessage(
+		`{"label":"x","url":"javascript:alert(1)","URL":"https://ok.example"}`)
+	body, _, err := s.Replace(etag, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(strings.ToLower(string(body)), "javascript") {
+		t.Fatalf("unvalidated value stored: %s", body)
+	}
+	if !strings.Contains(string(body), `"url": "https://ok.example"`) {
+		t.Fatalf("validated url missing: %s", body)
+	}
+}
+
+func TestLoadServesCanonicalDocument(t *testing.T) {
+	dir := t.TempDir()
+	raw := `{"version":1,"boards":[{"id":"b","slug":"b","title":"B","sections":[{"id":"s","title":"","span":1,"cards":[` +
+		`{"id":"c","type":"link","w":1,"h":1,"options":{"label":"x","url":"javascript:alert(1)","URL":"https://ok.example"}}]}]}]}`
+	if err := os.WriteFile(filepath.Join(dir, FileName), []byte(raw), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body, _ := s.Get(); strings.Contains(string(body), "javascript") {
+		t.Fatalf("unvalidated value served: %s", body)
+	}
+}
+
+func TestLoadFailsOnReadOnlyDirWithExistingConfig(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("directory permissions cannot be simulated on Windows")
+	}
+	dir := t.TempDir()
+	if _, err := Load(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), dir) {
+		t.Fatalf("err = %v, want a write error naming %s", err, dir)
 	}
 }

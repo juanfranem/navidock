@@ -124,7 +124,10 @@ func TestValidateLinkOptions(t *testing.T) {
 		{name: "url too long", options: `{"label":"J","url":"https://j.lan/` + a(2048) + `"}`, path: p + ".url", code: CodeTooLong},
 		{name: "icon text too long", options: `{"label":"J","url":"https://j.lan","icon":"` + a(33) + `"}`, path: p + ".icon", code: CodeTooLong},
 		{name: "icon url too long", options: `{"label":"J","url":"https://j.lan","icon":"https://c/` + a(2048) + `"}`, path: p + ".icon", code: CodeTooLong},
-		{name: "javascript icon is text and too long", options: `{"label":"J","url":"https://j.lan","icon":"javascript:alert(document.cookie)"}`, path: p + ".icon", code: CodeTooLong},
+		{name: "javascript icon", options: `{"label":"J","url":"https://j.lan","icon":"javascript:alert(1)"}`, path: p + ".icon", code: CodeInvalidURL},
+		{name: "data icon", options: `{"label":"J","url":"https://j.lan","icon":"data:image/png,x"}`, path: p + ".icon", code: CodeInvalidURL},
+		{name: "uppercase scheme icon is a url", options: `{"label":"J","url":"https://j.lan","icon":"HTTPS://cdn.example/j.svg"}`, wantNone: true},
+		{name: "uppercase scheme link url", options: `{"label":"J","url":"HTTP://j.lan"}`, wantNone: true},
 		{name: "unknown option", options: `{"label":"J","url":"https://j.lan","colour":"red"}`, path: p, code: CodeUnknownField},
 		{name: "wrong type", options: `{"label":1,"url":"https://j.lan"}`, path: p, code: CodeInvalidFormat},
 	}
@@ -171,6 +174,9 @@ func TestDecode(t *testing.T) {
 			var de *DecodeError
 			if !errors.As(err, &de) || de.Code != tt.code {
 				t.Fatalf("err = %v, want code %s", err, tt.code)
+			}
+			if de.Code == CodeUnknownField && de.Field == "" {
+				t.Fatalf("unknown field name missing: %v", err)
 			}
 		})
 	}

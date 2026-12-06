@@ -156,6 +156,11 @@ func TestPutConfigErrors(t *testing.T) {
 			if err := json.Unmarshal(res.Body.Bytes(), &got); err != nil || got.Error != tt.wantCode {
 				t.Fatalf("body = %s, want error %q", res.Body.String(), tt.wantCode)
 			}
+			if tt.wantCode == "unknown_field" {
+				if len(got.Details) != 1 || got.Details[0].Path != "x" {
+					t.Fatalf("details = %v, want the field name x", got.Details)
+				}
+			}
 			if tt.wantCode == "invalid_config" {
 				want := config.Problem{Path: "boards[0].sections[0].cards[0].options.url", Code: config.CodeInvalidURL}
 				if len(got.Details) != 1 || got.Details[0] != want {
@@ -202,5 +207,26 @@ func TestPutConfigCrossOrigin(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPutConfigWriteFailure(t *testing.T) {
+	dir := t.TempDir()
+	store, err := config.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, etag := store.Get()
+	h := New(Options{Version: "dev", Static: builtUI, Config: store})
+	if err := os.RemoveAll(dir); err != nil { // the temp file can no longer be created
+		t.Fatal(err)
+	}
+	res := put(t, h, putReq{body: validBody, contentType: "application/json", ifMatch: etag})
+	if res.Code != http.StatusInternalServerError || !strings.Contains(res.Body.String(), `"internal"`) {
+		t.Fatalf("PUT = %d %s, want 500 internal", res.Code, res.Body.String())
+	}
+	get := do(t, h, http.MethodGet, "/api/config")
+	if !bytes.Equal(get.Body.Bytes(), before) || get.Header().Get("ETag") != etag {
+		t.Fatal("served document changed after a failed write")
 	}
 }

@@ -77,7 +77,9 @@ func TestRunAddrFromEnv(t *testing.T) {
 		}
 		return ""
 	}
-	go run(ctx, nil, env, io.Discard)
+	done := make(chan int, 1)
+	go func() { done <- run(ctx, nil, env, io.Discard) }()
+	defer func() { cancel(); <-done }()
 	for range 50 {
 		if code := run(context.Background(), []string{"-healthcheck"}, env, io.Discard); code == 0 {
 			return
@@ -99,16 +101,37 @@ func TestRunDataDirFromEnvIsUsed(t *testing.T) {
 		}
 		return ""
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go run(ctx, nil, env, io.Discard)
-	for range 50 {
-		if _, err := os.Stat(filepath.Join(dataDir, "config.json")); err == nil {
-			return
-		}
-		time.Sleep(20 * time.Millisecond)
+	flagDir := filepath.Join(t.TempDir(), "flag")
+	tests := []struct {
+		name    string
+		args    []string
+		wantDir string
+		notDir  string
+	}{
+		{"env", []string{"-addr", addr}, dataDir, ""},
+		{"flag wins over env", []string{"-addr", addr, "-data", flagDir}, flagDir, dataDir},
 	}
-	t.Fatal("config.json was not created in NAVIDOCK_DATA_DIR")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_ = os.RemoveAll(dataDir)
+			ctx, cancel := context.WithCancel(context.Background())
+			done := make(chan int, 1)
+			go func() { done <- run(ctx, tt.args, env, io.Discard) }()
+			defer func() { cancel(); <-done }()
+			for range 50 {
+				if _, err := os.Stat(filepath.Join(tt.wantDir, "config.json")); err == nil {
+					if tt.notDir != "" {
+						if _, err := os.Stat(tt.notDir); err == nil {
+							t.Fatalf("%s should not have been created", tt.notDir)
+						}
+					}
+					return
+				}
+				time.Sleep(20 * time.Millisecond)
+			}
+			t.Fatalf("config.json was not created in %s", tt.wantDir)
+		})
+	}
 }
 
 func TestRunFailsOnUnusableDataDir(t *testing.T) {

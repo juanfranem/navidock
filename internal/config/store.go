@@ -62,9 +62,27 @@ func Load(dir string) (*Store, error) {
 	if problems := Validate(doc); len(problems) > 0 {
 		return nil, fmt.Errorf("%s: %w", s.path, &ValidationError{Problems: problems})
 	}
-	// Keep the file's exact bytes so the ETag is stable across restarts.
-	s.set(data)
+	// Serve the canonical form (validated values only), not the raw file.
+	body, err := marshal(doc)
+	if err != nil {
+		return nil, err
+	}
+	// Fail now, not on the first save, if the dir became read-only
+	// (e.g. a restored Unraid share owned by another user).
+	if err := probeWritable(dir); err != nil {
+		return nil, fmt.Errorf("cannot write data dir %s: %w", dir, err)
+	}
+	s.set(body)
 	return s, nil
+}
+
+func probeWritable(dir string) error {
+	f, err := os.CreateTemp(dir, ".probe-*")
+	if err != nil {
+		return err
+	}
+	_ = f.Close()
+	return os.Remove(f.Name())
 }
 
 // Get returns the stored document bytes and their ETag.

@@ -34,13 +34,24 @@ func (p Problem) String() string { return p.Path + ": " + p.Code }
 type ValidationError struct{ Problems []Problem }
 
 func (e *ValidationError) Error() string {
-	return fmt.Sprintf("invalid config: %s (and %d more)", e.Problems[0], len(e.Problems)-1)
+	msg := "invalid config: " + e.Problems[0].String()
+	if n := len(e.Problems) - 1; n > 0 {
+		msg += fmt.Sprintf(" (and %d more)", n)
+	}
+	return msg
 }
 
-// cardTypes validates each card type's options. M1 has only "link"; M4 builds
-// the integration contract on this seam.
-var cardTypes = map[string]func(options json.RawMessage, path string) []Problem{
-	"link": validateLink,
+// cardType validates a card type's options and re-encodes them. Only the
+// re-encoded (validated) values are ever stored: encoding/json matches keys
+// case-insensitively, so raw bytes could hide e.g. "url" behind "URL".
+// M1 has only "link"; M4 builds the integration contract on this seam.
+type cardType struct {
+	validate  func(options json.RawMessage, path string) []Problem
+	canonical func(options json.RawMessage) (json.RawMessage, error)
+}
+
+var cardTypes = map[string]cardType{
+	"link": {validate: validateLink, canonical: canonicalLink},
 }
 
 // Validate returns every rule the document breaks (ADR 0004); nil means valid.
@@ -80,12 +91,12 @@ func Validate(doc Document) []Problem {
 				v.id(cp, c.ID)
 				v.rangeInt(cp+".w", c.W)
 				v.rangeInt(cp+".h", c.H)
-				check, ok := cardTypes[c.Type]
+				ct, ok := cardTypes[c.Type]
 				if !ok {
 					v.add(cp+".type", CodeUnknownType)
 					continue
 				}
-				v.problems = append(v.problems, check(c.Options, cp+".options")...)
+				v.problems = append(v.problems, ct.validate(c.Options, cp+".options")...)
 			}
 		}
 	}
@@ -129,8 +140,16 @@ func (v *validator) rangeInt(path string, n int) {
 type linkOptions struct {
 	Label  string `json:"label"`
 	URL    string `json:"url"`
-	Icon   string `json:"icon"`
-	NewTab bool   `json:"newTab"`
+	Icon   string `json:"icon,omitempty"`
+	NewTab bool   `json:"newTab,omitempty"`
+}
+
+func canonicalLink(raw json.RawMessage) (json.RawMessage, error) {
+	var o linkOptions
+	if err := json.Unmarshal(raw, &o); err != nil {
+		return nil, err
+	}
+	return json.Marshal(o)
 }
 
 func validateLink(raw json.RawMessage, path string) []Problem {
@@ -154,19 +173,33 @@ func validateLink(raw json.RawMessage, path string) []Problem {
 	case !isWebURL(o.URL):
 		v.add(path+".url", CodeInvalidURL)
 	}
-	// An icon is an image URL if it starts with http(s)://, otherwise short
-	// text such as an emoji (never a URL with another scheme).
-	if strings.HasPrefix(o.Icon, "http://") || strings.HasPrefix(o.Icon, "https://") {
+	// An icon is an image URL if it starts with http(s):// (any case),
+	// otherwise short text such as an emoji, never a URL with another scheme.
+	switch {
+	case IsImageURL(o.Icon):
 		switch {
 		case len(o.Icon) > 2048:
 			v.add(path+".icon", CodeTooLong)
 		case !isWebURL(o.Icon):
 			v.add(path+".icon", CodeInvalidURL)
 		}
-	} else if len(o.Icon) > 32 {
+	case hasScheme(o.Icon):
+		v.add(path+".icon", CodeInvalidURL)
+	case len(o.Icon) > 32:
 		v.add(path+".icon", CodeTooLong)
 	}
 	return v.problems
+}
+
+// IsImageURL reports whether a link icon is an image URL rather than text.
+func IsImageURL(icon string) bool {
+	lower := strings.ToLower(icon)
+	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")
+}
+
+func hasScheme(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && u.Scheme != ""
 }
 
 // isWebURL accepts only absolute http/https URLs with a host, which rules out

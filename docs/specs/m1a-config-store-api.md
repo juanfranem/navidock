@@ -33,7 +33,7 @@ The server persists the dashboard config (boards → sections → link cards) in
 - Update `CLAUDE.md` Commands (dev: `go run ./cmd/navidock -data ./tmp-data`) and add `data/` to `.gitignore`.
 
 ## Test strategy
-- `internal/config`: table-driven validation tests from small Go literals; golden fixtures in `internal/config/testdata/` (`valid-full.json`, `invalid-*.json`, `version-99.json`); store tests use `t.TempDir()`.
+- `internal/config`: table-driven validation tests from small Go literals; store tests use `t.TempDir()` (inline literals proved clearer than golden files for a document this small). Unknown fields can only be reported by name (`details[0].path` = the field name), because `encoding/json` does not expose their location.
 - `internal/server`: `httptest` against `server.New` with a temp-dir store; header-driven CSRF cases.
 - `cmd/navidock`: extend `main_test.go` for the data-dir flag/env and the unwritable-dir failure (on Windows, skip the permission case if it cannot be simulated).
 - No network.

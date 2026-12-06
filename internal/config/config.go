@@ -64,7 +64,10 @@ const (
 // DecodeError means the input could not be read as a document at all.
 type DecodeError struct {
 	Code string
-	Err  error
+	// Field is the offending field name for CodeUnknownField. encoding/json
+	// does not report where it is, only its name.
+	Field string
+	Err   error
 }
 
 func (e *DecodeError) Error() string { return e.Code + ": " + e.Err.Error() }
@@ -103,8 +106,8 @@ func decodeStrict(data []byte, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
-		if strings.HasPrefix(err.Error(), "json: unknown field") {
-			return &DecodeError{Code: CodeUnknownField, Err: err}
+		if name, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
+			return &DecodeError{Code: CodeUnknownField, Field: strings.Trim(name, `"`), Err: err}
 		}
 		return &DecodeError{Code: CodeInvalidJSON, Err: err}
 	}
@@ -114,23 +117,32 @@ func decodeStrict(data []byte, v any) error {
 	return nil
 }
 
-// marshal returns the canonical bytes of doc: indented, newline-terminated,
-// with empty lists as [] rather than null.
+// marshal returns the canonical bytes of a validated doc: indented,
+// newline-terminated, empty lists as [] rather than null, and card options
+// re-encoded from their validated values. It does not modify doc.
 func marshal(doc Document) ([]byte, error) {
-	if doc.Boards == nil {
-		doc.Boards = []Board{}
-	}
-	for i := range doc.Boards {
-		b := &doc.Boards[i]
-		if b.Sections == nil {
-			b.Sections = []Section{}
-		}
-		for j := range b.Sections {
-			if b.Sections[j].Cards == nil {
-				b.Sections[j].Cards = []Card{}
+	boards := make([]Board, len(doc.Boards))
+	for i, b := range doc.Boards {
+		sections := make([]Section, len(b.Sections))
+		for j, s := range b.Sections {
+			cards := make([]Card, len(s.Cards))
+			for k, c := range s.Cards {
+				if ct, ok := cardTypes[c.Type]; ok {
+					opts, err := ct.canonical(c.Options)
+					if err != nil {
+						return nil, err
+					}
+					c.Options = opts
+				}
+				cards[k] = c
 			}
+			s.Cards = cards
+			sections[j] = s
 		}
+		b.Sections = sections
+		boards[i] = b
 	}
+	doc.Boards = boards
 	body, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
 		return nil, err

@@ -58,10 +58,14 @@ func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store) {
 	if err != nil {
 		var de *config.DecodeError
 		code := config.CodeInvalidJSON
+		var details []config.Problem
 		if errors.As(err, &de) {
 			code = de.Code
+			if de.Code == config.CodeUnknownField {
+				details = []config.Problem{{Path: de.Field, Code: de.Code}}
+			}
 		}
-		writeError(w, http.StatusUnprocessableEntity, code, nil)
+		writeError(w, http.StatusUnprocessableEntity, code, details)
 		return
 	}
 
