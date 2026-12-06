@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -84,6 +85,7 @@ func Validate(doc Document) []Problem {
 			v.id(sp, s.ID)
 			v.text(sp+".title", s.Title, false, 100)
 			v.rangeInt(sp+".span", s.Span)
+			v.oneOf(sp+".layout", s.Layout, "grid", "list")
 			if len(s.Cards) > MaxCards {
 				v.add(sp+".cards", CodeTooMany)
 			}
@@ -92,6 +94,7 @@ func Validate(doc Document) []Problem {
 				v.id(cp, c.ID)
 				v.rangeInt(cp+".w", c.W)
 				v.rangeInt(cp+".h", c.H)
+				v.oneOf(cp+".variant", c.Variant, "compact", "tile")
 				ct, ok := cardTypes[c.Type]
 				if !ok {
 					v.add(cp+".type", CodeUnknownType)
@@ -227,4 +230,11 @@ func isWebURL(s string) bool {
 	}
 	scheme := strings.ToLower(u.Scheme)
 	return (scheme == "http" || scheme == "https") && u.Host != ""
+}
+
+// oneOf checks an optional enum: empty (the default) or one of allowed.
+func (v *validator) oneOf(path, s string, allowed ...string) {
+	if s != "" && !slices.Contains(allowed, s) {
+		v.add(path, CodeInvalidFormat)
+	}
 }

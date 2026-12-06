@@ -14,7 +14,7 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 4
+const CurrentVersion = 5
 
 // migrations[v] upgrades a decoded version-v document to version v+1.
 var migrations = map[int]func(*Document){
@@ -25,6 +25,8 @@ var migrations = map[int]func(*Document){
 	2: func(*Document) {},
 	// v4 only adds the optional settings.theme (M2a, ADR 0009).
 	3: func(*Document) {},
+	// v5 only adds optional card variant and section layout (M2b, ADR 0010).
+	4: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
@@ -57,15 +59,19 @@ type Section struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 	Span  int    `json:"span"`
-	Cards []Card `json:"cards"`
+	// Layout is "grid" (default) or "list" (ADR 0010).
+	Layout string `json:"layout,omitempty"`
+	Cards  []Card `json:"cards"`
 }
 
 // Card is one tile; Options is validated by its Type.
 type Card struct {
-	ID      string          `json:"id"`
-	Type    string          `json:"type"`
-	W       int             `json:"w"`
-	H       int             `json:"h"`
+	ID   string `json:"id"`
+	Type string `json:"type"`
+	W    int    `json:"w"`
+	H    int    `json:"h"`
+	// Variant is "compact" (default) or "tile" (ADR 0010).
+	Variant string          `json:"variant,omitempty"`
 	Options json.RawMessage `json:"options"`
 }
 
