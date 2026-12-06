@@ -19,13 +19,20 @@ export async function seed(request: APIRequestContext, body: string): Promise<vo
 
 /**
  * The Playwright test, failing any test in which the browser blocks
- * something because of the Content-Security-Policy (M1e, AC5). Chromium
- * reports each violation as a console error.
+ * something because of the Content-Security-Policy (M1e, AC5), as reported
+ * on the console by Chromium and by the page's securitypolicyviolation event.
  */
 export const test = base.extend<{ cspGuard: void }>({
 	cspGuard: [
 		async ({ page }, use) => {
 			const violations: string[] = [];
+			// Report the DOM event too, so the guard does not rely on the
+			// browser's console wording alone.
+			await page.addInitScript(() => {
+				addEventListener('securitypolicyviolation', (e) =>
+					console.error(`Content Security Policy: ${e.violatedDirective} ${e.blockedURI}`)
+				);
+			});
 			page.on('console', (m) => {
 				if (m.type() === 'error' && m.text().includes('Content Security Policy')) {
 					violations.push(m.text());

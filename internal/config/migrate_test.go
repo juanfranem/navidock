@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,34 +44,40 @@ func TestDecodeVersions(t *testing.T) {
 	}
 }
 
-func TestLoadMigratesV1File(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, FileName)
-	if err := os.WriteFile(path, []byte(v1File), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	s, err := Load(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	body, _ := s.Get()
-	var got Document
-	if err := json.Unmarshal(body, &got); err != nil || got.Version != CurrentVersion {
-		t.Fatalf("served version %d (%v), want %d", got.Version, err, CurrentVersion)
-	}
-	onDisk, _ := os.ReadFile(path)
-	if !bytes.Equal(onDisk, body) {
-		t.Errorf("config.json was not rewritten as v%d", CurrentVersion)
-	}
-	bak, err := os.ReadFile(filepath.Join(dir, "config.v1.bak"))
-	if err != nil || string(bak) != v1File {
-		t.Errorf("config.v1.bak = %q, %v; want the original file", bak, err)
+func TestLoadMigratesOlderFiles(t *testing.T) {
+	for v := 1; v < CurrentVersion; v++ {
+		t.Run(fmt.Sprintf("v%d", v), func(t *testing.T) {
+			file := strings.Replace(v1File, `"version":1`, fmt.Sprintf(`"version":%d`, v), 1)
+			dir := t.TempDir()
+			path := filepath.Join(dir, FileName)
+			if err := os.WriteFile(path, []byte(file), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			s, err := Load(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, _ := s.Get()
+			var got Document
+			if err := json.Unmarshal(body, &got); err != nil || got.Version != CurrentVersion {
+				t.Fatalf("served version %d (%v), want %d", got.Version, err, CurrentVersion)
+			}
+			onDisk, _ := os.ReadFile(path)
+			if !bytes.Equal(onDisk, body) {
+				t.Errorf("config.json was not rewritten as v%d", CurrentVersion)
+			}
+			name := fmt.Sprintf("config.v%d.bak", v)
+			bak, err := os.ReadFile(filepath.Join(dir, name))
+			if err != nil || string(bak) != file {
+				t.Errorf("%s = %q, %v; want the original file", name, bak, err)
+			}
+		})
 	}
 }
 
 func TestLoadCurrentVersionMakesNoVersionBackup(t *testing.T) {
 	dir := t.TempDir()
-	if _, err := Load(dir); err != nil { // creates a fresh v2 file
+	if _, err := Load(dir); err != nil { // creates a fresh current-version file
 		t.Fatal(err)
 	}
 	if _, err := Load(dir); err != nil {

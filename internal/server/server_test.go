@@ -129,12 +129,12 @@ func TestContentSecurityPolicy(t *testing.T) {
 	const a, b = "\n\t\t\tconsole.log('a');\n\t\t", "boot()"
 	ui := fstest.MapFS{"index.html": {Data: []byte(`<!doctype html><head>` +
 		`<script type="module" src="/_app/x.js"></script>` +
-		`<script>` + a + `</script></head><body><SCRIPT type="module">` + b + `</SCRIPT></body>`)}}
+		`<script>` + strings.ReplaceAll(a, "\n", "\r\n") + `</script></head><body><SCRIPT type="module">` + b + `</SCRIPT></body>`)}}
 	hash := func(s string) string {
 		sum := sha256.Sum256([]byte(s))
 		return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
 	}
-	rest := "; style-src 'self' 'unsafe-inline'; img-src 'self' data: http: https:; connect-src 'self'; font-src 'self'; " +
+	rest := "; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: http: https:; connect-src 'self'; font-src 'self'; " +
 		"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 	h := New(Options{Version: "dev", Static: ui, Config: testStore(t)})

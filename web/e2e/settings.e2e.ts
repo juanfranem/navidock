@@ -73,15 +73,17 @@ test('blocking remote icons shows the letter and makes no request', async ({ pag
 	expect(after).not.toHaveProperty('settings');
 });
 
-test('the settings dialog is translated', async ({ browser }) => {
-	const page = await browser.newPage({ locale: 'es-ES' });
-	await page.goto('/');
-	await page.getByRole('button', { name: 'Editar', exact: true }).click();
-	await page.getByRole('button', { name: 'Ajustes del panel' }).click();
-	await expect(
-		page
-			.getByRole('dialog', { name: 'Ajustes del panel' })
-			.getByLabel('Cargar iconos de otros sitios')
-	).toBeChecked();
-	await page.close();
+test.describe('es', () => {
+	test.use({ locale: 'es-ES' });
+
+	test('the settings dialog is translated', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('button', { name: 'Editar', exact: true }).click();
+		await page.getByRole('button', { name: 'Ajustes del panel' }).click();
+		await expect(
+			page
+				.getByRole('dialog', { name: 'Ajustes del panel' })
+				.getByLabel('Cargar iconos de otros sitios')
+		).toBeChecked();
+	});
 });

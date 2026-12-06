@@ -2,6 +2,7 @@
 package server
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -117,7 +118,8 @@ func securityHeaders(csp string, next http.Handler) http.Handler {
 // contentSecurityPolicy builds the policy sent with every response (ADR 0008).
 // Scripts are limited to our own files plus the exact inline scripts of the
 // built index.html, allowed by hash. Styles allow inline attributes because
-// Svelte sets CSS variables through style="". Images may come from any web
+// Svelte sets CSS variables through style="", but not <style> elements
+// (style-src-elem; browsers without CSP3 fall back to style-src). Images may come from any web
 // site because link icons are remote URLs (maintainer decision on #13).
 func contentSecurityPolicy(fsys fs.FS) string {
 	script := "'self'"
@@ -127,7 +129,7 @@ func contentSecurityPolicy(fsys fs.FS) string {
 		}
 	}
 	return "default-src 'self'; script-src " + script +
-		"; style-src 'self' 'unsafe-inline'; img-src 'self' data: http: https:; connect-src 'self'; font-src 'self'" +
+		"; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: http: https:; connect-src 'self'; font-src 'self'" +
 		"; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 }
 
@@ -142,7 +144,10 @@ func inlineScriptHashes(page []byte) []string {
 		if srcAttr.Match(m[1]) {
 			continue
 		}
-		sum := sha256.Sum256(m[2])
+		// Browsers hash the script text after turning CR LF and CR into LF.
+		body := bytes.ReplaceAll(m[2], []byte("\r\n"), []byte("\n"))
+		body = bytes.ReplaceAll(body, []byte("\r"), []byte("\n"))
+		sum := sha256.Sum256(body)
 		out = append(out, "sha256-"+base64.StdEncoding.EncodeToString(sum[:]))
 	}
 	return out
