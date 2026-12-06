@@ -13,10 +13,10 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M1c | Core dashboard: edit mode & drag and drop | M1b | done |
 | M1d | Core dashboard: link status indicator 🔒 | M1c | done |
 | M1e | Remote icons setting & Content-Security-Policy | M1c | done |
-| M2a | Theming: light/dark themes & theme editor | M1e | todo |
+| M2a | Theming: light/dark themes & theme editor | M1e | doing |
 | M2b | Theming: card variants & list sections | M2a | todo |
-| M2c | Theming: custom CSS 🔒 | M2a | todo (needs maintainer) |
-| M2d | Theming: themes from a URL 🔒 | M2a | todo (needs maintainer) |
+| M2c | Theming: custom CSS 🔒 | M2a | blocked (needs maintainer) #20 |
+| M2d | Theming: themes from a URL 🔒 | M2a | blocked (needs maintainer) #21 |
 | M3 | Optional authentication 🔒🏛 | M1a | todo |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |
 | M5 | Media: Jellyfin & *arr | M4 | todo |
