@@ -1,0 +1,129 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { t } from '#lib/i18n/index.js';
+
+	/**
+	 * A modal form shown as soon as it mounts. `onapply` returns false to keep
+	 * the dialog open (e.g. when a field is invalid).
+	 */
+	let {
+		title,
+		onapply,
+		onclose,
+		ondelete,
+		deleteLabel = '',
+		children
+	}: {
+		title: string;
+		onapply: () => boolean;
+		onclose: () => void;
+		/** Shows a Delete button when set (existing items only). */
+		ondelete?: () => void;
+		deleteLabel?: string;
+		children: Snippet;
+	} = $props();
+
+	let dialog: HTMLDialogElement;
+	const id = `dlg-${Math.random().toString(36).slice(2)}`;
+
+	$effect(() => {
+		dialog.showModal();
+		return () => dialog.close();
+	});
+
+	function submit(e: SubmitEvent) {
+		e.preventDefault();
+		if (onapply()) onclose();
+	}
+</script>
+
+<dialog bind:this={dialog} aria-labelledby={id} oncancel={onclose}>
+	<form onsubmit={submit} novalidate>
+		<h2 {id}>{title}</h2>
+		{@render children()}
+		<div class="buttons">
+			{#if ondelete}
+				<button type="button" class="danger" onclick={ondelete}>{deleteLabel}</button>
+			{/if}
+			<button type="button" class="cancel" onclick={onclose}>{$t('form.cancel')}</button>
+			<button type="submit" class="primary">{$t('form.apply')}</button>
+		</div>
+	</form>
+</dialog>
+
+<style>
+	dialog {
+		width: min(28rem, calc(100vw - 2rem));
+		border: 1px solid var(--border);
+		border-radius: 0.75rem;
+		background: var(--bg);
+		color: inherit;
+	}
+	h2 {
+		margin: 0 0 1rem;
+		font-size: 1.125rem;
+	}
+	form :global(label) {
+		display: grid;
+		gap: 0.25rem;
+		margin-bottom: 0.75rem;
+		font-size: 0.875rem;
+	}
+	form :global(label.check) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	form :global(input:not([type='checkbox'])),
+	form :global(select) {
+		padding: 0.375rem 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: 0.375rem;
+		background: var(--card-bg);
+		color: inherit;
+		font: inherit;
+	}
+	form :global([aria-invalid='true']) {
+		border-color: var(--danger);
+	}
+	form :global(.error) {
+		display: block;
+		margin: -0.5rem 0 0.75rem;
+		color: var(--danger);
+		font-size: 0.8125rem;
+	}
+	form :global(.hint) {
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
+	form :global(.row) {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75rem;
+	}
+	.buttons {
+		display: flex;
+		gap: 0.5rem;
+	}
+	button {
+		padding: 0.375rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		background: var(--card-bg);
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	.cancel {
+		margin-left: auto;
+	}
+	.danger {
+		border-color: var(--danger);
+		color: var(--danger);
+	}
+	.primary {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-fg);
+	}
+</style>

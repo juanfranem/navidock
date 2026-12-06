@@ -23,13 +23,11 @@ describe('newId', () => {
 			boards: [{ id: 'AAAAAAAA', slug: 'a', title: 'A', sections: [] }]
 		};
 		let call = 0;
-		vi.spyOn(crypto, 'getRandomValues').mockImplementation(
-			<T extends ArrayBufferView | null>(a: T) => {
-				// First draw maps to "AAAAAAAA" (taken), then to "BBBBBBBB".
-				(a as unknown as Uint8Array).fill(call++ === 0 ? 0 : 1);
-				return a;
-			}
-		);
+		vi.spyOn(crypto, 'getRandomValues').mockImplementation((a) => {
+			// First draw maps to "AAAAAAAA" (taken), then to "BBBBBBBB".
+			(a as unknown as Uint8Array).fill(call++ === 0 ? 0 : 1);
+			return a;
+		});
 		expect(newId(doc)).toBe('BBBBBBBB');
 	});
 });

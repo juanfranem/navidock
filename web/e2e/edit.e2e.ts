@@ -1,0 +1,408 @@
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import { fixture, seed } from './helpers';
+
+test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
+
+test.beforeEach(async ({ request }) => {
+	await seed(request, fixture('config.json'));
+});
+
+interface Doc {
+	boards: {
+		id: string;
+		slug: string;
+		title: string;
+		sections: {
+			id: string;
+			title: string;
+			span: number;
+			cards: { id: string; w: number; h: number; options: { label: string; url: string } }[];
+		}[];
+	}[];
+}
+
+async function serverDoc(request: APIRequestContext): Promise<Doc> {
+	return (await (await request.get('/api/config')).json()) as Doc;
+}
+
+/** Card labels per section of a board on the server, e.g. ["Media: Jellyfin,Sonarr"]. */
+async function serverOrder(request: APIRequestContext, board = 0): Promise<string[]> {
+	const doc = await serverDoc(request);
+	return doc.boards[board].sections.map(
+		(s) => `${s.title}: ${s.cards.map((c) => c.options.label).join(',')}`
+	);
+}
+
+async function startEditing(page: Page, path = '/') {
+	await page.goto(path);
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+}
+
+async function save(page: Page) {
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+}
+
+const handle = (page: Page, label: string) =>
+	page.getByRole('button', { name: `Move ${label}`, exact: true });
+
+/** Drags with the mouse from a handle to a point inside `to` (fractions of its box). */
+async function mouseDrag(page: Page, from: Locator, to: Locator, fx: number, fy: number) {
+	const a = (await from.boundingBox())!;
+	const b = (await to.boundingBox())!;
+	await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(a.x + a.width / 2 + 8, a.y + a.height / 2 + 8, { steps: 2 });
+	await page.mouse.move(b.x + b.width * fx, b.y + b.height * fy, { steps: 12 });
+	await page.mouse.up();
+}
+
+test.describe('entering and leaving', () => {
+	test('edit code is loaded only when entering edit mode', async ({ page }) => {
+		const scripts: string[] = [];
+		page.on('request', (r) => {
+			if (r.resourceType() === 'script') scripts.push(r.url());
+		});
+		await page.goto('/');
+		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		const before = scripts.length;
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+		expect(scripts.length).toBeGreaterThan(before);
+	});
+
+	test('cancel discards the draft after confirming', async ({ page, request }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Move board right' }).click();
+		page.once('dialog', (d) => void d.accept());
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Boards' }).getByRole('link')).toHaveText([
+			'Home',
+			'Lab'
+		]);
+		expect((await serverDoc(request)).boards.map((b) => b.slug)).toEqual(['home', 'lab']);
+	});
+
+	test('closing the tab with unsaved changes asks first', async ({ page }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Move board right' }).click();
+		const dialog = page.waitForEvent('dialog');
+		await page.close({ runBeforeUnload: true });
+		expect((await dialog).type()).toBe('beforeunload');
+	});
+});
+
+test.describe('boards, sections and cards', () => {
+	test('create a board, a section and a card, then save', async ({ page, request }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add board' }).click();
+		const boardDlg = page.getByRole('dialog', { name: 'New board' });
+		await boardDlg.getByLabel('Title').fill('Media Server');
+		await expect(boardDlg.getByLabel('Address (slug)')).toHaveValue('media-server');
+		await boardDlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(page).toHaveURL(/\/b\/media-server$/);
+
+		await page.getByRole('button', { name: '+ Add section' }).click();
+		const secDlg = page.getByRole('dialog', { name: 'New section' });
+		await secDlg.getByLabel('Title').fill('Apps');
+		await secDlg.getByLabel('Width (columns)').selectOption('2');
+		await secDlg.getByRole('button', { name: 'Apply' }).click();
+
+		await page.getByRole('button', { name: '+ Add card' }).click();
+		const cardDlg = page.getByRole('dialog', { name: 'New card' });
+		await cardDlg.getByLabel('Label').fill('Plex');
+		await cardDlg.getByLabel('URL', { exact: true }).fill('javascript:alert(1)');
+		await cardDlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(cardDlg).toContainText('must be an http:// or https:// address');
+		await expect(cardDlg.getByLabel('URL', { exact: true })).toHaveAttribute(
+			'aria-invalid',
+			'true'
+		);
+		await cardDlg.getByLabel('URL', { exact: true }).fill('https://plex.lan:32400');
+		await cardDlg.getByLabel('Width').selectOption('2');
+		await cardDlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(cardDlg).toHaveCount(0);
+		await save(page);
+
+		await page.reload();
+		await expect(page.getByRole('link', { name: 'Plex' })).toHaveAttribute(
+			'href',
+			'https://plex.lan:32400'
+		);
+		const board = (await serverDoc(request)).boards[2];
+		expect(board.slug).toBe('media-server');
+		expect(board.sections[0]).toMatchObject({ title: 'Apps', span: 2 });
+		for (const id of [board.id, board.sections[0].id, board.sections[0].cards[0].id])
+			expect(id).toMatch(/^[A-Za-z0-9_-]{8}$/);
+	});
+
+	test('changing a board slug moves the URL with it', async ({ page, request }) => {
+		await startEditing(page, '/b/lab');
+		await page.getByRole('button', { name: 'Board settings' }).click();
+		const dlg = page.getByRole('dialog', { name: 'Edit board' });
+		await dlg.getByLabel('Address (slug)').fill('home');
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(dlg).toContainText('duplicated');
+		await dlg.getByLabel('Address (slug)').fill('homelab');
+		await dlg.getByLabel('Title').fill('Homelab');
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(page).toHaveURL(/\/b\/homelab$/);
+		await save(page);
+		await expect(page.getByRole('link', { name: 'Proxmox' })).toBeVisible();
+		expect((await serverDoc(request)).boards[1]).toMatchObject({
+			slug: 'homelab',
+			title: 'Homelab'
+		});
+	});
+
+	test('move and delete a board', async ({ page, request }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Move board right' }).click();
+		const nav = page.getByRole('navigation', { name: 'Boards' });
+		await expect(nav.getByRole('link')).toHaveText(['Lab', 'Home']);
+		await expect(page).toHaveURL(/\/b\/home$/);
+		await page.getByRole('button', { name: 'Board settings' }).click();
+		page.once('dialog', (d) => void d.accept());
+		await page
+			.getByRole('dialog', { name: 'Edit board' })
+			.getByRole('button', { name: 'Delete board' })
+			.click();
+		await expect(nav.getByRole('link')).toHaveText(['Lab']);
+		await save(page);
+		expect((await serverDoc(request)).boards.map((b) => b.slug)).toEqual(['lab']);
+	});
+
+	test('edit and delete sections and cards', async ({ page, request }) => {
+		await startEditing(page);
+		// Edit a card.
+		await page.getByRole('button', { name: 'Sonarr', exact: true }).click();
+		const cardDlg = page.getByRole('dialog', { name: 'Edit card' });
+		await expect(cardDlg.getByLabel('Icon (emoji, short text or image URL)')).toHaveValue('📺');
+		await cardDlg.getByLabel('Label').fill('');
+		await cardDlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(cardDlg).toContainText('required');
+		await cardDlg.getByLabel('Label').fill('Sonarr TV');
+		await cardDlg.getByLabel('Open in a new tab').check();
+		await cardDlg.getByRole('button', { name: 'Apply' }).click();
+		// Delete a card.
+		await page.getByRole('button', { name: 'radarr', exact: true }).click();
+		page.once('dialog', (d) => void d.accept());
+		await page
+			.getByRole('dialog', { name: 'Edit card' })
+			.getByRole('button', { name: 'Delete card' })
+			.click();
+		// Delete a section with cards (asks), rename another.
+		const tools = page.getByTestId('section').filter({ hasText: 'Tools' });
+		await tools.getByRole('button', { name: 'Section settings' }).click();
+		page.once('dialog', (d) => void d.accept());
+		await page
+			.getByRole('dialog', { name: 'Edit section' })
+			.getByRole('button', { name: 'Delete section' })
+			.click();
+		await page.getByRole('button', { name: 'Section settings' }).click();
+		const secDlg = page.getByRole('dialog', { name: 'Edit section' });
+		await secDlg.getByLabel('Title').fill('Watch');
+		await secDlg.getByRole('button', { name: 'Apply' }).click();
+		await save(page);
+
+		const doc = await serverDoc(request);
+		expect(doc.boards[0].sections).toHaveLength(1);
+		expect(doc.boards[0].sections[0].title).toBe('Watch');
+		expect(doc.boards[0].sections[0].cards.map((c) => c.options)).toEqual([
+			expect.objectContaining({ label: 'Jellyfin' }),
+			{ label: 'Sonarr TV', url: 'http://sonarr.home.lan', icon: '📺', newTab: true }
+		]);
+	});
+});
+
+test.describe('drag and drop with the mouse', () => {
+	test('reorder inside a section', async ({ page, request }) => {
+		await startEditing(page);
+		await mouseDrag(page, handle(page, 'radarr'), page.getByTestId('card').first(), 0.15, 0.5);
+		await save(page);
+		expect(await serverOrder(request)).toEqual(['Media: radarr,Jellyfin,Sonarr', 'Tools: Router']);
+	});
+
+	test('move to another section', async ({ page, request }) => {
+		await startEditing(page);
+		const router = page.getByTestId('card').filter({ hasText: 'Router' });
+		// Router is half the section wide and shifts right while Sonarr passes over
+		// its left half, so aim past its original right edge.
+		await mouseDrag(page, handle(page, 'Sonarr'), router, 1.2, 0.5);
+		await save(page);
+		expect(await serverOrder(request)).toEqual(['Media: Jellyfin,radarr', 'Tools: Router,Sonarr']);
+	});
+
+	test('move into an empty section', async ({ page, request }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add section' }).click();
+		const dlg = page.getByRole('dialog', { name: 'New section' });
+		await dlg.getByLabel('Title').fill('Empty');
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		const empty = page
+			.getByTestId('section')
+			.filter({ hasText: 'Empty' })
+			.locator('[data-drop="cards"]');
+		await mouseDrag(page, handle(page, 'Router'), empty, 0.5, 0.5);
+		await save(page);
+		expect(await serverOrder(request)).toEqual([
+			'Media: Jellyfin,Sonarr,radarr',
+			'Tools: ',
+			'Empty: Router'
+		]);
+	});
+
+	test('reorder sections', async ({ page, request }) => {
+		await startEditing(page);
+		const media = page.getByTestId('section').filter({ hasText: 'Media' });
+		await mouseDrag(page, handle(page, 'Tools'), media, 0.1, 0.5);
+		await save(page);
+		expect((await serverOrder(request)).map((s) => s.split(':')[0])).toEqual(['Tools', 'Media']);
+	});
+
+	test('dragging near the bottom edge scrolls the page', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 320 });
+		await startEditing(page);
+		const a = (await handle(page, 'Jellyfin').boundingBox())!;
+		await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(a.x + 20, 315, { steps: 6 });
+		await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+		await page.mouse.up();
+	});
+
+	test('a click on a handle opens the editor instead of dragging', async ({ page }) => {
+		await startEditing(page);
+		await handle(page, 'Jellyfin').click();
+		await expect(page.getByRole('dialog', { name: 'Edit card' })).toBeVisible();
+	});
+});
+
+test.describe('drag and drop with touch', () => {
+	test.use({ hasTouch: true });
+
+	test('a tap on a handle opens the card', async ({ page }) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').tap();
+		await expect(page.getByRole('dialog', { name: 'Edit card' }).getByLabel('Label')).toHaveValue(
+			'Sonarr'
+		);
+	});
+
+	test('a touch drag moves a card', async ({ page, request }) => {
+		await startEditing(page);
+		const cdp = await page.context().newCDPSession(page);
+		const a = (await handle(page, 'radarr').boundingBox())!;
+		const b = (await page.getByTestId('card').first().boundingBox())!;
+		const point = (x: number, y: number) => ({ touchPoints: [{ x, y, id: 1 }] });
+		const ax = a.x + a.width / 2;
+		const ay = a.y + a.height / 2;
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...point(ax, ay) });
+		const tx = b.x + b.width * 0.15;
+		const ty = b.y + b.height / 2;
+		for (let i = 1; i <= 12; i++)
+			await cdp.send('Input.dispatchTouchEvent', {
+				type: 'touchMove',
+				...point(ax + ((tx - ax) * i) / 12, ay + ((ty - ay) * i) / 12)
+			});
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await save(page);
+		expect(await serverOrder(request)).toEqual(['Media: radarr,Jellyfin,Sonarr', 'Tools: Router']);
+	});
+});
+
+test.describe('keyboard', () => {
+	test('space picks up, arrows move across sections, space drops', async ({ page, request }) => {
+		await startEditing(page);
+		const live = page.getByTestId('live');
+		await handle(page, 'Sonarr').focus();
+		await page.keyboard.press('Space');
+		await expect(live).toHaveText(/Sonarr picked up/);
+		await page.keyboard.press('ArrowLeft');
+		await expect(live).toHaveText('Sonarr: position 1 of 3 in Media.');
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowRight');
+		await expect(live).toHaveText('Sonarr: position 1 of 2 in Tools.');
+		await expect(handle(page, 'Sonarr')).toBeFocused();
+		await page.keyboard.press('Space');
+		await expect(live).toHaveText('Sonarr dropped.');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await save(page);
+		expect(await serverOrder(request)).toEqual(['Media: Jellyfin,radarr', 'Tools: Sonarr,Router']);
+	});
+
+	test('escape cancels and restores the position', async ({ page }) => {
+		await startEditing(page);
+		await handle(page, 'Jellyfin').focus();
+		await page.keyboard.press('Space');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('live')).toHaveText(/Move cancelled/);
+		await expect(page.getByTestId('card')).toHaveText([/Jellyfin/, /Sonarr/, /radarr/, /Router/]);
+		await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+	});
+
+	test('sections move with the keyboard too', async ({ page, request }) => {
+		await startEditing(page);
+		await handle(page, 'Media').focus();
+		await page.keyboard.press('Space');
+		await page.keyboard.press('ArrowRight');
+		await expect(page.getByTestId('live')).toHaveText('Media: position 2 of 2.');
+		await page.keyboard.press('Space');
+		await save(page);
+		expect((await serverOrder(request)).map((s) => s.split(':')[0])).toEqual(['Tools', 'Media']);
+	});
+});
+
+test.describe('save errors', () => {
+	test('a save from elsewhere offers overwrite', async ({ page, request }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Move board right' }).click();
+		await seed(request, '{"version":1,"boards":[]}');
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		const dlg = page.getByRole('alertdialog', { name: 'Someone else changed the dashboard' });
+		await dlg.getByRole('button', { name: 'Overwrite' }).click();
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+		expect((await serverDoc(request)).boards.map((b) => b.slug)).toEqual(['lab', 'home']);
+	});
+
+	test('a save from elsewhere can be taken instead', async ({ page, request }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Move board right' }).click();
+		await seed(request, fixture('config.json').replace('"Lab"', '"Other lab"'));
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await page.getByRole('button', { name: 'Reload and discard my changes' }).click();
+		await expect(page.getByRole('navigation', { name: 'Boards' }).getByRole('link')).toHaveText([
+			'Home',
+			'Other lab'
+		]);
+		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+	});
+
+	test('rejected values are shown where they belong and edit mode stays open', async ({ page }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Move board right' }).click();
+		await page.route('**/api/config', (route) =>
+			route.request().method() === 'PUT'
+				? route.fulfill({
+						status: 422,
+						contentType: 'application/json',
+						body: JSON.stringify({
+							error: 'invalid_config',
+							details: [{ path: 'boards[1].sections[0].cards[1].options.url', code: 'invalid_url' }]
+						})
+					})
+				: route.continue()
+		);
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByTestId('save-problems')).toContainText(
+			'Home › Media › Sonarr (options.url): must be an http:// or https:// address'
+		);
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+	});
+});

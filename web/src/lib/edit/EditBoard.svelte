@@ -1,0 +1,781 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import LinkFace from '#lib/components/cards/LinkFace.svelte';
+	import { problemKey } from '#lib/config/errors.js';
+	import { newId } from '#lib/config/ids.js';
+	import { boardColumns } from '#lib/config/layout.js';
+	import { editMode, stopEditing } from '#lib/config/mode.svelte.js';
+	import { moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
+	import { configState } from '#lib/config/state.svelte.js';
+	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
+	import { t } from '#lib/i18n/index.js';
+	import BoardDialog from './BoardDialog.svelte';
+	import CardDialog from './CardDialog.svelte';
+	import { locate } from './paths.js';
+	import SectionDialog from './SectionDialog.svelte';
+	import { sortable, type DropTarget } from './sortable.js';
+	import type { BoardValue, CardValue, SectionValue } from './types.js';
+
+	/** undefined = the first board (route "/"). */
+	let { slug }: { slug: string | undefined } = $props();
+
+	// Mounted only while editing (see Dashboard.svelte).
+	const editor = editMode.editor!;
+	const draft = $derived(editor.draft);
+	const boardIndex = $derived(
+		slug === undefined
+			? draft.boards.length
+				? 0
+				: -1
+			: draft.boards.findIndex((b) => b.slug === slug)
+	);
+	const board = $derived(boardIndex >= 0 ? draft.boards[boardIndex] : undefined);
+	const untitled = $derived($t('edit.untitledSection'));
+
+	// --- layout (same rules as the view, Board.svelte) ---
+	let columns = $state(boardColumns(window.innerWidth));
+	let container = $state<HTMLElement>();
+	$effect(() => {
+		if (!container) return;
+		const observer = new ResizeObserver(([entry]) => {
+			columns = boardColumns(entry.contentRect.width);
+		});
+		observer.observe(container);
+		return () => observer.disconnect();
+	});
+
+	// --- leaving ---
+	$effect(() => {
+		const guard = (e: BeforeUnloadEvent) => {
+			if (editor.dirty) e.preventDefault();
+		};
+		addEventListener('beforeunload', guard);
+		return () => removeEventListener('beforeunload', guard);
+	});
+
+	/** Leaves edit mode and, if the URL's board no longer exists, goes home. */
+	function leave() {
+		const id = board?.id;
+		stopEditing();
+		if (slug === undefined) return;
+		const saved = configState.doc?.boards.find((b) => b.id === id);
+		if (saved?.slug !== slug)
+			void goto(saved ? resolve('/b/[slug]', { slug: saved.slug }) : resolve('/'), {
+				replaceState: true
+			});
+	}
+
+	function cancel() {
+		if (editor.dirty && !confirm($t('edit.discardConfirm'))) return;
+		leave();
+	}
+
+	async function save() {
+		if (await editor.save()) stopEditing();
+	}
+
+	async function reload() {
+		await configState.load();
+		leave();
+	}
+
+	async function overwrite() {
+		if (await editor.overwrite()) stopEditing();
+	}
+
+	// --- 422 problems, mapped to what they point at ---
+	const located = $derived(
+		editor.failure?.kind === 'invalid'
+			? editor.failure.problems.map((p) => ({ ...locate(draft, p.path, untitled), code: p.code }))
+			: []
+	);
+	const invalidIds = $derived(new Set(located.flatMap((l) => [l.card, l.section].filter(Boolean))));
+
+	// --- forms ---
+	type Form =
+		| { kind: 'board'; isNew: boolean; value: BoardValue }
+		| { kind: 'section'; id?: string; value: SectionValue }
+		| { kind: 'card'; section: string; id?: string; value: CardValue };
+	let form = $state<Form | null>(null);
+
+	const otherSlugs = (exceptId?: string) =>
+		draft.boards.filter((b) => b.id !== exceptId).map((b) => b.slug);
+
+	function goToBoard(newSlug: string, replaceState = false) {
+		void goto(resolve('/b/[slug]', { slug: newSlug }), { replaceState });
+	}
+
+	function applyBoard(v: BoardValue, isNew: boolean) {
+		if (isNew) {
+			const id = newId(draft);
+			editor.apply((d) => {
+				d.boards.push({ id, slug: v.slug, title: v.title, sections: [] });
+			});
+			goToBoard(v.slug);
+			return;
+		}
+		const id = board!.id;
+		editor.apply((d) => {
+			const b = d.boards.find((x) => x.id === id)!;
+			b.title = v.title;
+			b.slug = v.slug;
+		});
+		// Keep the URL on this board when its slug changes.
+		if (slug !== undefined && v.slug !== slug) goToBoard(v.slug, true);
+	}
+
+	function deleteBoard() {
+		if (!board || !confirm($t('edit.deleteBoardConfirm', { title: board.title }))) return;
+		const id = board.id;
+		editor.apply((d) => {
+			d.boards = d.boards.filter((b) => b.id !== id);
+		});
+		form = null;
+		void goto(resolve('/'), { replaceState: true });
+	}
+
+	function moveBoard(delta: -1 | 1) {
+		const from = boardIndex;
+		const to = from + delta;
+		if (from < 0 || to < 0 || to >= draft.boards.length) return;
+		const current = draft.boards[from].slug;
+		editor.apply((d) => {
+			const [b] = d.boards.splice(from, 1);
+			d.boards.splice(to, 0, b);
+		});
+		// On "/" (the first board) stay on the board that moved.
+		if (slug === undefined) goToBoard(current, true);
+	}
+
+	function applySection(v: SectionValue, id?: string) {
+		const boardId = board!.id;
+		const newSectionId = id ?? newId(draft);
+		editor.apply((d) => {
+			const b = d.boards.find((x) => x.id === boardId)!;
+			const s = b.sections.find((x) => x.id === id);
+			if (s) Object.assign(s, v);
+			else b.sections.push({ id: newSectionId, ...v, cards: [] });
+		});
+	}
+
+	function deleteSection(section: Section) {
+		const title = section.title || untitled;
+		if (
+			section.cards.length > 0 &&
+			!confirm($t('edit.deleteSectionConfirm', { title, count: section.cards.length }))
+		)
+			return;
+		editor.apply((d) => {
+			for (const b of d.boards) b.sections = b.sections.filter((s) => s.id !== section.id);
+		});
+		form = null;
+	}
+
+	function applyCard(v: CardValue, sectionId: string, id?: string) {
+		const newCardId = id ?? newId(draft);
+		editor.apply((d) => {
+			const s = d.boards.flatMap((b) => b.sections).find((x) => x.id === sectionId)!;
+			const c = s.cards.find((x) => x.id === id);
+			if (c) Object.assign(c, { w: v.w, h: v.h, options: v.options });
+			else s.cards.push({ id: newCardId, type: 'link', w: v.w, h: v.h, options: v.options });
+		});
+	}
+
+	function deleteCard(id: string, label: string) {
+		if (!confirm($t('edit.deleteCardConfirm', { label }))) return;
+		editor.apply((d) => {
+			for (const s of d.boards.flatMap((b) => b.sections))
+				s.cards = s.cards.filter((c) => c.id !== id);
+		});
+		form = null;
+	}
+
+	function openCard(sectionId: string, card?: Card) {
+		if (card && card.type !== 'link') return;
+		form = {
+			kind: 'card',
+			section: sectionId,
+			id: card?.id,
+			value: card
+				? { options: card.options as LinkOptions, w: card.w, h: card.h }
+				: { options: { label: '', url: '' }, w: 1, h: 1 }
+		};
+	}
+
+	// --- moving: pointer (sortable action) and keyboard share these ---
+	let dragId = $state<string | null>(null);
+	let live = $state('');
+	let grab = $state<
+		| { kind: 'card'; id: string; origin: CardPos }
+		| { kind: 'section'; id: string; origin: number }
+		| null
+	>(null);
+
+	const cardLabel = (c: Card) => (c.options as Partial<LinkOptions>).label || c.id;
+
+	function findCard(id: string): (CardPos & { card: Card }) | null {
+		for (const s of board?.sections ?? []) {
+			const index = s.cards.findIndex((c) => c.id === id);
+			if (index >= 0) return { section: s.id, index, card: s.cards[index] };
+		}
+		return null;
+	}
+
+	function placeCard(id: string, to: CardPos) {
+		const from = findCard(id);
+		if (!from || (from.section === to.section && from.index === to.index)) return;
+		editor.apply((d) => moveCard(d, { section: from.section, index: from.index }, to));
+	}
+
+	function placeSection(id: string, to: number) {
+		const from = board?.sections.findIndex((s) => s.id === id) ?? -1;
+		if (from < 0 || from === to) return;
+		editor.apply((d) => moveSection(d, board!.id, from, to));
+	}
+
+	/** Pointer target → move. Indexes count the dragged item where it is now. */
+	function overCard(id: string, target: DropTarget) {
+		if (target.kind !== 'card') return;
+		const from = findCard(id);
+		if (!from) return;
+		let index = target.index;
+		if (target.section === from.section && index > from.index) index -= 1;
+		placeCard(id, { section: target.section, index });
+	}
+
+	function overSection(id: string, target: DropTarget) {
+		if (target.kind !== 'section' || !board) return;
+		const from = board.sections.findIndex((s) => s.id === id);
+		let index = target.index;
+		if (index > from) index -= 1;
+		placeSection(id, index);
+	}
+
+	async function refocus(id: string) {
+		await tick();
+		document.querySelector<HTMLElement>(`[data-handle="${id}"]`)?.focus();
+	}
+
+	function announceCard(id: string) {
+		const pos = findCard(id);
+		if (!pos) return;
+		live = $t('dnd.movedCard', {
+			label: cardLabel(pos.card),
+			position: pos.index + 1,
+			total: board!.sections.find((s) => s.id === pos.section)!.cards.length,
+			section: board!.sections.find((s) => s.id === pos.section)!.title || untitled
+		});
+	}
+
+	function sectionName(id: string) {
+		return board?.sections.find((s) => s.id === id)?.title || untitled;
+	}
+
+	function announceSection(id: string) {
+		const sections = board!.sections;
+		live = $t('dnd.movedSection', {
+			label: sectionName(id),
+			position: sections.findIndex((s) => s.id === id) + 1,
+			total: sections.length
+		});
+	}
+
+	const direction = (key: string) =>
+		key === 'ArrowRight' || key === 'ArrowDown'
+			? 1
+			: key === 'ArrowLeft' || key === 'ArrowUp'
+				? -1
+				: 0;
+
+	function keyCard(e: KeyboardEvent, id: string) {
+		const pos = findCard(id);
+		if (!pos || !board) return;
+		const label = cardLabel(pos.card);
+		if (e.key === ' ') {
+			e.preventDefault();
+			if (grab?.id === id) {
+				grab = null;
+				live = $t('dnd.dropped', { label });
+			} else {
+				grab = { kind: 'card', id, origin: { section: pos.section, index: pos.index } };
+				live = $t('dnd.picked', { label });
+			}
+			return;
+		}
+		if (grab?.kind !== 'card' || grab.id !== id) return;
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			placeCard(id, grab.origin);
+			grab = null;
+			live = $t('dnd.cancelled', { label });
+			void refocus(id);
+			return;
+		}
+		const dir = direction(e.key);
+		if (!dir) return;
+		e.preventDefault();
+		const sections = board.sections;
+		const si = sections.findIndex((s) => s.id === pos.section);
+		let to: CardPos | null = null;
+		if (dir > 0) {
+			if (pos.index < sections[si].cards.length - 1)
+				to = { section: pos.section, index: pos.index + 1 };
+			else if (si < sections.length - 1) to = { section: sections[si + 1].id, index: 0 };
+		} else {
+			if (pos.index > 0) to = { section: pos.section, index: pos.index - 1 };
+			else if (si > 0) to = { section: sections[si - 1].id, index: sections[si - 1].cards.length };
+		}
+		if (!to) return;
+		placeCard(id, to);
+		announceCard(id);
+		void refocus(id);
+	}
+
+	function keySection(e: KeyboardEvent, id: string) {
+		if (!board) return;
+		const label = sectionName(id);
+		const index = board.sections.findIndex((s) => s.id === id);
+		if (e.key === ' ') {
+			e.preventDefault();
+			if (grab?.id === id) {
+				grab = null;
+				live = $t('dnd.dropped', { label });
+			} else {
+				grab = { kind: 'section', id, origin: index };
+				live = $t('dnd.picked', { label });
+			}
+			return;
+		}
+		if (grab?.kind !== 'section' || grab.id !== id) return;
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			placeSection(id, grab.origin);
+			grab = null;
+			live = $t('dnd.cancelled', { label });
+			void refocus(id);
+			return;
+		}
+		const dir = direction(e.key);
+		const to = index + dir;
+		if (!dir || to < 0 || to >= board.sections.length) return;
+		e.preventDefault();
+		placeSection(id, to);
+		announceSection(id);
+		void refocus(id);
+	}
+
+	const showModal = (d: HTMLDialogElement) => d.showModal();
+
+	/** Space activates buttons on keyup; it is ours on drag handles. */
+	const noSpaceClick = (e: KeyboardEvent) => {
+		if (e.key === ' ') e.preventDefault();
+	};
+</script>
+
+<div class="toolbar" role="toolbar" aria-label={$t('edit.toolbar')}>
+	<strong>{$t('edit.toolbar')}</strong>
+	<button
+		type="button"
+		onclick={() => (form = { kind: 'board', isNew: true, value: { title: '', slug: '' } })}
+	>
+		+ {$t('edit.addBoard')}
+	</button>
+	{#if board}
+		<button
+			type="button"
+			onclick={() =>
+				(form = { kind: 'board', isNew: false, value: { title: board.title, slug: board.slug } })}
+		>
+			{$t('edit.boardSettings')}
+		</button>
+		<button
+			type="button"
+			aria-label={$t('edit.moveBoardLeft')}
+			title={$t('edit.moveBoardLeft')}
+			disabled={boardIndex === 0}
+			onclick={() => moveBoard(-1)}
+		>
+			←
+		</button>
+		<button
+			type="button"
+			aria-label={$t('edit.moveBoardRight')}
+			title={$t('edit.moveBoardRight')}
+			disabled={boardIndex === draft.boards.length - 1}
+			onclick={() => moveBoard(1)}
+		>
+			→
+		</button>
+	{/if}
+	<span class="spacer"></span>
+	<button type="button" onclick={cancel}>{$t('edit.cancel')}</button>
+	<button type="button" class="primary" onclick={save} disabled={!editor.dirty || editor.saving}>
+		{$t(editor.saving ? 'edit.saving' : 'edit.save')}
+	</button>
+</div>
+
+{#if editor.failure?.kind === 'invalid'}
+	<div class="problems" role="alert" data-testid="save-problems">
+		<p>{$t('edit.problems')}</p>
+		<ul>
+			{#each located as l, i (i)}
+				<li>
+					{l.where.join(' › ')}{l.field ? ` (${l.field})` : ''}: {$t(problemKey(l.code))}
+				</li>
+			{/each}
+		</ul>
+	</div>
+{:else if editor.failure?.kind === 'http'}
+	<p class="problems" role="alert">{$t('edit.saveFailed', { status: editor.failure.status })}</p>
+{/if}
+
+<p class="visually-hidden" aria-live="assertive" data-testid="live">{live}</p>
+
+{#if !board}
+	<p>{draft.boards.length === 0 ? $t('edit.noBoards') : $t('board.notFound')}</p>
+{:else}
+	<h1 class="visually-hidden">{board.title}</h1>
+	<div class="board" bind:this={container} style:--cols={columns} data-columns={columns}>
+		{#each board.sections as section, si (section.id)}
+			{@const span = Math.min(section.span, columns)}
+			{@const cols = 4 * span}
+			<section
+				class="section"
+				class:dragging={dragId === section.id}
+				class:grabbed={grab?.id === section.id}
+				class:invalid={invalidIds.has(section.id)}
+				style:--span={span}
+				data-drop="section"
+				data-index={si}
+				data-sortable-item
+				data-testid="section"
+			>
+				<header>
+					<button
+						type="button"
+						class="handle"
+						data-handle={section.id}
+						aria-label={$t('edit.moveHandle', { label: section.title || untitled })}
+						aria-pressed={grab?.id === section.id}
+						use:sortable={{
+							kind: 'section',
+							onover: (target) => overSection(section.id, target),
+							onstart: () => (dragId = section.id),
+							onend: () => (dragId = null)
+						}}
+						onclick={() =>
+							(form = {
+								kind: 'section',
+								id: section.id,
+								value: { title: section.title, span: section.span }
+							})}
+						onkeydown={(e) => keySection(e, section.id)}
+						onkeyup={noSpaceClick}
+					>
+						⠿
+					</button>
+					<h2>{section.title || untitled}</h2>
+					<button
+						type="button"
+						class="small"
+						onclick={() =>
+							(form = {
+								kind: 'section',
+								id: section.id,
+								value: { title: section.title, span: section.span }
+							})}
+					>
+						{$t('edit.editSection')}
+					</button>
+				</header>
+				<div class="cards" style:--cols={cols} data-drop="cards" data-section={section.id}>
+					{#each section.cards as card, ci (card.id)}
+						{@const label = cardLabel(card)}
+						<div
+							class="cell"
+							class:dragging={dragId === card.id}
+							class:grabbed={grab?.id === card.id}
+							class:invalid={invalidIds.has(card.id)}
+							style:--w={Math.min(card.w, cols)}
+							style:--h={card.h}
+							data-drop="card"
+							data-section={section.id}
+							data-index={ci}
+							data-sortable-item
+							data-testid="card"
+						>
+							<button
+								type="button"
+								class="handle"
+								data-handle={card.id}
+								aria-label={$t('edit.moveHandle', { label })}
+								aria-pressed={grab?.id === card.id}
+								use:sortable={{
+									kind: 'card',
+									onover: (target) => overCard(card.id, target),
+									onstart: () => (dragId = card.id),
+									onend: () => (dragId = null)
+								}}
+								onclick={() => openCard(section.id, card)}
+								onkeydown={(e) => keyCard(e, card.id)}
+								onkeyup={noSpaceClick}
+							>
+								⠿
+							</button>
+							<button
+								type="button"
+								class="face"
+								disabled={card.type !== 'link'}
+								onclick={() => openCard(section.id, card)}
+							>
+								{#if card.type === 'link'}
+									<LinkFace options={card.options as LinkOptions} />
+								{:else}
+									{$t('card.unsupported', { type: card.type })}
+								{/if}
+							</button>
+						</div>
+					{/each}
+				</div>
+				<button type="button" class="add" onclick={() => openCard(section.id)}>
+					+ {$t('edit.addCard')}
+				</button>
+			</section>
+		{/each}
+		<button
+			type="button"
+			class="add add-section"
+			onclick={() => (form = { kind: 'section', value: { title: '', span: 1 } })}
+		>
+			+ {$t('edit.addSection')}
+		</button>
+	</div>
+{/if}
+
+{#if form?.kind === 'board'}
+	{@const f = form}
+	<BoardDialog
+		value={f.value}
+		isNew={f.isNew}
+		otherSlugs={otherSlugs(f.isNew ? undefined : board?.id)}
+		onapply={(v: BoardValue) => applyBoard(v, f.isNew)}
+		onclose={() => (form = null)}
+		ondelete={f.isNew ? undefined : deleteBoard}
+	/>
+{:else if form?.kind === 'section'}
+	{@const f = form}
+	{@const existing = board?.sections.find((s) => s.id === f.id)}
+	<SectionDialog
+		value={f.value}
+		isNew={!f.id}
+		onapply={(v: SectionValue) => applySection(v, f.id)}
+		onclose={() => (form = null)}
+		ondelete={existing ? () => deleteSection(existing) : undefined}
+	/>
+{:else if form?.kind === 'card'}
+	{@const f = form}
+	<CardDialog
+		value={f.value}
+		isNew={!f.id}
+		onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
+		onclose={() => (form = null)}
+		ondelete={f.id ? () => deleteCard(f.id!, f.value.options.label) : undefined}
+	/>
+{/if}
+
+{#if editor.failure?.kind === 'stale'}
+	<dialog
+		use:showModal
+		oncancel={(e) => e.preventDefault()}
+		class="conflict"
+		role="alertdialog"
+		aria-labelledby="conflict-title"
+		aria-describedby="conflict-body"
+	>
+		<h2 id="conflict-title">{$t('edit.conflictTitle')}</h2>
+		<p id="conflict-body">{$t('edit.conflictBody')}</p>
+		<div class="buttons">
+			<button type="button" onclick={reload}>{$t('edit.reload')}</button>
+			<button type="button" class="primary" onclick={overwrite}>{$t('edit.overwrite')}</button>
+		</div>
+	</dialog>
+{/if}
+
+<style>
+	.toolbar {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		margin: -1rem -1rem 1rem;
+		padding: 0.5rem 1rem;
+		border-bottom: 1px solid var(--border);
+		background: var(--bg);
+	}
+	.spacer {
+		flex: 1;
+	}
+	button {
+		padding: 0.375rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		background: var(--card-bg);
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	button:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+	.primary {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-fg);
+	}
+	.problems {
+		margin: 0 0 1rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--danger);
+		border-radius: 0.75rem;
+		color: var(--danger);
+	}
+	.problems p {
+		margin: 0 0 0.25rem;
+	}
+	.board {
+		display: grid;
+		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+		gap: 1.5rem;
+		align-items: start;
+	}
+	.section {
+		grid-column: span var(--span);
+		min-width: 0;
+		padding: 0.5rem;
+		border: 1px dashed var(--border);
+		border-radius: 0.75rem;
+	}
+	header {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-bottom: 0.5rem;
+	}
+	h2 {
+		flex: 1;
+		margin: 0;
+		overflow: hidden;
+		font-size: 1rem;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.small {
+		padding: 0.125rem 0.5rem;
+		font-size: 0.8125rem;
+	}
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+		grid-auto-rows: var(--row-h);
+		gap: 0.5rem;
+		min-height: var(--row-h);
+	}
+	.cell {
+		position: relative;
+		grid-column: span var(--w);
+		grid-row: span var(--h);
+		min-width: 0;
+		container-type: inline-size;
+	}
+	.face {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		width: 100%;
+		height: 100%;
+		padding: 0.75rem 0.75rem 0.75rem 1.75rem;
+		border: none;
+		border-radius: 0.75rem;
+		background: var(--card-bg);
+		text-align: left;
+		overflow: hidden;
+	}
+	@container (max-width: 8rem) {
+		.face {
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.25rem;
+			padding: 0.375rem 0.375rem 0.375rem 1.5rem;
+		}
+	}
+	.handle {
+		touch-action: none;
+		cursor: grab;
+		padding: 0.25rem;
+		border: none;
+		background: transparent;
+		line-height: 1;
+	}
+	.cell .handle {
+		position: absolute;
+		top: 0;
+		left: 0;
+		bottom: 0;
+		z-index: 1;
+		width: 1.5rem;
+		border-radius: 0.75rem 0 0 0.75rem;
+	}
+	.dragging {
+		opacity: 0.35;
+	}
+	.grabbed {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+		border-radius: 0.75rem;
+	}
+	.invalid {
+		outline: 2px solid var(--danger);
+		outline-offset: 2px;
+		border-radius: 0.75rem;
+	}
+	.add {
+		width: 100%;
+		margin-top: 0.5rem;
+		border-style: dashed;
+		color: var(--muted);
+	}
+	.add-section {
+		margin: 0;
+		align-self: stretch;
+		min-height: var(--row-h);
+	}
+	.conflict {
+		width: min(28rem, calc(100vw - 2rem));
+		border: 1px solid var(--border);
+		border-radius: 0.75rem;
+		background: var(--bg);
+		color: inherit;
+		box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.3);
+	}
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.5rem;
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+</style>

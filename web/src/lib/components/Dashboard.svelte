@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { editMode } from '#lib/config/mode.svelte.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import { t } from '#lib/i18n/index.js';
 	import Board from './Board.svelte';
@@ -11,7 +12,9 @@
 	const board = $derived(slug === undefined ? boards[0] : boards.find((b) => b.slug === slug));
 </script>
 
-{#if configState.status === 'loading' && !configState.doc}
+{#if editMode.View}
+	<editMode.View {slug} />
+{:else if configState.status === 'loading' && !configState.doc}
 	<p role="status">{$t('dashboard.loading')}</p>
 {:else if configState.status === 'error'}
 	<div role="alert">
