@@ -1,9 +1,18 @@
 version: 2
+# Policy: propose minor/patch updates (grouped) and security fixes; skip major
+# bumps that must move together with the runtime or the framework:
+# - Node stays on the current LTS line (Dockerfile node:22, setup-node 22);
+#   @types/node must match it. Change all three by hand when moving LTS.
+# - TypeScript majors wait until SvelteKit supports them.
+# A 7-day cooldown avoids freshly published (possibly hijacked) releases.
+# Security updates ignore these rules and the cooldown.
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
 
@@ -11,22 +20,39 @@ updates:
     directory: /web
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
     groups:
-      web-dev:
-        dependency-type: development
+      web-minor:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
+    groups:
+      actions:
+        patterns: ["*"]
 
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]
