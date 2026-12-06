@@ -10,7 +10,7 @@ help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
 
 web-deps:
-	cd web && npm ci
+	cd web && npm ci --ignore-scripts
 
 web-build: web-deps
 	cd web && npm run build
@@ -42,7 +42,7 @@ lint-go:
 	$(GOLANGCI_LINT) run
 
 lint-web: web-deps
-	cd web && npm run lint && npm run check
+	cd web && npm run check && npm run lint
 
 fmt: ## Format Go and frontend code
 	gofmt -w cmd internal web/embed.go

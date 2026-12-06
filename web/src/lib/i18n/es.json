@@ -3,5 +3,8 @@
 	"app.tagline": "Tu homelab, a un clic.",
 	"health.checking": "Comprobando servidor…",
 	"health.ok": "Servidor en línea · versión {version}",
-	"health.error": "Servidor no disponible"
+	"health.error": "Servidor no disponible",
+	"error.notFound": "Página no encontrada",
+	"error.generic": "Algo ha ido mal",
+	"error.backHome": "Volver al panel"
 }

@@ -15,6 +15,7 @@ test.describe('home (en)', () => {
 		expect(res?.status()).toBe(200);
 		// The SPA booted and rendered its own not-found page.
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('404');
+		await expect(page.getByTestId('error-message')).toHaveText('Page not found');
 	});
 });
 
@@ -25,5 +26,11 @@ test.describe('home (es)', () => {
 		await page.goto('/');
 		await expect(page.getByTestId('health')).toHaveText(/^Servidor en línea · versión /);
 		await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+	});
+
+	test('the not-found page is translated', async ({ page }) => {
+		await page.goto('/no/existe');
+		await expect(page.getByTestId('error-message')).toHaveText('Página no encontrada');
+		await expect(page.getByRole('link', { name: 'Volver al panel' })).toBeVisible();
 	});
 });
