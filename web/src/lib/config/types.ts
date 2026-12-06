@@ -1,4 +1,4 @@
-// Mirrors the config document schema v4 (docs/adr/0004, 0009). Kept by hand: the
+// Mirrors the config document schema v5 (docs/adr/0004, 0009, 0010). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
 import type { Theme } from '#lib/theme/tokens.js';
 
@@ -26,14 +26,21 @@ export interface Section {
 	id: string;
 	title: string;
 	span: number;
+	/** One column of short rows instead of the grid; omitted = grid (ADR 0010). */
+	layout?: SectionLayout;
 	cards: Card[];
 }
+
+export type SectionLayout = 'grid' | 'list';
+export type CardVariant = 'compact' | 'tile';
 
 export interface Card {
 	id: string;
 	type: string;
 	w: number;
 	h: number;
+	/** How the card looks; omitted = compact (ADR 0010). */
+	variant?: CardVariant;
 	options: unknown;
 }
 

@@ -11,6 +11,7 @@
 	import { applyTheme } from '#lib/theme/apply.js';
 	import { themePreview } from '#lib/theme/preview.svelte.js';
 	import '#lib/theme/theme.css';
+	import '#lib/components/cards/card.css';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();

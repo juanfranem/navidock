@@ -178,10 +178,23 @@
 		const newSectionId = id ?? newId(draft);
 		editor.apply((d) => {
 			const b = d.boards.find((x) => x.id === boardId)!;
-			const s = b.sections.find((x) => x.id === id);
-			if (s) Object.assign(s, v);
-			else b.sections.push({ id: newSectionId, ...v, cards: [] });
+			let s = b.sections.find((x) => x.id === id);
+			if (!s) {
+				s = { id: newSectionId, title: '', span: 1, cards: [] };
+				b.sections.push(s);
+			}
+			s.title = v.title;
+			s.span = v.span;
+			// Defaults stay out of the file (ADR 0010).
+			if (v.layout === 'grid') delete s.layout;
+			else s.layout = v.layout;
 		});
+	}
+
+	function sectionValue(section?: Section): SectionValue {
+		return section
+			? { title: section.title, span: section.span, layout: section.layout ?? 'grid' }
+			: { title: '', span: 1, layout: 'grid' };
 	}
 
 	function deleteSection(section: Section) {
@@ -201,9 +214,14 @@
 		const newCardId = id ?? newId(draft);
 		editor.apply((d) => {
 			const s = d.boards.flatMap((b) => b.sections).find((x) => x.id === sectionId)!;
-			const c = s.cards.find((x) => x.id === id);
-			if (c) Object.assign(c, { w: v.w, h: v.h, options: v.options });
-			else s.cards.push({ id: newCardId, type: 'link', w: v.w, h: v.h, options: v.options });
+			let c = s.cards.find((x) => x.id === id);
+			if (!c) {
+				c = { id: newCardId, type: 'link', w: 1, h: 1, options: {} };
+				s.cards.push(c);
+			}
+			Object.assign(c, { w: v.w, h: v.h, options: v.options });
+			if (v.variant === 'compact') delete c.variant;
+			else c.variant = v.variant;
 		});
 	}
 
@@ -223,8 +241,13 @@
 			section: sectionId,
 			id: card?.id,
 			value: card
-				? { options: card.options as LinkOptions, w: card.w, h: card.h }
-				: { options: { label: '', url: '' }, w: 1, h: 1 }
+				? {
+						options: card.options as LinkOptions,
+						w: card.w,
+						h: card.h,
+						variant: card.variant ?? 'compact'
+					}
+				: { options: { label: '', url: '' }, w: 1, h: 1, variant: 'compact' }
 		};
 	}
 
@@ -480,6 +503,7 @@
 				class:grabbed={grab?.id === section.id}
 				class:invalid={invalidIds.has(section.id)}
 				style:--span={span}
+				data-layout={section.layout ?? 'grid'}
 				data-drop="section"
 				data-index={si}
 				data-sortable-item
@@ -499,11 +523,7 @@
 							onend: () => (dragId = null)
 						}}
 						onclick={() =>
-							(form = {
-								kind: 'section',
-								id: section.id,
-								value: { title: section.title, span: section.span }
-							})}
+							(form = { kind: 'section', id: section.id, value: sectionValue(section) })}
 						onkeydown={(e) => keySection(e, section.id)}
 						onkeyup={noSpaceClick}
 					>
@@ -514,11 +534,7 @@
 						type="button"
 						class="small"
 						onclick={() =>
-							(form = {
-								kind: 'section',
-								id: section.id,
-								value: { title: section.title, span: section.span }
-							})}
+							(form = { kind: 'section', id: section.id, value: sectionValue(section) })}
 					>
 						{$t('edit.editSection')}
 					</button>
@@ -536,6 +552,8 @@
 							data-drop="card"
 							data-section={section.id}
 							data-index={ci}
+							data-type={card.type}
+							data-variant={card.variant ?? 'compact'}
 							data-sortable-item
 							data-testid="card"
 						>
@@ -559,7 +577,7 @@
 							</button>
 							<button
 								type="button"
-								class="face"
+								class="face card-face"
 								disabled={card.type !== 'link'}
 								onclick={() => openCard(section.id, card)}
 							>
@@ -580,7 +598,7 @@
 		<button
 			type="button"
 			class="add add-section"
-			onclick={() => (form = { kind: 'section', value: { title: '', span: 1 } })}
+			onclick={() => (form = { kind: 'section', value: sectionValue() })}
 		>
 			+ {$t('edit.addSection')}
 		</button>
@@ -612,6 +630,7 @@
 	<CardDialog
 		value={f.value}
 		isNew={!f.id}
+		inList={board?.sections.find((s) => s.id === f.section)?.layout === 'list'}
 		onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
 		onclose={() => (form = null)}
 		ondelete={f.id ? () => deleteCard(f.id!, f.value.options.label) : undefined}

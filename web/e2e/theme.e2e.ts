@@ -93,7 +93,7 @@ test('the theme dialog previews, saves and cancels', async ({ page, request }) =
 		version: number;
 		settings?: unknown;
 	};
-	expect(doc.version).toBe(4);
+	expect(doc.version).toBe(5);
 	expect(doc.settings).toEqual({ theme: { light: { bg: '#ff0000' } } });
 	await page.reload();
 	await expect.poll(() => bodyBg(page)).toBe(RED);
