@@ -11,9 +11,17 @@ import (
 	"strings"
 )
 
-// CurrentVersion is the only schema version this binary reads and writes.
-// Every schema change bumps it and adds a migration (ADR 0004).
-const CurrentVersion = 1
+// CurrentVersion is the schema version this binary writes. Older versions
+// are read and migrated (see migrations); every schema change bumps it and
+// adds a migration (ADR 0004).
+const CurrentVersion = 2
+
+// migrations[v] upgrades a decoded version-v document to version v+1.
+var migrations = map[int]func(*Document){
+	// v2 only adds optional link options (status, insecureTls), so a v1
+	// document is already a valid v2 document.
+	1: func(*Document) {},
+}
 
 // Document is the whole dashboard configuration.
 type Document struct {
@@ -73,33 +81,47 @@ type DecodeError struct {
 func (e *DecodeError) Error() string { return e.Code + ": " + e.Err.Error() }
 func (e *DecodeError) Unwrap() error { return e.Err }
 
-// Decode reads a document strictly: unknown fields and trailing data are
-// errors, and the version is checked before anything else so a file from a
-// newer NaviDock is reported as such instead of as unknown fields.
+// Decode reads a document strictly and migrates it to CurrentVersion.
+// Unknown fields and trailing data are errors, and the version is checked
+// before anything else so a file from a newer NaviDock is reported as such
+// instead of as unknown fields.
 func Decode(r io.Reader) (Document, error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return Document{}, &DecodeError{Code: CodeInvalidJSON, Err: err}
 	}
-
-	var head struct {
-		Version *int `json:"version"`
-	}
-	if err := json.Unmarshal(data, &head); err != nil {
-		return Document{}, &DecodeError{Code: CodeInvalidJSON, Err: err}
-	}
-	if head.Version == nil || *head.Version != CurrentVersion {
-		return Document{}, &DecodeError{
-			Code: CodeUnsupportedVersion,
-			Err:  fmt.Errorf("this NaviDock reads schema version %d", CurrentVersion),
-		}
+	version, err := fileVersion(data)
+	if err != nil {
+		return Document{}, err
 	}
 
 	var doc Document
 	if err := decodeStrict(data, &doc); err != nil {
 		return Document{}, err
 	}
+	for v := version; v < CurrentVersion; v++ {
+		migrations[v](&doc)
+	}
+	doc.Version = CurrentVersion
 	return doc, nil
+}
+
+// fileVersion returns the schema version of a raw document if this binary
+// can read it (1..CurrentVersion).
+func fileVersion(data []byte) (int, error) {
+	var head struct {
+		Version *int `json:"version"`
+	}
+	if err := json.Unmarshal(data, &head); err != nil {
+		return 0, &DecodeError{Code: CodeInvalidJSON, Err: err}
+	}
+	if head.Version == nil || *head.Version < 1 || *head.Version > CurrentVersion {
+		return 0, &DecodeError{
+			Code: CodeUnsupportedVersion,
+			Err:  fmt.Errorf("this NaviDock reads schema versions 1 to %d", CurrentVersion),
+		}
+	}
+	return *head.Version, nil
 }
 
 func decodeStrict(data []byte, v any) error {

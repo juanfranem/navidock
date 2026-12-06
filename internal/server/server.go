@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/status"
 )
 
 // Options configures the HTTP handler.
@@ -20,6 +21,8 @@ type Options struct {
 	Config *config.Store
 	// AllowedHosts are host names accepted besides localhost and IP literals.
 	AllowedHosts []string
+	// Status runs link status checks; nil means a default checker.
+	Status *status.Checker
 }
 
 // New returns the root HTTP handler.
@@ -27,6 +30,11 @@ func New(opts Options) http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("/api/health", health(opts.Version))
 	api.HandleFunc("/api/config", configHandler(opts.Config))
+	checker := opts.Status
+	if checker == nil {
+		checker = status.New("NaviDock/" + opts.Version)
+	}
+	api.HandleFunc("/api/status", statusHandler(opts.Config, checker))
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", nil)
 	})

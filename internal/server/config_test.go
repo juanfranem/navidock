@@ -130,7 +130,7 @@ func TestPutConfigErrors(t *testing.T) {
 			return putReq{body: `{"version":1,"boards":[],"x":1}`, contentType: "application/json", ifMatch: e}
 		}, 422, "unknown_field"},
 		{"newer version", func(e string) putReq {
-			return putReq{body: `{"version":2,"boards":[]}`, contentType: "application/json", ifMatch: e}
+			return putReq{body: `{"version":99,"boards":[]}`, contentType: "application/json", ifMatch: e}
 		}, 422, "unsupported_version"},
 		{"invalid document", func(e string) putReq {
 			return putReq{body: invalidDoc, contentType: "application/json", ifMatch: e}
