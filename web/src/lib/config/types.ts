@@ -1,5 +1,6 @@
-// Mirrors the config document schema v3 (docs/adr/0004, M1e). Kept by hand: the
+// Mirrors the config document schema v4 (docs/adr/0004, 0009). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
+import type { Theme } from '#lib/theme/tokens.js';
 
 export interface ConfigDocument {
 	version: number;
@@ -10,6 +11,8 @@ export interface ConfigDocument {
 export interface Settings {
 	/** Show a letter instead of loading icon images from other sites. */
 	blockRemoteIcons?: boolean;
+	/** Colour scheme and colour overrides (M2a, ADR 0009). */
+	theme?: Theme;
 }
 
 export interface Board {

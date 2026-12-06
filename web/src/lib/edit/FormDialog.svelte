@@ -84,7 +84,7 @@
 		align-items: center;
 		gap: 0.5rem;
 	}
-	form :global(input:not([type='checkbox'])),
+	form :global(input:not([type='checkbox']):not([type='radio'])),
 	form :global(select) {
 		padding: 0.375rem 0.5rem;
 		border: 1px solid var(--border);

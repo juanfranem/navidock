@@ -1,0 +1,57 @@
+// Theme tokens (ADR 0009). The defaults must match the var() fallbacks in
+// theme.css; theme.spec.ts checks it.
+
+export const TOKENS = [
+	'bg',
+	'fg',
+	'muted',
+	'border',
+	'cardBg',
+	'cardBgHover',
+	'iconBg',
+	'accent',
+	'accentFg',
+	'danger',
+	'ok'
+] as const;
+export type Token = (typeof TOKENS)[number];
+export const SCHEMES = ['light', 'dark'] as const;
+export type Scheme = (typeof SCHEMES)[number];
+
+export type Palette = Partial<Record<Token, string>>;
+export interface Theme {
+	/** Forces a scheme; omitted follows the system. */
+	mode?: Scheme;
+	light?: Palette;
+	dark?: Palette;
+}
+
+const ACCENTS = { accent: '#2f6fed', accentFg: '#ffffff', danger: '#c62828', ok: '#2e7d32' };
+
+export const DEFAULTS: Record<Scheme, Record<Token, string>> = {
+	light: {
+		bg: '#f6f7f9',
+		fg: '#1b1f24',
+		muted: '#6b7280',
+		border: '#d6d9de',
+		cardBg: '#ffffff',
+		cardBgHover: '#eef1f5',
+		iconBg: '#e6eaf0',
+		...ACCENTS
+	},
+	dark: {
+		bg: '#121418',
+		fg: '#e6e8eb',
+		muted: '#9aa1ab',
+		border: '#2c3138',
+		cardBg: '#1c2026',
+		cardBgHover: '#262b33',
+		iconBg: '#2a3038',
+		...ACCENTS
+	}
+};
+
+/** The custom property carrying a user colour, e.g. --nd-dark-card-bg. */
+export function cssVar(scheme: Scheme, token: Token): string {
+	return `--nd-${scheme}-${token.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`;
+}

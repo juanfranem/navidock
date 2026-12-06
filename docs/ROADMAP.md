@@ -13,7 +13,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M1c | Core dashboard: edit mode & drag and drop | M1b | done |
 | M1d | Core dashboard: link status indicator 🔒 | M1c | done |
 | M1e | Remote icons setting & Content-Security-Policy | M1c | done |
-| M2a | Theming: light/dark themes & theme editor | M1e | doing |
+| M2a | Theming: light/dark themes & theme editor | M1e | done |
 | M2b | Theming: card variants & list sections | M2a | todo |
 | M2c | Theming: custom CSS 🔒 | M2a | blocked (needs maintainer) #20 |
 | M2d | Theming: themes from a URL 🔒 | M2a | blocked (needs maintainer) #21 |

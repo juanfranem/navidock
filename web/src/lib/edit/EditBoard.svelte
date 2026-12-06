@@ -9,13 +9,16 @@
 	import { editMode, stopEditing } from '#lib/config/mode.svelte.js';
 	import { moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
 	import { configState } from '#lib/config/state.svelte.js';
-	import type { Card, LinkOptions, Section, Settings } from '#lib/config/types.js';
+	import { setSetting } from '#lib/config/settings.js';
+	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
+	import type { Theme } from '#lib/theme/tokens.js';
 	import { t } from '#lib/i18n/index.js';
 	import BoardDialog from './BoardDialog.svelte';
 	import CardDialog from './CardDialog.svelte';
 	import { locate } from './paths.js';
 	import SectionDialog from './SectionDialog.svelte';
 	import SettingsDialog from './SettingsDialog.svelte';
+	import ThemeDialog from './ThemeDialog.svelte';
 	import { sortable, type DropTarget } from './sortable.js';
 	import type { BoardValue, CardValue, SectionValue } from './types.js';
 
@@ -117,7 +120,8 @@
 		| { kind: 'board'; isNew: boolean; value: BoardValue }
 		| { kind: 'section'; id?: string; value: SectionValue }
 		| { kind: 'card'; section: string; id?: string; value: CardValue }
-		| { kind: 'settings' };
+		| { kind: 'settings' }
+		| { kind: 'theme' };
 	let form = $state<Form | null>(null);
 
 	const otherSlugs = (exceptId?: string) =>
@@ -432,6 +436,9 @@
 	<button type="button" onclick={() => (form = { kind: 'settings' })}>
 		{$t('edit.dashboardSettings')}
 	</button>
+	<button type="button" onclick={() => (form = { kind: 'theme' })}>
+		{$t('edit.theme')}
+	</button>
 	<span class="spacer"></span>
 	<button type="button" onclick={cancel}>{$t('edit.cancel')}</button>
 	<button type="button" class="primary" onclick={save} disabled={!editor.dirty || editor.saving}>
@@ -611,12 +618,15 @@
 	/>
 {:else if form?.kind === 'settings'}
 	<SettingsDialog
-		value={draft.settings ?? {}}
-		onapply={(v: Settings) =>
-			editor.apply((d) => {
-				if (Object.keys(v).length) d.settings = v;
-				else delete d.settings;
-			})}
+		blockRemoteIcons={draft.settings?.blockRemoteIcons === true}
+		onapply={(block: boolean) =>
+			editor.apply((d) => setSetting(d, 'blockRemoteIcons', block || undefined))}
+		onclose={() => (form = null)}
+	/>
+{:else if form?.kind === 'theme'}
+	<ThemeDialog
+		value={draft.settings?.theme ?? {}}
+		onapply={(theme: Theme | undefined) => editor.apply((d) => setSetting(d, 'theme', theme))}
 		onclose={() => (form = null)}
 	/>
 {/if}

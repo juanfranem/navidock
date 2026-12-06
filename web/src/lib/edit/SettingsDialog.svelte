@@ -1,24 +1,23 @@
 <script lang="ts">
-	import type { Settings } from '#lib/config/types.js';
 	import { t } from '#lib/i18n/index.js';
 	import FormDialog from './FormDialog.svelte';
 
-	/** Settings for the whole dashboard (M1e). */
+	/** The "load icons from other sites" setting (M1e). */
 	let {
-		value,
+		blockRemoteIcons,
 		onapply,
 		onclose
 	}: {
-		value: Settings;
-		onapply: (v: Settings) => void;
+		blockRemoteIcons: boolean;
+		onapply: (blockRemoteIcons: boolean) => void;
 		onclose: () => void;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	let loadRemoteIcons = $state(value.blockRemoteIcons !== true);
+	let loadRemoteIcons = $state(!blockRemoteIcons);
 
 	function apply(): boolean {
-		onapply(loadRemoteIcons ? {} : { blockRemoteIcons: true });
+		onapply(!loadRemoteIcons);
 		return true;
 	}
 </script>

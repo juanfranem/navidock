@@ -1,0 +1,49 @@
+/* Colour tokens (ADR 0009). Each one reads the user colour set on <html> by
+ * #lib/theme/apply.js, falling back to the built-in default. Defaults must
+ * match #lib/theme/tokens.js (checked by theme.spec.ts). data-theme forces a
+ * scheme; without it the system preference decides. */
+:root {
+	color-scheme: light;
+	--bg: var(--nd-light-bg, #f6f7f9);
+	--fg: var(--nd-light-fg, #1b1f24);
+	--muted: var(--nd-light-muted, #6b7280);
+	--border: var(--nd-light-border, #d6d9de);
+	--card-bg: var(--nd-light-card-bg, #ffffff);
+	--card-bg-hover: var(--nd-light-card-bg-hover, #eef1f5);
+	--icon-bg: var(--nd-light-icon-bg, #e6eaf0);
+	--accent: var(--nd-light-accent, #2f6fed);
+	--accent-fg: var(--nd-light-accent-fg, #ffffff);
+	--danger: var(--nd-light-danger, #c62828);
+	--ok: var(--nd-light-ok, #2e7d32);
+	--row-h: 4.5rem;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--bg: var(--nd-dark-bg, #121418);
+	--fg: var(--nd-dark-fg, #e6e8eb);
+	--muted: var(--nd-dark-muted, #9aa1ab);
+	--border: var(--nd-dark-border, #2c3138);
+	--card-bg: var(--nd-dark-card-bg, #1c2026);
+	--card-bg-hover: var(--nd-dark-card-bg-hover, #262b33);
+	--icon-bg: var(--nd-dark-icon-bg, #2a3038);
+	--accent: var(--nd-dark-accent, #2f6fed);
+	--accent-fg: var(--nd-dark-accent-fg, #ffffff);
+	--danger: var(--nd-dark-danger, #c62828);
+	--ok: var(--nd-dark-ok, #2e7d32);
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		color-scheme: dark;
+		--bg: var(--nd-dark-bg, #121418);
+		--fg: var(--nd-dark-fg, #e6e8eb);
+		--muted: var(--nd-dark-muted, #9aa1ab);
+		--border: var(--nd-dark-border, #2c3138);
+		--card-bg: var(--nd-dark-card-bg, #1c2026);
+		--card-bg-hover: var(--nd-dark-card-bg-hover, #262b33);
+		--icon-bg: var(--nd-dark-icon-bg, #2a3038);
+		--accent: var(--nd-dark-accent, #2f6fed);
+		--accent-fg: var(--nd-dark-accent-fg, #ffffff);
+		--danger: var(--nd-dark-danger, #c62828);
+		--ok: var(--nd-dark-ok, #2e7d32);
+	}
+}
