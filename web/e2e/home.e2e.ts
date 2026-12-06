@@ -5,7 +5,8 @@ test.describe('home (en)', () => {
 
 	test('shows the title and the backend health', async ({ page }) => {
 		await page.goto('/');
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('NaviDock');
+		await expect(page.getByRole('link', { name: 'NaviDock' })).toBeVisible();
+		await expect(page).toHaveTitle('NaviDock');
 		await expect(page.getByTestId('health')).toHaveText(/^Server online · version /);
 		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	});

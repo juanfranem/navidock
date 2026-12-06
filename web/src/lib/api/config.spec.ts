@@ -51,7 +51,8 @@ describe('putConfig', () => {
 	});
 
 	it('maps 422 to invalid with code and details', async () => {
-		const body = '{"error":"invalid_config","details":[{"path":"boards[0].slug","code":"invalid_format"}]}';
+		const body =
+			'{"error":"invalid_config","details":[{"path":"boards[0].slug","code":"invalid_format"}]}';
 		expect(await putConfig(doc, '"e"', reply(422, body))).toEqual({
 			ok: false,
 			error: {

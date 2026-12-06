@@ -1,0 +1,80 @@
+{
+	"version": 1,
+	"boards": [
+		{
+			"id": "bHome",
+			"slug": "home",
+			"title": "Home",
+			"sections": [
+				{
+					"id": "sMedia",
+					"title": "Media",
+					"span": 1,
+					"cards": [
+						{
+							"id": "cJelly",
+							"type": "link",
+							"w": 2,
+							"h": 1,
+							"options": {
+								"label": "Jellyfin",
+								"url": "http://jellyfin.home.lan:8096",
+								"icon": "http://127.0.0.1:4173/missing-icon.png",
+								"newTab": true
+							}
+						},
+						{
+							"id": "cSonarr",
+							"type": "link",
+							"w": 2,
+							"h": 1,
+							"options": { "label": "Sonarr", "url": "http://sonarr.home.lan", "icon": "📺" }
+						},
+						{
+							"id": "cRadarr",
+							"type": "link",
+							"w": 1,
+							"h": 1,
+							"options": { "label": "radarr", "url": "https://radarr.home.lan" }
+						}
+					]
+				},
+				{
+					"id": "sTools",
+					"title": "Tools",
+					"span": 2,
+					"cards": [
+						{
+							"id": "cRouter",
+							"type": "link",
+							"w": 4,
+							"h": 2,
+							"options": { "label": "Router", "url": "http://192.168.1.1" }
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "bLab",
+			"slug": "lab",
+			"title": "Lab",
+			"sections": [
+				{
+					"id": "sLab",
+					"title": "",
+					"span": 1,
+					"cards": [
+						{
+							"id": "cProxmox",
+							"type": "link",
+							"w": 1,
+							"h": 1,
+							"options": { "label": "Proxmox", "url": "https://pve.home.lan:8006" }
+						}
+					]
+				}
+			]
+		}
+	]
+}

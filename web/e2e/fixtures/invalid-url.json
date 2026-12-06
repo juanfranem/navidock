@@ -1,0 +1,26 @@
+{
+	"version": 1,
+	"boards": [
+		{
+			"id": "b1",
+			"slug": "x",
+			"title": "X",
+			"sections": [
+				{
+					"id": "s1",
+					"title": "",
+					"span": 1,
+					"cards": [
+						{
+							"id": "c1",
+							"type": "link",
+							"w": 1,
+							"h": 1,
+							"options": { "label": "FTP", "url": "ftp://files.home.lan" }
+						}
+					]
+				}
+			]
+		}
+	]
+}

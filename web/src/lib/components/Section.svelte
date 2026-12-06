@@ -1,0 +1,58 @@
+<script lang="ts">
+	import { t } from '#lib/i18n/index.js';
+	import type { Section } from '#lib/config/types.js';
+	import { cardComponents } from './cards/registry.js';
+
+	let { section, span }: { section: Section; span: number } = $props();
+
+	const columns = $derived(4 * span);
+</script>
+
+<section class="section" style:--span={span} data-testid="section">
+	{#if section.title}
+		<h2>{section.title}</h2>
+	{/if}
+	<div class="cards" style:--cols={columns}>
+		{#each section.cards as card (card.id)}
+			{@const Card = cardComponents[card.type]}
+			<div class="cell" style:--w={Math.min(card.w, columns)} style:--h={card.h} data-testid="card">
+				{#if Card}
+					<Card options={card.options} />
+				{:else}
+					<div class="unsupported">{$t('card.unsupported', { type: card.type })}</div>
+				{/if}
+			</div>
+		{/each}
+	</div>
+</section>
+
+<style>
+	.section {
+		grid-column: span var(--span);
+		min-width: 0;
+	}
+	h2 {
+		margin: 0 0 0.5rem;
+		font-size: 1rem;
+		font-weight: 600;
+	}
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+		grid-auto-rows: var(--row-h);
+		gap: 0.5rem;
+	}
+	.cell {
+		grid-column: span var(--w);
+		grid-row: span var(--h);
+		min-width: 0;
+	}
+	.unsupported {
+		height: 100%;
+		padding: 0.75rem;
+		border: 1px dashed var(--muted);
+		border-radius: 0.75rem;
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+</style>

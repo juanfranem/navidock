@@ -7,13 +7,17 @@ export type ApiError =
 
 /** raw is the exact response body, used for export without re-serialising. */
 export type ConfigResult =
-	| { ok: true; doc: ConfigDocument; raw: string; etag: string }
-	| { ok: false; error: ApiError };
+	{ ok: true; doc: ConfigDocument; raw: string; etag: string } | { ok: false; error: ApiError };
 
 async function toResult(res: Response): Promise<ConfigResult> {
 	if (res.ok) {
 		const raw = await res.text();
-		return { ok: true, doc: JSON.parse(raw) as ConfigDocument, raw, etag: res.headers.get('ETag') ?? '' };
+		return {
+			ok: true,
+			doc: JSON.parse(raw) as ConfigDocument,
+			raw,
+			etag: res.headers.get('ETag') ?? ''
+		};
 	}
 	if (res.status === 412) return { ok: false, error: { kind: 'stale' } };
 	if (res.status === 422) {
