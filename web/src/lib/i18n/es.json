@@ -1,0 +1,7 @@
+{
+	"app.title": "NaviDock",
+	"app.tagline": "Tu homelab, a un clic.",
+	"health.checking": "Comprobando servidor…",
+	"health.ok": "Servidor en línea · versión {version}",
+	"health.error": "Servidor no disponible"
+}
