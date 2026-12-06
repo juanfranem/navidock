@@ -146,6 +146,43 @@ func TestRunFailsOnUnusableDataDir(t *testing.T) {
 	}
 }
 
+func TestRunAllowedHosts(t *testing.T) {
+	addr := freeAddr(t)
+	env := func(k string) string {
+		if k == "NAVIDOCK_ALLOWED_HOSTS" {
+			return "navidock.home.lan"
+		}
+		return ""
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	go func() { done <- run(ctx, []string{"-addr", addr, "-data", t.TempDir()}, env, io.Discard) }()
+	defer func() { cancel(); <-done }()
+
+	status := func(host string) int {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/api/health", nil)
+		req.Host = host
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return 0
+		}
+		_ = res.Body.Close()
+		return res.StatusCode
+	}
+	for range 50 {
+		if status(addr) == http.StatusOK {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if got := status("navidock.home.lan"); got != http.StatusOK {
+		t.Fatalf("allowed host from env: status %d", got)
+	}
+	if got := status("evil.example.com"); got != http.StatusForbidden {
+		t.Fatalf("foreign host: status %d, want 403", got)
+	}
+}
+
 func TestHealthcheckFlag(t *testing.T) {
 	healthy := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer healthy.Close()

@@ -1,6 +1,6 @@
 # M1d — Link card status indicator 🔒
 
-> **Blocked until the maintainer answers decision S1** (see the "M1 overview" at the end of [m1a-config-store-api.md](m1a-config-store-api.md)). The design below assumes the recommended option (a): server-side check. If the maintainer picks (b) browser-side or (c) defer, rewrite this spec before implementing.
+> **Decision S1 answered (#8): option A**, with TLS verification on by default plus a per-card opt-out, and link-local / metadata ranges blocked. See [ADR 0007](../adr/0007-m1-security-decisions.md).
 
 ## Goal
 A link card can optionally show whether its service is up (green/red dot with latency), checked periodically while the dashboard is open.

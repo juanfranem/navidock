@@ -13,5 +13,12 @@ The Docker image runs as the non-root user `65532`. If you mount a host folder o
 
 Until authentication arrives, anyone who can reach NaviDock can change the dashboard: on a shared network, put it behind your reverse proxy's authentication.
 
+## Host names
+NaviDock only answers requests addressed to `localhost`, an IP address, or a host name you allow. This blocks DNS-rebinding attacks from other websites. If you open NaviDock by name (for example `navidock.home.lan` or your reverse-proxy domain), list it once:
+
+```sh
+NAVIDOCK_ALLOWED_HOSTS=navidock.home.lan,dash.example.com   # or -allowed-hosts
+```
+
 ## License
 [MIT](LICENSE)
