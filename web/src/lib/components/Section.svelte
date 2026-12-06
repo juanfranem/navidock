@@ -46,6 +46,8 @@
 		grid-column: span var(--w);
 		grid-row: span var(--h);
 		min-width: 0;
+		/* Lets cards adapt to their own width (narrow cells stack). */
+		container-type: inline-size;
 	}
 	.unsupported {
 		height: 100%;

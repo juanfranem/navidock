@@ -80,6 +80,9 @@
 			--icon-bg: #2a3038;
 		}
 	}
+	:global(*, *::before, *::after) {
+		box-sizing: border-box;
+	}
 	:global(body) {
 		margin: 0;
 		background: var(--bg);

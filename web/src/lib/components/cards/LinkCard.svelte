@@ -29,6 +29,7 @@
 	<a
 		class="card link"
 		{href}
+		title={options.label}
 		target={options.newTab ? '_blank' : undefined}
 		rel={options.newTab ? 'noopener noreferrer' : undefined}
 	>
@@ -36,7 +37,7 @@
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<div class="card link">{@render body()}</div>
+	<div class="card link" title={options.label}>{@render body()}</div>
 {/if}
 
 <style>
@@ -76,5 +77,23 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	/* Narrow cells: icon above a small label so the label stays visible. */
+	@container (max-width: 8rem) {
+		.card {
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.25rem;
+			padding: 0.375rem;
+		}
+		.icon {
+			width: 2rem;
+			height: 2rem;
+			font-size: 1rem;
+		}
+		.label {
+			max-width: 100%;
+			font-size: 0.75rem;
+		}
 	}
 </style>

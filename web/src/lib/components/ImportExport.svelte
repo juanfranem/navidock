@@ -164,7 +164,7 @@
 		color: #fff;
 	}
 	dialog {
-		max-width: 28rem;
+		max-width: min(28rem, calc(100vw - 2rem));
 		border: 1px solid var(--border);
 		border-radius: 0.75rem;
 		background: var(--bg);

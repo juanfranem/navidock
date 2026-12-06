@@ -31,6 +31,9 @@
 {/if}
 
 <style>
+	a {
+		color: var(--accent);
+	}
 	.visually-hidden {
 		position: absolute;
 		width: 1px;

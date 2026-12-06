@@ -70,6 +70,12 @@ test.describe('layout', () => {
 		const tw = (await tools.boundingBox())!.width;
 		expect(tw / mw).toBeGreaterThan(1.9);
 		expect(tw / mw).toBeLessThan(2.3);
+		// Each card fills exactly its grid cell (no overflow onto the next row).
+		for (const cell of await page.getByTestId('card').all()) {
+			const c = (await cell.boundingBox())!;
+			const k = (await cell.locator('.card').boundingBox())!;
+			expect(Math.abs(k.height - c.height)).toBeLessThan(1);
+		}
 		await expect(page.getByTestId('card')).toHaveText(cardLabels.map((l) => new RegExp(l)));
 	});
 
@@ -81,6 +87,9 @@ test.describe('layout', () => {
 		const mw = (await media.boundingBox())!.width;
 		const tw = (await tools.boundingBox())!.width;
 		expect(Math.abs(tw - mw)).toBeLessThan(2);
+		// Narrow cards keep their label visible.
+		const label = page.getByRole('link', { name: 'radarr' }).locator('.label');
+		expect((await label.boundingBox())!.width).toBeGreaterThan(20);
 		await expect(page.getByTestId('card')).toHaveText(cardLabels.map((l) => new RegExp(l)));
 	});
 });
