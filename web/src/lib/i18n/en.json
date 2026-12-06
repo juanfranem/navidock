@@ -1,0 +1,10 @@
+{
+	"app.title": "NaviDock",
+	"app.tagline": "Your homelab, one dock away.",
+	"health.checking": "Checking server…",
+	"health.ok": "Server online · version {version}",
+	"health.error": "Server unreachable",
+	"error.notFound": "Page not found",
+	"error.generic": "Something went wrong",
+	"error.backHome": "Back to the dashboard"
+}

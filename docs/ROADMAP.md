@@ -7,7 +7,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
-| M0 | Scaffolding | – | todo |
+| M0 | Scaffolding | – | done |
 | M1 | Core dashboard 🏛 | M0 | todo |
 | M2 | Theming & card styles | M1 | todo |
 | M3 | Optional authentication 🔒🏛 | M1 | todo |
@@ -28,7 +28,7 @@ Fill the Commands section of `CLAUDE.md`. After CI exists, ask the maintainer to
 Boards/pages, responsive grid layout (HA-dashboard-like), sections, edit mode with drag & drop, config persistence (decide storage in an ADR), import/export config. First card type: **shortcut/link card** (custom URL, icon, label, optional status ping).
 
 ## M2 — Theming & card styles
-Several card variants (tile, compact, list, glance/stat), light/dark themes, theme editor in the control panel, custom CSS, themes loaded from a URL (🔒 part: remote CSS safety rules).
+Several card variants (tile, compact, list, glance/stat), light/dark themes, theme editor in the control panel, custom CSS, themes loaded from a URL (🔒 part: remote CSS safety rules, together with the Content-Security-Policy header — deferred from the M0 security review).
 
 ## M3 — Optional authentication 🔒🏛
 Auth on/off from the control panel, local users, sessions; optionally reverse-proxy header auth / OIDC. Design must be approved first.

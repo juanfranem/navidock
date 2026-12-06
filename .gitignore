@@ -12,7 +12,8 @@ coverage.out
 
 # Frontend
 node_modules/
-web/build/
+web/build/*
+!web/build/.gitkeep
 web/.svelte-kit/
 test-results/
 playwright-report/
