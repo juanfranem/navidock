@@ -13,6 +13,10 @@ linters:
   exclusions:
     paths:
       - web/node_modules
+    rules:
+      # Tests read files from t.TempDir(); file-inclusion checks don't apply.
+      - path: _test\.go
+        linters: [gosec]
 
 formatters:
   enable:

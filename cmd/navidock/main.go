@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/server"
 	"github.com/juanfranem/navidock/web"
 )
@@ -38,6 +39,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	fs := flag.NewFlagSet("navidock", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	addr := fs.String("addr", defaultAddr, "listen address (env NAVIDOCK_ADDR)")
+	defaultData := "./data"
+	if v := getenv("NAVIDOCK_DATA_DIR"); v != "" {
+		defaultData = v
+	}
+	dataDir := fs.String("data", defaultData, "data directory holding config.json (env NAVIDOCK_DATA_DIR)")
 	healthcheck := fs.Bool("healthcheck", false, "check that the local server is healthy and exit")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -52,16 +58,21 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	}
 
 	log := slog.New(slog.NewTextHandler(stderr, nil))
-	if err := serve(ctx, *addr, log); err != nil {
+	store, err := config.Load(*dataDir)
+	if err != nil {
+		log.Error("cannot load config", "data", *dataDir, "err", err)
+		return 1
+	}
+	if err := serve(ctx, *addr, store, log); err != nil {
 		log.Error("server stopped", "err", err)
 		return 1
 	}
 	return 0
 }
 
-func serve(ctx context.Context, addr string, log *slog.Logger) error {
+func serve(ctx context.Context, addr string, store *config.Store, log *slog.Logger) error {
 	srv := &http.Server{
-		Handler:           server.New(server.Options{Version: version, Static: web.FS()}),
+		Handler:           server.New(server.Options{Version: version, Static: web.FS(), Config: store}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

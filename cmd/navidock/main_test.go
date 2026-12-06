@@ -6,6 +6,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -29,7 +31,7 @@ func TestRunServesAndShutsDown(t *testing.T) {
 	addr := freeAddr(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan int, 1)
-	go func() { done <- run(ctx, []string{"-addr", addr}, noEnv, io.Discard) }()
+	go func() { done <- run(ctx, []string{"-addr", addr, "-data", t.TempDir()}, noEnv, io.Discard) }()
 
 	var res *http.Response
 	var err error
@@ -65,9 +67,13 @@ func TestRunAddrFromEnv(t *testing.T) {
 	addr := freeAddr(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	dataDir := t.TempDir()
 	env := func(k string) string {
-		if k == "NAVIDOCK_ADDR" {
+		switch k {
+		case "NAVIDOCK_ADDR":
 			return addr
+		case "NAVIDOCK_DATA_DIR":
+			return dataDir
 		}
 		return ""
 	}
@@ -79,6 +85,42 @@ func TestRunAddrFromEnv(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatal("server from NAVIDOCK_ADDR never became healthy")
+}
+
+func TestRunDataDirFromEnvIsUsed(t *testing.T) {
+	addr := freeAddr(t)
+	dataDir := filepath.Join(t.TempDir(), "data")
+	env := func(k string) string {
+		switch k {
+		case "NAVIDOCK_ADDR":
+			return addr
+		case "NAVIDOCK_DATA_DIR":
+			return dataDir
+		}
+		return ""
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go run(ctx, nil, env, io.Discard)
+	for range 50 {
+		if _, err := os.Stat(filepath.Join(dataDir, "config.json")); err == nil {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("config.json was not created in NAVIDOCK_DATA_DIR")
+}
+
+func TestRunFailsOnUnusableDataDir(t *testing.T) {
+	blocker := filepath.Join(t.TempDir(), "data")
+	if err := os.WriteFile(blocker, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var stderr strings.Builder
+	code := run(context.Background(), []string{"-addr", freeAddr(t), "-data", blocker}, noEnv, &stderr)
+	if code != 1 || !strings.Contains(stderr.String(), blocker) {
+		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())
+	}
 }
 
 func TestHealthcheckFlag(t *testing.T) {

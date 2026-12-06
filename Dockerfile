@@ -19,11 +19,15 @@ COPY internal/ internal/
 COPY web/embed.go web/
 COPY --from=web /src/web/build web/build
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/navidock ./cmd/navidock
+    go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/navidock ./cmd/navidock  && mkdir -p /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 COPY --from=go /out/navidock /navidock
+# Distroless has no shell: copy an empty dir to get /data owned by nonroot (65532).
+COPY --from=go --chown=65532:65532 /out/data /data
 USER nonroot:nonroot
+ENV NAVIDOCK_DATA_DIR=/data
+VOLUME /data
 # Change the port with NAVIDOCK_ADDR (not -addr): the HEALTHCHECK reads it too.
 ENV NAVIDOCK_ADDR=:8080
 EXPOSE 8080
