@@ -91,5 +91,11 @@
 	"dnd.movedSection": "{label}: posición {position} de {total}.",
 	"dnd.dropped": "{label} soltada.",
 	"dnd.cancelled": "Movimiento cancelado. {label} vuelve a su sitio.",
-	"edit.loadFailed": "No se pudo abrir el editor. Recarga la página y vuelve a intentarlo."
+	"edit.loadFailed": "No se pudo abrir el editor. Recarga la página y vuelve a intentarlo.",
+	"status.up": "En línea, {ms} ms",
+	"status.down": "Sin conexión",
+	"status.unknown": "Comprobando estado…",
+	"form.status": "Mostrar si el servicio está en línea",
+	"form.insecureTls": "No verificar el certificado TLS",
+	"form.insecureTlsWarning": "Solo para tus propios servicios con un certificado autofirmado: la comprobación aceptará cualquier certificado, también uno falso."
 }

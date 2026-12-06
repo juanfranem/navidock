@@ -33,6 +33,10 @@ export interface LinkOptions {
 	url: string;
 	icon?: string;
 	newTab?: boolean;
+	/** Show whether the URL is reachable (checked by the server, M1d). */
+	status?: boolean;
+	/** Skip TLS certificate verification for that check. */
+	insecureTls?: boolean;
 }
 
 /** One validation problem reported by the server (path + stable code). */

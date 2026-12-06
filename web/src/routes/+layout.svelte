@@ -82,6 +82,7 @@
 		--accent: #2f6fed;
 		--accent-fg: #ffffff;
 		--danger: #c62828;
+		--ok: #2e7d32;
 		--row-h: 4.5rem;
 	}
 	@media (prefers-color-scheme: dark) {
