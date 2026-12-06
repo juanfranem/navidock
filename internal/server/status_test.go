@@ -106,11 +106,17 @@ func TestStatusEndpointAnswersByTheDeadline(t *testing.T) {
 	if _, _, err := store.Replace(etag, doc); err != nil {
 		t.Fatal(err)
 	}
+	h := New(Options{Version: "dev", Static: builtUI, Config: store})
+	// Warm the cache for "fast" with the normal deadline, so the short
+	// deadline below never races a real check (slow CI runners, -race).
+	if res := do(t, h, http.MethodGet, "/api/status?cards=fast"); !strings.Contains(res.Body.String(), `"up"`) {
+		t.Fatalf("warm-up: %s", res.Body)
+	}
+
 	old := statusDeadline
 	statusDeadline = 300 * time.Millisecond
 	defer func() { statusDeadline = old }()
 
-	h := New(Options{Version: "dev", Static: builtUI, Config: store})
 	start := time.Now()
 	res := do(t, h, http.MethodGet, "/api/status?cards=fast,slow")
 	if took := time.Since(start); took > 2*time.Second {
