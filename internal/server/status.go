@@ -1,10 +1,12 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/status"
@@ -13,10 +15,15 @@ import (
 // maxStatusCards caps the ids in one GET /api/status (M1d spec, AC2).
 const maxStatusCards = 200
 
+// statusDeadline bounds one GET /api/status (well under the server's write
+// timeout). Cards still being checked are left out of the answer and show up
+// on the next poll: their checks keep running and fill the cache.
+var statusDeadline = 15 * time.Second
+
 // statusHandler serves GET /api/status?cards=<id>,<id>. Cards are looked up
 // in the stored config, so the server only ever checks URLs the user saved.
 func statusHandler(store *config.Store, checker *status.Checker) http.HandlerFunc {
-	targets := targetIndex{store: store}
+	targets := targetIndex{store: store, checker: checker}
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", "GET")
@@ -25,31 +32,29 @@ func statusHandler(store *config.Store, checker *status.Checker) http.HandlerFun
 		}
 		var ids []string
 		if q := r.URL.Query().Get("cards"); q != "" {
-			ids = strings.Split(q, ",")
+			// SplitN: never build more than one id past the limit.
+			ids = strings.SplitN(q, ",", maxStatusCards+1)
 		}
 		if len(ids) > maxStatusCards {
 			writeError(w, http.StatusBadRequest, config.CodeTooMany, nil)
 			return
 		}
 		index := targets.get()
-		results := map[string]status.Result{}
-		var mu sync.Mutex
-		var wg sync.WaitGroup
-		seen := map[string]bool{}
+		pending := map[string]status.Pending{}
 		for _, id := range ids {
-			t, ok := index[id]
-			if !ok || seen[id] {
-				continue
+			if t, ok := index[id]; ok {
+				pending[id] = checker.Start(id, t)
 			}
-			seen[id] = true
-			wg.Go(func() {
-				res := checker.Check(id, t)
-				mu.Lock()
-				results[id] = res
-				mu.Unlock()
-			})
 		}
-		wg.Wait()
+		// Waiting needs no goroutines, and stops when the client goes away.
+		ctx, cancel := context.WithTimeout(r.Context(), statusDeadline)
+		defer cancel()
+		results := map[string]status.Result{}
+		for id, p := range pending {
+			if res, ok := p.Wait(ctx); ok {
+				results[id] = res
+			}
+		}
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, http.StatusOK, results)
 	}
@@ -58,10 +63,11 @@ func statusHandler(store *config.Store, checker *status.Checker) http.HandlerFun
 // targetIndex maps card ids with status checks on to their targets,
 // rebuilt only when the stored document changes (by ETag).
 type targetIndex struct {
-	store *config.Store
-	mu    sync.Mutex
-	etag  string
-	index map[string]status.Target
+	store   *config.Store
+	checker *status.Checker
+	mu      sync.Mutex
+	etag    string
+	index   map[string]status.Target
 }
 
 func (ti *targetIndex) get() map[string]status.Target {
@@ -87,5 +93,6 @@ func (ti *targetIndex) get() map[string]status.Target {
 		}
 	}
 	ti.etag, ti.index = etag, index
+	ti.checker.Retain(index)
 	return index
 }

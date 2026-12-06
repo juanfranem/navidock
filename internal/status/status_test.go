@@ -1,6 +1,7 @@
 package status
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -210,5 +211,45 @@ func TestAtMostFourChecksAtOnce(t *testing.T) {
 	wg.Wait()
 	if p := peak.Load(); p > 4 || p == 0 {
 		t.Fatalf("peak concurrency %d, want 1..4", p)
+	}
+}
+
+func TestWaitGivesUpButTheCheckFinishesAndIsCached(t *testing.T) {
+	var hits atomic.Int32
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		hits.Add(1)
+		<-release
+	}))
+	defer srv.Close()
+	c := newTestChecker()
+	c.timeout = 5 * time.Second
+
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if _, ok := c.Start("c", Target{URL: srv.URL}).Wait(ctx); ok {
+		t.Fatal("Wait returned a result before the check finished")
+	}
+	close(release)
+	if res := c.Check("c", Target{URL: srv.URL}); res.State != Up {
+		t.Fatalf("got %+v", res)
+	}
+	if res := c.Check("c", Target{URL: srv.URL}); res.State != Up || hits.Load() != 1 {
+		t.Fatalf("got %+v after %d requests, want a cached up after 1", res, hits.Load())
+	}
+}
+
+func TestRetainDropsRemovedCards(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	c := newTestChecker()
+	for _, id := range []string{"a", "b", "c"} {
+		c.Check(id, Target{URL: srv.URL})
+	}
+	c.Retain(map[string]Target{"b": {URL: srv.URL}})
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.cache["b"]; len(c.cache) != 1 || !ok {
+		t.Fatalf("cache has %d entries, want only b", len(c.cache))
 	}
 }

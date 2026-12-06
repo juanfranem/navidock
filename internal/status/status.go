@@ -131,32 +131,67 @@ func control(_, address string, _ syscall.RawConn) error {
 // 169.254.0.0/16 and fe80::/10 are covered by IsLinkLocalUnicast.
 var awsIPv6Metadata = net.ParseIP("fd00:ec2::254")
 
-// Check returns the cached result for card id if it is fresh and for the
-// same target; otherwise it runs (or joins) a check.
+// Check is Start + Wait without a deadline.
 func (c *Checker) Check(id string, t Target) Result {
+	res, _ := c.Start(id, t).Wait(context.Background())
+	return res
+}
+
+// Pending is a check that may still be running.
+type Pending struct{ c *call }
+
+// Wait returns the result, or false if ctx ends first. The check itself
+// keeps running and its result is cached for the next caller.
+func (p Pending) Wait(ctx context.Context) (Result, bool) {
+	select {
+	case <-p.c.done:
+		return p.c.result, true
+	case <-ctx.Done():
+		return Result{}, false
+	}
+}
+
+// Start returns the cached result for card id if it is fresh and for the
+// same target; otherwise it joins the check already running for it, or
+// starts one. It never blocks. At most one check per card id and target
+// runs at a time, so the work is bounded by the cards in the config, not by
+// how many requests ask.
+func (c *Checker) Start(id string, t Target) Pending {
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	if e, ok := c.cache[id]; ok && e.target == t && c.now().Sub(e.at) < cacheTTL {
-		c.mu.Unlock()
-		return e.result
+		cl := &call{done: make(chan struct{}), result: e.result}
+		close(cl.done)
+		return Pending{cl}
 	}
 	key := fmt.Sprintf("%s\x00%s\x00%t", id, t.URL, t.InsecureTLS)
 	if cl, ok := c.inflight[key]; ok {
-		c.mu.Unlock()
-		<-cl.done
-		return cl.result
+		return Pending{cl}
 	}
 	cl := &call{done: make(chan struct{})}
 	c.inflight[key] = cl
-	c.mu.Unlock()
+	go func() {
+		cl.result = c.run(t)
+		c.mu.Lock()
+		delete(c.inflight, key)
+		c.cache[id] = entry{target: t, result: cl.result, at: c.now()}
+		c.mu.Unlock()
+		close(cl.done)
+	}()
+	return Pending{cl}
+}
 
-	cl.result = c.run(t)
-
+// Retain forgets cached results for card ids not in keep (cards that were
+// removed or stopped asking for a status), so the cache cannot grow without
+// bound as the config changes.
+func (c *Checker) Retain(keep map[string]Target) {
 	c.mu.Lock()
-	delete(c.inflight, key)
-	c.cache[id] = entry{target: t, result: cl.result, at: c.now()}
-	c.mu.Unlock()
-	close(cl.done)
-	return cl.result
+	defer c.mu.Unlock()
+	for id := range c.cache {
+		if _, ok := keep[id]; !ok {
+			delete(c.cache, id)
+		}
+	}
 }
 
 func (c *Checker) run(t Target) Result {

@@ -32,11 +32,11 @@
 	$effect(() => {
 		const ids = checked;
 		if (ids.length === 0) return;
-		return startPolling(() => {
-			void getStatus(ids).then((results) => {
+		return startPolling(() =>
+			getStatus(ids).then((results) => {
 				if (results) statusState.results = { ...statusState.results, ...results };
-			});
-		});
+			})
+		);
 	});
 </script>
 

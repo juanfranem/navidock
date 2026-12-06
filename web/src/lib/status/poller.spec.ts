@@ -24,6 +24,19 @@ describe('startPolling', () => {
 		expect(poll).toHaveBeenCalledTimes(4);
 	});
 
+	it('skips a poll while the previous one is still running', async () => {
+		let finish!: () => void;
+		const poll = vi.fn(() => new Promise<void>((r) => (finish = r)));
+		startPolling(poll, { interval: 1000, doc: new FakeDoc(), now: Date.now });
+		vi.advanceTimersByTime(3000);
+		expect(poll).toHaveBeenCalledTimes(1);
+		finish();
+		await Promise.resolve();
+		await Promise.resolve();
+		vi.advanceTimersByTime(1000);
+		expect(poll).toHaveBeenCalledTimes(2);
+	});
+
 	it('does not poll while hidden', () => {
 		const doc = new FakeDoc();
 		doc.visibilityState = 'hidden';
