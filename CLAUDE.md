@@ -17,8 +17,8 @@ Product scope and milestone status: [docs/ROADMAP.md](docs/ROADMAP.md). Architec
 - Talk to the maintainer in Spanish.
 
 ## Working mode: autonomous milestones (mini SDD + TDD)
-Use the `milestone` skill (`.claude/skills/milestone/SKILL.md`). Summary:
-1. Next pending milestone in the roadmap → branch `milestone/mN-<slug>`.
+Use the `milestone` skill (`.claude/skills/milestone/SKILL.md`). **Every session starts with its resume check (step 0)**: answered `needs-maintainer` issues, unfinished milestones and open PRs come before new work. Summary:
+1. Next pending milestone (big/🏛 ones are designed first by the `architect` agent) in the roadmap → branch `milestone/mN-<slug>`.
 2. Mini spec in `docs/specs/` (template there) with testable acceptance criteria.
 3. TDD per criterion: failing test → code → green. Small Conventional Commits.
 4. Verify locally (tests, lint, build; `ui-verifier` agent when UI changes).
@@ -26,7 +26,7 @@ Use the `milestone` skill (`.claude/skills/milestone/SKILL.md`). Summary:
 6. Update the roadmap, report briefly, continue with the next milestone.
 
 ## When to STOP and ask the maintainer
-Only for **security and authentication** decisions: login/sessions, how integration secrets are stored, running or loading third-party plugin code, CORS/proxying to user URLs, loading remote CSS/themes. Write the spec, open the question, wait.
+Only for **security and authentication** decisions: login/sessions, how integration secrets are stored, running or loading third-party plugin code, CORS/proxying to user URLs, loading remote CSS/themes. Ask through a GitHub issue labelled `needs-maintainer` (so it can be answered from the phone), then move on to the next independent milestone instead of waiting.
 Also stop if blocked: CI or a review loop still failing after 2 fix attempts, or a requirement is ambiguous in a way that changes public behavior.
 Everything else (architecture, dependencies, UI design) you decide; record non-trivial choices as an ADR.
 

@@ -7,15 +7,26 @@ description: Run the next NaviDock milestone end to end, autonomously - spec, TD
 
 Read `CLAUDE.md` and `docs/ROADMAP.md` first. Work on exactly one milestone at a time.
 
+## 0. Resume check (always first)
+State lives in GitHub and the repo, never only in the conversation. Before picking anything new:
+1. `git fetch && git status`; list open PRs: `gh pr list --author @me`.
+2. **Answered questions:** `gh issue list --label needs-maintainer --state open`. For each, read the comments (`gh issue view <n> --comments`). If the maintainer (`juanfranem`) has answered after the last question:
+   - Record the decision in the spec/ADR of that milestone, close the issue with a short comment linking where it was recorded, set the milestone from `blocked` back to `doing`, and resume it (it takes priority over new work).
+3. **Unfinished milestone** (status `doing`): switch to its branch `milestone/mN-*` and continue from its state:
+   - No spec yet → step 2. Spec with unchecked criteria → step 3 at the first unchecked one (run the tests first to confirm where it really is).
+   - PR open → step 6 (review/CI state from `gh pr view` and `gh pr checks`). PR merged but roadmap not `done` → step 7.
+4. Only if nothing is pending, go to step 1.
+
 ## 1. Pick and branch
-- Take the first milestone with status `todo` (or the one the user named). Set it to `doing`.
+- Take the first milestone with status `todo` whose dependencies are `done` (or the one the user named). Set it to `doing`.
 - `git switch main && git pull && git switch -c milestone/mN-<slug>`.
+- If the milestone is marked 🏛 in the roadmap, or turns out big (more than ~10 acceptance criteria, several subsystems, a new public contract or data format, or a 🔒 part), launch the `architect` agent first. It writes the spec, ADRs and, if needed, splits the milestone into sub-milestones (`M4a`, `M4b`…) in the roadmap. Review its output, then continue at step 3 with the first sub-milestone.
 
 ## 2. Spec (SDD)
 - Copy `docs/specs/_TEMPLATE.md` → `docs/specs/mN-<slug>.md` and fill it.
 - Acceptance criteria must be small and testable. Aim for 3–10.
 - Non-trivial technical choices → short ADR in `docs/adr/NNNN-<title>.md` (context, decision, consequences).
-- **Security gate:** if the spec contains an open security/auth decision (see CLAUDE.md "When to STOP"), commit the spec, mark the milestone `blocked (needs maintainer)` in the roadmap, and ask the maintainer with concrete options and a recommendation. Do not implement that part until answered. Non-security parts may proceed.
+- **Security gate:** if the spec contains an open security/auth decision (see CLAUDE.md "When to STOP"), follow **Blocked on the maintainer** below. Non-security parts of the milestone may proceed first if they don't depend on the answer.
 - Commit: `docs: spec for MN <name>`.
 
 ## 3. Implement with TDD
@@ -62,3 +73,13 @@ Integration code: tests use fixtures in `testdata/` served by `httptest`; never 
    - *CI/infra* (runner, cache, network to package registry, action version) → fix the workflow if it is ours; if it is an external outage, rerun once with `gh run rerun <id> --failed` and note it in the PR.
 3. **Attempts:** max 2 fix attempts per failure. Still red → stop and report to the maintainer with the cause, what was tried, and a proposed next step.
 4. **Learn:** if the same kind of failure has happened before (or is likely to recur), add a one-line rule to `CLAUDE.md` (e.g. "tests must not depend on the local timezone") in the same PR.
+
+## Blocked on the maintainer
+Used for security/auth decisions and for "still failing after 2 attempts".
+1. Push the branch with everything done so far (spec, tests, partial code). Do not merge.
+2. Open an issue so the maintainer can answer from the phone:
+   `gh issue create --label needs-maintainer --title "MN: <decision needed>"` with a body that stands alone: context in 3–5 lines, the options (A/B/C) with trade-offs, your recommendation, and the branch/spec links. Ask for an answer like "A" or "B with <change>".
+3. Roadmap: set the milestone to `blocked (needs maintainer) #<issue>`; commit it on the milestone branch.
+4. Tell the maintainer in chat in one line with the issue link.
+5. **Do not wait.** Go back to step 1 and take the next `todo` milestone that does not depend on the blocked one. If every remaining milestone depends on it, stop and say so.
+6. When the answer arrives, the resume check (step 0) picks it up and the blocked milestone continues where it was.
