@@ -1,0 +1,44 @@
+# NaviDock
+
+Self-hosted, lightweight, open-source homelab dashboard (inspired by Heimdall, Homarr, Dashy, Glance).
+Everything is configurable from the web control panel. MIT licensed. Repo: github.com/juanfranem/navidock (public).
+
+Product scope and milestone status: [docs/ROADMAP.md](docs/ROADMAP.md). Architecture decisions: `docs/adr/`.
+
+## Stack
+- **Backend:** Go (single static binary, embeds the built frontend). Prefer the standard library; every new dependency needs a one-line justification in the PR.
+- **Frontend:** SvelteKit with `adapter-static`, TypeScript. No heavy UI kits.
+- **Distribution:** one Docker image (multi-arch) + plain binary. Must run comfortably on Unraid / a Raspberry Pi.
+- **Lightweight budget:** idle RAM < 50 MB, frontend initial JS < 150 kB gzip. Report numbers in milestone PRs that touch them.
+
+## Language
+- Code, comments, commits, PRs, issues and docs: **English**.
+- UI: i18n from day one, `en` + `es`. No hard-coded user-facing strings.
+- Talk to the maintainer in Spanish.
+
+## Working mode: autonomous milestones (mini SDD + TDD)
+Use the `milestone` skill (`.claude/skills/milestone/SKILL.md`). Summary:
+1. Next pending milestone in the roadmap → branch `milestone/mN-<slug>`.
+2. Mini spec in `docs/specs/` (template there) with testable acceptance criteria.
+3. TDD per criterion: failing test → code → green. Small Conventional Commits.
+4. Verify locally (tests, lint, build; `ui-verifier` agent when UI changes).
+5. PR → `pr-reviewer` agent (+ `security-reviewer` when the trigger list applies) → fix → CI green → squash-merge yourself.
+6. Update the roadmap, report briefly, continue with the next milestone.
+
+## When to STOP and ask the maintainer
+Only for **security and authentication** decisions: login/sessions, how integration secrets are stored, running or loading third-party plugin code, CORS/proxying to user URLs, loading remote CSS/themes. Write the spec, open the question, wait.
+Also stop if blocked: CI or a review loop still failing after 2 fix attempts, or a requirement is ambiguous in a way that changes public behavior.
+Everything else (architecture, dependencies, UI design) you decide; record non-trivial choices as an ADR.
+
+## Testing rules
+- Integrations are tested **only with mocks**: recorded/handcrafted JSON fixtures in `testdata/` built from each service's official API docs, served via `httptest`. Never call real services or the network in tests.
+- Go: table-driven tests, `go test ./... -race`. Frontend: Vitest for logic, Playwright for key flows.
+- No secrets anywhere in the repo. `.env*` files are never read or committed.
+
+## Conventions
+- Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`).
+- Squash-merge PRs; PR title = Conventional Commit.
+- Keep commands for build/test/lint in a `Makefile` (created in M0) and list them below once they exist.
+
+## Commands
+_(filled in by M0)_

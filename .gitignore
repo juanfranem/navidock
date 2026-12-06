@@ -1,0 +1,27 @@
+# Secrets / local config
+.env
+.env.*
+!.env.example
+/data/
+
+# Go
+/bin/
+/dist/
+*.exe
+coverage.out
+
+# Frontend
+node_modules/
+web/build/
+web/.svelte-kit/
+test-results/
+playwright-report/
+
+# Claude local
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
