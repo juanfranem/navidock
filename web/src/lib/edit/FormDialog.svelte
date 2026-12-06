@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/index.js';
 
 	/**
@@ -27,13 +27,23 @@
 	const id = `dlg-${Math.random().toString(36).slice(2)}`;
 
 	$effect(() => {
+		// The dialog is removed rather than closed, so give focus back by hand.
+		const opener = document.activeElement as HTMLElement | null;
 		dialog.showModal();
-		return () => dialog.close();
+		return () => {
+			dialog.close();
+			if (opener?.isConnected) opener.focus();
+		};
 	});
 
-	function submit(e: SubmitEvent) {
+	async function submit(e: SubmitEvent) {
 		e.preventDefault();
-		if (onapply()) onclose();
+		if (onapply()) {
+			onclose();
+			return;
+		}
+		await tick();
+		dialog.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 	}
 </script>
 

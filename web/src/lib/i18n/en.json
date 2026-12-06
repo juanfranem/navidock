@@ -56,7 +56,7 @@
 	"edit.addSection": "Add section",
 	"edit.editSection": "Section settings",
 	"edit.deleteSection": "Delete section",
-	"edit.deleteSectionConfirm": "Delete the section \"{title}\" and its {count} cards?",
+	"edit.deleteSectionConfirm": "Delete the section \"{title}\" and the cards in it ({count})?",
 	"edit.untitledSection": "Untitled section",
 	"edit.addCard": "Add card",
 	"edit.deleteCard": "Delete card",
@@ -90,5 +90,6 @@
 	"dnd.movedCard": "{label}: position {position} of {total} in {section}.",
 	"dnd.movedSection": "{label}: position {position} of {total}.",
 	"dnd.dropped": "{label} dropped.",
-	"dnd.cancelled": "Move cancelled. {label} is back where it was."
+	"dnd.cancelled": "Move cancelled. {label} is back where it was.",
+	"edit.loadFailed": "Could not open the editor. Reload the page and try again."
 }

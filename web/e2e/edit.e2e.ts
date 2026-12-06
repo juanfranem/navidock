@@ -116,6 +116,7 @@ test.describe('boards, sections and cards', () => {
 		await cardDlg.getByLabel('URL', { exact: true }).fill('javascript:alert(1)');
 		await cardDlg.getByRole('button', { name: 'Apply' }).click();
 		await expect(cardDlg).toContainText('must be an http:// or https:// address');
+		await expect(cardDlg.getByLabel('URL', { exact: true })).toBeFocused();
 		await expect(cardDlg.getByLabel('URL', { exact: true })).toHaveAttribute(
 			'aria-invalid',
 			'true'
@@ -277,6 +278,8 @@ test.describe('drag and drop with the mouse', () => {
 		await startEditing(page);
 		await handle(page, 'Jellyfin').click();
 		await expect(page.getByRole('dialog', { name: 'Edit card' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(handle(page, 'Jellyfin')).toBeFocused();
 	});
 });
 
@@ -401,7 +404,7 @@ test.describe('save errors', () => {
 		);
 		await page.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByTestId('save-problems')).toContainText(
-			'Home › Media › Sonarr (options.url): must be an http:// or https:// address'
+			'Home › Media › Sonarr · URL: must be an http:// or https:// address'
 		);
 		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
 	});

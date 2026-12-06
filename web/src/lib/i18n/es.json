@@ -56,7 +56,7 @@
 	"edit.addSection": "Añadir sección",
 	"edit.editSection": "Ajustes de la sección",
 	"edit.deleteSection": "Eliminar sección",
-	"edit.deleteSectionConfirm": "¿Eliminar la sección «{title}» y sus {count} tarjetas?",
+	"edit.deleteSectionConfirm": "¿Eliminar la sección «{title}» y las tarjetas que contiene ({count})?",
 	"edit.untitledSection": "Sección sin título",
 	"edit.addCard": "Añadir tarjeta",
 	"edit.deleteCard": "Eliminar tarjeta",
@@ -90,5 +90,6 @@
 	"dnd.movedCard": "{label}: posición {position} de {total} en {section}.",
 	"dnd.movedSection": "{label}: posición {position} de {total}.",
 	"dnd.dropped": "{label} soltada.",
-	"dnd.cancelled": "Movimiento cancelado. {label} vuelve a su sitio."
+	"dnd.cancelled": "Movimiento cancelado. {label} vuelve a su sitio.",
+	"edit.loadFailed": "No se pudo abrir el editor. Recarga la página y vuelve a intentarlo."
 }

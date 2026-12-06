@@ -3,7 +3,10 @@ import { configState } from '#lib/config/state.svelte.js';
 import type { ConfigDocument, Problem } from '#lib/config/types.js';
 
 export type SaveFailure =
-	{ kind: 'stale' } | { kind: 'invalid'; problems: Problem[] } | { kind: 'http'; status: number };
+	| { kind: 'stale' }
+	/** `sent` is the document the problem paths refer to (the draft may change after). */
+	| { kind: 'invalid'; problems: Problem[]; sent: ConfigDocument }
+	| { kind: 'http'; status: number };
 
 /**
  * A draft copy of the whole document. Every edit replaces the draft; nothing
@@ -26,14 +29,16 @@ export class Editor {
 
 	/** Edits a copy of the draft (in place or by returning a new document). */
 	apply(edit: (doc: ConfigDocument) => ConfigDocument | void): void {
-		const copy = $state.snapshot(this.draft);
+		// structuredClone: the draft can be a plain object (no proxy) outside the browser.
+		const copy = structuredClone($state.snapshot(this.draft));
 		this.draft = edit(copy) ?? copy;
 	}
 
 	/** Saves the draft; true on success (configState then holds it). */
 	async save(): Promise<boolean> {
 		this.saving = true;
-		const res = await putConfig($state.snapshot(this.draft), this.#etag);
+		const sent = $state.snapshot(this.draft);
+		const res = await putConfig(sent, this.#etag);
 		this.saving = false;
 		if (res.ok) {
 			configState.accept(res);
@@ -45,7 +50,8 @@ export class Editor {
 		else if (e.kind === 'invalid')
 			this.failure = {
 				kind: 'invalid',
-				problems: e.details.length ? e.details : [{ path: '', code: e.code }]
+				problems: e.details.length ? e.details : [{ path: '', code: e.code }],
+				sent
 			};
 		else this.failure = { kind: 'http', status: e.status };
 		return false;

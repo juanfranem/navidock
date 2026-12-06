@@ -57,11 +57,31 @@ describe('Editor', () => {
 		await e.save();
 		expect(e.failure).toEqual({ kind: 'stale' });
 		await e.save();
-		expect(e.failure).toEqual({ kind: 'invalid', problems });
+		expect(e.failure).toMatchObject({ kind: 'invalid', problems });
 		await e.save();
-		expect(e.failure).toEqual({ kind: 'invalid', problems: [{ path: '', code: 'invalid_json' }] });
+		expect(e.failure).toMatchObject({ kind: 'invalid', problems: [{ path: '', code: 'invalid_json' }] });
 		await e.save();
 		expect(e.failure).toEqual({ kind: 'http', status: 500 });
+	});
+
+	it('keeps the document a 422 refers to, even after later edits', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi
+				.fn()
+				.mockResolvedValue(
+					reply(422, {
+						error: 'invalid_config',
+						details: [{ path: 'boards[0].title', code: 'required' }]
+					})
+				)
+		);
+		const e = new Editor(doc, '"v1"');
+		await e.save();
+		e.apply((d) => {
+			d.boards.unshift({ id: 'b0', slug: 'new', title: 'New', sections: [] });
+		});
+		expect(e.failure?.kind === 'invalid' && e.failure.sent.boards.map((b) => b.id)).toEqual(['b1']);
 	});
 
 	it('overwrite re-reads the ETag and saves over it', async () => {

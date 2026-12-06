@@ -88,9 +88,27 @@
 	// --- 422 problems, mapped to what they point at ---
 	const located = $derived(
 		editor.failure?.kind === 'invalid'
-			? editor.failure.problems.map((p) => ({ ...locate(draft, p.path, untitled), code: p.code }))
+			? editor.failure.problems.map((p) => ({
+					...locate((editor.failure as { sent: typeof draft }).sent, p.path, untitled),
+					code: p.code
+				}))
 			: []
 	);
+	/** Translated name of the field a problem path ends in, if it is a form field. */
+	const FIELDS = {
+		label: 'form.label',
+		url: 'form.url',
+		icon: 'form.icon',
+		title: 'form.title',
+		slug: 'form.slug',
+		span: 'form.span',
+		w: 'form.w',
+		h: 'form.h'
+	} as const;
+	function fieldName(field: string): string {
+		const last = field.split('.').pop() ?? '';
+		return Object.hasOwn(FIELDS, last) ? $t(FIELDS[last as keyof typeof FIELDS]) : '';
+	}
 	const invalidIds = $derived(new Set(located.flatMap((l) => [l.card, l.section].filter(Boolean))));
 
 	// --- forms ---
@@ -422,7 +440,10 @@
 		<ul>
 			{#each located as l, i (i)}
 				<li>
-					{l.where.join(' › ')}{l.field ? ` (${l.field})` : ''}: {$t(problemKey(l.code))}
+					{[l.where.join(' › '), fieldName(l.field)].filter(Boolean).join(' · ')}{l.where.length ||
+					fieldName(l.field)
+						? ': '
+						: ''}{$t(problemKey(l.code))}
 				</li>
 			{/each}
 		</ul>

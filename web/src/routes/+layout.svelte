@@ -46,6 +46,9 @@
 		>
 			{$t('menu.edit')}
 		</button>
+		{#if editMode.failed}
+			<p class="edit-error" role="alert">{$t('edit.loadFailed')}</p>
+		{/if}
 		<ImportExport />
 	{/if}
 </header>
@@ -122,6 +125,11 @@
 		color: var(--accent-fg);
 		font: inherit;
 		cursor: pointer;
+	}
+	.edit-error {
+		margin: 0;
+		color: var(--danger);
+		font-size: 0.875rem;
 	}
 	.edit:disabled {
 		opacity: 0.5;
