@@ -14,7 +14,7 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 3
+const CurrentVersion = 4
 
 // migrations[v] upgrades a decoded version-v document to version v+1.
 var migrations = map[int]func(*Document){
@@ -23,6 +23,8 @@ var migrations = map[int]func(*Document){
 	1: func(*Document) {},
 	// v3 only adds the optional top-level settings object (M1e).
 	2: func(*Document) {},
+	// v4 only adds the optional settings.theme (M2a, ADR 0009).
+	3: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
@@ -38,6 +40,8 @@ type Settings struct {
 	// BlockRemoteIcons shows a letter instead of loading icon images from
 	// other sites (ADR 0008).
 	BlockRemoteIcons bool `json:"blockRemoteIcons,omitempty"`
+	// Theme is the colour scheme and colour overrides (ADR 0009).
+	Theme Theme `json:"theme,omitzero"`
 }
 
 // Board is a dashboard page, reachable at /b/<slug>.

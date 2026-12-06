@@ -13,7 +13,10 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M1c | Core dashboard: edit mode & drag and drop | M1b | done |
 | M1d | Core dashboard: link status indicator 🔒 | M1c | done |
 | M1e | Remote icons setting & Content-Security-Policy | M1c | done |
-| M2 | Theming & card styles | M1c | todo |
+| M2a | Theming: light/dark themes & theme editor | M1e | done |
+| M2b | Theming: card variants & list sections | M2a | todo |
+| M2c | Theming: custom CSS 🔒 | M2a | blocked (needs maintainer) #20 |
+| M2d | Theming: themes from a URL 🔒 | M2a | blocked (needs maintainer) #21 |
 | M3 | Optional authentication 🔒🏛 | M1a | todo |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |
 | M5 | Media: Jellyfin & *arr | M4 | todo |
@@ -39,12 +42,17 @@ Designed and split (ADRs 0003–0006); each sub-milestone is shippable on its ow
 
 ## M2 — Theming & card styles
 Several card variants (tile, compact, list, glance/stat), light/dark themes, theme editor in the control panel, custom CSS, themes loaded from a URL (🔒 part: remote CSS safety rules; tightens the CSP added in M1e).
+Designed and split (ADRs 0009–0010); the non-security parts come first and do not depend on the 🔒 answers:
+- **M2a — Light/dark themes & theme editor** ([spec](specs/m2a-themes.md)): schema v4 `settings.theme` (mode + hex-only colour palettes per scheme, [ADR 0009](adr/0009-theme-model-and-tokens.md)), applied through CSS variables without CSP changes, theme dialog with live preview.
+- **M2b — Card variants & list sections** ([spec](specs/m2b-card-variants.md)): schema v5 card `variant` (compact/tile) and section `layout` (grid/list), [ADR 0010](adr/0010-card-variants-and-section-layout.md). The glance/stat variant moves to M4 (it needs integration values).
+- **M2c — Custom CSS 🔒** ([spec stub](specs/m2c-custom-css.md)): how CSS is injected and whether the CSP changes (incl. per-request `img-src` when remote icons are blocked) is open for the maintainer.
+- **M2d — Themes from a URL 🔒** ([spec stub](specs/m2d-remote-themes.md)): files only, one-time server-side import, or live remote stylesheet is open for the maintainer.
 
 ## M3 — Optional authentication 🔒🏛
 Auth on/off from the control panel, local users, sessions; optionally reverse-proxy header auth / OIDC. Design must be approved first.
 
 ## M4 — Integration framework + weather & news 🔒🏛
-Integration interface used by **all** built-in integrations (same contract external plugins will use in M8), per-integration settings form generated from a schema, server-side polling/caching, secret handling (🔒). First integrations: **AEMET forecast**, **news (RSS/Atom, multiple sources)**. Create the `new-integration` skill (recipe: contract, fixtures, settings schema, card) once the interface exists.
+Integration interface used by **all** built-in integrations (same contract external plugins will use in M8), per-integration settings form generated from a schema, server-side polling/caching, secret handling (🔒). First integrations: **AEMET forecast**, **news (RSS/Atom, multiple sources)**. Adds the **stat (glance) card variant** together with the integration value contract (moved from M2b, ADR 0010). Create the `new-integration` skill (recipe: contract, fixtures, settings schema, card) once the interface exists.
 
 ## M5 — Media
 **Jellyfin** (latest, now playing, libraries), **\*arr** suite (Sonarr, Radarr, Lidarr, Prowlarr, Bazarr; queue, calendar, health).

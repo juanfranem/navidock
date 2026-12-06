@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import cases from './testdata/cases.json';
+import { applyTheme, themeStyle, type ThemeTarget } from './apply.js';
+import { DEFAULTS, TOKENS, cssVar } from './tokens.js';
+import { validateTheme } from './validate.js';
+
+describe('validateTheme (shared with Go: testdata/cases.json)', () => {
+	it.each(cases.map((c) => [c.name, c] as const))('%s', (_, c) => {
+		expect(validateTheme(c.theme)).toEqual(c.problems);
+	});
+});
+
+describe('themeStyle', () => {
+	it('drops values that are not #rrggbb colours', () => {
+		expect(themeStyle({ light: { bg: 'url(x)', fg: '#123456;x:y', accent: '#ABCDEF' } })).toEqual({
+			mode: undefined,
+			vars: { '--nd-light-accent': '#ABCDEF' }
+		});
+	});
+	it('follows the system when empty', () => {
+		expect(themeStyle(undefined)).toEqual({ mode: undefined, vars: {} });
+	});
+	it('names vars per scheme and token', () => {
+		expect(
+			themeStyle({ mode: 'dark', light: { accent: '#ff0000' }, dark: { cardBgHover: '#000000' } })
+		).toEqual({
+			mode: 'dark',
+			vars: { '--nd-light-accent': '#ff0000', '--nd-dark-card-bg-hover': '#000000' }
+		});
+	});
+});
+
+/** A stand-in for <html> recording what applyTheme does. */
+function fakeRoot() {
+	const props = new Map<string, string>();
+	const attrs = new Map<string, string>();
+	const root: ThemeTarget = {
+		style: {
+			setProperty: (k, v) => void props.set(k, v ?? ''),
+			removeProperty: (k) => {
+				props.delete(k);
+				return '';
+			}
+		},
+		setAttribute: (k, v) => void attrs.set(k, v),
+		removeAttribute: (k) => void attrs.delete(k)
+	};
+	return { root, props, attrs };
+}
+
+describe('applyTheme', () => {
+	it('sets mode and vars, then removes what is no longer there', () => {
+		const { root, props, attrs } = fakeRoot();
+		props.set('--other', 'x');
+		applyTheme(root, { mode: 'light', light: { bg: '#111111', fg: '#222222' } });
+		expect(attrs.get('data-theme')).toBe('light');
+		expect(Object.fromEntries(props)).toEqual({
+			'--other': 'x',
+			'--nd-light-bg': '#111111',
+			'--nd-light-fg': '#222222'
+		});
+
+		applyTheme(root, { dark: { bg: '#333333' } });
+		expect(attrs.has('data-theme')).toBe(false);
+		expect(Object.fromEntries(props)).toEqual({ '--other': 'x', '--nd-dark-bg': '#333333' });
+
+		applyTheme(root, undefined);
+		expect(Object.fromEntries(props)).toEqual({ '--other': 'x' });
+	});
+});
+
+// Read from disk: Vitest does not process CSS, so a ?raw import comes back empty.
+const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
+
+describe('defaults', () => {
+	it.each(['light', 'dark'] as const)(
+		'%s defaults match the var() fallbacks in theme.css',
+		(scheme) => {
+			for (const token of TOKENS) {
+				const m = css.match(new RegExp(`var\\(${cssVar(scheme, token)}, (#[0-9a-f]{6})\\)`));
+				expect(m?.[1], `${scheme}.${token}`).toBe(DEFAULTS[scheme][token]);
+			}
+		}
+	);
+});

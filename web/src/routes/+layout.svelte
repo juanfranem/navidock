@@ -8,6 +8,9 @@
 	import { editMode, startEditing } from '#lib/config/mode.svelte.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import { detectLocale, locale, t } from '#lib/i18n/index.js';
+	import { applyTheme } from '#lib/theme/apply.js';
+	import { themePreview } from '#lib/theme/preview.svelte.js';
+	import '#lib/theme/theme.css';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -20,6 +23,13 @@
 
 	$effect(() => {
 		document.documentElement.lang = $locale;
+	});
+
+	// While editing, the theme follows the draft, or the theme dialog while it
+	// is open (live preview, ADR 0009).
+	$effect(() => {
+		const doc = editMode.editor?.draft ?? configState.doc;
+		applyTheme(document.documentElement, themePreview.theme ?? doc?.settings?.theme);
 	});
 
 	// While editing, the nav shows the draft (new and renamed boards).
@@ -70,32 +80,6 @@
 </footer>
 
 <style>
-	:global(:root) {
-		color-scheme: light dark;
-		--bg: #f6f7f9;
-		--fg: #1b1f24;
-		--muted: #6b7280;
-		--border: #d6d9de;
-		--card-bg: #ffffff;
-		--card-bg-hover: #eef1f5;
-		--icon-bg: #e6eaf0;
-		--accent: #2f6fed;
-		--accent-fg: #ffffff;
-		--danger: #c62828;
-		--ok: #2e7d32;
-		--row-h: 4.5rem;
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root) {
-			--bg: #121418;
-			--fg: #e6e8eb;
-			--muted: #9aa1ab;
-			--border: #2c3138;
-			--card-bg: #1c2026;
-			--card-bg-hover: #262b33;
-			--icon-bg: #2a3038;
-		}
-	}
 	:global(*, *::before, *::after) {
 		box-sizing: border-box;
 	}

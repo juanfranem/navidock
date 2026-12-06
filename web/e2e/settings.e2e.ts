@@ -53,7 +53,7 @@ test('blocking remote icons shows the letter and makes no request', async ({ pag
 		version: number;
 		settings?: { blockRemoteIcons?: boolean };
 	};
-	expect(doc.version).toBe(3);
+	expect(doc.version).toBe(4);
 	expect(doc.settings).toEqual({ blockRemoteIcons: true });
 
 	iconRequests = 0;
