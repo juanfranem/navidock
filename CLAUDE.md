@@ -41,4 +41,11 @@ Everything else (architecture, dependencies, UI design) you decide; record non-t
 - Keep commands for build/test/lint in a `Makefile` (created in M0) and list them below once they exist.
 
 ## Commands
-_(filled in by M0)_
+`make help` lists targets. Main ones (Linux/macOS/CI; on Windows without `make`, run the command after the arrow):
+- `make test` → `go test -race ./...` (needs cgo; plain `go test ./...` locally on Windows) + `cd web && npm run test:unit`
+- `make lint` → `golangci-lint run` (pinned via `go run`, see Makefile) + `cd web && npm run lint && npm run check`
+- `make build` → `cd web && npm ci && npm run build`, then `go build -o bin/navidock ./cmd/navidock`
+- `make e2e` → build the UI, then `cd web && npm run test:e2e` (Playwright starts the Go binary on 127.0.0.1:4173)
+- `make vuln`, `make audit`, `make docker`, `make fmt`
+- Dev with hot reload: `go run ./cmd/navidock` (API :8080) + `cd web && npm run dev` (UI :5173, proxies `/api`).
+- Frontend imports use `#lib/<path>.js` (SvelteKit 3 subpath imports need the extension).
