@@ -9,12 +9,15 @@
 	let {
 		value,
 		isNew,
+		inList = false,
 		onapply,
 		onclose,
 		ondelete
 	}: {
 		value: CardValue;
 		isNew: boolean;
+		/** The card is in a list section, where width and height have no effect. */
+		inList?: boolean;
 		onapply: (v: CardValue) => void;
 		onclose: () => void;
 		ondelete?: () => void;
@@ -37,6 +40,8 @@
 	let w = $state(value.w);
 	// svelte-ignore state_referenced_locally
 	let h = $state(value.h);
+	// svelte-ignore state_referenced_locally
+	let variant = $state(value.variant);
 	let touched = $state(false);
 
 	const options = $derived<LinkOptions>({
@@ -52,7 +57,7 @@
 	function apply(): boolean {
 		touched = true;
 		if (Object.keys(problems).length > 0) return false;
-		onapply({ options, w, h });
+		onapply({ options, w, h, variant });
 		return true;
 	}
 </script>
@@ -118,18 +123,27 @@
 			<p class="hint warning" id="tls-warning">{$t('form.insecureTlsWarning')}</p>
 		{/if}
 	{/if}
-	<div class="row">
-		<label>
-			{$t('form.w')}
-			<select bind:value={w}>
-				{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-			</select>
-		</label>
-		<label>
-			{$t('form.h')}
-			<select bind:value={h}>
-				{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-			</select>
-		</label>
-	</div>
+	<label>
+		{$t('form.variant')}
+		<select bind:value={variant}>
+			<option value="compact">{$t('form.variant.compact')}</option>
+			<option value="tile">{$t('form.variant.tile')}</option>
+		</select>
+	</label>
+	{#if !inList}
+		<div class="row">
+			<label>
+				{$t('form.w')}
+				<select bind:value={w}>
+					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
+				</select>
+			</label>
+			<label>
+				{$t('form.h')}
+				<select bind:value={h}>
+					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
+				</select>
+			</label>
+		</div>
+	{/if}
 </FormDialog>

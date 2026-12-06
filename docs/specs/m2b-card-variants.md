@@ -8,13 +8,13 @@ Users choose how each card looks (compact or tile) and can turn a section into a
 - Out (explicitly deferred): `stat`/glance variant (M4, needs integration values), per-board or global default variant, custom row heights.
 
 ## Acceptance criteria
-- [ ] AC1 (Go): Schema v5 adds optional card `variant` (`"compact"` | `"tile"`) and section `layout` (`"grid"` | `"list"`); `migrate v4→v5` is a no-op; a v4 fixture loads, is rewritten as v5 with `config.v4.bak`; omitted values stay omitted in the canonical form.
-- [ ] AC2 (Go + Vitest): any other `variant` / `layout` value → `invalid_format` at `boards[i].sections[j].cards[k].variant` / `boards[i].sections[j].layout`; the client mirror reports the same (shared case table).
-- [ ] AC3 (Playwright): every card wrapper has `data-type` and `data-variant` (`compact` when omitted); a `tile` card renders its icon above its label (icon box bottom ≤ label top) and centred; a `compact` card looks as today (existing e2e tests keep passing unchanged).
-- [ ] AC4 (Playwright): a `list` section has `data-layout="list"`, renders its cards in one column at full section width, each row shorter than `--row-h`, regardless of card `w`/`h`; switching the section back to grid restores the previous sizes (the file still has them).
-- [ ] AC5 (Playwright): the card form has a translated "Style" choice (Compact / Tile); the section form has a translated "Layout" choice (Grid / List); changes preview in the draft and persist on Save; the width/height fields are hidden for cards in a list section.
-- [ ] AC6 (Playwright): keyboard and pointer reordering (M1c) work inside a list section, and moving a card from a list section to a grid section keeps its `w`/`h`.
-- [ ] AC7: all new strings in `en` and `es`; no CSP violation in the suite; initial JS size reported in the PR.
+- [x] AC1 (Go): Schema v5 adds optional card `variant` (`"compact"` | `"tile"`) and section `layout` (`"grid"` | `"list"`); `migrate v4→v5` is a no-op; a v4 fixture loads, is rewritten as v5 with `config.v4.bak`; omitted values stay omitted in the canonical form.
+- [x] AC2 (Go): any other `variant` / `layout` value → `invalid_format` at `boards[i].sections[j].cards[k].variant` / `boards[i].sections[j].layout`. No client mirror: the forms only offer valid values (selects), so a mirror would be code used by tests alone; the server stays the authority.
+- [x] AC3 (Playwright): every card wrapper has `data-type` and `data-variant` (`compact` when omitted); a `tile` card renders its icon above its label (icon box bottom ≤ label top) and centred; a `compact` card looks as today (existing e2e tests keep passing unchanged).
+- [x] AC4 (Playwright): a `list` section has `data-layout="list"`, renders its cards in one column at full section width, each row shorter than `--row-h`, regardless of card `w`/`h`; switching the section back to grid restores the previous sizes (the file still has them).
+- [x] AC5 (Playwright): the card form has a translated "Style" choice (Compact / Tile); the section form has a translated "Layout" choice (Grid / List); changes preview in the draft and persist on Save; the width/height fields are hidden for cards in a list section.
+- [x] AC6 (Playwright): keyboard and pointer reordering (M1c) work inside a list section, and moving a card from a list section to a grid section keeps its `w`/`h`.
+- [x] AC7: all new strings in `en` and `es`; no CSP violation in the suite; initial JS size reported in the PR.
 
 ## Design notes
 - Go: `Card.Variant string \`json:"variant,omitempty"\``, `Section.Layout string \`json:"layout,omitempty"\``; enum checks in `Validate`; `CurrentVersion = 5`.

@@ -8,14 +8,26 @@
 	const columns = $derived(4 * span);
 </script>
 
-<section class="section" style:--span={span} data-testid="section">
+<section
+	class="section"
+	style:--span={span}
+	data-layout={section.layout ?? 'grid'}
+	data-testid="section"
+>
 	{#if section.title}
 		<h2>{section.title}</h2>
 	{/if}
 	<div class="cards" style:--cols={columns}>
 		{#each section.cards as card (card.id)}
 			{@const Card = cardComponents[card.type]}
-			<div class="cell" style:--w={Math.min(card.w, columns)} style:--h={card.h} data-testid="card">
+			<div
+				class="cell"
+				style:--w={Math.min(card.w, columns)}
+				style:--h={card.h}
+				data-type={card.type}
+				data-variant={card.variant ?? 'compact'}
+				data-testid="card"
+			>
 				{#if Card}
 					<Card id={card.id} options={card.options} />
 				{:else}

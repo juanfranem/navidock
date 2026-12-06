@@ -14,7 +14,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M1d | Core dashboard: link status indicator 🔒 | M1c | done |
 | M1e | Remote icons setting & Content-Security-Policy | M1c | done |
 | M2a | Theming: light/dark themes & theme editor | M1e | done |
-| M2b | Theming: card variants & list sections | M2a | doing |
+| M2b | Theming: card variants & list sections | M2a | done |
 | M2c | Theming: custom CSS 🔒 | M2a | blocked (needs maintainer) #20 |
 | M2d | Theming: themes from a URL 🔒 | M2a | blocked (needs maintainer) #21 |
 | M3 | Optional authentication 🔒🏛 | M1a | todo |

@@ -120,5 +120,11 @@
 	"theme.token.accent": "Acento",
 	"theme.token.accentFg": "Texto sobre acento",
 	"theme.token.danger": "Error",
-	"theme.token.ok": "En línea"
+	"theme.token.ok": "En línea",
+	"form.variant": "Estilo",
+	"form.variant.compact": "Compacta",
+	"form.variant.tile": "Mosaico",
+	"form.layout": "Disposición",
+	"form.layout.grid": "Cuadrícula",
+	"form.layout.list": "Lista"
 }

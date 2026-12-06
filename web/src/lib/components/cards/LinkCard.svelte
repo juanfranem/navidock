@@ -21,7 +21,7 @@
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- external user link, not an app route -->
 	<a
-		class="card link"
+		class="card card-face link"
 		{href}
 		title={options.label}
 		target={options.newTab ? '_blank' : undefined}
@@ -32,7 +32,7 @@
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<div class="card link" title={options.label}><LinkFace {options} />{@render dot()}</div>
+	<div class="card card-face link" title={options.label}><LinkFace {options} />{@render dot()}</div>
 {/if}
 
 {#snippet dot()}

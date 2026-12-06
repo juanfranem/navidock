@@ -23,13 +23,15 @@
 	let title = $state(value.title);
 	// svelte-ignore state_referenced_locally
 	let span = $state(value.span);
+	// svelte-ignore state_referenced_locally
+	let layout = $state(value.layout);
 	let touched = $state(false);
 	const problems = $derived(validateSection({ title }));
 
 	function apply(): boolean {
 		touched = true;
 		if (problems.title) return false;
-		onapply({ title: title.trim(), span });
+		onapply({ title: title.trim(), span, layout });
 		return true;
 	}
 </script>
@@ -57,6 +59,13 @@
 		{$t('form.span')}
 		<select bind:value={span}>
 			{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
+		</select>
+	</label>
+	<label>
+		{$t('form.layout')}
+		<select bind:value={layout}>
+			<option value="grid">{$t('form.layout.grid')}</option>
+			<option value="list">{$t('form.layout.list')}</option>
 		</select>
 	</label>
 </FormDialog>

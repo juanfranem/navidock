@@ -120,5 +120,11 @@
 	"theme.token.accent": "Accent",
 	"theme.token.accentFg": "Text on accent",
 	"theme.token.danger": "Error",
-	"theme.token.ok": "Online"
+	"theme.token.ok": "Online",
+	"form.variant": "Style",
+	"form.variant.compact": "Compact",
+	"form.variant.tile": "Tile",
+	"form.layout": "Layout",
+	"form.layout.grid": "Grid",
+	"form.layout.list": "List"
 }
