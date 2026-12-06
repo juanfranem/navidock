@@ -23,8 +23,9 @@ func TestDecodeVersions(t *testing.T) {
 	}{
 		{"v1 is migrated", `{"version":1,"boards":[]}`, "", CurrentVersion},
 		{"v2 is migrated", `{"version":2,"boards":[]}`, "", CurrentVersion},
-		{"current", `{"version":3,"boards":[]}`, "", CurrentVersion},
-		{"newer", `{"version":4,"boards":[]}`, CodeUnsupportedVersion, 0},
+		{"v3 is migrated", `{"version":3,"boards":[]}`, "", CurrentVersion},
+		{"current", `{"version":4,"boards":[]}`, "", CurrentVersion},
+		{"newer", `{"version":5,"boards":[]}`, CodeUnsupportedVersion, 0},
 		{"zero", `{"version":0,"boards":[]}`, CodeUnsupportedVersion, 0},
 		{"missing", `{"boards":[]}`, CodeUnsupportedVersion, 0},
 	}

@@ -1,0 +1,50 @@
+[
+	{ "name": "empty", "theme": {}, "problems": {} },
+	{
+		"name": "valid full",
+		"theme": {
+			"mode": "dark",
+			"light": { "accent": "#2F6FED", "bg": "#ffffff" },
+			"dark": {
+				"bg": "#000000",
+				"fg": "#ffffff",
+				"muted": "#999999",
+				"border": "#333333",
+				"cardBg": "#111111",
+				"cardBgHover": "#222222",
+				"iconBg": "#444444",
+				"accent": "#8ab4f8",
+				"accentFg": "#000000",
+				"danger": "#ff0000",
+				"ok": "#00ff00"
+			}
+		},
+		"problems": {}
+	},
+	{ "name": "mode light", "theme": { "mode": "light" }, "problems": {} },
+	{ "name": "mode unknown", "theme": { "mode": "auto" }, "problems": { "mode": "invalid_format" } },
+	{ "name": "mode wrong case", "theme": { "mode": "Dark" }, "problems": { "mode": "invalid_format" } },
+	{ "name": "named colour", "theme": { "light": { "bg": "red" } }, "problems": { "light.bg": "invalid_format" } },
+	{ "name": "short hex", "theme": { "dark": { "fg": "#fff" } }, "problems": { "dark.fg": "invalid_format" } },
+	{ "name": "not hex", "theme": { "light": { "accent": "#12345g" } }, "problems": { "light.accent": "invalid_format" } },
+	{
+		"name": "declaration injection",
+		"theme": { "light": { "accent": "#123456;x:y" } },
+		"problems": { "light.accent": "invalid_format" }
+	},
+	{
+		"name": "block injection",
+		"theme": { "dark": { "cardBg": "#123456}" } },
+		"problems": { "dark.cardBg": "invalid_format" }
+	},
+	{ "name": "url", "theme": { "light": { "iconBg": "url(x)" } }, "problems": { "light.iconBg": "invalid_format" } },
+	{ "name": "var", "theme": { "dark": { "ok": "var(--x)" } }, "problems": { "dark.ok": "invalid_format" } },
+	{ "name": "empty value means default", "theme": { "light": { "danger": "" } }, "problems": {} },
+	{
+		"name": "trailing newline",
+		"theme": { "light": { "fg": "#123456\n" } },
+		"problems": { "light.fg": "invalid_format" }
+	},
+	{ "name": "unknown token", "theme": { "light": { "shadow": "#000000" } }, "problems": { "light.shadow": "unknown_field" } },
+	{ "name": "unknown key", "theme": { "font": "x" }, "problems": { "font": "unknown_field" } }
+]
