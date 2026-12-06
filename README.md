@@ -25,5 +25,8 @@ Behind a reverse proxy, NaviDock sees the `Host` the proxy sends: with nginx, us
 ## Status checks
 A link card can show whether its service is online. The NaviDock server (not your browser) checks the card's saved URL with a `HEAD` request, at most every 30 s per card, and only while a dashboard showing that card is open. It never follows redirects, never reads the response body, verifies TLS certificates (each card can opt out for self-signed certificates), and refuses link-local and cloud-metadata addresses such as `169.254.169.254`. Upgrading from a config written before this feature keeps a copy of the old file as `config.v1.bak`.
 
+## Icons and privacy
+A card icon given as a web address (`https://…`) is downloaded by each visitor's browser straight from that site, so that site sees the visitor's IP address. To avoid this, turn off **Edit → Dashboard settings → Load icons from other sites**: those cards then show the first letter of their label instead, and no request is made. Every page is also served with a strict Content-Security-Policy (only NaviDock's own scripts run; images may come from any `http`/`https` site so icons keep working).
+
 ## License
 [MIT](LICENSE)

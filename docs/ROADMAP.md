@@ -12,7 +12,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M1b | Core dashboard: view, import & export | M1a | done |
 | M1c | Core dashboard: edit mode & drag and drop | M1b | done |
 | M1d | Core dashboard: link status indicator 🔒 | M1c | done |
-| M1e | Remote icons setting & Content-Security-Policy | M1c | todo |
+| M1e | Remote icons setting & Content-Security-Policy | M1c | done |
 | M2 | Theming & card styles | M1c | todo |
 | M3 | Optional authentication 🔒🏛 | M1a | todo |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |

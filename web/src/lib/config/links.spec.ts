@@ -31,4 +31,10 @@ describe('iconKind', () => {
 	])('%s -> %s', (icon, want) => {
 		expect(iconKind(icon)).toBe(want);
 	});
+
+	it('shows the letter instead of a remote image when remote icons are blocked', () => {
+		expect(iconKind('https://cdn.example/j.svg', true)).toBe('letter');
+		expect(iconKind('🎬', true)).toBe('text');
+		expect(iconKind('', true)).toBe('letter');
+	});
 });
