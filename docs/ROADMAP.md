@@ -7,7 +7,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
-| M0 | Scaffolding | – | doing |
+| M0 | Scaffolding | – | done |
 | M1 | Core dashboard 🏛 | M0 | todo |
 | M2 | Theming & card styles | M1 | todo |
 | M3 | Optional authentication 🔒🏛 | M1 | todo |
