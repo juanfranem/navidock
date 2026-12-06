@@ -1,0 +1,181 @@
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"regexp"
+	"strings"
+	"unicode/utf8"
+)
+
+// Limits from ADR 0004.
+const (
+	MaxBoards   = 50
+	MaxSections = 50
+	MaxCards    = 200
+)
+
+var (
+	idPattern   = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
+	slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+)
+
+// Problem is one validation failure: where (JSON path) and what (stable code).
+type Problem struct {
+	Path string `json:"path"`
+	Code string `json:"code"`
+}
+
+func (p Problem) String() string { return p.Path + ": " + p.Code }
+
+// ValidationError carries every problem found in a document.
+type ValidationError struct{ Problems []Problem }
+
+func (e *ValidationError) Error() string {
+	return fmt.Sprintf("invalid config: %s (and %d more)", e.Problems[0], len(e.Problems)-1)
+}
+
+// cardTypes validates each card type's options. M1 has only "link"; M4 builds
+// the integration contract on this seam.
+var cardTypes = map[string]func(options json.RawMessage, path string) []Problem{
+	"link": validateLink,
+}
+
+// Validate returns every rule the document breaks (ADR 0004); nil means valid.
+func Validate(doc Document) []Problem {
+	v := validator{ids: map[string]bool{}}
+	if doc.Version != CurrentVersion {
+		v.add("version", CodeUnsupportedVersion)
+	}
+	if len(doc.Boards) > MaxBoards {
+		v.add("boards", CodeTooMany)
+	}
+	slugs := map[string]bool{}
+	for i, b := range doc.Boards {
+		bp := fmt.Sprintf("boards[%d]", i)
+		v.id(bp, b.ID)
+		switch {
+		case len(b.Slug) > 40 || !slugPattern.MatchString(b.Slug):
+			v.add(bp+".slug", CodeInvalidFormat)
+		case slugs[b.Slug]:
+			v.add(bp+".slug", CodeDuplicate)
+		}
+		slugs[b.Slug] = true
+		v.text(bp+".title", b.Title, true, 100)
+		if len(b.Sections) > MaxSections {
+			v.add(bp+".sections", CodeTooMany)
+		}
+		for j, s := range b.Sections {
+			sp := fmt.Sprintf("%s.sections[%d]", bp, j)
+			v.id(sp, s.ID)
+			v.text(sp+".title", s.Title, false, 100)
+			v.rangeInt(sp+".span", s.Span)
+			if len(s.Cards) > MaxCards {
+				v.add(sp+".cards", CodeTooMany)
+			}
+			for k, c := range s.Cards {
+				cp := fmt.Sprintf("%s.cards[%d]", sp, k)
+				v.id(cp, c.ID)
+				v.rangeInt(cp+".w", c.W)
+				v.rangeInt(cp+".h", c.H)
+				check, ok := cardTypes[c.Type]
+				if !ok {
+					v.add(cp+".type", CodeUnknownType)
+					continue
+				}
+				v.problems = append(v.problems, check(c.Options, cp+".options")...)
+			}
+		}
+	}
+	return v.problems
+}
+
+type validator struct {
+	ids      map[string]bool
+	problems []Problem
+}
+
+func (v *validator) add(path, code string) { v.problems = append(v.problems, Problem{path, code}) }
+
+// id checks the format and document-wide uniqueness of an id.
+func (v *validator) id(parent, id string) {
+	switch {
+	case !idPattern.MatchString(id):
+		v.add(parent+".id", CodeInvalidFormat)
+	case v.ids[id]:
+		v.add(parent+".id", CodeDuplicate)
+	}
+	v.ids[id] = true
+}
+
+func (v *validator) text(path, s string, required bool, maxRunes int) {
+	switch {
+	case required && strings.TrimSpace(s) == "":
+		v.add(path, CodeRequired)
+	case utf8.RuneCountInString(s) > maxRunes:
+		v.add(path, CodeTooLong)
+	}
+}
+
+// rangeInt checks the 1–4 grid unit range used by span, w and h.
+func (v *validator) rangeInt(path string, n int) {
+	if n < 1 || n > 4 {
+		v.add(path, CodeOutOfRange)
+	}
+}
+
+type linkOptions struct {
+	Label  string `json:"label"`
+	URL    string `json:"url"`
+	Icon   string `json:"icon"`
+	NewTab bool   `json:"newTab"`
+}
+
+func validateLink(raw json.RawMessage, path string) []Problem {
+	var o linkOptions
+	if len(raw) > 0 && string(raw) != "null" {
+		if err := decodeStrict(raw, &o); err != nil {
+			var de *DecodeError
+			if errors.As(err, &de) && de.Code == CodeUnknownField {
+				return []Problem{{path, CodeUnknownField}}
+			}
+			return []Problem{{path, CodeInvalidFormat}}
+		}
+	}
+	v := validator{}
+	v.text(path+".label", o.Label, true, 100)
+	switch {
+	case o.URL == "":
+		v.add(path+".url", CodeRequired)
+	case len(o.URL) > 2048:
+		v.add(path+".url", CodeTooLong)
+	case !isWebURL(o.URL):
+		v.add(path+".url", CodeInvalidURL)
+	}
+	// An icon is an image URL if it starts with http(s)://, otherwise short
+	// text such as an emoji (never a URL with another scheme).
+	if strings.HasPrefix(o.Icon, "http://") || strings.HasPrefix(o.Icon, "https://") {
+		switch {
+		case len(o.Icon) > 2048:
+			v.add(path+".icon", CodeTooLong)
+		case !isWebURL(o.Icon):
+			v.add(path+".icon", CodeInvalidURL)
+		}
+	} else if len(o.Icon) > 32 {
+		v.add(path+".icon", CodeTooLong)
+	}
+	return v.problems
+}
+
+// isWebURL accepts only absolute http/https URLs with a host, which rules out
+// javascript:, data: and relative links.
+func isWebURL(s string) bool {
+	u, err := url.Parse(s)
+	if err != nil {
+		return false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	return (scheme == "http" || scheme == "https") && u.Host != ""
+}
