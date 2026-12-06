@@ -46,6 +46,7 @@
 	async function confirmImport() {
 		if (!pending) return;
 		busy = true;
+		message = null;
 		const error = await configState.replace(pending.doc);
 		busy = false;
 		if (!error) {
@@ -57,6 +58,12 @@
 		if (error.kind === 'stale') {
 			// Someone else saved meanwhile: reload and ask again.
 			await configState.load();
+			if (configState.status === 'error') {
+				// Reload failed: the dashboard shows its own error with retry.
+				pending = null;
+				dialog.close();
+				return;
+			}
 			message = { key: 'import.stale' };
 			return;
 		}
@@ -66,7 +73,12 @@
 		else message = { key: 'import.failed', params: { status: error.status } };
 	}
 
-	function cancelImport() {
+	function cancelImport(e?: Event) {
+		// Once the PUT is on its way it cannot be taken back.
+		if (busy) {
+			e?.preventDefault();
+			return;
+		}
 		pending = null;
 		message = null;
 		dialog.close();
@@ -77,7 +89,9 @@
 	<button type="button" onclick={exportConfig} disabled={configState.status !== 'ready'}>
 		{$t('menu.export')}
 	</button>
-	<button type="button" onclick={() => fileInput.click()}>{$t('menu.import')}</button>
+	<button type="button" onclick={() => fileInput.click()} disabled={configState.status !== 'ready'}>
+		{$t('menu.import')}
+	</button>
 	<input
 		bind:this={fileInput}
 		type="file"
@@ -95,7 +109,9 @@
 		<p role="alert">{$t('import.stale')}</p>
 	{/if}
 	<div class="buttons">
-		<button type="button" onclick={cancelImport}>{$t('import.cancel')}</button>
+		<button type="button" onclick={() => cancelImport()} disabled={busy}>
+			{$t('import.cancel')}
+		</button>
 		<button type="button" class="danger" onclick={confirmImport} disabled={busy}>
 			{$t('import.confirm')}
 		</button>

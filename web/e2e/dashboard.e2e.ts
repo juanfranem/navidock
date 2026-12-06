@@ -154,6 +154,77 @@ test.describe('export and import', () => {
 		await expect(page.getByTestId('empty')).toBeVisible();
 	});
 
+	test('a stale import that is then rejected shows only the problems', async ({
+		page,
+		request
+	}) => {
+		await page.goto('/');
+		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await page.getByTestId('import-file').setInputFiles({
+			name: 'invalid-url.json',
+			mimeType: 'application/json',
+			buffer: Buffer.from(fixture('invalid-url.json'))
+		});
+		// Another tab saves something different: our ETag is now stale.
+		await seed(request, '{"version":1,"boards":[]}');
+		const dialog = page.getByRole('dialog', { name: 'Replace the whole dashboard?' });
+		await dialog.getByRole('button', { name: 'Replace dashboard' }).click();
+		await expect(dialog.getByRole('alert')).toContainText('The dashboard changed');
+		await dialog.getByRole('button', { name: 'Replace dashboard' }).click();
+		const notice = page.getByTestId('import-notice');
+		await expect(notice).toContainText('The file was rejected:');
+		await expect(notice).not.toContainText('The dashboard changed');
+	});
+
+	test('an import in flight cannot be cancelled', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		let release!: () => void;
+		const held = new Promise<void>((r) => (release = r));
+		await page.route('**/api/config', async (route) => {
+			if (route.request().method() === 'PUT') await held;
+			await route.continue();
+		});
+		await page.getByTestId('import-file').setInputFiles({
+			name: 'empty.json',
+			mimeType: 'application/json',
+			buffer: Buffer.from('{"version":1,"boards":[]}')
+		});
+		const dialog = page.getByRole('dialog', { name: 'Replace the whole dashboard?' });
+		await dialog.getByRole('button', { name: 'Replace dashboard' }).click();
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeVisible();
+		release();
+		await expect(page.getByTestId('empty')).toBeVisible();
+	});
+
+	test('import is disabled until the config has loaded', async ({ page }) => {
+		await page.route('**/api/config', (route) =>
+			route.fulfill({ status: 500, body: '{"error":"internal"}' })
+		);
+		await page.goto('/');
+		await expect(page.getByText('Could not load the dashboard.')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Import config' })).toBeDisabled();
+	});
+
+	test('a fixed icon replaces the letter fallback', async ({ page }) => {
+		await page.goto('/');
+		const jelly = page.getByRole('link', { name: 'Jellyfin' });
+		await expect(jelly.locator('.icon')).toHaveText('J');
+		const doc = JSON.parse(fixture('config.json')) as {
+			boards: { sections: { cards: { options: { icon: string } }[] }[] }[];
+		};
+		doc.boards[0].sections[0].cards[0].options.icon = '🎬';
+		await page.getByTestId('import-file').setInputFiles({
+			name: 'fixed.json',
+			mimeType: 'application/json',
+			buffer: Buffer.from(JSON.stringify(doc))
+		});
+		await page.getByRole('button', { name: 'Replace dashboard' }).click();
+		await expect(jelly.locator('.icon')).toHaveText('🎬');
+	});
+
 	test('cancelling an import changes nothing', async ({ page }) => {
 		await page.goto('/');
 		await page.getByTestId('import-file').setInputFiles({

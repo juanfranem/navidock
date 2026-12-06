@@ -4,16 +4,17 @@
 
 	let { options }: { options: LinkOptions } = $props();
 
-	let imageFailed = $state(false);
+	/** The icon URL that failed to load; a new URL gets a fresh try. */
+	let failedSrc = $state<string>();
 	const href = $derived(safeHref(options.url));
-	const kind = $derived(imageFailed ? 'letter' : iconKind(options.icon));
+	const kind = $derived(failedSrc === options.icon ? 'letter' : iconKind(options.icon));
 	const letter = $derived(options.label.trim().charAt(0).toUpperCase());
 </script>
 
 {#snippet body()}
 	<span class="icon" aria-hidden="true">
 		{#if kind === 'image'}
-			<img src={options.icon} alt="" loading="lazy" onerror={() => (imageFailed = true)} />
+			<img src={options.icon} alt="" loading="lazy" onerror={() => (failedSrc = options.icon)} />
 		{:else if kind === 'text'}
 			{options.icon}
 		{:else}
