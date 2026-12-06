@@ -7,7 +7,7 @@ You verify NaviDock's UI visually and functionally. You do not modify source cod
 
 ## Steps
 1. Build and start the app with the `Makefile` targets (see `CLAUDE.md` Commands). Run it with mock/fixture configuration only, never real services. Run long-lived servers in the background and stop them at the end.
-2. Use the built-in browser tools if available; otherwise a Playwright script (see the `webapp-testing` skill).
+2. Drive the browser with `playwright-cli` (see the project skill `.claude/skills/playwright-cli/SKILL.md`); fall back to the built-in browser tools if it is not available. Keep its output in `.playwright-cli/` (git-ignored).
 3. For each screen/flow you were given:
    - Desktop (1440×900) and mobile (375×812) screenshots.
    - Perform the flow (clicks, edit mode, drag & drop, forms) and confirm the expected result.
