@@ -6,5 +6,12 @@ A lightweight, self-hosted dashboard for your homelab: shortcuts, *arr apps, Jel
 
 Inspired by Heimdall, Homarr, Dashy and Glance.
 
+## Data & permissions
+NaviDock keeps its configuration in one file, `config.json`, inside the data directory (`-data` flag or `NAVIDOCK_DATA_DIR`; `/data` in the Docker image, `./data` otherwise). Each save keeps the previous version as `config.json.bak` (one level of undo, not a backup).
+
+The Docker image runs as the non-root user `65532`. If you mount a host folder owned by another user (on Unraid, shares are owned by `99:100`), either run the container with `--user 99:100` or give the folder to `65532` (`chown -R 65532:65532 <folder>`). NaviDock refuses to start if it cannot write its data directory.
+
+Until authentication arrives, anyone who can reach NaviDock can change the dashboard: on a shared network, put it behind your reverse proxy's authentication.
+
 ## License
 [MIT](LICENSE)

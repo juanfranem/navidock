@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"path"
 	"strings"
+
+	"github.com/juanfranem/navidock/internal/config"
 )
 
 // Options configures the HTTP handler.
@@ -14,15 +16,28 @@ type Options struct {
 	Version string
 	// Static is the built frontend (index.html at its root).
 	Static fs.FS
+	// Config is the dashboard document store.
+	Config *config.Store
 }
 
 // New returns the root HTTP handler.
 func New(opts Options) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/api/health", health(opts.Version))
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+	api := http.NewServeMux()
+	api.HandleFunc("/api/health", health(opts.Version))
+	api.HandleFunc("/api/config", configHandler(opts.Config))
+	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
+		writeError(w, http.StatusNotFound, "not_found", nil)
 	})
+
+	// Until auth exists (M3), block writes coming from other sites' pages
+	// (CSRF): Sec-Fetch-Site, falling back to Origin vs Host (ADR 0005).
+	csrf := http.NewCrossOriginProtection()
+	csrf.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		writeError(w, http.StatusForbidden, "cross_origin", nil)
+	}))
+
+	mux := http.NewServeMux()
+	mux.Handle("/api/", csrf.Handler(api))
 	mux.Handle("/", static(opts.Static))
 	return securityHeaders(mux)
 }
@@ -31,7 +46,7 @@ func health(version string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "version": version})

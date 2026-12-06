@@ -23,7 +23,7 @@ func do(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRec
 }
 
 func TestHealth(t *testing.T) {
-	h := New(Options{Version: "1.2.3", Static: builtUI})
+	h := New(Options{Version: "1.2.3", Static: builtUI, Config: testStore(t)})
 	tests := []struct {
 		name, method string
 		wantStatus   int
@@ -57,7 +57,7 @@ func TestHealth(t *testing.T) {
 }
 
 func TestStatic(t *testing.T) {
-	h := New(Options{Version: "dev", Static: builtUI})
+	h := New(Options{Version: "dev", Static: builtUI, Config: testStore(t)})
 	tests := []struct {
 		name, path   string
 		wantStatus   int
@@ -89,7 +89,7 @@ func TestStatic(t *testing.T) {
 }
 
 func TestPlaceholderWhenFrontendNotBuilt(t *testing.T) {
-	h := New(Options{Version: "dev", Static: fstest.MapFS{".gitkeep": {}}})
+	h := New(Options{Version: "dev", Static: fstest.MapFS{".gitkeep": {}}, Config: testStore(t)})
 	for _, path := range []string{"/", "/boards/home"} {
 		res := do(t, h, http.MethodGet, path)
 		if res.Code != http.StatusOK {
@@ -105,7 +105,7 @@ func TestPlaceholderWhenFrontendNotBuilt(t *testing.T) {
 }
 
 func TestSecurityHeaders(t *testing.T) {
-	h := New(Options{Version: "dev", Static: builtUI})
+	h := New(Options{Version: "dev", Static: builtUI, Config: testStore(t)})
 	for _, path := range []string{"/", "/api/health", "/api/nope"} {
 		res := do(t, h, http.MethodGet, path)
 		want := map[string]string{

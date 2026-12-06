@@ -1,0 +1,103 @@
+package server
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"log/slog"
+	"mime"
+	"net/http"
+
+	"github.com/juanfranem/navidock/internal/config"
+)
+
+// maxConfigBody caps PUT /api/config bodies (ADR 0004).
+const maxConfigBody = 1 << 20
+
+// configHandler serves GET/HEAD/PUT /api/config (ADR 0005).
+func configHandler(store *config.Store) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet, http.MethodHead:
+			body, etag := store.Get()
+			if r.Method == http.MethodHead {
+				body = nil
+			}
+			writeConfig(w, body, etag)
+		case http.MethodPut:
+			putConfig(w, r, store)
+		default:
+			w.Header().Set("Allow", "GET, HEAD, PUT")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
+		}
+	}
+}
+
+func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store) {
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", nil)
+		return
+	}
+	ifMatch := r.Header.Get("If-Match")
+	if ifMatch == "" {
+		writeError(w, http.StatusPreconditionRequired, "precondition_required", nil)
+		return
+	}
+
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxConfigBody))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, "too_large", nil)
+			return
+		}
+		writeError(w, http.StatusBadRequest, "bad_request", nil)
+		return
+	}
+	doc, err := config.Decode(bytes.NewReader(data))
+	if err != nil {
+		var de *config.DecodeError
+		code := config.CodeInvalidJSON
+		var details []config.Problem
+		if errors.As(err, &de) {
+			code = de.Code
+			if de.Code == config.CodeUnknownField {
+				details = []config.Problem{{Path: de.Field, Code: de.Code}}
+			}
+		}
+		writeError(w, http.StatusUnprocessableEntity, code, details)
+		return
+	}
+
+	body, etag, err := store.Replace(ifMatch, doc)
+	var invalid *config.ValidationError
+	switch {
+	case errors.Is(err, config.ErrStale):
+		writeError(w, http.StatusPreconditionFailed, "stale", nil)
+	case errors.As(err, &invalid):
+		writeError(w, http.StatusUnprocessableEntity, "invalid_config", invalid.Problems)
+	case err != nil:
+		slog.Error("saving config", "err", err)
+		writeError(w, http.StatusInternalServerError, "internal", nil)
+	default:
+		writeConfig(w, body, etag)
+	}
+}
+
+func writeConfig(w http.ResponseWriter, body []byte, etag string) {
+	h := w.Header()
+	h.Set("Content-Type", "application/json; charset=utf-8")
+	h.Set("ETag", etag)
+	h.Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(body) //nolint:gosec // validated JSON served as application/json with nosniff, not HTML
+}
+
+// writeError writes the API error body {"error": code, "details": [...]}.
+func writeError(w http.ResponseWriter, status int, code string, details []config.Problem) {
+	body := map[string]any{"error": code}
+	if len(details) > 0 {
+		body["details"] = details
+	}
+	writeJSON(w, status, body)
+}
