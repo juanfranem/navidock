@@ -1,9 +1,15 @@
-// Mirrors the config document schema v1 (docs/adr/0004). Kept by hand: the
+// Mirrors the config document schema v3 (docs/adr/0004, M1e). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
 
 export interface ConfigDocument {
 	version: number;
+	settings?: Settings;
 	boards: Board[];
+}
+
+export interface Settings {
+	/** Show a letter instead of loading icon images from other sites. */
+	blockRemoteIcons?: boolean;
 }
 
 export interface Board {

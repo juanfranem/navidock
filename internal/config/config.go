@@ -14,19 +14,30 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 2
+const CurrentVersion = 3
 
 // migrations[v] upgrades a decoded version-v document to version v+1.
 var migrations = map[int]func(*Document){
 	// v2 only adds optional link options (status, insecureTls), so a v1
 	// document is already a valid v2 document.
 	1: func(*Document) {},
+	// v3 only adds the optional top-level settings object (M1e).
+	2: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
 type Document struct {
-	Version int     `json:"version"`
-	Boards  []Board `json:"boards"`
+	Version  int      `json:"version"`
+	Settings Settings `json:"settings,omitzero"`
+	Boards   []Board  `json:"boards"`
+}
+
+// Settings apply to the whole dashboard. The zero value is the default and
+// is left out of the stored file.
+type Settings struct {
+	// BlockRemoteIcons shows a letter instead of loading icon images from
+	// other sites (ADR 0008).
+	BlockRemoteIcons bool `json:"blockRemoteIcons,omitempty"`
 }
 
 // Board is a dashboard page, reachable at /b/<slug>.
