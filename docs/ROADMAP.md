@@ -12,6 +12,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M1b | Core dashboard: view, import & export | M1a | done |
 | M1c | Core dashboard: edit mode & drag and drop | M1b | done |
 | M1d | Core dashboard: link status indicator 🔒 | M1c | todo |
+| M1e | Remote icons setting & Content-Security-Policy | M1c | todo |
 | M2 | Theming & card styles | M1c | todo |
 | M3 | Optional authentication 🔒🏛 | M1a | todo |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |
@@ -34,9 +35,10 @@ Designed and split (ADRs 0003–0006); each sub-milestone is shippable on its ow
 - **M1b — View, import & export** ([spec](specs/m1b-dashboard-view.md)): boards, sections, link cards in a responsive grid; export/import from the UI.
 - **M1c — Edit mode & drag and drop** ([spec](specs/m1c-edit-mode.md)): forms, draft/save/cancel, in-house pointer + keyboard drag & drop.
 - **M1d — Link status indicator 🔒** ([spec](specs/m1d-link-status.md)): server-side reachability check, as decided in [ADR 0007](adr/0007-m1-security-decisions.md) (#8). Independent of M2–M4.
+- **M1e — Remote icons setting & CSP**: as decided in [ADR 0008](adr/0008-remote-icons-and-csp.md) (#13): a "load icons from other sites" setting (default on) and a Content-Security-Policy header (moved forward from M2).
 
 ## M2 — Theming & card styles
-Several card variants (tile, compact, list, glance/stat), light/dark themes, theme editor in the control panel, custom CSS, themes loaded from a URL (🔒 part: remote CSS safety rules, together with the Content-Security-Policy header — deferred from the M0 security review).
+Several card variants (tile, compact, list, glance/stat), light/dark themes, theme editor in the control panel, custom CSS, themes loaded from a URL (🔒 part: remote CSS safety rules; tightens the CSP added in M1e).
 
 ## M3 — Optional authentication 🔒🏛
 Auth on/off from the control panel, local users, sessions; optionally reverse-proxy header auth / OIDC. Design must be approved first.
