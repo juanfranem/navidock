@@ -20,5 +20,7 @@ NaviDock only answers requests addressed to `localhost`, an IP address, or a hos
 NAVIDOCK_ALLOWED_HOSTS=navidock.home.lan,dash.example.com   # or -allowed-hosts
 ```
 
+Behind a reverse proxy, NaviDock sees the `Host` the proxy sends: with nginx, use `proxy_set_header Host $host;` (or allow the upstream name). Refused names are logged.
+
 ## License
 [MIT](LICENSE)

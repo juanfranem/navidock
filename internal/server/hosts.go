@@ -1,9 +1,11 @@
 package server
 
 import (
+	"log/slog"
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 )
 
 // ParseAllowedHosts splits a comma-separated host list (NAVIDOCK_ALLOWED_HOSTS),
@@ -11,15 +13,21 @@ import (
 func ParseAllowedHosts(s string) []string {
 	var hosts []string
 	for h := range strings.SplitSeq(s, ",") {
-		if h = normalizeHost(h); h != "" {
+		if h = hostOnly(h); h != "" {
 			hosts = append(hosts, h)
 		}
 	}
 	return hosts
 }
 
-func normalizeHost(h string) string {
-	return strings.TrimSuffix(strings.ToLower(strings.TrimSpace(h)), ".")
+// hostOnly drops any port and IPv6 brackets, then lowercases and trims one
+// trailing dot, so "Dash.LAN.:8080" and "dash.lan" compare equal.
+func hostOnly(h string) string {
+	h = strings.TrimSpace(h)
+	if name, _, err := net.SplitHostPort(h); err == nil {
+		h = name
+	}
+	return strings.TrimSuffix(strings.ToLower(strings.Trim(h, "[]")), ".")
 }
 
 const hostDenied = `This host name is not allowed. Add it to NAVIDOCK_ALLOWED_HOSTS ` +
@@ -32,15 +40,21 @@ const hostDenied = `This host name is not allowed. Add it to NAVIDOCK_ALLOWED_HO
 func allowedHosts(extra []string, next http.Handler) http.Handler {
 	allowed := map[string]bool{"localhost": true}
 	for _, h := range extra {
-		allowed[normalizeHost(h)] = true
+		allowed[hostOnly(h)] = true
 	}
+	// Log each refused host once (at most 32) so a misconfigured proxy is easy
+	// to spot without letting a flood of requests flood the log.
+	var mu sync.Mutex
+	logged := map[string]bool{}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		host := r.Host
-		if h, _, err := net.SplitHostPort(host); err == nil {
-			host = h
-		}
-		host = normalizeHost(strings.Trim(host, "[]"))
+		host := hostOnly(r.Host)
 		if host == "" || (!allowed[host] && net.ParseIP(host) == nil) {
+			mu.Lock()
+			if !logged[host] && len(logged) < 32 {
+				logged[host] = true
+				slog.Warn("request refused: host not allowed (set NAVIDOCK_ALLOWED_HOSTS)", "host", host)
+			}
+			mu.Unlock()
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte(hostDenied))
