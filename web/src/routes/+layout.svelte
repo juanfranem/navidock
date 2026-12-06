@@ -5,6 +5,7 @@
 	import { fetchHealth, type Health } from '#lib/api/health.js';
 	import BoardNav from '#lib/components/BoardNav.svelte';
 	import ImportExport from '#lib/components/ImportExport.svelte';
+	import { editMode, startEditing } from '#lib/config/mode.svelte.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import { detectLocale, locale, t } from '#lib/i18n/index.js';
 	import type { LayoutProps } from './$types';
@@ -21,7 +22,8 @@
 		document.documentElement.lang = $locale;
 	});
 
-	const boards = $derived(configState.doc?.boards ?? []);
+	// While editing, the nav shows the draft (new and renamed boards).
+	const boards = $derived(editMode.editor?.draft.boards ?? configState.doc?.boards ?? []);
 	const activeSlug = $derived(
 		page.params.slug ?? (page.route.id === '/' ? boards[0]?.slug : undefined)
 	);
@@ -35,7 +37,20 @@
 <header>
 	<a class="brand" href={resolve('/')}>{$t('app.title')}</a>
 	<BoardNav {boards} {activeSlug} />
-	<ImportExport />
+	{#if !editMode.editor}
+		<button
+			type="button"
+			class="edit"
+			onclick={startEditing}
+			disabled={configState.status !== 'ready' || editMode.loading}
+		>
+			{$t('menu.edit')}
+		</button>
+		{#if editMode.failed}
+			<p class="edit-error" role="alert">{$t('edit.loadFailed')}</p>
+		{/if}
+		<ImportExport />
+	{/if}
 </header>
 
 <main>
@@ -101,6 +116,24 @@
 		color: inherit;
 		font-weight: 700;
 		text-decoration: none;
+	}
+	.edit {
+		padding: 0.375rem 0.75rem;
+		border: 1px solid var(--accent);
+		border-radius: 0.5rem;
+		background: var(--accent);
+		color: var(--accent-fg);
+		font: inherit;
+		cursor: pointer;
+	}
+	.edit-error {
+		margin: 0;
+		color: var(--danger);
+		font-size: 0.875rem;
+	}
+	.edit:disabled {
+		opacity: 0.5;
+		cursor: default;
 	}
 	header :global(nav) {
 		flex: 1;

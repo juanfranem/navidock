@@ -1,0 +1,112 @@
+[
+	{
+		"name": "valid minimal",
+		"options": { "label": "Jellyfin", "url": "http://jellyfin.lan:8096" },
+		"problems": {}
+	},
+	{
+		"name": "valid full",
+		"options": { "label": "Sonarr", "url": "HTTPS://sonarr.lan", "icon": "📺", "newTab": true },
+		"problems": {}
+	},
+	{
+		"name": "image icon",
+		"options": { "label": "A", "url": "https://a.lan", "icon": "https://a.lan/i.png" },
+		"problems": {}
+	},
+	{
+		"name": "empty label",
+		"options": { "label": "", "url": "https://a.lan" },
+		"problems": { "label": "required" }
+	},
+	{
+		"name": "blank label",
+		"options": { "label": "   ", "url": "https://a.lan" },
+		"problems": { "label": "required" }
+	},
+	{
+		"name": "label 100 runes ok",
+		"options": {
+			"label": "ññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ",
+			"url": "https://a.lan"
+		},
+		"problems": {}
+	},
+	{
+		"name": "label 101 runes",
+		"options": {
+			"label": "ññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññn",
+			"url": "https://a.lan"
+		},
+		"problems": { "label": "too_long" }
+	},
+	{
+		"name": "missing url",
+		"options": { "label": "A", "url": "" },
+		"problems": { "url": "required" }
+	},
+	{
+		"name": "javascript url",
+		"options": { "label": "A", "url": "javascript:alert(1)" },
+		"problems": { "url": "invalid_url" }
+	},
+	{
+		"name": "data url",
+		"options": { "label": "A", "url": "data:text/html,hi" },
+		"problems": { "url": "invalid_url" }
+	},
+	{
+		"name": "relative url",
+		"options": { "label": "A", "url": "/admin" },
+		"problems": { "url": "invalid_url" }
+	},
+	{
+		"name": "ftp url",
+		"options": { "label": "A", "url": "ftp://a.lan" },
+		"problems": { "url": "invalid_url" }
+	},
+	{
+		"name": "no host",
+		"options": { "label": "A", "url": "http://" },
+		"problems": { "url": "invalid_url" }
+	},
+	{
+		"name": "url too long",
+		"options": { "label": "A", "url": "https://a.lan/LONG2040" },
+		"problems": { "url": "too_long" }
+	},
+	{
+		"name": "icon with other scheme",
+		"options": { "label": "A", "url": "https://a.lan", "icon": "javascript:x" },
+		"problems": { "icon": "invalid_url" }
+	},
+	{
+		"name": "icon image no host",
+		"options": { "label": "A", "url": "https://a.lan", "icon": "https://" },
+		"problems": { "icon": "invalid_url" }
+	},
+	{
+		"name": "text icon 33 bytes",
+		"options": {
+			"label": "A",
+			"url": "https://a.lan",
+			"icon": "abcdefghijabcdefghijabcdefghijabc"
+		},
+		"problems": { "icon": "too_long" }
+	},
+	{
+		"name": "emoji icon 9 x 4 bytes",
+		"options": { "label": "A", "url": "https://a.lan", "icon": "📺📺📺📺📺📺📺📺📺" },
+		"problems": { "icon": "too_long" }
+	},
+	{
+		"name": "emoji icon 8 x 4 bytes",
+		"options": { "label": "A", "url": "https://a.lan", "icon": "📺📺📺📺📺📺📺📺" },
+		"problems": {}
+	},
+	{
+		"name": "two problems",
+		"options": { "label": "", "url": "javascript:x" },
+		"problems": { "label": "required", "url": "invalid_url" }
+	}
+]

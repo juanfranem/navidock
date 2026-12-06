@@ -14,7 +14,7 @@ class ConfigState {
 	async load(): Promise<void> {
 		this.status = 'loading';
 		const res = await getConfig();
-		if (res.ok) this.apply(res);
+		if (res.ok) this.accept(res);
 		else this.status = 'error';
 	}
 
@@ -22,11 +22,12 @@ class ConfigState {
 	async replace(doc: ConfigDocument): Promise<ApiError | null> {
 		const res = await putConfig(doc, this.etag);
 		if (!res.ok) return res.error;
-		this.apply(res);
+		this.accept(res);
 		return null;
 	}
 
-	private apply(res: Extract<ConfigResult, { ok: true }>) {
+	/** Takes a successful GET/PUT result as the current document. */
+	accept(res: Extract<ConfigResult, { ok: true }>) {
 		this.doc = res.doc;
 		this.raw = res.raw;
 		this.etag = res.etag;
