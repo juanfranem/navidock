@@ -1,0 +1,58 @@
+import type { ConfigDocument, Problem } from '#lib/config/types.js';
+
+export type ApiError =
+	| { kind: 'stale' }
+	| { kind: 'invalid'; code: string; details: Problem[] }
+	| { kind: 'http'; status: number };
+
+/** raw is the exact response body, used for export without re-serialising. */
+export type ConfigResult =
+	{ ok: true; doc: ConfigDocument; raw: string; etag: string } | { ok: false; error: ApiError };
+
+async function toResult(res: Response): Promise<ConfigResult> {
+	if (res.ok) {
+		const raw = await res.text();
+		return {
+			ok: true,
+			doc: JSON.parse(raw) as ConfigDocument,
+			raw,
+			etag: res.headers.get('ETag') ?? ''
+		};
+	}
+	if (res.status === 412) return { ok: false, error: { kind: 'stale' } };
+	if (res.status === 422) {
+		const body = (await res.json()) as { error?: string; details?: Problem[] };
+		return {
+			ok: false,
+			error: { kind: 'invalid', code: body.error ?? '', details: body.details ?? [] }
+		};
+	}
+	return { ok: false, error: { kind: 'http', status: res.status } };
+}
+
+/** GET /api/config. Never throws: network failures are status 0. */
+export async function getConfig(fetcher: typeof fetch = fetch): Promise<ConfigResult> {
+	try {
+		return await toResult(await fetcher('/api/config', { cache: 'no-store' }));
+	} catch {
+		return { ok: false, error: { kind: 'http', status: 0 } };
+	}
+}
+
+/** PUT /api/config with optimistic concurrency (If-Match). Never throws. */
+export async function putConfig(
+	doc: ConfigDocument,
+	etag: string,
+	fetcher: typeof fetch = fetch
+): Promise<ConfigResult> {
+	try {
+		const res = await fetcher('/api/config', {
+			method: 'PUT',
+			body: JSON.stringify(doc),
+			headers: { 'Content-Type': 'application/json', 'If-Match': etag }
+		});
+		return await toResult(res);
+	} catch {
+		return { ok: false, error: { kind: 'http', status: 0 } };
+	}
+}
