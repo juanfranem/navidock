@@ -123,7 +123,10 @@ func TestBlockedDestinations(t *testing.T) {
 		{"[64:ff9b:1:a9fe:a9:fe00::]:80", true},   // /48 position (bytes 6-7, 9-10)
 		{"[64:ff9b:1:00a9:00fe:a9fe::]:80", true}, // /56 position (bytes 7, 9-11)
 		{"[64:ff9b:1:0:a9:fea9:fe00:0]:80", true}, // /64 position (bytes 9-12)
-		{"[64:ff9b:1::a00:1]:80", false},          // 10.0.0.1
+		{"[64:ff9b:1::a00:1]:80", false},
+		// Accepted false positive: the /48 position of this local-use address
+		// reads 169.254.0.0, and the prefix length in use is unknown.
+		{"[64:ff9b:1:a9fe::a00:1]:80", true}, // 10.0.0.1
 	}
 	for _, tt := range tests {
 		err := control("tcp", tt.addr, nil)
