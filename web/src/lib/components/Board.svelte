@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { getStatus } from '#lib/api/status.js';
 	import { boardColumns } from '#lib/config/layout.js';
+	import { startPolling } from '#lib/status/poller.js';
+	import { statusState } from '#lib/status/state.svelte.js';
 	import type { Board } from '#lib/config/types.js';
 	import Section from './Section.svelte';
 
@@ -16,6 +19,24 @@
 		});
 		observer.observe(container);
 		return () => observer.disconnect();
+	});
+
+	// Cards that asked for a status check; their ids (never URLs) go to the server.
+	const checked = $derived(
+		board.sections
+			.flatMap((s) => s.cards)
+			.filter((c) => c.type === 'link' && (c.options as { status?: boolean }).status)
+			.map((c) => c.id)
+	);
+
+	$effect(() => {
+		const ids = checked;
+		if (ids.length === 0) return;
+		return startPolling(() =>
+			getStatus(ids).then((results) => {
+				if (results) statusState.results = { ...statusState.results, ...results };
+			})
+		);
 	});
 </script>
 

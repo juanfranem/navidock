@@ -22,5 +22,8 @@ NAVIDOCK_ALLOWED_HOSTS=navidock.home.lan,dash.example.com   # or -allowed-hosts
 
 Behind a reverse proxy, NaviDock sees the `Host` the proxy sends: with nginx, use `proxy_set_header Host $host;` (or allow the upstream name). Refused names are logged.
 
+## Status checks
+A link card can show whether its service is online. The NaviDock server (not your browser) checks the card's saved URL with a `HEAD` request, at most every 30 s per card, and only while a dashboard showing that card is open. It never follows redirects, never reads the response body, verifies TLS certificates (each card can opt out for self-signed certificates), and refuses link-local and cloud-metadata addresses such as `169.254.169.254`. Upgrading from a config written before this feature keeps a copy of the old file as `config.v1.bak`.
+
 ## License
 [MIT](LICENSE)

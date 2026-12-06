@@ -55,6 +55,10 @@ func Load(dir string) (*Store, error) {
 		return nil, fmt.Errorf("cannot read %s: %w", s.path, err)
 	}
 
+	version, err := fileVersion(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", s.path, err)
+	}
 	doc, err := Decode(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", s.path, err)
@@ -71,6 +75,16 @@ func Load(dir string) (*Store, error) {
 	// (e.g. a restored Unraid share owned by another user).
 	if err := probeWritable(dir); err != nil {
 		return nil, fmt.Errorf("cannot write data dir %s: %w", dir, err)
+	}
+	if version < CurrentVersion {
+		// Keep the old file as config.v<N>.bak, then store the migrated one.
+		bak := filepath.Join(dir, fmt.Sprintf("config.v%d.bak", version))
+		if err := s.writeFile(bak, data); err != nil {
+			return nil, fmt.Errorf("cannot write %s: %w", bak, err)
+		}
+		if err := s.writeFile(s.path, body); err != nil {
+			return nil, fmt.Errorf("cannot write %s: %w", s.path, err)
+		}
 	}
 	s.set(body)
 	return s, nil
@@ -135,7 +149,7 @@ func atomicWriteFile(path string, data []byte) (err error) {
 	defer func() {
 		if err != nil {
 			_ = tmp.Close()
-			_ = os.Remove(tmp.Name())
+			_ = os.Remove(tmp.Name()) //nolint:gosec // temp file we created in the data dir
 		}
 	}()
 	if _, err = tmp.Write(data); err != nil {
@@ -147,7 +161,7 @@ func atomicWriteFile(path string, data []byte) (err error) {
 	if err = tmp.Close(); err != nil {
 		return err
 	}
-	if err = os.Rename(tmp.Name(), path); err != nil {
+	if err = os.Rename(tmp.Name(), path); err != nil { //nolint:gosec // both paths are inside the configured data dir
 		return err
 	}
 	syncDir(dir)

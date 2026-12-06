@@ -137,15 +137,30 @@ func (v *validator) rangeInt(path string, n int) {
 	}
 }
 
-type linkOptions struct {
+// LinkOptions are the options of a "link" card.
+type LinkOptions struct {
 	Label  string `json:"label"`
 	URL    string `json:"url"`
 	Icon   string `json:"icon,omitempty"`
 	NewTab bool   `json:"newTab,omitempty"`
+	// Status asks the server to check whether URL is reachable (M1d).
+	Status bool `json:"status,omitempty"`
+	// InsecureTLS skips certificate verification for that check
+	// (self-signed homelab certificates, ADR 0007).
+	InsecureTLS bool `json:"insecureTls,omitempty"`
+}
+
+// Link returns the card's link options; ok is false for other card types or
+// options that do not decode.
+func (c Card) Link() (o LinkOptions, ok bool) {
+	if c.Type != "link" || json.Unmarshal(c.Options, &o) != nil {
+		return LinkOptions{}, false
+	}
+	return o, true
 }
 
 func canonicalLink(raw json.RawMessage) (json.RawMessage, error) {
-	var o linkOptions
+	var o LinkOptions
 	if err := json.Unmarshal(raw, &o); err != nil {
 		return nil, err
 	}
@@ -153,7 +168,7 @@ func canonicalLink(raw json.RawMessage) (json.RawMessage, error) {
 }
 
 func validateLink(raw json.RawMessage, path string) []Problem {
-	var o linkOptions
+	var o LinkOptions
 	if len(raw) > 0 && string(raw) != "null" {
 		if err := decodeStrict(raw, &o); err != nil {
 			var de *DecodeError

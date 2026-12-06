@@ -47,7 +47,7 @@ func TestValidate(t *testing.T) {
 		{name: "valid", mutate: func(*Document) {}, wantNone: true},
 		{name: "empty boards ok", mutate: func(d *Document) { d.Boards = nil }, wantNone: true},
 		{name: "empty section title ok", mutate: func(d *Document) { d.Boards[0].Sections[0].Title = "" }, wantNone: true},
-		{name: "version", mutate: func(d *Document) { d.Version = 2 }, path: "version", code: CodeUnsupportedVersion},
+		{name: "version", mutate: func(d *Document) { d.Version = CurrentVersion + 1 }, path: "version", code: CodeUnsupportedVersion},
 		{name: "board id format", mutate: func(d *Document) { d.Boards[0].ID = "b 1" }, path: "boards[0].id", code: CodeInvalidFormat},
 		{name: "board id required", mutate: func(d *Document) { d.Boards[0].ID = "" }, path: "boards[0].id", code: CodeInvalidFormat},
 		{name: "id too long", mutate: func(d *Document) { d.Boards[0].ID = long(33) }, path: "boards[0].id", code: CodeInvalidFormat},

@@ -30,6 +30,10 @@
 	// svelte-ignore state_referenced_locally
 	let newTab = $state(value.options.newTab ?? false);
 	// svelte-ignore state_referenced_locally
+	let status = $state(value.options.status ?? false);
+	// svelte-ignore state_referenced_locally
+	let insecureTls = $state(value.options.insecureTls ?? false);
+	// svelte-ignore state_referenced_locally
 	let w = $state(value.w);
 	// svelte-ignore state_referenced_locally
 	let h = $state(value.h);
@@ -39,7 +43,9 @@
 		label,
 		url: url.trim(),
 		...(icon.trim() ? { icon: icon.trim() } : {}),
-		...(newTab ? { newTab } : {})
+		...(newTab ? { newTab } : {}),
+		...(status ? { status } : {}),
+		...(status && insecureTls ? { insecureTls } : {})
 	});
 	const problems = $derived(validateLink(options));
 
@@ -99,6 +105,19 @@
 		<input type="checkbox" bind:checked={newTab} />
 		{$t('form.newTab')}
 	</label>
+	<label class="check">
+		<input type="checkbox" bind:checked={status} />
+		{$t('form.status')}
+	</label>
+	{#if status}
+		<label class="check">
+			<input type="checkbox" bind:checked={insecureTls} aria-describedby="tls-warning" />
+			{$t('form.insecureTls')}
+		</label>
+		{#if insecureTls}
+			<p class="hint warning" id="tls-warning">{$t('form.insecureTlsWarning')}</p>
+		{/if}
+	{/if}
 	<div class="row">
 		<label>
 			{$t('form.w')}

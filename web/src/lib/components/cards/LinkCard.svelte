@@ -1,11 +1,21 @@
 <script lang="ts">
 	import { safeHref } from '#lib/config/links.js';
 	import type { LinkOptions } from '#lib/config/types.js';
+	import { t } from '#lib/i18n/index.js';
+	import { statusState } from '#lib/status/state.svelte.js';
 	import LinkFace from './LinkFace.svelte';
 
-	let { options }: { options: LinkOptions } = $props();
+	let { id, options }: { id: string; options: LinkOptions } = $props();
 
 	const href = $derived(safeHref(options.url));
+	const status = $derived(options.status ? statusState.results[id] : undefined);
+	const statusLabel = $derived(
+		!status
+			? $t('status.unknown')
+			: status.state === 'up'
+				? $t('status.up', { ms: status.latencyMs })
+				: $t('status.down')
+	);
 </script>
 
 {#if href}
@@ -18,14 +28,28 @@
 		rel={options.newTab ? 'noopener noreferrer' : undefined}
 	>
 		<LinkFace {options} />
+		{@render dot()}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<div class="card link" title={options.label}><LinkFace {options} /></div>
+	<div class="card link" title={options.label}><LinkFace {options} />{@render dot()}</div>
 {/if}
+
+{#snippet dot()}
+	{#if options.status}
+		<span
+			class="dot {status?.state ?? 'unknown'}"
+			role="img"
+			aria-label={statusLabel}
+			title={statusLabel}
+			data-testid="status"
+		></span>
+	{/if}
+{/snippet}
 
 <style>
 	.card {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
@@ -36,6 +60,22 @@
 		color: inherit;
 		text-decoration: none;
 		overflow: hidden;
+	}
+	.dot {
+		position: absolute;
+		top: 0.5rem;
+		right: 0.5rem;
+		width: 0.625rem;
+		height: 0.625rem;
+		border-radius: 50%;
+		background: var(--muted);
+		box-shadow: 0 0 0 2px var(--card-bg);
+	}
+	.dot.up {
+		background: var(--ok);
+	}
+	.dot.down {
+		background: var(--danger);
 	}
 	a.card:hover,
 	a.card:focus-visible {

@@ -17,7 +17,7 @@
 			{@const Card = cardComponents[card.type]}
 			<div class="cell" style:--w={Math.min(card.w, columns)} style:--h={card.h} data-testid="card">
 				{#if Card}
-					<Card options={card.options} />
+					<Card id={card.id} options={card.options} />
 				{:else}
 					<div class="unsupported">{$t('card.unsupported', { type: card.type })}</div>
 				{/if}

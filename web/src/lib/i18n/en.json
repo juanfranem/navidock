@@ -91,5 +91,11 @@
 	"dnd.movedSection": "{label}: position {position} of {total}.",
 	"dnd.dropped": "{label} dropped.",
 	"dnd.cancelled": "Move cancelled. {label} is back where it was.",
-	"edit.loadFailed": "Could not open the editor. Reload the page and try again."
+	"edit.loadFailed": "Could not open the editor. Reload the page and try again.",
+	"status.up": "Online, {ms} ms",
+	"status.down": "Offline",
+	"status.unknown": "Checking status…",
+	"form.status": "Show if the service is online",
+	"form.insecureTls": "Skip TLS certificate verification",
+	"form.insecureTlsWarning": "Only for your own services with a self-signed certificate: the check will trust any certificate, including a fake one."
 }
