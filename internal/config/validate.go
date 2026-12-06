@@ -16,6 +16,8 @@ const (
 	MaxBoards   = 50
 	MaxSections = 50
 	MaxCards    = 200
+	// MaxCustomCSS is the size limit of settings.customCss in bytes (ADR 0011).
+	MaxCustomCSS = 64 << 10
 )
 
 var (
@@ -62,6 +64,9 @@ func Validate(doc Document) []Problem {
 		v.add("version", CodeUnsupportedVersion)
 	}
 	v.theme("settings.theme", doc.Settings.Theme)
+	if len(doc.Settings.CustomCSS) > MaxCustomCSS {
+		v.add("settings.customCss", CodeTooLong)
+	}
 	if len(doc.Boards) > MaxBoards {
 		v.add("boards", CodeTooMany)
 	}

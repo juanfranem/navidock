@@ -26,6 +26,9 @@ type Store struct {
 	path string
 	body []byte
 	etag string
+	// settings are those of the stored document, for per-request use
+	// (e.g. the CSP) without parsing body.
+	settings Settings
 
 	// writeFile is a seam so tests can inject write failures.
 	writeFile func(path string, data []byte) error
@@ -49,7 +52,7 @@ func Load(dir string) (*Store, error) {
 		if err := s.writeFile(s.path, body); err != nil {
 			return nil, fmt.Errorf("cannot write %s: %w", s.path, err)
 		}
-		s.set(body)
+		s.set(body, Settings{})
 		return s, nil
 	case err != nil:
 		return nil, fmt.Errorf("cannot read %s: %w", s.path, err)
@@ -86,7 +89,7 @@ func Load(dir string) (*Store, error) {
 			return nil, fmt.Errorf("cannot write %s: %w", s.path, err)
 		}
 	}
-	s.set(body)
+	s.set(body, doc.Settings)
 	return s, nil
 }
 
@@ -128,11 +131,12 @@ func (s *Store) Replace(ifMatch string, doc Document) (body []byte, etag string,
 	if err := s.writeFile(s.path, body); err != nil {
 		return nil, "", err
 	}
-	s.set(body)
+	s.set(body, doc.Settings)
 	return s.body, s.etag, nil
 }
 
-func (s *Store) set(body []byte) {
+func (s *Store) set(body []byte, settings Settings) {
+	s.settings = settings
 	sum := sha256.Sum256(body)
 	s.body = body
 	s.etag = `"` + hex.EncodeToString(sum[:])[:16] + `"`
@@ -177,4 +181,11 @@ func syncDir(dir string) {
 		_ = d.Sync()
 		_ = d.Close()
 	}
+}
+
+// Settings returns the settings of the stored document.
+func (s *Store) Settings() Settings {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.settings
 }

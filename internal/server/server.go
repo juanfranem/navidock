@@ -39,6 +39,7 @@ func New(opts Options) http.Handler {
 		checker = status.New("NaviDock/" + opts.Version)
 	}
 	api.HandleFunc("/api/status", statusHandler(opts.Config, checker))
+	api.HandleFunc("/api/custom.css", customCSSHandler(opts.Config))
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", nil)
 	})
@@ -53,7 +54,14 @@ func New(opts Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/api/", csrf.Handler(api))
 	mux.Handle("/", static(opts.Static))
-	return securityHeaders(contentSecurityPolicy(opts.Static), allowedHosts(opts.AllowedHosts, mux))
+	policies := contentSecurityPolicies(opts.Static)
+	csp := func() string {
+		if opts.Config.Settings().BlockRemoteIcons {
+			return policies.blockRemoteImages
+		}
+		return policies.allowRemoteImages
+	}
+	return securityHeaders(csp, allowedHosts(opts.AllowedHosts, mux))
 }
 
 func health(version string) http.HandlerFunc {
@@ -104,10 +112,12 @@ func static(fsys fs.FS) http.Handler {
 	})
 }
 
-func securityHeaders(csp string, next http.Handler) http.Handler {
+// securityHeaders sets the headers every response gets; csp is asked per
+// request because the policy follows the saved settings.
+func securityHeaders(csp func() string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", csp)
+		h.Set("Content-Security-Policy", csp())
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Frame-Options", "DENY")
@@ -115,22 +125,37 @@ func securityHeaders(csp string, next http.Handler) http.Handler {
 	})
 }
 
-// contentSecurityPolicy builds the policy sent with every response (ADR 0008).
+// cspVariants are the two policies a response can get; which one depends on
+// the "load icons from other sites" setting (ADR 0011, S2.1).
+type cspVariants struct {
+	allowRemoteImages, blockRemoteImages string
+}
+
+// contentSecurityPolicies builds the policies once (ADR 0008, 0011).
 // Scripts are limited to our own files plus the exact inline scripts of the
 // built index.html, allowed by hash. Styles allow inline attributes because
 // Svelte sets CSS variables through style="", but not <style> elements
-// (style-src-elem; browsers without CSP3 fall back to style-src). Images may come from any web
-// site because link icons are remote URLs (maintainer decision on #13).
-func contentSecurityPolicy(fsys fs.FS) string {
+// (style-src-elem; browsers without CSP3 fall back to style-src), so custom
+// CSS can only arrive as our own /api/custom.css. Images may come from any
+// web site because link icons are remote URLs (maintainer decision on #13),
+// unless remote icons are turned off: then neither icons nor custom CSS may
+// load remote images.
+func contentSecurityPolicies(fsys fs.FS) cspVariants {
 	script := "'self'"
 	if index, err := fs.ReadFile(fsys, "index.html"); err == nil {
 		for _, h := range inlineScriptHashes(index) {
 			script += " '" + h + "'"
 		}
 	}
-	return "default-src 'self'; script-src " + script +
-		"; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: http: https:; connect-src 'self'; font-src 'self'" +
-		"; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	policy := func(img string) string {
+		return "default-src 'self'; script-src " + script +
+			"; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src " + img + "; connect-src 'self'; font-src 'self'" +
+			"; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	}
+	return cspVariants{
+		allowRemoteImages: policy("'self' data: http: https:"),
+		blockRemoteImages: policy("'self' data:"),
+	}
 }
 
 var inlineScript = regexp.MustCompile(`(?is)<script(\s[^>]*)?>(.*?)</script\s*>`)
