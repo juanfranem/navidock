@@ -2,10 +2,13 @@
 package server
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"io/fs"
 	"net/http"
 	"path"
+	"regexp"
 	"strings"
 
 	"github.com/juanfranem/navidock/internal/config"
@@ -49,7 +52,7 @@ func New(opts Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/api/", csrf.Handler(api))
 	mux.Handle("/", static(opts.Static))
-	return securityHeaders(allowedHosts(opts.AllowedHosts, mux))
+	return securityHeaders(contentSecurityPolicy(opts.Static), allowedHosts(opts.AllowedHosts, mux))
 }
 
 func health(version string) http.HandlerFunc {
@@ -100,12 +103,47 @@ func static(fsys fs.FS) http.Handler {
 	})
 }
 
-func securityHeaders(next http.Handler) http.Handler {
+func securityHeaders(csp string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
+		h.Set("Content-Security-Policy", csp)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Frame-Options", "DENY")
 		next.ServeHTTP(w, r)
 	})
+}
+
+// contentSecurityPolicy builds the policy sent with every response (ADR 0008).
+// Scripts are limited to our own files plus the exact inline scripts of the
+// built index.html, allowed by hash. Styles allow inline attributes because
+// Svelte sets CSS variables through style="". Images may come from any web
+// site because link icons are remote URLs (maintainer decision on #13).
+func contentSecurityPolicy(fsys fs.FS) string {
+	script := "'self'"
+	if index, err := fs.ReadFile(fsys, "index.html"); err == nil {
+		for _, h := range inlineScriptHashes(index) {
+			script += " '" + h + "'"
+		}
+	}
+	return "default-src 'self'; script-src " + script +
+		"; style-src 'self' 'unsafe-inline'; img-src 'self' data: http: https:; connect-src 'self'; font-src 'self'" +
+		"; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+}
+
+var inlineScript = regexp.MustCompile(`(?is)<script(\s[^>]*)?>(.*?)</script\s*>`)
+var srcAttr = regexp.MustCompile(`(?i)\ssrc\s*=`)
+
+// inlineScriptHashes returns the CSP hash source of each inline <script> in
+// page, in order. Scripts loaded with src are covered by 'self' instead.
+func inlineScriptHashes(page []byte) []string {
+	var out []string
+	for _, m := range inlineScript.FindAllSubmatch(page, -1) {
+		if srcAttr.Match(m[1]) {
+			continue
+		}
+		sum := sha256.Sum256(m[2])
+		out = append(out, "sha256-"+base64.StdEncoding.EncodeToString(sum[:]))
+	}
+	return out
 }

@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { fixture, seed } from './helpers';
+import { expect, fixture, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 

@@ -1,6 +1,8 @@
 package server
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -120,5 +122,32 @@ func TestSecurityHeaders(t *testing.T) {
 				t.Errorf("%s: %s = %q, want %q", path, k, got, v)
 			}
 		}
+	}
+}
+
+func TestContentSecurityPolicy(t *testing.T) {
+	const a, b = "\n\t\t\tconsole.log('a');\n\t\t", "boot()"
+	ui := fstest.MapFS{"index.html": {Data: []byte(`<!doctype html><head>` +
+		`<script type="module" src="/_app/x.js"></script>` +
+		`<script>` + a + `</script></head><body><SCRIPT type="module">` + b + `</SCRIPT></body>`)}}
+	hash := func(s string) string {
+		sum := sha256.Sum256([]byte(s))
+		return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+	}
+	rest := "; style-src 'self' 'unsafe-inline'; img-src 'self' data: http: https:; connect-src 'self'; font-src 'self'; " +
+		"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+	h := New(Options{Version: "dev", Static: ui, Config: testStore(t)})
+	want := "default-src 'self'; script-src 'self' " + hash(a) + " " + hash(b) + rest
+	for _, path := range []string{"/", "/b/home", "/api/health"} {
+		if got := do(t, h, http.MethodGet, path).Header().Get("Content-Security-Policy"); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", path, got, want)
+		}
+	}
+
+	// Without a built UI the placeholder page has no scripts.
+	h = New(Options{Version: "dev", Static: fstest.MapFS{}, Config: testStore(t)})
+	if got := do(t, h, http.MethodGet, "/").Header().Get("Content-Security-Policy"); got != "default-src 'self'; script-src 'self'"+rest {
+		t.Errorf("placeholder: %s", got)
 	}
 }

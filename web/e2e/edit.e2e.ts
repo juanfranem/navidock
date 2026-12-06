@@ -1,5 +1,5 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
-import { fixture, seed } from './helpers';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
+import { expect, fixture, seed, test } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
