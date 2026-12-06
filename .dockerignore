@@ -1,0 +1,15 @@
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!web/
+web/node_modules/
+web/build/
+web/.svelte-kit/
+web/test-results/
+web/playwright-report/
+**/*_test.go
+**/*.spec.ts
+**/.env
+**/.env.*

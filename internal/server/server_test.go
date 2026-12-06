@@ -2,7 +2,6 @@ package server
 
 import (
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -16,20 +15,11 @@ var builtUI = fstest.MapFS{
 	"_app/immutable/style.css": {Data: []byte("body{}")},
 }
 
-func do(t *testing.T, h http.Handler, method, path string) *http.Response {
+func do(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
-	return rec.Result()
-}
-
-func body(t *testing.T, r *http.Response) string {
-	t.Helper()
-	b, err := io.ReadAll(r.Body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), method, path, nil))
+	return rec
 }
 
 func TestHealth(t *testing.T) {
@@ -46,13 +36,13 @@ func TestHealth(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			res := do(t, h, tt.method, "/api/health")
-			if res.StatusCode != tt.wantStatus {
-				t.Fatalf("status = %d, want %d", res.StatusCode, tt.wantStatus)
+			if res.Code != tt.wantStatus {
+				t.Fatalf("status = %d, want %d", res.Code, tt.wantStatus)
 			}
 			if tt.method != http.MethodGet {
 				return
 			}
-			if ct := res.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+			if ct := res.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
 				t.Fatalf("content-type = %q", ct)
 			}
 			var got map[string]string
@@ -85,13 +75,13 @@ func TestStatic(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			res := do(t, h, http.MethodGet, tt.path)
-			if res.StatusCode != tt.wantStatus {
-				t.Fatalf("status = %d, want %d", res.StatusCode, tt.wantStatus)
+			if res.Code != tt.wantStatus {
+				t.Fatalf("status = %d, want %d", res.Code, tt.wantStatus)
 			}
-			if ct := res.Header.Get("Content-Type"); !strings.Contains(ct, tt.wantType) {
+			if ct := res.Header().Get("Content-Type"); !strings.Contains(ct, tt.wantType) {
 				t.Fatalf("content-type = %q, want %q", ct, tt.wantType)
 			}
-			if b := body(t, res); !strings.Contains(b, tt.wantContains) {
+			if b := res.Body.String(); !strings.Contains(b, tt.wantContains) {
 				t.Fatalf("body = %q, want it to contain %q", b, tt.wantContains)
 			}
 		})
@@ -102,15 +92,15 @@ func TestPlaceholderWhenFrontendNotBuilt(t *testing.T) {
 	h := New(Options{Version: "dev", Static: fstest.MapFS{".gitkeep": {}}})
 	for _, path := range []string{"/", "/boards/home"} {
 		res := do(t, h, http.MethodGet, path)
-		if res.StatusCode != http.StatusOK {
-			t.Fatalf("%s: status = %d", path, res.StatusCode)
+		if res.Code != http.StatusOK {
+			t.Fatalf("%s: status = %d", path, res.Code)
 		}
-		if b := body(t, res); !strings.Contains(b, "make build") {
+		if b := res.Body.String(); !strings.Contains(b, "make build") {
 			t.Fatalf("%s: body = %q, want placeholder", path, b)
 		}
 	}
-	if res := do(t, h, http.MethodGet, "/api/health"); res.StatusCode != http.StatusOK {
-		t.Fatalf("health status = %d", res.StatusCode)
+	if res := do(t, h, http.MethodGet, "/api/health"); res.Code != http.StatusOK {
+		t.Fatalf("health status = %d", res.Code)
 	}
 }
 
@@ -124,7 +114,7 @@ func TestSecurityHeaders(t *testing.T) {
 			"X-Frame-Options":        "DENY",
 		}
 		for k, v := range want {
-			if got := res.Header.Get(k); got != v {
+			if got := res.Header().Get(k); got != v {
 				t.Errorf("%s: %s = %q, want %q", path, k, got, v)
 			}
 		}

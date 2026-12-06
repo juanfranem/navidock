@@ -15,7 +15,8 @@ func noEnv(string) string { return "" }
 
 func freeAddr(t *testing.T) string {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	var lc net.ListenConfig
+	l, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +34,8 @@ func TestRunServesAndShutsDown(t *testing.T) {
 	var res *http.Response
 	var err error
 	for range 50 {
-		res, err = http.Get("http://" + addr + "/api/health")
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/api/health", nil)
+		res, err = http.DefaultClient.Do(req)
 		if err == nil {
 			break
 		}
@@ -80,7 +82,7 @@ func TestRunAddrFromEnv(t *testing.T) {
 }
 
 func TestHealthcheckFlag(t *testing.T) {
-	healthy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
+	healthy := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer healthy.Close()
 	addr := strings.TrimPrefix(healthy.URL, "http://")
 	if code := run(context.Background(), []string{"-healthcheck", "-addr", addr}, noEnv, io.Discard); code != 0 {
