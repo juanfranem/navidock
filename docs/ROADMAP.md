@@ -15,8 +15,8 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M1e | Remote icons setting & Content-Security-Policy | M1c | done |
 | M2a | Theming: light/dark themes & theme editor | M1e | done |
 | M2b | Theming: card variants & list sections | M2a | done |
-| M2c | Theming: custom CSS 🔒 | M2a | blocked (needs maintainer) #20 |
-| M2d | Theming: themes from a URL 🔒 | M2a | blocked (needs maintainer) #21 |
+| M2c | Theming: custom CSS 🔒 | M2a | doing |
+| M2d | Theming: themes from a URL 🔒 | M2a | todo |
 | M3 | Optional authentication 🔒🏛 | M1a | todo |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |
 | M5 | Media: Jellyfin & *arr | M4 | todo |
@@ -45,8 +45,8 @@ Several card variants (tile, compact, list, glance/stat), light/dark themes, the
 Designed and split (ADRs 0009–0010); the non-security parts come first and do not depend on the 🔒 answers:
 - **M2a — Light/dark themes & theme editor** ([spec](specs/m2a-themes.md)): schema v4 `settings.theme` (mode + hex-only colour palettes per scheme, [ADR 0009](adr/0009-theme-model-and-tokens.md)), applied through CSS variables without CSP changes, theme dialog with live preview.
 - **M2b — Card variants & list sections** ([spec](specs/m2b-card-variants.md)): schema v5 card `variant` (compact/tile) and section `layout` (grid/list), [ADR 0010](adr/0010-card-variants-and-section-layout.md). The glance/stat variant moves to M4 (it needs integration values).
-- **M2c — Custom CSS 🔒** ([spec stub](specs/m2c-custom-css.md)): how CSS is injected and whether the CSP changes (incl. per-request `img-src` when remote icons are blocked) is open for the maintainer.
-- **M2d — Themes from a URL 🔒** ([spec stub](specs/m2d-remote-themes.md)): files only, one-time server-side import, or live remote stylesheet is open for the maintainer.
+- **M2c — Custom CSS 🔒** ([spec](specs/m2c-custom-css.md)): as decided in [ADR 0011](adr/0011-custom-css-and-theme-import.md) (#20): CSS stored in the config and served as a same-origin stylesheet, `?safe` mode, per-request `img-src` when remote icons are blocked.
+- **M2d — Themes from a URL 🔒** ([spec](specs/m2d-remote-themes.md)): as decided in [ADR 0011](adr/0011-custom-css-and-theme-import.md) (#21): one-time server-side import of a theme JSON (colours and mode only) with the ADR 0007 outbound rules.
 
 ## M3 — Optional authentication 🔒🏛
 Auth on/off from the control panel, local users, sessions; optionally reverse-proxy header auth / OIDC. Design must be approved first.
