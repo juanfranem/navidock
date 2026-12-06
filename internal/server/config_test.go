@@ -36,6 +36,7 @@ type putReq struct {
 func put(t *testing.T, h http.Handler, r putReq) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/api/config", strings.NewReader(r.body))
+	req.Host = "localhost"
 	if r.contentType != "" {
 		req.Header.Set("Content-Type", r.contentType)
 	}
@@ -184,7 +185,7 @@ func TestPutConfigCrossOrigin(t *testing.T) {
 		{"cross-site fetch metadata", map[string]string{"Sec-Fetch-Site": "cross-site"}, 403},
 		{"mismatching origin without fetch metadata", map[string]string{"Origin": "https://evil.example"}, 403},
 		{"same-origin fetch metadata", map[string]string{"Sec-Fetch-Site": "same-origin"}, 200},
-		{"matching origin", map[string]string{"Origin": "http://example.com"}, 200},
+		{"matching origin", map[string]string{"Origin": "http://localhost"}, 200},
 		{"no browser headers (curl)", nil, 200},
 	}
 	for _, tt := range tests {

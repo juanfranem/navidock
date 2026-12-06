@@ -18,6 +18,8 @@ type Options struct {
 	Static fs.FS
 	// Config is the dashboard document store.
 	Config *config.Store
+	// AllowedHosts are host names accepted besides localhost and IP literals.
+	AllowedHosts []string
 }
 
 // New returns the root HTTP handler.
@@ -39,7 +41,7 @@ func New(opts Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/api/", csrf.Handler(api))
 	mux.Handle("/", static(opts.Static))
-	return securityHeaders(mux)
+	return securityHeaders(allowedHosts(opts.AllowedHosts, mux))
 }
 
 func health(version string) http.HandlerFunc {

@@ -29,6 +29,8 @@ func CheckHealth(ctx context.Context, baseURL string) error {
 	if err != nil {
 		return err
 	}
+	// Always allowed by the host check, whatever name -addr uses.
+	req.Host = "localhost"
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return err

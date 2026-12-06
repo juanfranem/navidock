@@ -22,6 +22,9 @@ func TestCheckHealth(t *testing.T) {
 				if r.URL.Path != "/api/health" {
 					t.Errorf("path = %q", r.URL.Path)
 				}
+				if r.Host != "localhost" {
+					t.Errorf("Host = %q, want localhost so the allowed-hosts check passes", r.Host)
+				}
 				w.WriteHeader(tt.status)
 			}))
 			defer srv.Close()

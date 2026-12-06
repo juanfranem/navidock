@@ -11,7 +11,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M1a | Core dashboard: config storage & API | M0 | done |
 | M1b | Core dashboard: view, import & export | M1a | todo |
 | M1c | Core dashboard: edit mode & drag and drop | M1b | todo |
-| M1d | Core dashboard: link status indicator 🔒 | M1c | blocked (needs maintainer) #8 |
+| M1d | Core dashboard: link status indicator 🔒 | M1c | todo |
 | M2 | Theming & card styles | M1c | todo |
 | M3 | Optional authentication 🔒🏛 | M1a | todo |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |
@@ -33,7 +33,7 @@ Designed and split (ADRs 0003–0006); each sub-milestone is shippable on its ow
 - **M1a — Config storage & API** ([spec](specs/m1a-config-store-api.md)): JSON file in a data dir with atomic writes, schema v1, `GET`/`PUT /api/config` with ETag and CSRF protection.
 - **M1b — View, import & export** ([spec](specs/m1b-dashboard-view.md)): boards, sections, link cards in a responsive grid; export/import from the UI.
 - **M1c — Edit mode & drag and drop** ([spec](specs/m1c-edit-mode.md)): forms, draft/save/cancel, in-house pointer + keyboard drag & drop.
-- **M1d — Link status indicator 🔒** ([spec](specs/m1d-link-status.md)): server-side reachability check; waits for the maintainer's answer on outbound requests (decision S1 in the M1a spec). Independent of M2–M4.
+- **M1d — Link status indicator 🔒** ([spec](specs/m1d-link-status.md)): server-side reachability check, as decided in [ADR 0007](adr/0007-m1-security-decisions.md) (#8). Independent of M2–M4.
 
 ## M2 — Theming & card styles
 Several card variants (tile, compact, list, glance/stat), light/dark themes, theme editor in the control panel, custom CSS, themes loaded from a URL (🔒 part: remote CSS safety rules, together with the Content-Security-Policy header — deferred from the M0 security review).

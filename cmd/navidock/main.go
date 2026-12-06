@@ -44,6 +44,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		defaultData = v
 	}
 	dataDir := fs.String("data", defaultData, "data directory holding config.json (env NAVIDOCK_DATA_DIR)")
+	allowedHosts := fs.String("allowed-hosts", getenv("NAVIDOCK_ALLOWED_HOSTS"),
+		"comma-separated host names allowed besides localhost and IP addresses (env NAVIDOCK_ALLOWED_HOSTS)")
 	healthcheck := fs.Bool("healthcheck", false, "check that the local server is healthy and exit")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -63,16 +65,22 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		log.Error("cannot load config", "data", *dataDir, "err", err)
 		return 1
 	}
-	if err := serve(ctx, *addr, store, log); err != nil {
+	opts := server.Options{
+		Version:      version,
+		Static:       web.FS(),
+		Config:       store,
+		AllowedHosts: server.ParseAllowedHosts(*allowedHosts),
+	}
+	if err := serve(ctx, *addr, server.New(opts), log); err != nil {
 		log.Error("server stopped", "err", err)
 		return 1
 	}
 	return 0
 }
 
-func serve(ctx context.Context, addr string, store *config.Store, log *slog.Logger) error {
+func serve(ctx context.Context, addr string, handler http.Handler, log *slog.Logger) error {
 	srv := &http.Server{
-		Handler:           server.New(server.Options{Version: version, Static: web.FS(), Config: store}),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
