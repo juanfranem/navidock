@@ -1,0 +1,42 @@
+// Mirrors the config document schema v1 (docs/adr/0004). Kept by hand: the
+// document is small and the Go side is the source of truth for validation.
+
+export interface ConfigDocument {
+	version: number;
+	boards: Board[];
+}
+
+export interface Board {
+	id: string;
+	slug: string;
+	title: string;
+	sections: Section[];
+}
+
+export interface Section {
+	id: string;
+	title: string;
+	span: number;
+	cards: Card[];
+}
+
+export interface Card {
+	id: string;
+	type: string;
+	w: number;
+	h: number;
+	options: unknown;
+}
+
+export interface LinkOptions {
+	label: string;
+	url: string;
+	icon?: string;
+	newTab?: boolean;
+}
+
+/** One validation problem reported by the server (path + stable code). */
+export interface Problem {
+	path: string;
+	code: string;
+}

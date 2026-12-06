@@ -9,7 +9,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 |---|-----------|------------|--------|
 | M0 | Scaffolding | – | done |
 | M1a | Core dashboard: config storage & API | M0 | done |
-| M1b | Core dashboard: view, import & export | M1a | todo |
+| M1b | Core dashboard: view, import & export | M1a | doing |
 | M1c | Core dashboard: edit mode & drag and drop | M1b | todo |
 | M1d | Core dashboard: link status indicator 🔒 | M1c | todo |
 | M2 | Theming & card styles | M1c | todo |
