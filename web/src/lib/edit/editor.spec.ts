@@ -59,7 +59,10 @@ describe('Editor', () => {
 		await e.save();
 		expect(e.failure).toMatchObject({ kind: 'invalid', problems });
 		await e.save();
-		expect(e.failure).toMatchObject({ kind: 'invalid', problems: [{ path: '', code: 'invalid_json' }] });
+		expect(e.failure).toMatchObject({
+			kind: 'invalid',
+			problems: [{ path: '', code: 'invalid_json' }]
+		});
 		await e.save();
 		expect(e.failure).toEqual({ kind: 'http', status: 500 });
 	});
@@ -67,14 +70,12 @@ describe('Editor', () => {
 	it('keeps the document a 422 refers to, even after later edits', async () => {
 		vi.stubGlobal(
 			'fetch',
-			vi
-				.fn()
-				.mockResolvedValue(
-					reply(422, {
-						error: 'invalid_config',
-						details: [{ path: 'boards[0].title', code: 'required' }]
-					})
-				)
+			vi.fn().mockResolvedValue(
+				reply(422, {
+					error: 'invalid_config',
+					details: [{ path: 'boards[0].title', code: 'required' }]
+				})
+			)
 		);
 		const e = new Editor(doc, '"v1"');
 		await e.save();
