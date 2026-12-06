@@ -3,6 +3,7 @@
 // them onto the tokens the components use. No <style> element is created, so
 // the CSP (style-src-elem 'self') is unchanged (ADR 0009).
 import { SCHEMES, TOKENS, cssVar, type Scheme, type Theme } from './tokens.js';
+import { COLOR } from './validate.js';
 
 export interface ThemeTarget {
 	style: Pick<CSSStyleDeclaration, 'setProperty' | 'removeProperty'>;
@@ -18,7 +19,9 @@ export function themeStyle(theme: Theme | undefined): {
 	for (const scheme of SCHEMES) {
 		for (const token of TOKENS) {
 			const value = theme?.[scheme]?.[token];
-			if (value) vars[cssVar(scheme, token)] = value;
+			// Checked again here so an unsaved value can never reach CSS as anything
+			// but a colour.
+			if (value && COLOR.test(value)) vars[cssVar(scheme, token)] = value;
 		}
 	}
 	return { mode: theme?.mode, vars };

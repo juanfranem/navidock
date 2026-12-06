@@ -23,7 +23,7 @@
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	let theme = $state<Theme>(structuredClone($state.snapshot(value)));
+	let theme = $state<Theme>($state.snapshot(value));
 
 	// Live preview behind the dialog; the draft theme comes back on close.
 	$effect(() => {
@@ -91,7 +91,11 @@
 								name: `${name} (${$t(`theme.colors.${scheme}` as MessageKey)})`
 							})}
 							title={$t('theme.default')}
-							onclick={() => setColor(scheme, token, undefined)}
+							onclick={(e) => {
+								// The button disables itself, so keep keyboard focus on the colour.
+								e.currentTarget.parentElement?.querySelector('input')?.focus();
+								setColor(scheme, token, undefined);
+							}}
 						>
 							↺
 						</button>
@@ -132,7 +136,7 @@
 		justify-content: space-between;
 		gap: 0.25rem;
 	}
-	input[type='color'] {
+	.token input[type='color'] {
 		width: 2rem;
 		height: 1.75rem;
 		padding: 0;

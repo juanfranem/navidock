@@ -2,7 +2,7 @@
 // (ADR 0009); testdata/cases.json keeps both sides in sync.
 import { SCHEMES, TOKENS } from './tokens.js';
 
-const COLOR = /^#[0-9a-fA-F]{6}$/;
+export const COLOR = /^#[0-9a-fA-F]{6}$/;
 const KEYS = new Set<string>(['mode', ...SCHEMES]);
 const TOKEN_SET = new Set<string>(TOKENS);
 
@@ -19,7 +19,7 @@ export function validateTheme(theme: Record<string, unknown>): Record<string, st
 	}
 	for (const scheme of SCHEMES) {
 		const palette = theme[scheme];
-		if (palette === undefined) continue;
+		if (palette === undefined || palette === null) continue; // Go ignores null too
 		if (!isObject(palette)) {
 			p[scheme] = 'invalid_format';
 			continue;

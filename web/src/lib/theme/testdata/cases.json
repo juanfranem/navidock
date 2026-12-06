@@ -21,6 +21,7 @@
 		},
 		"problems": {}
 	},
+	{ "name": "null palette is ignored", "theme": { "light": null }, "problems": {} },
 	{ "name": "mode light", "theme": { "mode": "light" }, "problems": {} },
 	{ "name": "mode unknown", "theme": { "mode": "auto" }, "problems": { "mode": "invalid_format" } },
 	{

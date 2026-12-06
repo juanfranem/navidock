@@ -12,6 +12,12 @@ describe('validateTheme (shared with Go: testdata/cases.json)', () => {
 });
 
 describe('themeStyle', () => {
+	it('drops values that are not #rrggbb colours', () => {
+		expect(themeStyle({ light: { bg: 'url(x)', fg: '#123456;x:y', accent: '#ABCDEF' } })).toEqual({
+			mode: undefined,
+			vars: { '--nd-light-accent': '#ABCDEF' }
+		});
+	});
 	it('follows the system when empty', () => {
 		expect(themeStyle(undefined)).toEqual({ mode: undefined, vars: {} });
 	});

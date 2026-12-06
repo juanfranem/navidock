@@ -61,6 +61,18 @@ test('the theme dialog previews, saves and cancels', async ({ page, request }) =
 	await dlg.getByRole('button', { name: 'Cancel' }).click();
 	await expect.poll(() => bodyBg(page)).toBe(LIGHT_BG);
 
+	// Applied to the draft, then edit mode cancelled: the saved theme is back.
+	await toolbar.getByRole('button', { name: 'Theme' }).click();
+	dlg = page.getByRole('dialog', { name: 'Theme' });
+	await dlg.getByRole('radio', { name: 'Dark' }).check();
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect.poll(() => bodyBg(page)).toBe(DARK_BG);
+	page.once('dialog', (d) => void d.accept()); // "discard changes?"
+	await toolbar.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(toolbar).toHaveCount(0);
+	await expect.poll(() => bodyBg(page)).toBe(LIGHT_BG);
+	await editButton(page).click();
+
 	// Live preview, then Apply + Save persists it.
 	await toolbar.getByRole('button', { name: 'Theme' }).click();
 	dlg = page.getByRole('dialog', { name: 'Theme' });
@@ -93,6 +105,10 @@ test('the theme dialog previews, saves and cancels', async ({ page, request }) =
 		.getByRole('button', { name: 'Reset Background (Light colours) to the default' })
 		.click();
 	await expect.poll(() => bodyBg(page)).toBe(LIGHT_BG);
+	// The reset button disables itself, so focus moves to its colour input.
+	await expect(
+		page.getByRole('group', { name: 'Light colours' }).getByLabel('Background', { exact: true })
+	).toBeFocused();
 	await page.getByRole('dialog', { name: 'Theme' }).getByRole('button', { name: 'Apply' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(toolbar).toHaveCount(0);
