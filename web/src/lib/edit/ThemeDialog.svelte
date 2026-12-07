@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { importTheme, type ImportError } from '#lib/api/theme.js';
 	import { t, type MessageKey } from '#lib/i18n/index.js';
 	import { themePreview } from '#lib/theme/preview.svelte.js';
 	import {
@@ -44,6 +45,29 @@
 		else delete theme.mode;
 	}
 
+	// Import from a web address (M2d): the server fetches and validates it; the
+	// result replaces the draft so it previews like any other change.
+	let importUrl = $state('');
+	let importing = $state(false);
+	let importError = $state<ImportError | undefined>();
+	let imported = $state(false);
+
+	async function importFromUrl() {
+		const url = importUrl.trim();
+		if (!url || importing) return;
+		importing = true;
+		importError = undefined;
+		imported = false;
+		const res = await importTheme(url);
+		importing = false;
+		if (res.ok) {
+			theme = res.theme;
+			imported = true;
+		} else {
+			importError = res.error;
+		}
+	}
+
 	function apply(): boolean {
 		const v = $state.snapshot(theme);
 		onapply(Object.keys(v).length ? v : undefined);
@@ -52,6 +76,46 @@
 </script>
 
 <FormDialog title={$t('edit.theme')} onapply={apply} {onclose}>
+	<fieldset class="import">
+		<legend>{$t('theme.import')}</legend>
+		<div class="row">
+			<label>
+				<span class="visually-hidden">{$t('theme.import.url')}</span>
+				<input
+					type="url"
+					inputmode="url"
+					placeholder="https://"
+					bind:value={importUrl}
+					aria-invalid={importError ? 'true' : undefined}
+					aria-describedby="theme-import-msg"
+					onkeydown={(e) => {
+						// Enter imports instead of applying the whole dialog.
+						if (e.key === 'Enter') {
+							e.preventDefault();
+							void importFromUrl();
+						}
+					}}
+				/>
+			</label>
+			<button
+				type="button"
+				class="secondary"
+				disabled={importing || !importUrl.trim()}
+				onclick={importFromUrl}
+			>
+				{$t(importing ? 'theme.import.busy' : 'theme.import.button')}
+			</button>
+		</div>
+		<p id="theme-import-msg" class="msg" class:error={importError} role="status">
+			{#if importError}
+				{$t(`theme.import.error.${importError}` as MessageKey)}
+			{:else if imported}
+				{$t('theme.import.done')}
+			{:else}
+				{$t('theme.import.hint')}
+			{/if}
+		</p>
+	</fieldset>
 	<fieldset class="mode">
 		<legend>{$t('theme.mode')}</legend>
 		{#each ['auto', 'light', 'dark'] as m (m)}
@@ -115,6 +179,47 @@
 	legend {
 		font-size: 0.875rem;
 		font-weight: 600;
+	}
+	.import .row {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+	}
+	.import label {
+		flex: 1;
+		margin-bottom: 0;
+	}
+	.import input {
+		width: 100%;
+	}
+	.import .secondary {
+		padding: 0.375rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		background: var(--card-bg);
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	.import .secondary:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+	.msg {
+		margin: 0.375rem 0 0;
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
+	.msg.error {
+		color: var(--danger);
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.mode {
 		display: flex;
