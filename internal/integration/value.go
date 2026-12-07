@@ -42,12 +42,17 @@ var Conditions = []string{
 	"showers", "thunderstorm", "snow", "sleet", "hail", "windy", "unknown",
 }
 
-// View limits (ADR 0017).
+// States is the vocabulary of `progress` items (ADR 0024), translated and
+// drawn by the UI; integrations map their upstream states onto it.
+var States = []string{"active", "paused", "queued", "warning", "error", "done"}
+
+// View limits (ADR 0017, ADR 0024).
 const (
-	maxListItems    = 50
-	maxForecastDays = 7
-	minTemperature  = -90
-	maxTemperature  = 70
+	maxProgressItems = 50
+	maxListItems     = 50
+	maxForecastDays  = 7
+	minTemperature   = -90
+	maxTemperature   = 70
 )
 
 func invalidValue(format string, args ...any) error {
@@ -68,6 +73,8 @@ func CheckValue(view string, stat bool, v Value) (Value, error) {
 		out.Data, err = checkList(v.Data)
 	case "forecast":
 		out.Data, err = checkForecast(v.Data)
+	case "progress":
+		out.Data, err = checkProgress(v.Data)
 	default:
 		return Value{}, invalidValue("unknown view %q", view)
 	}
@@ -127,6 +134,61 @@ func checkList(raw json.RawMessage) (json.RawMessage, error) {
 	}
 	return json.Marshal(struct {
 		Items []listItem `json:"items"`
+	}{items})
+}
+
+type progressItem struct {
+	Title    string `json:"title"`
+	Subtitle string `json:"subtitle,omitempty"`
+	Summary  string `json:"summary,omitempty"`
+	URL      string `json:"url,omitempty"`
+	Progress *int64 `json:"progress,omitempty"`
+	State    string `json:"state,omitempty"`
+	ETA      string `json:"eta,omitempty"`
+}
+
+// checkProgress checks the `progress` view (ADR 0024): wrong optional
+// fields are dropped, items without a title skipped.
+func checkProgress(raw json.RawMessage) (json.RawMessage, error) {
+	var in struct {
+		Items *[]struct {
+			progressItem
+			Progress json.RawMessage `json:"progress"`
+		} `json:"items"`
+	}
+	if err := decodeData(raw, &in); err != nil {
+		return nil, err
+	}
+	if in.Items == nil {
+		return nil, invalidValue("progress: no items")
+	}
+	items := make([]progressItem, 0, min(len(*in.Items), maxProgressItems))
+	for _, raw := range *in.Items {
+		if len(items) == maxProgressItems {
+			break
+		}
+		it := raw.progressItem
+		it.Title = cleanText(it.Title, 300)
+		if it.Title == "" {
+			continue
+		}
+		it.Subtitle = cleanText(it.Subtitle, 300)
+		it.Summary = cleanText(it.Summary, 500)
+		if !IsWebURL(it.URL) || len(it.URL) > maxURLLength || hasUserinfo(it.URL) {
+			it.URL = ""
+		}
+		it.Progress = nil
+		if p, ok := boundedInt(raw.Progress, 0, 100); ok {
+			it.Progress = &p
+		}
+		if !slices.Contains(States, it.State) {
+			it.State = ""
+		}
+		it.ETA = cleanTime(it.ETA)
+		items = append(items, it)
+	}
+	return json.Marshal(struct {
+		Items []progressItem `json:"items"`
 	}{items})
 }
 

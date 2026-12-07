@@ -174,12 +174,21 @@ func TestCheckManifestLocales(t *testing.T) {
 	if ps := CheckManifest(goodManifest(), CheckOptions{RequireLocales: []string{"en"}, Views: []string{"forecast"}}); len(ps) != 1 || ps[0].Code != "unsupported_view" {
 		t.Fatalf("views: %v", ps)
 	}
+	m = goodManifest()
+	m.Cards[0].View = "progress"
+	if _, err := NewRegistry(stub{m}); err != nil {
+		t.Fatalf("progress view: %v", err)
+	}
 }
 
 func TestRegistryClampsTTL(t *testing.T) {
+	// ADR 0026: live cards may refresh every 30 s.
 	for _, tt := range []struct{ in, want time.Duration }{
-		{0, 5 * time.Minute},
-		{time.Minute, 5 * time.Minute},
+		{0, 30 * time.Second},
+		{10 * time.Second, 30 * time.Second},
+		{30 * time.Second, 30 * time.Second},
+		{time.Minute, time.Minute},
+		{5 * time.Minute, 5 * time.Minute},
 		{time.Hour, time.Hour},
 		{48 * time.Hour, 24 * time.Hour},
 	} {
@@ -276,7 +285,7 @@ type enOnly struct{ id string }
 func (e enOnly) Manifest() Manifest {
 	return Manifest{
 		ID: e.id, Version: "1.0.0", Contract: ContractVersion,
-		Cards: []CardSpec{{Type: e.id + ".card", LabelKey: "card", View: "list", TTL: time.Minute, W: 1, H: 1}},
+		Cards: []CardSpec{{Type: e.id + ".card", LabelKey: "card", View: "list", TTL: 10 * time.Second, W: 1, H: 1}},
 		I18n:  map[string]map[string]string{"en": {"card": "Card"}},
 	}
 }
