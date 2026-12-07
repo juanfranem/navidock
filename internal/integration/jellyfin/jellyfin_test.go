@@ -347,6 +347,78 @@ func TestFetchErrors(t *testing.T) {
 	}
 }
 
+func TestMapping(t *testing.T) {
+	u := newUpstream(t)
+	v, err := New().Fetch(context.Background(), card(t, u.srv.URL, `{"connection":"c1"}`), env())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := listOf(t, v)
+	for i := range got {
+		got[i].URL = "" // links: TestLinks
+	}
+	want := []listItem{
+		{Title: "The Lantern Keeper", Source: "2025", Time: "2026-12-06T21:15:42Z"},
+		{Title: "Harbor Lights", Source: "S02E05 · The Fog Bell", Time: "2026-12-06T20:00:00Z"},
+		{Title: "Harbor Lights", Source: "Behind the Lights", Time: "2026-12-05T10:30:00Z"},
+		{Title: "Quiet Tides", Source: "The Paper Moons", Time: "2026-12-04T07:00:00Z"},
+		{Title: "Lantern Collection"}, // a BoxSet with an unparseable date
+		// the item without a Name is skipped
+		{Title: "Paper Planets", Time: "2026-12-02T12:00:00Z"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("items =\n%+v\nwant\n%+v", got, want)
+	}
+	checked, err := integration.CheckValue("list", false, v)
+	if err != nil {
+		t.Fatalf("CheckValue: %v", err)
+	}
+	if string(checked.Data) != string(v.Data) || checked.Stat != nil {
+		t.Errorf("CheckValue changed the value:\n%s\n%s", v.Data, checked.Data)
+	}
+
+	v, err = New().Fetch(context.Background(), card(t, u.srv.URL, `{"connection":"c1","limit":2}`), env())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := listOf(t, v); len(got) != 2 || got[1].Source != "S02E05 · The Fog Bell" {
+		t.Errorf("limit 2: items = %+v", got)
+	}
+}
+
+func TestItemMapping(t *testing.T) {
+	two, five, year := 2, 5, 2019
+	tests := []struct {
+		name string
+		in   item
+		want listItem
+		ok   bool
+	}{
+		{"movie with year", item{Type: "Movie", Name: "Night Ferry", ProductionYear: &year}, listItem{Title: "Night Ferry", Source: "2019"}, true},
+		{"movie without year", item{Type: "Movie", Name: "Night Ferry"}, listItem{Title: "Night Ferry"}, true},
+		{"episode", item{Type: "Episode", Name: "Pilot", SeriesName: "Dune Patrol", ParentIndexNumber: &two, IndexNumber: &five},
+			listItem{Title: "Dune Patrol", Source: "S02E05 · Pilot"}, true},
+		{"episode, season only", item{Type: "Episode", Name: "Pilot", SeriesName: "Dune Patrol", ParentIndexNumber: &two},
+			listItem{Title: "Dune Patrol", Source: "Pilot"}, true},
+		{"episode, number only", item{Type: "Episode", Name: "Pilot", SeriesName: "Dune Patrol", IndexNumber: &five},
+			listItem{Title: "Dune Patrol", Source: "Pilot"}, true},
+		{"episode without series", item{Type: "Episode", Name: "Pilot", ParentIndexNumber: &two, IndexNumber: &five},
+			listItem{Title: "Pilot", Source: "S02E05 · Pilot"}, true},
+		{"album", item{Type: "MusicAlbum", Name: "Low Tide", AlbumArtist: "Sand Choir"}, listItem{Title: "Low Tide", Source: "Sand Choir"}, true},
+		{"other type", item{Type: "Audio", Name: "Track One", AlbumArtist: "Sand Choir", ProductionYear: &year}, listItem{Title: "Track One"}, true},
+		{"no name", item{Type: "Movie", ProductionYear: &year}, listItem{}, false},
+		{"7-digit fraction", item{Type: "Movie", Name: "A", DateCreated: "2026-01-02T03:04:05.1234567Z"}, listItem{Title: "A", Time: "2026-01-02T03:04:05Z"}, true},
+		{"no zone", item{Type: "Movie", Name: "A", DateCreated: "2026-01-02T03:04:05.1234567"}, listItem{Title: "A", Time: "2026-01-02T03:04:05Z"}, true},
+		{"bad date", item{Type: "Movie", Name: "A", DateCreated: "yesterday"}, listItem{Title: "A"}, true},
+	}
+	for _, tt := range tests {
+		got, ok := toListItem(tt.in, nil)
+		if ok != tt.ok || got != tt.want {
+			t.Errorf("%s: got %+v %v, want %+v %v", tt.name, got, ok, tt.want, tt.ok)
+		}
+	}
+}
+
 func TestEmptyList(t *testing.T) {
 	u := newUpstream(t)
 	u.set(func(u *upstream) { u.items = "items-empty.json" })

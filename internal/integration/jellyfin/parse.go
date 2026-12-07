@@ -3,13 +3,25 @@ package jellyfin
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/url"
+	"strconv"
+	"time"
 )
 
 // item holds the BaseItemDto fields the card uses (OpenAPI 12.4.0); other
 // fields are ignored.
 type item struct {
-	Name string `json:"Name"`
+	Name              string `json:"Name"`
+	ID                string `json:"Id"`
+	ServerID          string `json:"ServerId"`
+	Type              string `json:"Type"`
+	SeriesName        string `json:"SeriesName"`
+	ParentIndexNumber *int   `json:"ParentIndexNumber"`
+	IndexNumber       *int   `json:"IndexNumber"`
+	ProductionYear    *int   `json:"ProductionYear"`
+	AlbumArtist       string `json:"AlbumArtist"`
+	DateCreated       string `json:"DateCreated"`
 }
 
 // listData is the list view's value.
@@ -25,8 +37,8 @@ type listItem struct {
 }
 
 // parseItems maps a BaseItemDtoQueryResult to at most limit list items, in
-// upstream order.
-func parseItems(body []byte, _ *url.URL, limit int) (listData, error) {
+// upstream order; base is the server's address, for links.
+func parseItems(body []byte, base *url.URL, limit int) (listData, error) {
 	var r struct {
 		Items *[]item `json:"Items"`
 	}
@@ -41,10 +53,46 @@ func parseItems(body []byte, _ *url.URL, limit int) (listData, error) {
 		if len(out.Items) == limit {
 			break
 		}
-		if it.Name == "" {
-			continue
+		if li, ok := toListItem(it, base); ok {
+			out.Items = append(out.Items, li)
 		}
-		out.Items = append(out.Items, listItem{Title: it.Name})
 	}
 	return out, nil
+}
+
+// toListItem maps one item; ok is false for an item without a name.
+func toListItem(it item, _ *url.URL) (li listItem, ok bool) {
+	if it.Name == "" {
+		return listItem{}, false
+	}
+	li.Title = it.Name
+	switch it.Type {
+	case "Movie":
+		if it.ProductionYear != nil {
+			li.Source = strconv.Itoa(*it.ProductionYear)
+		}
+	case "Episode":
+		if it.SeriesName != "" {
+			li.Title = it.SeriesName
+		}
+		li.Source = it.Name
+		if it.ParentIndexNumber != nil && it.IndexNumber != nil {
+			li.Source = fmt.Sprintf("S%02dE%02d · %s", *it.ParentIndexNumber, *it.IndexNumber, it.Name)
+		}
+	case "MusicAlbum":
+		li.Source = it.AlbumArtist
+	}
+	li.Time = parseTime(it.DateCreated)
+	return li, true
+}
+
+// parseTime reads Jellyfin's DateCreated (up to 7 fractional digits, UTC
+// when it has no zone) as RFC 3339 in UTC, or "" if it cannot.
+func parseTime(s string) string {
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05.999999999"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t.UTC().Format(time.RFC3339)
+		}
+	}
+	return ""
 }
