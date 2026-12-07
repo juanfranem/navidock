@@ -40,8 +40,8 @@ type request struct {
 }
 
 // upstream is a Jellyfin server made of fixtures. Every request must be a
-// GET carrying the test key; it serves items under /Items and
-// /jellyfin/Items, and /System/Info.
+// GET carrying the test key; it serves /Items, /Sessions and /System/Info,
+// also under the /jellyfin sub-path.
 type upstream struct {
 	t   *testing.T
 	srv *httptest.Server
@@ -53,13 +53,17 @@ type upstream struct {
 	// info is the /System/Info fixture, answered with infoStatus.
 	info       string
 	infoStatus int
+	// sessions is the /Sessions fixture, answered with sessionsStatus.
+	sessions       string
+	sessionsStatus int
 	// body, when set, replaces the fixture.
 	body []byte
 	seen []request
 }
 
 func newUpstream(t *testing.T) *upstream {
-	u := &upstream{t: t, items: "items-mixed.json", status: http.StatusOK, info: "system-info.json", infoStatus: http.StatusOK}
+	u := &upstream{t: t, items: "items-mixed.json", status: http.StatusOK, info: "system-info.json", infoStatus: http.StatusOK,
+		sessions: "sessions.json", sessionsStatus: http.StatusOK}
 	u.srv = httptest.NewServer(http.HandlerFunc(u.serve))
 	t.Cleanup(u.srv.Close)
 	return u
@@ -69,6 +73,7 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	u.mu.Lock()
 	u.seen = append(u.seen, request{r.Method, r.URL.Path, r.Header.Get("Authorization"), r.Header.Get("Accept"), r.URL.Query()})
 	items, status, info, infoStatus, body := u.items, u.status, u.info, u.infoStatus, u.body
+	sessions, sessionsStatus := u.sessions, u.sessionsStatus
 	u.mu.Unlock()
 	if r.Method != http.MethodGet {
 		u.t.Errorf("%s %s: only GET is allowed", r.Method, r.URL.Path)
@@ -82,6 +87,8 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 		name = items
 	case "/System/Info", "/jellyfin/System/Info":
 		name, status = info, infoStatus
+	case "/Sessions", "/jellyfin/Sessions":
+		name, status = sessions, sessionsStatus
 	default:
 		http.NotFound(w, r)
 		return
@@ -192,7 +199,7 @@ func TestManifestIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := j.Manifest()
-	if m.ID != "jellyfin" || m.Version != "1.0.0" {
+	if m.ID != "jellyfin" || m.Version != "1.1.0" {
 		t.Errorf("manifest = %s %s", m.ID, m.Version)
 	}
 	c := m.Connection
@@ -207,7 +214,7 @@ func TestManifestIsValid(t *testing.T) {
 	if c.Secret == nil || *c.Secret != wantSecret {
 		t.Errorf("secret = %+v", c.Secret)
 	}
-	if len(m.Cards) != 1 {
+	if len(m.Cards) != 2 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
 	spec := m.Cards[0]
