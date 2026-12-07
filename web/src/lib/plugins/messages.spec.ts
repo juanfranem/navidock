@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import en from '#lib/i18n/en.json';
-import { ERROR_CODES, pluginErrorMessage, PROBLEM_CODES, problemMessage } from './messages';
+import {
+	ERROR_CODES,
+	pluginErrorMessage,
+	pluginText,
+	PROBLEM_CODES,
+	problemMessage
+} from './messages';
 
 const api = (status: number, code: string, resetAt?: string) => ({
 	kind: 'api' as const,
@@ -54,5 +60,16 @@ describe('problemMessage', () => {
 			key: 'plugins.problem.unknown',
 			params: { code: 'brand_new' }
 		});
+	});
+});
+
+describe('pluginText', () => {
+	const texts = { en: { name: 'Demo', only: 'English' }, es: { name: 'Demostración' } };
+	it('uses the locale, then English, then the fallback', () => {
+		expect(pluginText(texts, 'name', 'es', 'id')).toBe('Demostración');
+		expect(pluginText(texts, 'only', 'es', 'id')).toBe('English');
+		expect(pluginText(texts, 'none', 'es', 'id')).toBe('id');
+		expect(pluginText(texts, 'toString', 'en', 'id')).toBe('id');
+		expect(pluginText(undefined, 'name', 'en', 'id')).toBe('id');
 	});
 });

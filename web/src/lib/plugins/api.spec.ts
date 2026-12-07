@@ -10,7 +10,7 @@ import {
 } from './api';
 
 function reply(status: number, body: unknown, headers: Record<string, string> = {}) {
-	return vi.fn((_path: string, _init?: RequestInit) =>
+	return vi.fn<typeof fetch>(() =>
 		Promise.resolve(
 			new Response(status === 204 ? null : typeof body === 'string' ? body : JSON.stringify(body), {
 				status,
@@ -71,7 +71,8 @@ const previewBody = {
 	}
 };
 
-const body = (f: ReturnType<typeof reply>) => JSON.parse(f.mock.calls[0][1]!.body as string);
+const body = (f: ReturnType<typeof reply>): unknown =>
+	JSON.parse(f.mock.calls[0][1]!.body as string);
 
 describe('listPlugins', () => {
 	it('parses the list and drops odd entries', async () => {

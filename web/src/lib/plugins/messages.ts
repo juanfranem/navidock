@@ -1,5 +1,5 @@
 import type { MessageKey } from '#lib/i18n/index.js';
-import type { PluginError } from './api.js';
+import type { PluginError, Texts } from './api.js';
 
 export type Message = { key: MessageKey; params?: Record<string, string | number> };
 
@@ -95,4 +95,22 @@ export function problemMessage(code: string): Message {
 	return has(PROBLEM_CODES, code)
 		? { key: `plugins.problem.${code}` as MessageKey }
 		: { key: 'plugins.problem.unknown', params: { code } };
+}
+
+/**
+ * A plugin text in `locale`, then English, then `fallback` (Q2 = A: callers
+ * render it as text only).
+ */
+export function pluginText(
+	texts: Texts | undefined,
+	key: string | undefined,
+	locale: string,
+	fallback: string
+): string {
+	if (!texts || !key) return fallback;
+	for (const loc of [locale, 'en']) {
+		const t = Object.hasOwn(texts, loc) ? texts[loc] : undefined;
+		if (t && Object.hasOwn(t, key)) return t[key];
+	}
+	return fallback;
 }

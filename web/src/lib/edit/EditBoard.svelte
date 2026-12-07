@@ -10,6 +10,7 @@
 	import { moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import { setSetting } from '#lib/config/settings.js';
+	import { sessionState } from '#lib/auth/session.svelte.js';
 	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
 	import type { Theme } from '#lib/theme/tokens.js';
 	import { locale, t } from '#lib/i18n/index.js';
@@ -138,7 +139,8 @@
 		| { kind: 'settings' }
 		| { kind: 'theme' }
 		| { kind: 'customCss' }
-		| { kind: 'login' };
+		| { kind: 'login' }
+		| { kind: 'plugins' };
 	let form = $state<Form | null>(null);
 
 	const otherSlugs = (exceptId?: string) =>
@@ -523,6 +525,12 @@
 	<button type="button" onclick={() => (form = { kind: 'login' })}>
 		{$t('edit.usersLogin')}
 	</button>
+	<!-- Plugin routes need a signed-in user (Q3 = B); the server enforces it. -->
+	{#if sessionState.current.user}
+		<button type="button" onclick={() => (form = { kind: 'plugins' })}>
+			{$t('edit.plugins')}
+		</button>
+	{/if}
 	<span class="spacer"></span>
 	<button type="button" onclick={cancel}>{$t('edit.cancel')}</button>
 	<button type="button" class="primary" onclick={save} disabled={!editor.dirty || editor.saving}>
@@ -734,6 +742,10 @@
 	{/if}
 {:else if form?.kind === 'login'}
 	<LoginDialog onclose={() => (form = null)} />
+{:else if form?.kind === 'plugins'}
+	{#await import('#lib/components/PluginsDialog.svelte') then { default: PluginsDialog }}
+		<PluginsDialog onclose={() => (form = null)} />
+	{/await}
 {:else if form?.kind === 'settings'}
 	<SettingsDialog
 		blockRemoteIcons={draft.settings?.blockRemoteIcons === true}
