@@ -7,6 +7,20 @@ description: Run the next NaviDock milestone end to end, autonomously - spec, TD
 
 Read `CLAUDE.md` and `docs/ROADMAP.md` first. Work on exactly one milestone at a time.
 
+## Autopilot (how this skill runs)
+- On start, create the flag file: `touch .claude/autopilot` (git-ignored). While it exists, a Stop hook (`scripts/autopilot-stop-hook.sh`) blocks ending the turn and sends you back here.
+- **Never end a turn between steps or between milestones.** After a merge, go straight to the next milestone in the same turn. Progress messages are one line, not a report.
+- **Never ask the maintainer in chat**, and never end a message with a question ("¿Sigo?", "¿Cierro las PRs?", "¿A o B?"). Outside the CLAUDE.md STOP list, pick your recommended option, do it, and record non-trivial choices in the spec/ADR or PR body. The only channel for questions is a `needs-maintainer` issue.
+- Do not use `AskUserQuestion`, do not wait for "ok" to commit, push, open/merge PRs or start the next milestone: the maintainer already authorised the whole cycle.
+- **Housekeeping you decide alone:** Dependabot PRs (merge when CI is green and the bump is patch/minor; close an incompatible major with a one-line comment and add an `ignore` rule if it would come back), flaky tests, lint/format fixes, small follow-up `fix:` PRs, roadmap edits, splitting a milestone.
+- Long sessions are fine: context is compacted automatically. Keep state in the repo/GitHub (spec checkboxes, roadmap, PRs) so a compacted or new session resumes from step 0.
+
+## Stopping the autopilot
+Stop only in these cases, then report in Spanish (≤10 lines):
+1. **Everything left is blocked on the maintainer** (each remaining `todo` milestone is `blocked` or depends on one): start `scripts/wait-maintainer.sh <issue> [<issue>...]` with Bash `run_in_background: true`, say in one line which issues you wait on, and end the turn. When the script exits you are woken up: run step 0. If it timed out (24 h), end the turn without restarting it.
+2. **The maintainer asked to pause**, or a CLAUDE.md STOP case that is not a `needs-maintainer` question (e.g. 2 failed fix attempts reported in an issue and nothing independent left): `rm -f .claude/autopilot`, report, end the turn.
+3. **Roadmap finished**: `rm -f .claude/autopilot`, report.
+
 ## 0. Resume check (always first)
 State lives in GitHub and the repo, never only in the conversation. Before picking anything new:
 1. `git fetch && git status`; list open PRs: `gh pr list --author @me`.
@@ -62,8 +76,8 @@ Integration code: tests use fixtures in `testdata/` served by `httptest`; never 
 - If it is red → follow **CI red**, on a new branch `fix/ci-<short>`, as a PR. Fixing main comes before starting the next milestone.
 
 ## 8. Close
-- Report to the maintainer in Spanish, ≤10 lines: what works now, PR link, anything deferred.
-- Continue with the next milestone unless the maintainer asked to pause.
+- One line in chat (Spanish): milestone done + PR link. The full summary is the PR body.
+- Go back to step 0 **in the same turn**. The full report (what works, PR links, anything deferred) is written only when the autopilot stops.
 
 ## CI red (used by steps 6 and 7)
 1. **Diagnose before touching code.** Read the failing logs: `gh run view <id> --log-failed`. Find the first real error, not the last line.
@@ -80,6 +94,7 @@ Used for security/auth decisions and for "still failing after 2 attempts".
 2. Open an issue so the maintainer can answer from the phone:
    `gh issue create --label needs-maintainer --title "MN: <decision needed>"` with a body that stands alone: context in 3–5 lines, the options (A/B/C) with trade-offs, your recommendation, and the branch/spec links. Ask for an answer like "A" or "B with <change>".
 3. Roadmap: set the milestone to `blocked (needs maintainer) #<issue>`; commit it on the milestone branch.
-4. Tell the maintainer in chat in one line with the issue link.
-5. **Do not wait.** Go back to step 1 and take the next `todo` milestone that does not depend on the blocked one. If every remaining milestone depends on it, stop and say so.
+4. Tell the maintainer in chat in one line with the issue link (no question in chat).
+5. **Do not wait.** Go back to step 1 and take the next `todo` milestone that does not depend on the blocked one. If every remaining milestone depends on it, follow **Stopping the autopilot** case 1 (background wait, then end the turn).
 6. When the answer arrives, the resume check (step 0) picks it up and the blocked milestone continues where it was.
+7. Ask as rarely as possible: batch every open security decision of a milestone into **one** issue, and include enough options that "A" is a full answer.
