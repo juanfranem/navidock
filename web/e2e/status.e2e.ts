@@ -1,10 +1,11 @@
 import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
+import { origin } from './server';
 
 test.use({ locale: 'en-US' });
 
 // Status checks only ever go to the local e2e server: its own health
 // endpoint (up) and a closed local port (down). Never the real network.
-const UP_URL = 'http://127.0.0.1:4173/api/health';
+const UP_URL = `${origin}/api/health`;
 const DOWN_URL = 'http://127.0.0.1:1/';
 
 test.beforeEach(async ({ request }) => {
