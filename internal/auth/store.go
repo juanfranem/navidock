@@ -260,14 +260,15 @@ func (s *Service) checkCredentials(ip, name, password string) (string, error) {
 	}
 	s.mu.Unlock()
 	ok, err := verifyPassword(password, hash)
-	ok = ok && known
-	done(ok)
-	if err != nil {
+	switch {
+	case err != nil: // busy: the password was never checked
+		done(attemptCancelled)
 		return "", err
-	}
-	if !ok {
+	case !ok || !known:
+		done(attemptFailed)
 		return "", ErrInvalidCredentials
 	}
+	done(attemptSucceeded)
 	return name, nil
 }
 

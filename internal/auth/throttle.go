@@ -66,12 +66,20 @@ func (t *throttle) blockedLocked(ip string, now time.Time) (time.Duration, bool)
 	return 0, false
 }
 
+// outcome is how a login attempt ended.
+type outcome int
+
+const (
+	attemptFailed    outcome = iota // wrong password: keep the counted failure
+	attemptSucceeded                // right password: forget ip's and user's failures
+	attemptCancelled                // password never checked (server busy): take the failure back
+)
+
 // begin starts a login attempt from ip for user ("" when the name is not a
 // valid username, so junk names never fill the user table). The attempt is
-// recorded as a failure right away; done(true) forgets the failures after a
-// correct password, done(false) keeps it. It fails with a BlockedError while
-// ip is blocked or already has an attempt in progress.
-func (t *throttle) begin(ip, user string) (done func(ok bool), err error) {
+// recorded as a failure right away and settled by done. It fails with a
+// BlockedError while ip is blocked or already has an attempt in progress.
+func (t *throttle) begin(ip, user string) (done func(outcome), err error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	now := t.now()
@@ -83,14 +91,38 @@ func (t *throttle) begin(ip, user string) (done func(ok bool), err error) {
 	}
 	t.failLocked(ip, user, now)
 	t.inFlight[ip] = true
-	return func(ok bool) {
+	return func(o outcome) {
 		t.mu.Lock()
 		defer t.mu.Unlock()
 		delete(t.inFlight, ip)
-		if ok {
-			t.successLocked(ip, user)
+		switch o {
+		case attemptSucceeded:
+			// ip was not blocked when the attempt began, so any block now is
+			// the one this attempt's pre-counted failure set.
+			delete(t.ips, ip)
+			delete(t.users, user)
+		case attemptCancelled:
+			if f := t.ips[ip]; f != nil {
+				f.times = removeTime(f.times, now)
+				if len(f.times) < ipMaxFailures {
+					f.blockedUntil = time.Time{}
+				}
+			}
+			if f := t.users[user]; f != nil && user != "" {
+				f.times = removeTime(f.times, now)
+			}
 		}
 	}, nil
+}
+
+// removeTime drops one occurrence of at, searching from the newest.
+func removeTime(times []time.Time, at time.Time) []time.Time {
+	for i := len(times) - 1; i >= 0; i-- {
+		if times[i].Equal(at) {
+			return append(times[:i], times[i+1:]...)
+		}
+	}
+	return times
 }
 
 // delay is how long a login for user waits before checking the password:

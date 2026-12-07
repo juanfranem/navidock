@@ -186,3 +186,48 @@ func TestBusyHashSlot(t *testing.T) {
 		t.Fatalf("err = %v, want ErrBusy", err)
 	}
 }
+
+func TestRightPasswordOnFifthTryLeavesIPFree(t *testing.T) {
+	s, err := Load(t.TempDir(), Options{Sleep: func(time.Duration) {}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Enable("10.0.0.9", "admin", "password1", false); err != nil {
+		t.Fatal(err)
+	}
+	for range 4 {
+		_, _ = s.Login("10.0.0.1", "admin", "wrong-password")
+	}
+	if _, err := s.Login("10.0.0.1", "admin", "password1"); err != nil {
+		t.Fatalf("5th try with the right password: %v", err)
+	}
+	if _, blocked := s.throttle.blocked("10.0.0.1"); blocked {
+		t.Fatal("IP blocked after a successful login")
+	}
+}
+
+func TestBusyDoesNotCountAsFailure(t *testing.T) {
+	s, err := Load(t.TempDir(), Options{Sleep: func(time.Duration) {}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Enable("10.0.0.9", "admin", "password1", false); err != nil {
+		t.Fatal(err)
+	}
+	old := hashWait
+	hashWait = time.Millisecond
+	hashSlot <- struct{}{}
+	for range 6 {
+		if _, err := s.Login("10.0.0.1", "admin", "password1"); !errors.Is(err, ErrBusy) {
+			t.Fatalf("err = %v, want ErrBusy", err)
+		}
+	}
+	<-hashSlot
+	hashWait = old
+	if d := s.throttle.delay("admin"); d != 0 {
+		t.Fatalf("username delay after busy answers = %v, want 0", d)
+	}
+	if _, err := s.Login("10.0.0.1", "admin", "password1"); err != nil {
+		t.Fatalf("login after busy answers: %v (IP should not be blocked)", err)
+	}
+}
