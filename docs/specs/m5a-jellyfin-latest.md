@@ -1,0 +1,44 @@
+# M5a — Media: Jellyfin connection & latest items
+
+Design: [ADR 0025](../adr/0025-jellyfin-integration.md) (Jellyfin auth header, endpoints, links), [ADR 0023](../adr/0023-integration-connections-and-secrets.md) (connections, host-injected secrets), [ADR 0017](../adr/0017-integration-values-and-stat-variant.md) (`list` view). Answers used: [ADR 0019](../adr/0019-m4-security-decisions.md) Q1 = A, Q2 = A (the key is a connection secret), Q3 = B (user URL, LAN allowed, no local after public), Q4 = A with 4.1 (a) (key bound to the typed origin; plain http allowed with a warning), Q6 = A (per-connection TLS skip). Depends on M4d3. No new view: `progress` and `counts` (ADR 0024) come in M5b/M5c.
+
+## Goal
+A user creates a "Jellyfin" connection (server URL + API key), adds a "Jellyfin: recently added" card, and sees the newest movies, episodes or albums with when they were added, each linking to the item in Jellyfin's web client.
+
+## Scope
+- In: `SecretSpec.Suffix` (host, additive; Go + TS type); `internal/integration/jellyfin` (manifest with connection, `jellyfin.latest` card, `Fetch`, `ConnectionTester`); registration in `builtin.All()`; `en`/`es` texts (where to create a key, what the card shows); handcrafted fixtures; README integrations list; `new-integration` skill notes the `suffix` option.
+- Out: now playing (M5b), libraries (M5c), artwork/posters (open security question, roadmap M5), per-user "latest" and parental controls (ADR 0025 Decision 2), `stat` for this card.
+
+## Acceptance criteria
+- [ ] AC1: `SecretSpec` gains `Suffix` (`json:"suffix,omitempty"`): header secrets only (a `query` secret with a suffix → `connection.secret.suffix` `invalid_format`), ≤ 32 bytes (`too_long`), printable ASCII (`invalid_format`). The injector sends `Prefix + value + Suffix`; an existing header secret without suffix is sent exactly as before. Table tests in `connection_test.go` / `secret_test.go`; the TS `SecretSpec` type reads `suffix`.
+- [ ] AC2: manifest `jellyfin` (version `1.0.0`): connection `{labelKey, fields: [{key: "url", type: "url", required: true}], urlField: "url", insecureTls: true, secret: {in: "header", name: "Authorization", prefix: "MediaBrowser Token=\"", suffix: "\"", labelKey, helpKey}}`; card `jellyfin.latest`: fields `connection` (required), `kind` (`select`: `all` | `movies` | `episodes` | `albums`, default `all`), `limit` (`number`, 1–20, default 10); view `list`, `stat: false`, TTL 10 min, default size 2×2. `integration.NewRegistry(New())` passes and every key exists in `en` and `es`.
+- [ ] AC3: request: `GET {base}/Items` where `base` is the connection URL with any query and fragment removed and trailing `/` trimmed (a sub-path such as `/jellyfin` is kept); query `recursive=true`, `sortBy=DateCreated`, `sortOrder=Descending`, `isMissing=false`, `fields=DateCreated`, `enableTotalRecordCount=false`, `limit=<limit>`, `includeItemTypes` = `Movie,Episode,MusicAlbum` | `Movie` | `Episode` | `MusicAlbum` for `kind`; header `Accept: application/json`. The `httptest` handler asserts method `GET` and `Authorization: MediaBrowser Token="<test key>"` (host-injected; the package never reads the key). Body read with `ReadBody(…, 1 MiB)`.
+- [ ] AC4: errors: 401/403 → `upstream_unauthorized`; 404 → `upstream_status` (404); 500 → `upstream_status` (500); a 200 body that is not JSON (e.g. the HTML of a reverse-proxy login page) or has no `Items` array → `invalid_response`; a body over 1 MiB → `invalid_response`. `Items: []` → a valid empty list.
+- [ ] AC5: mapping, in upstream order, at most `limit` items, items without a non-empty `Name` skipped: `Movie` → title `Name`, source `ProductionYear` (if any); `Episode` → title `SeriesName` (fallback `Name`), source `S{season:02}E{episode:02} · {Name}` (the `SxxEyy · ` part only when both `ParentIndexNumber` and `IndexNumber` are present); `MusicAlbum` → title `Name`, source `AlbumArtist`; any other type → title `Name`. `time` = `DateCreated` (Jellyfin's 7-digit fractions accepted; unparseable → no time). The returned value passes `integration.CheckValue("list", false, …)` unchanged.
+- [ ] AC6: link: `{base}/web/#/details?id={Id}&serverId={ServerId}` (ServerId query-escaped, `&serverId=` omitted when empty), only when `Id` is 32 hex digits or a hyphenated UUID; otherwise the item has no `url`. With a sub-path base the link keeps it.
+- [ ] AC7: `TestConnection` sends `GET {base}/System/Info`; 2xx with a JSON object → success; errors as AC4. Through the `Fetcher` without a saved secret the card shows `missing_secret` and the test server receives no request; with a secret saved for another origin, likewise.
+- [ ] AC8: no request leaves the bound origin: a redirect from `{base}/Items` to another host is followed under the outbound rules but carries no `Authorization` header (host injector test with a second `httptest` server).
+- [ ] AC9: Playwright flow against the real server, upstream served by a local HTTP server started in the test file (as `web/e2e/news.e2e.ts`): open Connections, add a Jellyfin connection with the local URL and a key, save, add a "Jellyfin: recently added" card, see the fixture titles; the local server asserts the `Authorization` header.
+- [ ] AC10: `go test -race ./...`, `make lint` and the frontend unit tests pass; README lists the card; initial JS size reported in the PR (no new chunk expected: no new view).
+
+## Design notes
+- Package layout per the `new-integration` skill: `jellyfin.go` (manifest, options, `Fetch`, `TestConnection`), `parse.go` (structs for the used fields only: `Items[].{Name, Id, ServerId, Type, SeriesName, ParentIndexNumber, IndexNumber, ProductionYear, AlbumArtist, DateCreated}`; unknown fields ignored), `jellyfin_test.go`, `testdata/`.
+- Options decode: `kind` and `limit` from canonical options; a missing optional value uses the manifest default.
+- `base` is computed once per fetch from `card.Connection.Options["url"]` with `net/url` (`JoinPath` for paths); never from user-controlled response data.
+- TTL 10 min: library scans add items in batches; the card is not live (ADR 0026 does not apply).
+- Help texts: key — "In Jellyfin: Dashboard → API Keys → add a key named NaviDock. The key has administrator rights; NaviDock only reads." URL — "The address you open Jellyfin at, e.g. http://192.168.1.10:8096 or https://media.example.com/jellyfin." Card — "Shows the whole server's newest items (not a single user's)."
+
+## Security considerations
+- The API key is a connection secret: `secrets.json` (Q1 = A), write-only (Q2 = A), bound to (`jellyfin`, origin of the typed URL) (Q4 = A), injected by the host as the `Authorization` header; never in a query string, never logged, never in values or errors. The only host change is the constant `suffix` (AC1); binding, redirect handling and `missing_secret` are unchanged → `security-reviewer` pass because the injector is touched.
+- The URL is user-typed: LAN and loopback allowed, link-local/metadata refused, no local address after a public one (Q3 = B). Plain http shows the existing warning (4.1 a); certificate skipping is the per-connection opt-in (Q6 = A).
+- Only `GET` requests (asserted). Values are plain text; links are built only from the connection URL plus a validated item id, so a response cannot inject a foreign link.
+- No images are loaded (artwork is an open question).
+
+## Test strategy
+- Fixtures in `internal/integration/jellyfin/testdata/`, handcrafted from the Jellyfin OpenAPI 12.4.0 document ([api.jellyfin.org](https://api.jellyfin.org/), schemas `BaseItemDtoQueryResult`, `BaseItemDto`, `SystemInfo`; operations `GetItems`, `GetSystemInfo`) and the [authorization notes](https://gist.github.com/nielsvanvelzen/ea047d9028f676185832e51ffaf12a6f): `items-mixed.json` (movie with year, episode with and without numbers, album with artist, a `BoxSet`, an item without `Name`, an item with a malformed `Id`, 7-digit fractional `DateCreated`), `items-empty.json`, `system-info.json`, `login-page.html` (non-JSON 200). Fictional titles and ids only.
+- One `httptest` server routes `/Items`, `/jellyfin/Items` (sub-path case) and `/System/Info`, checks method, query and the `Authorization` header, and returns fixtures or statuses per test; a second server checks that a redirect target never gets the header. Tests run through the `Fetcher` with an in-memory secret source and the host outbound client (`NoLocalAfterPublic: true`). No network.
+- Shared manifest checks via `integration.NewRegistry(New())`; option validation (limit range, unknown `kind`).
+
+## Risks / open questions
+- If a future Jellyfin release refuses `/Items` without a user for API keys, the fallback is ADR 0025 Option 2 (a user on the connection); fixtures and mapping stay.
+- Episodes are not grouped by series (ADR 0025 Decision 2); the `kind` select mitigates.
