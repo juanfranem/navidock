@@ -238,5 +238,10 @@
 	"auth.ssoNotLinked": "This account is not linked to a NaviDock user. Sign in with your password first, then link it from the menu with your name.",
 	"auth.ssoAlreadyLinked": "That account is already linked to another NaviDock user.",
 	"auth.ssoLoginDisabled": "Sign-in is turned off.",
-	"auth.ssoUnavailable": "The sign-in provider cannot be reached. Try again later or sign in with your password."
+	"auth.ssoUnavailable": "The sign-in provider cannot be reached. Try again later or sign in with your password.",
+	"auth.ssoLink": "Link single sign-on",
+	"auth.ssoUnlink": "Unlink single sign-on",
+	"auth.ssoUnlinkConfirm": "Stop signing in with {name}? You can still sign in with your password.",
+	"auth.ssoLinked": "Your account is linked. Next time you can sign in with single sign-on.",
+	"auth.ssoDismiss": "Dismiss"
 }

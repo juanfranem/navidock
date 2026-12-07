@@ -56,3 +56,107 @@ test.describe('es', () => {
 		await expect(page.getByRole('alert')).toContainText('Entra primero con tu contraseña');
 	});
 });
+
+type User = { name: string; source: 'session' | 'proxy'; linked: boolean };
+
+// Signed in with login on: the session is mocked; config and the rest come
+// from the real server, where login is off, so they load.
+async function signedIn(
+	page: Page,
+	user: User,
+	sso: { name: string } | null = { name: 'Authentik' }
+) {
+	await page.route('/api/auth/session', (route) =>
+		route.fulfill({ json: { enabled: true, guestView: false, user, sso } })
+	);
+}
+
+const admin = (linked: boolean): User => ({ name: 'admin', source: 'session', linked });
+
+async function openMenu(page: Page) {
+	await page.getByLabel('Account menu for admin').click();
+}
+
+test('link single sign-on from the user menu', async ({ page }) => {
+	await signedIn(page, admin(false));
+	let posted = '';
+	await page.route('/api/auth/oidc/link', (route) => {
+		posted = `${route.request().method()} ${route.request().postData()}`;
+		// The provider would send the browser back here after linking.
+		return route.fulfill({ json: { url: '/?sso=linked' } });
+	});
+	await page.goto('/');
+	await openMenu(page);
+	await expect(page.getByRole('button', { name: 'Unlink single sign-on' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Link single sign-on' }).click();
+	await expect(
+		page.getByRole('status').filter({ hasText: 'Your account is linked' })
+	).toBeVisible();
+	expect(posted).toBe('POST {}');
+	await expect(page).toHaveURL(/\/$/);
+});
+
+test('unlink single sign-on asks first and updates the menu', async ({ page }) => {
+	let linked = true;
+	await page.route('/api/auth/session', (route) =>
+		route.fulfill({
+			json: { enabled: true, guestView: false, user: admin(linked), sso: { name: 'Authentik' } }
+		})
+	);
+	let deletes = 0;
+	await page.route('/api/auth/oidc/link', (route) => {
+		if (route.request().method() !== 'DELETE') return route.abort();
+		deletes++;
+		linked = false;
+		return route.fulfill({ status: 204 });
+	});
+	await page.goto('/');
+	await openMenu(page);
+	page.once('dialog', (d) => void d.dismiss());
+	await page.getByRole('button', { name: 'Unlink single sign-on' }).click();
+	expect(deletes).toBe(0);
+
+	await openMenu(page);
+	page.once('dialog', (d) => {
+		expect(d.message()).toContain('Stop signing in with Authentik?');
+		void d.accept();
+	});
+	await page.getByRole('button', { name: 'Unlink single sign-on' }).click();
+	await expect.poll(() => deletes).toBe(1);
+	await openMenu(page);
+	await expect(page.getByRole('button', { name: 'Link single sign-on' })).toBeVisible();
+});
+
+test('no single sign-on items without a provider or for proxy users', async ({ page }) => {
+	await signedIn(page, admin(false), null);
+	await page.goto('/');
+	await openMenu(page);
+	await expect(page.getByRole('button', { name: 'Change password' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /single sign-on/ })).toHaveCount(0);
+
+	await page.unroute('/api/auth/session');
+	await signedIn(page, { name: 'ana', source: 'proxy', linked: false });
+	await page.reload();
+	await expect(page.getByTestId('proxy-user')).toHaveText('ana');
+	await expect(page.getByRole('button', { name: /single sign-on/ })).toHaveCount(0);
+});
+
+test('a failed link shows why on the dashboard', async ({ page }) => {
+	await signedIn(page, admin(false));
+	await page.goto('/?sso_error=already_linked');
+	await expect(page.getByRole('alert')).toContainText(
+		'That account is already linked to another NaviDock user.'
+	);
+	await expect(page).toHaveURL(/\/$/);
+});
+
+test('the provider being down when linking is explained', async ({ page }) => {
+	await signedIn(page, admin(false));
+	await page.route('/api/auth/oidc/link', (route) =>
+		route.fulfill({ status: 503, json: { error: 'sso_unavailable' } })
+	);
+	await page.goto('/');
+	await openMenu(page);
+	await page.getByRole('button', { name: 'Link single sign-on' }).click();
+	await expect(page.getByRole('alert')).toContainText('The sign-in provider cannot be reached.');
+});

@@ -238,5 +238,10 @@
 	"auth.ssoNotLinked": "Esta cuenta no está vinculada a ningún usuario de NaviDock. Entra primero con tu contraseña y vincúlala desde el menú con tu nombre.",
 	"auth.ssoAlreadyLinked": "Esa cuenta ya está vinculada a otro usuario de NaviDock.",
 	"auth.ssoLoginDisabled": "El inicio de sesión está desactivado.",
-	"auth.ssoUnavailable": "No se puede contactar con el proveedor. Inténtalo más tarde o entra con tu contraseña."
+	"auth.ssoUnavailable": "No se puede contactar con el proveedor. Inténtalo más tarde o entra con tu contraseña.",
+	"auth.ssoLink": "Vincular inicio de sesión único",
+	"auth.ssoUnlink": "Desvincular inicio de sesión único",
+	"auth.ssoUnlinkConfirm": "¿Dejar de entrar con {name}? Podrás seguir entrando con tu contraseña.",
+	"auth.ssoLinked": "Tu cuenta está vinculada. La próxima vez puedes entrar con el inicio de sesión único.",
+	"auth.ssoDismiss": "Cerrar"
 }

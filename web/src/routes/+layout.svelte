@@ -6,6 +6,7 @@
 	import { fetchHealth, type Health } from '#lib/api/health.js';
 	import BoardNav from '#lib/components/BoardNav.svelte';
 	import ImportExport from '#lib/components/ImportExport.svelte';
+	import SSONotice from '#lib/auth/SSONotice.svelte';
 	import UserMenu from '#lib/auth/UserMenu.svelte';
 	import { canEdit, mustSignIn, showSignIn } from '#lib/auth/rules.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
@@ -136,12 +137,15 @@
 			<UserMenu
 				name={sessionState.current.user.name}
 				local={sessionState.current.user.source === 'session'}
+				sso={sessionState.current.sso}
+				linked={sessionState.current.user.linked}
 			/>
 		{:else if sessionState.loaded && showSignIn(sessionState.current)}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() starts with resolve('/login') -->
 			<a class="sign-in" href={loginHref()}>{$t('auth.signIn')}</a>
 		{/if}
 	</header>
+	<SSONotice />
 
 	<main>
 		{@render children()}
