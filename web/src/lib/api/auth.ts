@@ -205,11 +205,15 @@ export function ssoLoginURL(next: string | null | undefined): string {
 	return `/api/auth/oidc/login?next=${encodeURIComponent(safeReturnPath(next))}`;
 }
 
-/** POST /api/auth/oidc/link: the provider URL to send the browser to. */
+/**
+ * POST /api/auth/oidc/link with the current password (#51): the provider URL
+ * to send the browser to.
+ */
 export async function linkSSO(
+	password: string,
 	fetcher: typeof fetch = fetch
 ): Promise<{ ok: true; value: string } | { ok: false; error: AuthError }> {
-	const r = await call(fetcher, '/api/auth/oidc/link', 'POST', {});
+	const r = await call(fetcher, '/api/auth/oidc/link', 'POST', { password });
 	if (!r.ok) return r;
 	try {
 		const b = (await r.res.json()) as { url?: unknown };

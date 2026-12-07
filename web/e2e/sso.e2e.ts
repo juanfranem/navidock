@@ -79,11 +79,15 @@ async function openMenu(page: Page) {
 	await page.getByLabel('Account menu for admin').click();
 }
 
-test('link single sign-on from the user menu', async ({ page }) => {
+test('link single sign-on from the user menu, with the password', async ({ page }) => {
 	await signedIn(page, admin(false));
-	let posted = '';
+	const posted: string[] = [];
 	await page.route('/api/auth/oidc/link', (route) => {
-		posted = `${route.request().method()} ${route.request().postData()}`;
+		const body = route.request().postData() ?? '';
+		posted.push(`${route.request().method()} ${body}`);
+		if (body !== '{"password":"password1"}') {
+			return route.fulfill({ status: 401, json: { error: 'invalid_credentials' } });
+		}
 		// The provider would send the browser back here after linking.
 		return route.fulfill({ json: { url: '/?sso=linked' } });
 	});
@@ -91,10 +95,17 @@ test('link single sign-on from the user menu', async ({ page }) => {
 	await openMenu(page);
 	await expect(page.getByRole('button', { name: 'Unlink single sign-on' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Link single sign-on' }).click();
+	const dlg = page.getByRole('dialog');
+	await expect(dlg.getByText('Enter your password to link your account to Authentik.')).toBeVisible();
+	await dlg.getByLabel('Current password').fill('not-it');
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(dlg.getByText('The current password is wrong.')).toBeVisible();
+	await dlg.getByLabel('Current password').fill('password1');
+	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await expect(
 		page.getByRole('status').filter({ hasText: 'Your account is linked' })
 	).toBeVisible();
-	expect(posted).toBe('POST {}');
+	expect(posted).toEqual(['POST {"password":"not-it"}', 'POST {"password":"password1"}']);
 	await expect(page).toHaveURL(/\/$/);
 });
 
@@ -162,6 +173,10 @@ test('the provider being down when linking is explained', async ({ page }) => {
 	await page.goto('/');
 	await openMenu(page);
 	await page.getByRole('button', { name: 'Link single sign-on' }).click();
+	const dlg = page.getByRole('dialog');
+	await dlg.getByLabel('Current password').fill('password1');
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(dlg).toHaveCount(0);
 	await expect(
 		page.getByRole('alert').filter({ hasText: 'The sign-in provider cannot be reached.' })
 	).toBeVisible();

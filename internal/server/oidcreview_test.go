@@ -107,7 +107,7 @@ func TestSSOStartRateLimitedPerAddress(t *testing.T) {
 	if res.Code != http.StatusSeeOther || res.Header().Get("Location") != "/login?sso_error=too_many_attempts" {
 		t.Fatalf("11th start: %d %q", res.Code, res.Header().Get("Location"))
 	}
-	wantStatus(t, e.do(t, http.MethodPost, "/api/auth/oidc/link", `{}`, e.admin), http.StatusTooManyRequests, "too_many_attempts")
+	wantStatus(t, e.do(t, http.MethodPost, "/api/auth/oidc/link", `{"password":"password1"}`, e.admin), http.StatusTooManyRequests, "too_many_attempts")
 	e.clock.Advance(6 * time.Second)
 	if res := e.do(t, http.MethodGet, "/api/auth/oidc/login", ""); res.Code != http.StatusFound {
 		t.Fatalf("after 6 s: %d", res.Code)
@@ -138,5 +138,21 @@ func TestFlowCookieSecureFollowsTheRedirectURL(t *testing.T) {
 	res := send(t, h, authReq{method: http.MethodGet, path: "/api/auth/oidc/login"})
 	if c := cookieNamed(res, "navidock_oidc"); c == nil || c.Secure {
 		t.Fatalf("flow cookie over plain http with an http redirect URL = %+v", c)
+	}
+}
+
+// #51 = A: linking needs the caller's current password, checked with the
+// login throttle, so a borrowed session alone cannot add an identity.
+func TestLinkNeedsThePassword(t *testing.T) {
+	e := ssoServer(t)
+	for _, body := range []string{`{}`, `{"password":""}`, `{"password":"wrong-one"}`} {
+		res := e.do(t, http.MethodPost, "/api/auth/oidc/link", body, e.admin)
+		wantStatus(t, res, http.StatusUnauthorized, "invalid_credentials")
+		if cookieNamed(res, "navidock_oidc") != nil {
+			t.Fatalf("%s: a link flow started", body)
+		}
+	}
+	if url, flow := e.startLink(t, e.admin, "password1"); url == "" || flow == nil {
+		t.Fatal("the right password did not start linking")
 	}
 }

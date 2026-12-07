@@ -91,11 +91,15 @@ func (h oidcHandlers) login(w http.ResponseWriter, r *http.Request) {
 // link answers POST /api/auth/oidc/link (start linking the caller's account)
 // and DELETE (unlink it). Only a local session may: a proxy user has no
 // account here to link. A GET could be triggered by another site, so
-// linking only starts from this cross-origin protected POST.
+// linking only starts from this cross-origin protected POST, and only with
+// the caller's current password: a borrowed session alone cannot add a way
+// in (#51 = A).
 func (h oidcHandlers) link(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Password string `json:"password"`
+	}
 	switch r.Method {
 	case http.MethodPost:
-		var body struct{}
 		if !decodeAuthJSON(w, r, &body) {
 			return
 		}
@@ -121,6 +125,10 @@ func (h oidcHandlers) link(w http.ResponseWriter, r *http.Request) {
 		}
 		h.logChange(r, "single sign-on unlinked", name, name, via)
 		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if err := h.svc.VerifyPassword(h.proxies.clientIP(r), name, body.Password); err != nil {
+		writeAuthError(w, err, "invalid_password", "")
 		return
 	}
 	target, state, err := h.o.Start(r.Context(), auth.Flow{

@@ -18,8 +18,15 @@ describe('startLink', () => {
 	it('sends the browser to the provider', async () => {
 		answer(200, { url: 'https://idp.example/authorize?x=1' });
 		const go = vi.fn();
-		expect(await startLink(go)).toBeNull();
+		expect(await startLink('pw-1', go)).toBeNull();
 		expect(go).toHaveBeenCalledWith('https://idp.example/authorize?x=1');
+	});
+
+	it('tells a wrong password apart', async () => {
+		answer(401, { error: 'invalid_credentials' });
+		const go = vi.fn();
+		expect(await startLink('nope', go)).toBe('wrong_password');
+		expect(go).not.toHaveBeenCalled();
 	});
 
 	it.each([
@@ -29,7 +36,7 @@ describe('startLink', () => {
 	])('%i explains why', async (status, body, key) => {
 		answer(status, body);
 		const go = vi.fn();
-		expect(await startLink(go)).toEqual({ key });
+		expect(await startLink('pw-1', go)).toEqual({ key });
 		expect(go).not.toHaveBeenCalled();
 	});
 });

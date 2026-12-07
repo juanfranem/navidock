@@ -132,9 +132,9 @@ func (e *ssoEnv) startLogin(t *testing.T, next string) (string, *http.Cookie) {
 
 // startLink starts linking for the session cookie and returns the provider
 // URL and the flow cookie.
-func (e *ssoEnv) startLink(t *testing.T, session *http.Cookie) (string, *http.Cookie) {
+func (e *ssoEnv) startLink(t *testing.T, session *http.Cookie, password string) (string, *http.Cookie) {
 	t.Helper()
-	res := e.do(t, http.MethodPost, "/api/auth/oidc/link", `{}`, session)
+	res := e.do(t, http.MethodPost, "/api/auth/oidc/link", `{"password":"`+password+`"}`, session)
 	wantStatus(t, res, http.StatusOK, "")
 	var body struct{ URL string }
 	if err := json.Unmarshal(res.Body.Bytes(), &body); err != nil {
@@ -146,7 +146,7 @@ func (e *ssoEnv) startLink(t *testing.T, session *http.Cookie) (string, *http.Co
 // linkAdmin links the admin's account through the API and the provider.
 func (e *ssoEnv) linkAdmin(t *testing.T) *httptest.ResponseRecorder {
 	t.Helper()
-	authURL, flow := e.startLink(t, e.admin)
+	authURL, flow := e.startLink(t, e.admin, "password1")
 	return e.do(t, http.MethodGet, e.authorize(t, authURL), "", flow)
 }
 
@@ -351,7 +351,7 @@ func TestSSOStartRefusals(t *testing.T) {
 	if res.Code != http.StatusSeeOther || res.Header().Get("Location") != "/login?sso_error=unavailable" {
 		t.Fatalf("provider down: %d %q", res.Code, res.Header().Get("Location"))
 	}
-	wantStatus(t, e.do(t, http.MethodPost, "/api/auth/oidc/link", `{}`, e.admin), http.StatusServiceUnavailable, "sso_unavailable")
+	wantStatus(t, e.do(t, http.MethodPost, "/api/auth/oidc/link", `{"password":"password1"}`, e.admin), http.StatusServiceUnavailable, "sso_unavailable")
 
 	off := ssoServer(t)
 	if err := off.svc.SetSettings(false, false); err != nil {
@@ -374,7 +374,7 @@ func TestSSOLinkRules(t *testing.T) {
 	wantStatus(t, e.do(t, http.MethodPost, "/api/auth/users", `{"username":"bob","password":"password2"}`, e.admin), http.StatusCreated, "")
 	wantRedirect(t, e.linkAdmin(t), "/?sso=linked")
 	bob := sessionCookie(t, send(t, e.h, authReq{method: http.MethodPost, path: "/api/auth/login", body: `{"username":"bob","password":"password2"}`}))
-	authURL, flow := e.startLink(t, bob)
+	authURL, flow := e.startLink(t, bob, "password2")
 	wantRedirect(t, e.do(t, http.MethodGet, e.authorize(t, authURL), "", flow), "/?sso_error=already_linked")
 	if e.svc.Linked("bob", e.p.Issuer) {
 		t.Fatal("bob was linked to admin's identity")
@@ -385,7 +385,7 @@ func TestSSOLinkRules(t *testing.T) {
 	if e.svc.Linked("admin", e.p.Issuer) {
 		t.Fatal("admin still linked after DELETE")
 	}
-	authURL, flow = e.startLink(t, bob)
+	authURL, flow = e.startLink(t, bob, "password2")
 	e.do(t, http.MethodPost, "/api/auth/logout", "", bob)
 	wantRedirect(t, e.do(t, http.MethodGet, e.authorize(t, authURL), "", flow), "/?sso_error=expired")
 	if e.svc.Linked("bob", e.p.Issuer) {
@@ -393,14 +393,14 @@ func TestSSOLinkRules(t *testing.T) {
 	}
 
 	// A refused link flow goes back to the dashboard.
-	authURL, flow = e.startLink(t, e.admin)
+	authURL, flow = e.startLink(t, e.admin, "password1")
 	wantRedirect(t, e.do(t, http.MethodGet, "/api/auth/oidc/callback?error=access_denied&state="+stateOf(t, authURL), "", flow),
 		"/?sso_error=denied")
 }
 
 func TestSSOLinkIsCrossOriginProtected(t *testing.T) {
 	e := ssoServer(t)
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/auth/oidc/link", strings.NewReader(`{}`))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/auth/oidc/link", strings.NewReader(`{"password":"password1"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Sec-Fetch-Site", "cross-site")
 	req.Host = "localhost"

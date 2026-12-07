@@ -242,6 +242,7 @@
 	"auth.ssoLoginDisabled": "El inicio de sesión está desactivado.",
 	"auth.ssoUnavailable": "No se puede contactar con el proveedor. Inténtalo más tarde o entra con tu contraseña.",
 	"auth.ssoLink": "Vincular inicio de sesión único",
+	"auth.ssoLinkPrompt": "Escribe tu contraseña para vincular tu cuenta con {name}.",
 	"auth.ssoUnlink": "Desvincular inicio de sesión único",
 	"auth.ssoUnlinkConfirm": "¿Dejar de entrar con {name}? Podrás seguir entrando con tu contraseña.",
 	"auth.ssoLinked": "Tu cuenta está vinculada. La próxima vez puedes entrar con el inicio de sesión único.",
