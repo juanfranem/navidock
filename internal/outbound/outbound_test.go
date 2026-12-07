@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -97,5 +98,38 @@ func TestRedirects(t *testing.T) {
 	}
 	if code, err := get(follow, "/loop"); err != nil || code != http.StatusFound || hops != 4 {
 		t.Errorf("loop: %d %v after %d hops, want the 4th 302", code, err, hops)
+	}
+}
+
+func TestNoLocalAfterPublic(t *testing.T) {
+	tests := []struct {
+		name  string
+		hops  []string
+		block int // index of the first refused hop; -1 for none
+	}{
+		{"local only", []string{"192.168.1.10:80", "127.0.0.1:8080", "[fd12::1]:80"}, -1},
+		{"local, then public", []string{"10.0.0.2:80", "93.184.215.14:443"}, -1},
+		{"public only", []string{"93.184.215.14:443", "[2606:4700::1]:443"}, -1},
+		{"public, then private", []string{"93.184.215.14:443", "192.168.1.1:80"}, 1},
+		{"public, then loopback", []string{"93.184.215.14:443", "127.0.0.1:8080"}, 1},
+		{"public, then unspecified", []string{"93.184.215.14:443", "0.0.0.0:80"}, 1},
+		{"public, then CGNAT (Tailscale)", []string{"93.184.215.14:443", "100.101.102.103:80"}, 1},
+		{"public, then ULA", []string{"[2606:4700::1]:443", "[fd12::1]:80"}, 1},
+		{"public, then private through NAT64", []string{"93.184.215.14:443", "[64:ff9b::c0a8:101]:80"}, 1},
+		{"still blocked: metadata first", []string{"169.254.169.254:80"}, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			check := noLocalAfterPublic(new(atomic.Bool))
+			for i, hop := range tt.hops {
+				err := check("tcp", hop, nil)
+				if want := i == tt.block; (err != nil) != want || (err != nil && !errors.Is(err, ErrBlocked)) {
+					t.Fatalf("hop %d %s: err %v, want refused=%v", i, hop, err, want)
+				}
+				if err != nil {
+					return
+				}
+			}
+		})
 	}
 }

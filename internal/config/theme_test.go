@@ -30,7 +30,7 @@ func TestSharedThemeCases(t *testing.T) {
 			got := map[string]string{}
 			var th Theme
 			var de *DecodeError
-			switch err := decodeStrict(body, &th); {
+			switch err := DecodeStrict(body, &th); {
 			case errors.As(err, &de) && de.Code == CodeUnknownField:
 				// encoding/json names the field but not where it is.
 				got[unknownPath(c.Theme, de.Field)] = CodeUnknownField

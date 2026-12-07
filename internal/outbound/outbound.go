@@ -5,6 +5,8 @@
 // real target; link-local and cloud-metadata addresses (also through NAT64)
 // are refused after DNS resolution, right before every connection, including
 // the ones made for redirects; TLS 1.2 or newer; every phase has a timeout.
+// Importers may also refuse local addresses after a public one
+// (NoLocalAfterPublic, #26).
 package outbound
 
 import (
@@ -13,6 +15,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -29,11 +32,19 @@ type Options struct {
 	// MaxRedirects is how many redirects to follow (to http/https only);
 	// 0 returns the redirect response itself.
 	MaxRedirects int
+	// NoLocalAfterPublic refuses loopback, private and CGNAT addresses once
+	// the client has connected to a public one, so a site on the internet
+	// cannot redirect the request into the user's own network (M2d). The
+	// client then belongs to a single fetch.
+	NoLocalAfterPublic bool
 }
 
 // NewClient returns a client that follows the rules above.
 func NewClient(o Options) *http.Client {
 	dialer := &net.Dialer{Timeout: o.Timeout, Control: control}
+	if o.NoLocalAfterPublic {
+		dialer.Control = noLocalAfterPublic(new(atomic.Bool))
+	}
 	transport := &http.Transport{
 		Proxy:                 nil,
 		DialContext:           dialer.DialContext,
@@ -75,4 +86,21 @@ func control(_, address string, _ syscall.RawConn) error {
 		return fmt.Errorf("%w: %s", ErrBlocked, ip)
 	}
 	return nil
+}
+
+// noLocalAfterPublic is control plus the NoLocalAfterPublic rule; sawPublic
+// is shared by every connection of one client.
+func noLocalAfterPublic(sawPublic *atomic.Bool) func(string, string, syscall.RawConn) error {
+	return func(network, address string, c syscall.RawConn) error {
+		if err := control(network, address, c); err != nil {
+			return err
+		}
+		host, _, _ := net.SplitHostPort(address)
+		if !local(net.ParseIP(host)) {
+			sawPublic.Store(true)
+		} else if sawPublic.Load() {
+			return fmt.Errorf("%w: %s after a public address", ErrBlocked, host)
+		}
+		return nil
+	}
 }

@@ -1,8 +1,8 @@
 // Package status checks whether a link card's URL is reachable (M1d).
 //
 // Security rules (ADR 0007; the address rules live in internal/outbound):
-// only URLs already stored in the config are
-// checked (callers pass them by card id), redirects are not followed, bodies
+// only URLs already stored in the config are checked (callers pass them by
+// card id), redirects are not followed, bodies
 // are never read, every check has a timeout, at most four run at once,
 // results are cached, TLS is verified unless the card opts out, and
 // link-local / cloud-metadata addresses (also via NAT64) are refused after
@@ -11,11 +11,9 @@ package status
 
 import (
 	"context"
-
 	"fmt"
 	"net/http"
 	"sync"
-
 	"time"
 
 	"github.com/juanfranem/navidock/internal/outbound"

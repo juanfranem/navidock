@@ -121,7 +121,7 @@ func Decode(r io.Reader) (Document, error) {
 	}
 
 	var doc Document
-	if err := decodeStrict(data, &doc); err != nil {
+	if err := DecodeStrict(data, &doc); err != nil {
 		return Document{}, err
 	}
 	for v := version; v < CurrentVersion; v++ {
@@ -149,7 +149,9 @@ func fileVersion(data []byte) (int, error) {
 	return *head.Version, nil
 }
 
-func decodeStrict(data []byte, v any) error {
+// DecodeStrict decodes exactly one JSON value into v, refusing unknown
+// fields and trailing data. Errors are *DecodeError.
+func DecodeStrict(data []byte, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {

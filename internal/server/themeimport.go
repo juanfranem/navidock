@@ -1,9 +1,7 @@
 package server
 
 import (
-	"bytes"
-	"encoding/json"
-	"errors"
+	"context"
 	"io"
 	"mime"
 	"net/http"
@@ -47,7 +45,11 @@ func themeImportHandler(userAgent string) http.HandlerFunc {
 		var req struct {
 			URL string `json:"url"`
 		}
-		if err := decodeStrictJSON(http.MaxBytesReader(w, r.Body, maxImportRequest), &req); err != nil {
+		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxImportRequest))
+		if err == nil {
+			err = config.DecodeStrict(data, &req)
+		}
+		if err != nil {
 			writeError(w, http.StatusBadRequest, "bad_request", nil)
 			return
 		}
@@ -63,7 +65,7 @@ func themeImportHandler(userAgent string) http.HandlerFunc {
 			return
 		}
 		var file themeFile
-		if err := decodeStrictJSON(bytes.NewReader(body), &file); err != nil || file.NavidockTheme == nil || *file.NavidockTheme != 1 {
+		if err := config.DecodeStrict(body, &file); err != nil || file.NavidockTheme == nil || *file.NavidockTheme != 1 {
 			writeError(w, http.StatusUnprocessableEntity, "invalid_theme", nil)
 			return
 		}
@@ -76,10 +78,18 @@ func themeImportHandler(userAgent string) http.HandlerFunc {
 }
 
 // fetchThemeFile GETs target and returns its body, or an error code. Remote
-// error text is never passed on to the browser.
+// error text is never passed on to the browser. A site on the internet
+// cannot redirect the fetch into the user's own network (NoLocalAfterPublic).
 func fetchThemeFile(r *http.Request, target, userAgent string) ([]byte, string) {
-	client := outbound.NewClient(outbound.Options{Timeout: themeImportTimeout, MaxRedirects: themeImportHops})
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, target, nil)
+	client := outbound.NewClient(outbound.Options{
+		Timeout:            themeImportTimeout,
+		MaxRedirects:       themeImportHops,
+		NoLocalAfterPublic: true,
+	})
+	defer client.CloseIdleConnections()
+	ctx, cancel := context.WithTimeout(r.Context(), themeImportTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return nil, "fetch_failed"
 	}
@@ -101,17 +111,4 @@ func fetchThemeFile(r *http.Request, target, userAgent string) ([]byte, string) 
 		return nil, "too_large"
 	}
 	return body, ""
-}
-
-// decodeStrictJSON decodes exactly one JSON value with no unknown fields.
-func decodeStrictJSON(r io.Reader, v any) error {
-	dec := json.NewDecoder(r)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		return err
-	}
-	if dec.More() {
-		return errors.New("trailing data")
-	}
-	return nil
 }

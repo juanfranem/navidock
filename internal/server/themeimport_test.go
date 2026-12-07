@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -29,11 +30,16 @@ func TestThemeImport(t *testing.T) {
 	themeImportTimeout = 300 * time.Millisecond
 	t.Cleanup(func() { themeImportTimeout = old })
 
-	var gotUA string
+	var (
+		mu    sync.Mutex
+		gotUA string
+	)
 	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotUA = r.Header.Get("User-Agent")
 		switch r.URL.Path {
 		case "/ok.json":
+			mu.Lock()
+			gotUA = r.Header.Get("User-Agent")
+			mu.Unlock()
 			_, _ = w.Write([]byte(`{"navidockTheme":1,"mode":"dark","light":{"accent":"#FF0000","bg":""},"dark":{}}`))
 		case "/moved":
 			http.Redirect(w, r, "/ok.json", http.StatusFound)
@@ -49,8 +55,19 @@ func TestThemeImport(t *testing.T) {
 			_, _ = w.Write([]byte(`<html>nope</html>`))
 		case "/big.json":
 			_, _ = w.Write([]byte(`{"navidockTheme":1,"x":"` + strings.Repeat("a", 64<<10) + `"}`))
+		case "/trailing.json":
+			_, _ = w.Write([]byte(`{"navidockTheme":1}]`))
 		case "/slow.json":
 			time.Sleep(time.Second)
+		case "/slow-body.json":
+			// Headers at once, then the body too slowly (a whole-fetch deadline).
+			_, _ = w.Write([]byte(`{"navidockTheme":1,`))
+			w.(http.Flusher).Flush()
+			select {
+			case <-r.Context().Done():
+			case <-time.After(time.Second):
+			}
+			_, _ = w.Write([]byte(`"mode":"dark"}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -74,9 +91,11 @@ func TestThemeImport(t *testing.T) {
 		{"redirect to a blocked address", `{"url":"` + remote.URL + `/to-metadata"}`, 502, "fetch_failed"},
 		{"404", `{"url":"` + remote.URL + `/missing.json"}`, 502, "fetch_failed"},
 		{"timeout", `{"url":"` + remote.URL + `/slow.json"}`, 502, "fetch_failed"},
+		{"slow body", `{"url":"` + remote.URL + `/slow-body.json"}`, 502, "fetch_failed"},
 		{"too large", `{"url":"` + remote.URL + `/big.json"}`, 502, "too_large"},
 		{"html", `{"url":"` + remote.URL + `/html"}`, 422, "invalid_theme"},
 		{"a config, not a theme", `{"url":"` + remote.URL + `/not-theme.json"}`, 422, "invalid_theme"},
+		{"data after the theme", `{"url":"` + remote.URL + `/trailing.json"}`, 422, "invalid_theme"},
 		{"unknown format version", `{"url":"` + remote.URL + `/version2.json"}`, 422, "invalid_theme"},
 		{"bad colour and mode", `{"url":"` + remote.URL + `/bad-colour.json"}`, 422, "invalid_theme"},
 	}
@@ -114,6 +133,8 @@ func TestThemeImport(t *testing.T) {
 			}
 		})
 	}
+	mu.Lock()
+	defer mu.Unlock()
 	if gotUA != "NaviDock/1.2.3" {
 		t.Errorf("User-Agent %q", gotUA)
 	}

@@ -31,9 +31,41 @@ func blocked(ip net.IP) bool {
 	if ip.IsLinkLocalUnicast() || ip.Equal(awsIPv6Metadata) || ip.Equal(alibabaMetadata) {
 		return true
 	}
+	for _, v4 := range nat64Embedded(ip) {
+		if v4.IsLinkLocalUnicast() || v4.Equal(alibabaMetadata) {
+			return true
+		}
+	}
+	return false
+}
+
+// cgnat is 100.64.0.0/10: carrier-grade NAT, also Tailscale's range.
+var cgnat = mustCIDR("100.64.0.0/10")
+
+// local reports whether ip is on the user's own network or machine:
+// loopback, private (RFC 1918, ULA), CGNAT or unspecified, also through
+// NAT64. Used to stop a public site redirecting into the home network.
+func local(ip net.IP) bool {
+	isLocal := func(ip net.IP) bool {
+		return ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified() || cgnat.Contains(ip)
+	}
+	if isLocal(ip) {
+		return true
+	}
+	for _, v4 := range nat64Embedded(ip) {
+		if isLocal(v4) {
+			return true
+		}
+	}
+	return false
+}
+
+// nat64Embedded returns the IPv4 addresses ip may stand for when it is in a
+// NAT64 prefix (one per possible RFC 6052 prefix length), or nil.
+func nat64Embedded(ip net.IP) []net.IP {
 	ip16 := ip.To16()
 	if ip.To4() != nil || ip16 == nil {
-		return false
+		return nil
 	}
 	var positions [][4]int
 	switch {
@@ -42,11 +74,9 @@ func blocked(ip net.IP) bool {
 	case nat64LocalUse.Contains(ip16):
 		positions = nat64Positions
 	}
+	out := make([]net.IP, 0, len(positions))
 	for _, p := range positions {
-		v4 := net.IPv4(ip16[p[0]], ip16[p[1]], ip16[p[2]], ip16[p[3]])
-		if v4.IsLinkLocalUnicast() || v4.Equal(alibabaMetadata) {
-			return true
-		}
+		out = append(out, net.IPv4(ip16[p[0]], ip16[p[1]], ip16[p[2]], ip16[p[3]]))
 	}
-	return false
+	return out
 }

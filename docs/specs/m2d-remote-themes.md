@@ -19,7 +19,7 @@ In the theme dialog, a user pastes the web address of a theme someone published;
 - [x] AC1 (Go): the outbound rules (no proxy, link-local / metadata / NAT64-embedded addresses refused after DNS resolution, TLS 1.2+, timeouts) live in one package, `internal/outbound`, used by the status check and the importer; the existing blocked-destination table runs against it unchanged.
 - [x] AC2 (Go): `POST /api/theme/import` with `{"url": "<http(s) URL>"}` fetches it once (`GET`, `User-Agent: NaviDock/<version>`) and answers `200 {"theme": {...}}` with the canonical theme (defaults left out).
 - [x] AC3 (Go): errors, each with a stable code: not an absolute http(s) URL → `400 invalid_url`; not JSON / wrong body → `400 bad_request` (or `415` for a non-JSON content type); blocked destination, connection error, timeout or a non-200 answer → `502 fetch_failed`; body over 64 KiB → `502 too_large`; not a theme file (`navidockTheme` ≠ 1, unknown keys, invalid JSON) → `422 invalid_theme`; invalid colour or mode → `422 invalid_theme` with the problems (paths like `light.bg`).
-- [x] AC4 (Go): redirects are followed at most 3 times and only to http(s); every hop goes through the same address check (a redirect to `169.254.169.254` → `fetch_failed`, nothing sent there).
+- [x] AC4 (Go): redirects are followed at most 3 times and only to http(s); every hop goes through the same address check (a redirect to `169.254.169.254` → `fetch_failed`, nothing sent there); after a public address, a local or private one is refused (#26, default until the maintainer answers); one deadline covers the whole fetch, a slow body included.
 - [x] AC5 (Go): requests from other sites are refused by the existing cross-origin protection (`403`), like every other write.
 - [x] AC6 (Playwright): the theme dialog has an "Import from a web address" field; importing a theme served by a local test server previews it on the page behind the dialog; Apply + Save stores it; a bad address and a non-theme answer show translated errors and leave the current theme alone.
 - [x] AC7: all new strings exist in `en` and `es`; no new dependency; JS size reported in the PR.
@@ -31,7 +31,8 @@ In the theme dialog, a user pastes the web address of a theme someone published;
 
 ## Security considerations
 - New outbound path (SSRF surface): user-triggered only, one request (plus at most 3 redirects), ADR 0007 address rules on every connection, TLS always verified, short timeout, size limit.
-- What comes back to the browser is a validated list of hex colours and a mode, so the endpoint cannot be used to read other services' responses.
+- What comes back to the browser is a validated list of hex colours and a mode, so the endpoint cannot be used to read other services' responses. Its error codes do show whether an address answers, as `/api/status` already does (accepted, ADR 0011).
+- A public theme site cannot redirect the fetch into the home network (#26).
 - No CSP change; nothing remote is loaded when the dashboard is viewed.
 
 ## Test strategy
