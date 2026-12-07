@@ -10,9 +10,9 @@ The dashboard can show integration cards and the editor can add and edit them, w
 - Out: connections and secrets (M4d); real integrations (M4e, M4f); remote images in values (ADR 0019 Q5).
 
 ## Acceptance criteria
-- [ ] AC1 (Vitest): `getCatalog()` parses `GET /api/integrations` (bad entries dropped, network/HTTP errors reported); `getValues(ids)` parses `GET /api/values` (unknown shapes ignored per card) and sends only ids.
-- [ ] AC2 (Vitest): `validateOptions(fields, options, path)` and `canonicalOptions(fields, options)` pass every case of `internal/integration/testdata/fields-cases.json` (the file Go runs), so client and server agree.
-- [ ] AC3 (Vitest): `integrationText(manifest, key, locale)` returns the current locale's text, then `en`, then the key itself; never HTML (rendered as text).
+- [x] AC1 (Vitest): `getCatalog()` parses `GET /api/integrations` (bad entries dropped, network/HTTP errors reported); `getValues(ids)` parses `GET /api/values` (unknown shapes ignored per card) and sends only ids.
+- [x] AC2 (Vitest): `validateOptions(fields, options, path)` and `canonicalOptions(fields, options)` pass every case of `internal/integration/testdata/fields-cases.json` (the file Go runs), so client and server agree.
+- [x] AC3 (Vitest): `integrationText(manifest, key, locale)` returns the current locale's text, then `en`, then the key itself; never HTML (rendered as text).
 - [ ] AC4 (Playwright, intercepted `/api/integrations`): "Add card" with integration types in the catalog shows a type picker (Link + each card type by its translated label); with none it opens the link form directly, as before.
 - [ ] AC5 (Playwright): the integration card dialog renders each field type (text, url, number, boolean, select, list with add/remove rows), starts from the field defaults and the card type's default size, shows field errors live after the first Apply (same codes and texts as the link form), offers `stat` only for card types with `stat: true`, and saves the canonical options with `PUT /api/config` (intercepted). Editing an existing integration card reopens it with its options; its edit-mode face shows the card type label.
 - [ ] AC6 (Playwright, intercepted `/api/values`): a `list` card shows its items (titles as links only for http/https, source and relative time), a `forecast` card shows place and days with condition icons and min/max, a `stat` variant shows value, unit, label and icon. Text with markup is shown as text.

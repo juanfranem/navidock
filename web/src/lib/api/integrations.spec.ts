@@ -1,0 +1,106 @@
+import { describe, expect, it, vi } from 'vitest';
+import { getCatalog, getValues } from './integrations.js';
+
+const json = (body: unknown, status = 200) =>
+	vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
+
+const card = {
+	type: 'demo.news',
+	labelKey: 'news',
+	fields: [
+		{ key: 'url', type: 'url', labelKey: 'u', required: true },
+		{ key: 'mode', type: 'select', labelKey: 'm', choices: [{ value: 'a', labelKey: 'a' }] },
+		{ key: 'tags', type: 'list', labelKey: 't', items: 'text', maxItems: 3 }
+	],
+	view: 'list',
+	stat: true,
+	ttlSec: 600,
+	w: 2,
+	h: 2
+};
+
+describe('getCatalog', () => {
+	it('parses the manifests', async () => {
+		const fetcher = json({
+			contract: 1,
+			integrations: [
+				{ id: 'demo', version: '1', contract: 1, cards: [card], i18n: { en: { news: 'News' } } }
+			]
+		});
+		const got = await getCatalog(fetcher);
+		expect(fetcher.mock.calls[0][0]).toBe('/api/integrations');
+		expect(got).toEqual([
+			{ id: 'demo', version: '1', contract: 1, cards: [card], i18n: { en: { news: 'News' } } }
+		]);
+	});
+
+	it('drops bad manifests and cards', async () => {
+		const got = await getCatalog(
+			json({
+				contract: 1,
+				integrations: [
+					{ id: 'old', version: '1', contract: 2, cards: [card], i18n: {} },
+					'nope',
+					{
+						id: 'demo',
+						version: '1',
+						contract: 1,
+						cards: [
+							card,
+							{ ...card, type: 'demo.bad', view: 'chart' },
+							{ ...card, type: 'demo.bad2', fields: [{ key: 'x', type: 'color', labelKey: 'x' }] },
+							{ ...card, type: 'demo.bad3', fields: [{ key: 'x', type: 'select', labelKey: 'x' }] },
+							{ ...card, type: 'demo.bad4', fields: [{ key: 'x', type: 'list', labelKey: 'x' }] }
+						],
+						i18n: { en: { news: 'News', n: 5 }, es: 'x' }
+					}
+				]
+			})
+		);
+		expect(got).toHaveLength(1);
+		expect(got![0].cards.map((c) => c.type)).toEqual(['demo.news']);
+		expect(got![0].i18n).toEqual({ en: { news: 'News' } });
+	});
+
+	it('returns null on errors', async () => {
+		expect(await getCatalog(json({}, 500))).toBeNull();
+		expect(await getCatalog(json({ contract: 1 }))).toBeNull();
+		expect(await getCatalog(vi.fn().mockRejectedValue(new Error('offline')))).toBeNull();
+	});
+});
+
+describe('getValues', () => {
+	it('asks for the ids only and parses the results', async () => {
+		const ok = {
+			value: { stat: { value: '3', unit: 'new', extra: 1 }, data: { items: [] } },
+			fetchedAt: '2026-01-01T00:00:00Z',
+			stale: false,
+			error: null
+		};
+		const failed = {
+			value: null,
+			fetchedAt: null,
+			stale: false,
+			error: { code: 'upstream_status', status: 503, at: '2026-01-01T00:00:00Z' }
+		};
+		const fetcher = json({ a: ok, 'b c': failed, d: 'junk', e: { value: null, error: null } });
+		const got = await getValues(['a', 'b c'], fetcher);
+		expect(fetcher.mock.calls[0][0]).toBe('/api/values?cards=a,b%20c');
+		expect(got).toEqual({
+			a: { ...ok, value: { stat: { value: '3', unit: 'new' }, data: { items: [] } } },
+			'b c': failed
+		});
+	});
+
+	it('sends nothing for no ids', async () => {
+		const fetcher = vi.fn();
+		expect(await getValues([], fetcher)).toEqual({});
+		expect(fetcher).not.toHaveBeenCalled();
+	});
+
+	it('returns null on errors', async () => {
+		expect(await getValues(['a'], json({}, 400))).toBeNull();
+		expect(await getValues(['a'], json([1]))).toBeNull();
+		expect(await getValues(['a'], vi.fn().mockRejectedValue(new Error('offline')))).toBeNull();
+	});
+});

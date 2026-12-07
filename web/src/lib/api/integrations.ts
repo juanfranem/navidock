@@ -1,0 +1,208 @@
+// Clients for the integration catalog and values (docs/adr/0014, 0016, 0017).
+// The server is the source of truth; parsing here only drops what the UI
+// could not use, so one odd entry never breaks the whole board.
+
+export type FieldType = 'text' | 'url' | 'number' | 'boolean' | 'select' | 'list';
+
+export interface Choice {
+	value: string;
+	labelKey: string;
+}
+
+export interface Field {
+	key: string;
+	type: FieldType;
+	labelKey: string;
+	helpKey?: string;
+	required?: boolean;
+	/** Text and list of text; absent = 200. */
+	maxLength?: number;
+	min?: number;
+	max?: number;
+	choices?: Choice[];
+	/** List items: "text" or "url". */
+	items?: 'text' | 'url';
+	maxItems?: number;
+	default?: unknown;
+}
+
+export type View = 'list' | 'forecast';
+
+export interface CardSpec {
+	type: string;
+	labelKey: string;
+	fields: Field[];
+	view: View;
+	/** Whether the card may use the `stat` variant. */
+	stat: boolean;
+	ttlSec: number;
+	w: number;
+	h: number;
+}
+
+export interface Manifest {
+	id: string;
+	version: string;
+	contract: number;
+	cards: CardSpec[];
+	/** Texts by locale, then key. */
+	i18n: Record<string, Record<string, string>>;
+}
+
+/** The contract version this UI understands (ADR 0014). */
+export const CONTRACT_VERSION = 1;
+
+const FIELD_TYPES: readonly string[] = ['text', 'url', 'number', 'boolean', 'select', 'list'];
+
+function isObject(v: unknown): v is Record<string, unknown> {
+	return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function isString(v: unknown): v is string {
+	return typeof v === 'string';
+}
+
+function parseField(v: unknown): Field | null {
+	if (!isObject(v) || !isString(v.key) || !isString(v.labelKey)) return null;
+	if (!isString(v.type) || !FIELD_TYPES.includes(v.type)) return null;
+	const f = v as unknown as Field;
+	if (f.type === 'select') {
+		if (!Array.isArray(f.choices)) return null;
+		if (!f.choices.every((c) => isObject(c) && isString(c.value) && isString(c.labelKey)))
+			return null;
+	}
+	if (f.type === 'list' && f.items !== 'text' && f.items !== 'url') return null;
+	return f;
+}
+
+function parseCard(v: unknown): CardSpec | null {
+	if (!isObject(v) || !isString(v.type) || !isString(v.labelKey)) return null;
+	if (v.view !== 'list' && v.view !== 'forecast') return null;
+	if (!Array.isArray(v.fields)) return null;
+	const fields = v.fields.map(parseField);
+	if (fields.some((f) => f === null)) return null;
+	const num = (n: unknown, d: number) => (typeof n === 'number' && n > 0 ? n : d);
+	return {
+		type: v.type,
+		labelKey: v.labelKey,
+		fields: fields as Field[],
+		view: v.view,
+		stat: v.stat === true,
+		ttlSec: num(v.ttlSec, 600),
+		w: num(v.w, 1),
+		h: num(v.h, 1)
+	};
+}
+
+function parseManifest(v: unknown): Manifest | null {
+	if (!isObject(v) || !isString(v.id) || v.contract !== CONTRACT_VERSION) return null;
+	if (!Array.isArray(v.cards)) return null;
+	const cards = v.cards.map(parseCard).filter((c): c is CardSpec => c !== null);
+	const i18n: Manifest['i18n'] = {};
+	if (isObject(v.i18n)) {
+		for (const [loc, texts] of Object.entries(v.i18n)) {
+			if (!isObject(texts)) continue;
+			i18n[loc] = Object.fromEntries(
+				Object.entries(texts).filter(([, s]) => isString(s))
+			) as Record<string, string>;
+		}
+	}
+	return {
+		id: v.id,
+		version: isString(v.version) ? v.version : '',
+		contract: v.contract,
+		cards,
+		i18n
+	};
+}
+
+/** GET /api/integrations: the known card types; null on any failure. Never throws. */
+export async function getCatalog(fetcher: typeof fetch = fetch): Promise<Manifest[] | null> {
+	try {
+		const res = await fetcher('/api/integrations', { cache: 'no-store' });
+		if (!res.ok) return null;
+		const body: unknown = await res.json();
+		if (!isObject(body) || !Array.isArray(body.integrations)) return null;
+		return body.integrations.map(parseManifest).filter((m): m is Manifest => m !== null);
+	} catch {
+		return null;
+	}
+}
+
+export interface Stat {
+	value: string;
+	unit?: string;
+	label?: string;
+	condition?: string;
+}
+
+export interface FetchError {
+	code: string;
+	status?: number;
+	at: string;
+}
+
+/** One card's latest value, as served by GET /api/values (ADR 0016). */
+export interface ValueResult {
+	value: { stat?: Stat; data: unknown } | null;
+	fetchedAt: string | null;
+	stale: boolean;
+	error: FetchError | null;
+}
+
+export type ValueMap = Record<string, ValueResult>;
+
+function parseStat(v: unknown): Stat | undefined {
+	if (!isObject(v) || !isString(v.value)) return undefined;
+	const s: Stat = { value: v.value };
+	if (isString(v.unit)) s.unit = v.unit;
+	if (isString(v.label)) s.label = v.label;
+	if (isString(v.condition)) s.condition = v.condition;
+	return s;
+}
+
+function parseResult(v: unknown): ValueResult | null {
+	if (!isObject(v)) return null;
+	let value: ValueResult['value'] = null;
+	if (isObject(v.value)) {
+		value = { data: v.value.data };
+		const stat = parseStat(v.value.stat);
+		if (stat) value.stat = stat;
+	}
+	let error: FetchError | null = null;
+	if (isObject(v.error) && isString(v.error.code)) {
+		error = { code: v.error.code, at: isString(v.error.at) ? v.error.at : '' };
+		if (typeof v.error.status === 'number') error.status = v.error.status;
+	}
+	if (!value && !error) return null;
+	return {
+		value,
+		fetchedAt: isString(v.fetchedAt) ? v.fetchedAt : null,
+		stale: v.stale === true,
+		error
+	};
+}
+
+/** GET /api/values for the given card ids (ids only); null on any failure. Never throws. */
+export async function getValues(
+	ids: string[],
+	fetcher: typeof fetch = fetch
+): Promise<ValueMap | null> {
+	if (ids.length === 0) return {};
+	try {
+		const res = await fetcher(`/api/values?cards=${ids.map(encodeURIComponent).join(',')}`, {
+			cache: 'no-store'
+		});
+		if (!res.ok) return null;
+		const body: unknown = await res.json();
+		if (!isObject(body)) return null;
+		const out: ValueMap = {};
+		for (const [id, raw] of Object.entries(body)) {
+			const r = parseResult(raw);
+			if (r) out[id] = r;
+		}
+		return out;
+	} catch {
+		return null;
+	}
+}
