@@ -1,0 +1,393 @@
+[
+  {
+    "origen": {
+      "productor": "Agencia Estatal de Meteorología - AEMET. Gobierno de España",
+      "web": "https://www.aemet.es",
+      "language": "es",
+      "copyright": "© AEMET. Autorizado el uso de la información y su reproducción citando a AEMET como autora de la misma.",
+      "notaLegal": "https://www.aemet.es/es/nota_legal"
+    },
+    "elaborado": "2026-12-07T08:13:40",
+    "nombre": "Cádiz",
+    "provincia": "Cádiz",
+    "prediccion": {
+      "dia": [
+        {
+          "probPrecipitacion": [
+            {
+              "value": 90,
+              "periodo": "00-24"
+            },
+            {
+              "value": 90,
+              "periodo": "00-12"
+            },
+            {
+              "value": 90,
+              "periodo": "12-24"
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": "",
+              "periodo": "00-24"
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "25",
+              "periodo": "00-24",
+              "descripcion": "Nuboso con lluvia"
+            },
+            {
+              "value": "15",
+              "periodo": "00-12",
+              "descripcion": "Nuboso con lluvia"
+            },
+            {
+              "value": "25",
+              "periodo": "12-24",
+              "descripcion": "Nuboso con lluvia"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "SO",
+              "velocidad": 15,
+              "periodo": "00-24"
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": "",
+              "periodo": "00-24"
+            }
+          ],
+          "temperatura": {
+            "maxima": 16,
+            "minima": 9,
+            "dato": [
+              {
+                "value": 11,
+                "hora": 6
+              }
+            ]
+          },
+          "sensTermica": {
+            "maxima": 16,
+            "minima": 8,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 95,
+            "minima": 60,
+            "dato": []
+          },
+          "uvMax": 2,
+          "fecha": "2026-12-07T00:00:00"
+        },
+        {
+          "probPrecipitacion": [
+            {
+              "value": 10,
+              "periodo": "00-24"
+            },
+            {
+              "value": 10,
+              "periodo": "00-12"
+            },
+            {
+              "value": 10,
+              "periodo": "12-24"
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": "",
+              "periodo": "00-24"
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "",
+              "periodo": "00-24",
+              "descripcion": "Poco nuboso"
+            },
+            {
+              "value": "12",
+              "periodo": "00-12",
+              "descripcion": "Poco nuboso"
+            },
+            {
+              "value": "11",
+              "periodo": "12-24",
+              "descripcion": "Poco nuboso"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "SO",
+              "velocidad": 15,
+              "periodo": "00-24"
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": "",
+              "periodo": "00-24"
+            }
+          ],
+          "temperatura": {
+            "maxima": 18,
+            "minima": 7,
+            "dato": [
+              {
+                "value": 9,
+                "hora": 6
+              }
+            ]
+          },
+          "sensTermica": {
+            "maxima": 18,
+            "minima": 6,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 95,
+            "minima": 60,
+            "dato": []
+          },
+          "uvMax": 2,
+          "fecha": "2026-12-08T00:00:00"
+        },
+        {
+          "probPrecipitacion": [
+            {
+              "value": 20
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": ""
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "16",
+              "descripcion": "Cubierto"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "S",
+              "velocidad": 10
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": ""
+            }
+          ],
+          "temperatura": {
+            "maxima": 17,
+            "minima": 8,
+            "dato": []
+          },
+          "sensTermica": {
+            "maxima": 17,
+            "minima": 8,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 90,
+            "minima": 55,
+            "dato": []
+          },
+          "fecha": "2026-12-09T00:00:00"
+        },
+        {
+          "probPrecipitacion": [
+            {
+              "value": 0
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": ""
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "11",
+              "descripcion": "Despejado"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "S",
+              "velocidad": 10
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": ""
+            }
+          ],
+          "temperatura": {
+            "maxima": 19,
+            "minima": 6,
+            "dato": []
+          },
+          "sensTermica": {
+            "maxima": 19,
+            "minima": 6,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 90,
+            "minima": 55,
+            "dato": []
+          },
+          "fecha": "2026-12-10T00:00:00"
+        },
+        {
+          "probPrecipitacion": [
+            {
+              "value": 5
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": ""
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "81",
+              "descripcion": "Niebla"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "S",
+              "velocidad": 10
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": ""
+            }
+          ],
+          "temperatura": {
+            "maxima": 15,
+            "minima": 5,
+            "dato": []
+          },
+          "sensTermica": {
+            "maxima": 15,
+            "minima": 5,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 90,
+            "minima": 55,
+            "dato": []
+          },
+          "fecha": "2026-12-11T00:00:00"
+        },
+        {
+          "probPrecipitacion": [
+            {
+              "value": 70
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": ""
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "54",
+              "descripcion": "Muy nuboso con tormenta"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "S",
+              "velocidad": 10
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": ""
+            }
+          ],
+          "temperatura": {
+            "maxima": 14,
+            "minima": 10,
+            "dato": []
+          },
+          "sensTermica": {
+            "maxima": 14,
+            "minima": 10,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 90,
+            "minima": 55,
+            "dato": []
+          },
+          "fecha": "2026-12-12T00:00:00"
+        },
+        {
+          "probPrecipitacion": [
+            {
+              "value": 40
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": ""
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "46",
+              "descripcion": "Cubierto con lluvia escasa"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "S",
+              "velocidad": 10
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": ""
+            }
+          ],
+          "temperatura": {
+            "maxima": 13,
+            "minima": 9,
+            "dato": []
+          },
+          "sensTermica": {
+            "maxima": 13,
+            "minima": 9,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 90,
+            "minima": 55,
+            "dato": []
+          },
+          "fecha": "2026-12-13T00:00:00"
+        }
+      ]
+    },
+    "id": 11012,
+    "version": 1.0
+  }
+]

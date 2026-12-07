@@ -31,7 +31,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M4d2 | Integrations: secrets store, API & injection (server) 🔒 | M4d1 | done |
 | M4d3 | Integrations: Connections dialog (UI) 🔒 | M4d2 | done |
 | M4e | Integrations: news (RSS/Atom) 🔒 | M4c | done |
-| M4f | Integrations: AEMET forecast 🔒 | M4d3 | todo |
+| M4f | Integrations: AEMET forecast 🔒 | M4d3 | doing |
 | M5 | Media: Jellyfin & *arr | M4d3 | todo |
 | M6 | Home: Home Assistant & Frigate 🔒 | M4d3 | todo |
 | M7 | Unraid & YouTube | M4d3 | todo |

@@ -1,0 +1,154 @@
+[
+  {
+    "origen": {
+      "productor": "Agencia Estatal de Meteorología - AEMET. Gobierno de España",
+      "web": "https://www.aemet.es",
+      "language": "es",
+      "copyright": "© AEMET. Autorizado el uso de la información y su reproducción citando a AEMET como autora de la misma.",
+      "notaLegal": "https://www.aemet.es/es/nota_legal"
+    },
+    "elaborado": "2026-12-07T08:13:40",
+    "nombre": "Sevilla",
+    "provincia": "Cádiz",
+    "prediccion": {
+      "dia": [
+        {
+          "probPrecipitacion": [
+            {
+              "value": 0
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": ""
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "11n",
+              "descripcion": "Despejado noche"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "S",
+              "velocidad": 10
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": ""
+            }
+          ],
+          "temperatura": {
+            "maxima": 12,
+            "minima": 2,
+            "dato": []
+          },
+          "sensTermica": {
+            "maxima": 12,
+            "minima": 2,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 90,
+            "minima": 55,
+            "dato": []
+          },
+          "fecha": "2026-12-07T00:00:00"
+        },
+        {
+          "probPrecipitacion": [
+            {
+              "value": 0
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": ""
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "17n",
+              "descripcion": "Nubes altas noche"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "S",
+              "velocidad": 10
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": ""
+            }
+          ],
+          "temperatura": {
+            "maxima": 13,
+            "minima": 3,
+            "dato": []
+          },
+          "sensTermica": {
+            "maxima": 13,
+            "minima": 3,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 90,
+            "minima": 55,
+            "dato": []
+          },
+          "fecha": "2026-12-08T00:00:00"
+        },
+        {
+          "probPrecipitacion": [
+            {
+              "value": 0
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": ""
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "14",
+              "descripcion": "Nuboso"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "S",
+              "velocidad": 10
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": ""
+            }
+          ],
+          "temperatura": {
+            "minima": 0,
+            "dato": []
+          },
+          "sensTermica": {
+            "maxima": 0,
+            "minima": 0,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 90,
+            "minima": 55,
+            "dato": []
+          },
+          "fecha": "2026-12-09T00:00:00"
+        }
+      ]
+    },
+    "id": 11012,
+    "version": 1.0
+  }
+]

@@ -1,0 +1,95 @@
+[
+  {
+    "origen": {
+      "productor": "Agencia Estatal de Meteorología - AEMET. Gobierno de España",
+      "web": "https://www.aemet.es",
+      "language": "es",
+      "copyright": "© AEMET. Autorizado el uso de la información y su reproducción citando a AEMET como autora de la misma.",
+      "notaLegal": "https://www.aemet.es/es/nota_legal"
+    },
+    "elaborado": "2026-12-07T08:13:40",
+    "nombre": "Burgos",
+    "provincia": "Cádiz",
+    "prediccion": {
+      "dia": [
+        {
+          "probPrecipitacion": [
+            {
+              "value": "",
+              "periodo": "00-24"
+            },
+            {
+              "value": "35",
+              "periodo": "06-12"
+            }
+          ],
+          "cotaNieveProv": [
+            {
+              "value": "",
+              "periodo": "00-24"
+            }
+          ],
+          "estadoCielo": [
+            {
+              "value": "",
+              "periodo": "00-24",
+              "descripcion": ""
+            },
+            {
+              "value": "",
+              "periodo": "12-24",
+              "descripcion": ""
+            },
+            {
+              "value": "",
+              "periodo": "00-12",
+              "descripcion": ""
+            },
+            {
+              "value": "43",
+              "periodo": "18-24",
+              "descripcion": "Nuboso con lluvia escasa"
+            }
+          ],
+          "viento": [
+            {
+              "direccion": "SO",
+              "velocidad": 15,
+              "periodo": "00-24"
+            }
+          ],
+          "rachaMax": [
+            {
+              "value": "",
+              "periodo": "00-24"
+            }
+          ],
+          "temperatura": {
+            "maxima": 11,
+            "minima": 4,
+            "dato": [
+              {
+                "value": 6,
+                "hora": 6
+              }
+            ]
+          },
+          "sensTermica": {
+            "maxima": 11,
+            "minima": 3,
+            "dato": []
+          },
+          "humedadRelativa": {
+            "maxima": 95,
+            "minima": 60,
+            "dato": []
+          },
+          "uvMax": 2,
+          "fecha": "2026-12-07T00:00:00"
+        }
+      ]
+    },
+    "id": 11012,
+    "version": 1.0
+  }
+]
