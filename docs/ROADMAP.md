@@ -32,7 +32,12 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M4d3 | Integrations: Connections dialog (UI) 🔒 | M4d2 | done |
 | M4e | Integrations: news (RSS/Atom) 🔒 | M4c | done |
 | M4f | Integrations: AEMET forecast 🔒 | M4d3 | done |
-| M5 | Media: Jellyfin & *arr | M4d3 | todo |
+| M5a | Media: Jellyfin connection & latest items | M4d3 | todo |
+| M5b | Media: Jellyfin now playing, `progress` view & live cards | M5a | todo |
+| M5c | Media: Jellyfin libraries & `counts` view | M5a | todo |
+| M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | todo |
+| M5e | Media: Radarr & Lidarr | M5d | todo |
+| M5f | Media: Prowlarr & Bazarr | M5c, M5d | todo |
 | M6 | Home: Home Assistant & Frigate 🔒 | M4d3 | todo |
 | M7 | Unraid & YouTube | M4d3 | todo |
 | M8a | Plugins: package format & versions (server) | M4c | done |
@@ -90,8 +95,16 @@ Designed and split: contract in [ADR 0014](adr/0014-integration-contract.md), fi
 - **M4e — News (RSS/Atom) 🔒** ([spec](specs/m4e-news.md), Q3, Q5): `news.feed` card (`sources`: 1–10 feed URLs, `limit` 1–50, default 10), RSS 2.0 and Atom 1.0 parsed with `encoding/xml` (UTF-8 and ISO-8859-1/Windows-1252 only), items merged and sorted by date, HTML reduced to text, `list` view + `stat` (items in the last 24 h); per-source errors do not hide other sources. Fixtures handcrafted from the [RSS 2.0 spec](https://www.rssboard.org/rss-specification) and [RFC 4287](https://www.rfc-editor.org/rfc/rfc4287). Creates the `new-integration` skill.
 - **M4f — AEMET forecast 🔒** ([spec](specs/m4f-aemet.md), Q1, Q2, Q4 via M4d): `aemet.forecast` card (municipality INE code, 5 digits), connection with the API key host-injected in the `api_key` header (fixed origin `https://opendata.aemet.es`), two-step fetch (`datos` URL followed only on the same https host), `estado` 401/404/429 mapped to error codes (keys now expire every 3 months, so 401 shows "key invalid or expired"), latin-1/UTF-8 tolerant decoding, `estadoCielo` → condition mapping, `forecast` view + `stat` (today's max). Fixtures handcrafted from the [AEMET OpenData docs](https://opendata.aemet.es/dist/index.html) and the response's `metadatos` description. Updates the `new-integration` skill with the connection step.
 
-## M5 — Media
+## M5 — Media 🏛
 **Jellyfin** (latest, now playing, libraries), **\*arr** suite (Sonarr, Radarr, Lidarr, Prowlarr, Bazarr; queue, calendar, health).
+Designed and split: new views `progress` and `counts`, an optional `level` on `list` items and the stat label fallback in [ADR 0024](adr/0024-media-views.md); Jellyfin's `Authorization` header (additive `SecretSpec.suffix`), server-wide queries with the API key and user names hidden by default in [ADR 0025](adr/0025-jellyfin-integration.md); a 30 s TTL floor and faster polling for live cards in [ADR 0026](adr/0026-live-cards-short-ttl.md); one integration per \*arr app on a shared `internal/integration/arr` helper in [ADR 0027](adr/0027-arr-integrations.md). All connections are user-URL connections with a host-injected key, settled by [ADR 0019](adr/0019-m4-security-decisions.md) (Q1 A, Q2 A, Q3 B, Q4 A + 4.1 a, Q6 A). Each sub-milestone is shippable on its own:
+- **M5a — Jellyfin connection & latest items** ([spec](specs/m5a-jellyfin-latest.md)): `SecretSpec.suffix`, `jellyfin` connection (URL + API key as `Authorization: MediaBrowser Token="…"`, TLS skip opt-in, test via `/System/Info`), `jellyfin.latest` card (`list` view: newest movies/episodes/albums from `/Items` sorted by date added, `kind` and `limit` options, links into Jellyfin's web client). No new view.
+- **M5b — Jellyfin now playing, `progress` view & live cards**: `progress` view (Go check, TS reader, shared cases, renderer, plugin shape), stat label fallback, `MinTTL` 30 s and poll interval from the board's smallest TTL (ADR 0026), `jellyfin.nowPlaying` (`/Sessions?activeWithinSeconds=960`, progress = position / runtime, paused state, `eta`, `showUsers` option default off, `stat` = active streams, TTL 30 s).
+- **M5c — Jellyfin libraries & `counts` view**: `counts` view (label or manifest `labelKey`, `Intl.NumberFormat`, plugin shape), `jellyfin.libraries` (`/Library/MediaFolders` + one item count per library, bounded concurrency 2, label = the user's library name).
+- **M5d — \*arr base & Sonarr**: `internal/integration/arr` helper (connection spec with `X-Api-Key`, status test, health, paged queue → `progress`, calendar window), `level` on `list` items, `sonarr` cards `queue`, `calendar`, `health`. Fixtures from the Sonarr OpenAPI file.
+- **M5e — Radarr & Lidarr**: the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums).
+- **M5f — Prowlarr & Bazarr**: `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing); `bazarr.health`, `bazarr.wanted` (`counts` with `labelKey`s, from `/api/badges`).
+- **Open security question — artwork (posters, album covers):** M5 shows text only. Showing images needs either the browser to load them from the media server's URL or NaviDock to proxy them (STOP list: proxying to user URLs). To be asked in a `needs-maintainer` issue; nothing above waits for it. If the answer allows images, a sub-milestone adds an optional image field to `list`/`progress`.
 
 ## M6 — Home 🔒
 **Home Assistant** (entities, toggles, sensors, HA-like cards), **Frigate** cameras (snapshots/live, events). Camera proxying is a security decision.
