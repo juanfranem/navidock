@@ -244,7 +244,8 @@ func TestEncodings(t *testing.T) {
 		{"daily-latin1.json", "text/plain;charset=windows-1252"},
 		{"daily-latin1.json", "text/plain"}, // not UTF-8: read as ISO-8859-15
 	}
-	for _, tt := range tests {
+	var want any
+	for i, tt := range tests {
 		u := newUpstream(t)
 		u.daily, u.contentType = tt.fixture, tt.contentType
 		a := u.aemet()
@@ -254,6 +255,12 @@ func TestEncodings(t *testing.T) {
 		}
 		if v.Stat.Label != "Cádiz" {
 			t.Errorf("%s %s: place = %q", tt.fixture, tt.contentType, v.Stat.Label)
+		}
+		// Every encoding decodes to the same forecast as the first (UTF-8) case.
+		if i == 0 {
+			want = v.Data
+		} else if !reflect.DeepEqual(v.Data, want) {
+			t.Errorf("%s %s: data = %+v, want %+v", tt.fixture, tt.contentType, v.Data, want)
 		}
 	}
 	u := newUpstream(t)

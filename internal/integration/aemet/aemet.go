@@ -81,7 +81,7 @@ func (a AEMET) Manifest() integration.Manifest {
 				"card":             "AEMET forecast",
 				"account":          "AEMET account",
 				"municipality":     "Municipality code",
-				"municipalityHelp": "The 5-digit INE municipality code, e.g. 28079 for Madrid.",
+				"municipalityHelp": "The 5-digit INE municipality code: the number after \"-id\" in the address of the town's page on aemet.es, e.g. 28079 for Madrid (…/municipios/madrid-id28079).",
 			},
 			"es": {
 				"connection":       "Cuenta de AEMET OpenData",
@@ -90,7 +90,7 @@ func (a AEMET) Manifest() integration.Manifest {
 				"card":             "Previsión de AEMET",
 				"account":          "Cuenta de AEMET",
 				"municipality":     "Código de municipio",
-				"municipalityHelp": "El código INE del municipio, de 5 cifras; p. ej. 28079 para Madrid.",
+				"municipalityHelp": "El código INE del municipio, de 5 cifras: el número tras \"-id\" en la dirección de la página del municipio en aemet.es; p. ej. 28079 para Madrid (…/municipios/madrid-id28079).",
 			},
 		},
 	}

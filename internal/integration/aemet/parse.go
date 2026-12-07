@@ -90,9 +90,14 @@ func pick(ps []period) string {
 func whole(raw json.RawMessage) (int, bool) {
 	var s string
 	if json.Unmarshal(raw, &s) == nil {
-		raw = json.RawMessage(strings.TrimSpace(s))
+		return number(s)
 	}
-	f, err := strconv.ParseFloat(string(raw), 64)
+	return number(string(raw))
+}
+
+// number reads a whole number from text such as "12" or "12.6".
+func number(s string) (int, bool) {
+	f, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
 	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || math.Abs(f) > 1000 {
 		return 0, false
 	}
@@ -149,7 +154,7 @@ func parseDaily(body []byte, charset string) (forecast, error) {
 			continue
 		}
 		out := day{Date: x.Fecha[:10], Condition: condition(pick(x.EstadoCielo)), Min: lo, Max: hi}
-		if p, ok := whole(json.RawMessage(strconv.Quote(pick(x.ProbPrecipitacion)))); ok && p >= 0 && p <= 100 {
+		if p, ok := number(pick(x.ProbPrecipitacion)); ok && p >= 0 && p <= 100 {
 			out.PrecipProb = &p
 		}
 		f.Days = append(f.Days, out)
