@@ -91,7 +91,10 @@
 			<span class="hint" id="guest-hint">{$t('auth.guestViewHint')}</span>
 		{/if}
 		{#if loaded.enabled}
-			<UsersPanel self={sessionState.current.user?.name ?? null} onremovedself={removedSelf} />
+			<UsersPanel
+				self={sessionState.current.user?.name.toLowerCase() ?? null}
+				onremovedself={removedSelf}
+			/>
 		{/if}
 		{#if turningOn}
 			<p class="hint">{$t(loaded.hasUsers ? 'auth.existingUser' : 'auth.firstAdmin')}</p>

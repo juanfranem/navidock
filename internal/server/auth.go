@@ -252,6 +252,14 @@ func (a authHandlers) settings(w http.ResponseWriter, r *http.Request) {
 	if !decodeAuthJSON(w, r, &body) {
 		return
 	}
+	// The gate ran before the body was read: if login was turned on
+	// meanwhile, this request must come from a signed-in user after all.
+	if a.svc.Settings().Enabled {
+		if _, _, ok := a.caller(r); !ok {
+			writeUnauthenticated(w)
+			return
+		}
+	}
 	if body.Enabled && !a.svc.Settings().Enabled {
 		// Turning login on: create the first admin, or prove to be a user.
 		if body.Admin == nil {
@@ -278,12 +286,6 @@ func (a authHandlers) password(w http.ResponseWriter, r *http.Request) {
 	if !onlyMethod(w, r, http.MethodPut) {
 		return
 	}
-	self, hasSession := requestUser(a.svc, r)
-	proxyUser, viaProxy := a.proxy.user(r)
-	if !hasSession && !viaProxy {
-		a.notSignedIn(w)
-		return
-	}
 	var body struct {
 		Current string `json:"current"`
 		New     string `json:"new"`
@@ -291,18 +293,26 @@ func (a authHandlers) password(w http.ResponseWriter, r *http.Request) {
 	if !decodeAuthJSON(w, r, &body) {
 		return
 	}
+	caller, via, ok := a.caller(r)
+	if !ok {
+		a.notSignedIn(w)
+		return
+	}
 	name := strings.ToLower(r.PathValue("name"))
 	var err error
 	switch {
-	case hasSession && name == self:
-		err = a.svc.ChangePassword(a.proxies.clientIP(r), self, body.Current, body.New, sessionToken(r))
-	case viaProxy && name == strings.ToLower(proxyUser):
+	case name == caller && via == bySession:
+		err = a.svc.ChangePassword(a.proxies.clientIP(r), caller, body.Current, body.New, sessionToken(r))
+	case name == caller:
 		// Your own password is changed only from a local session (M3d): the
 		// proxy, not NaviDock, checks who you are.
-		writeUnauthenticated(w)
+		a.notSignedIn(w)
 		return
 	default:
 		err = a.svc.SetPassword(name, body.New)
+		if err == nil {
+			a.logChange(r, "password reset", name, caller, via)
+		}
 	}
 	if err != nil {
 		writeAuthError(w, err, "invalid_password", "")
@@ -311,8 +321,33 @@ func (a authHandlers) password(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// notSignedIn answers a user-management call without a signed-in user: the
-// gate lets those through only while login is off.
+const (
+	bySession = "session"
+	byProxy   = "proxy"
+)
+
+// caller is the signed-in user of r and how they were recognized: the
+// session cookie, or a trusted proxy header (M3d). A request with both is
+// the session's. Handlers that read a body call it after reading: the gate
+// ran before, and login may have been turned on meanwhile.
+func (a authHandlers) caller(r *http.Request) (name, via string, ok bool) {
+	if name, ok := requestUser(a.svc, r); ok {
+		return name, bySession, true
+	}
+	if name, ok := a.proxy.user(r); ok {
+		return strings.ToLower(name), byProxy, true
+	}
+	return "", "", false
+}
+
+// logChange records who changed which user: any signed-in user may (ADR
+// 0013 Q1), so the log is the trail. Never logs passwords.
+func (a authHandlers) logChange(r *http.Request, action, user, caller, via string) {
+	slog.Info("auth: "+action, "user", user, "by", caller, "via", via, "ip", a.proxies.clientIP(r))
+}
+
+// notSignedIn answers a user-management call without a usable signed-in
+// user: 409 while login is off (management needs it on), 401 otherwise.
 func (a authHandlers) notSignedIn(w http.ResponseWriter) {
 	if !a.svc.Settings().Enabled {
 		writeError(w, http.StatusConflict, "login_disabled", nil)
@@ -329,6 +364,10 @@ type userJSON struct {
 func (a authHandlers) users(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet, http.MethodHead:
+		if _, _, ok := a.caller(r); !ok {
+			a.notSignedIn(w)
+			return
+		}
 		names, err := a.svc.Users()
 		if err != nil {
 			writeAuthError(w, err, "invalid_user", "")
@@ -350,11 +389,17 @@ func (a authHandlers) users(w http.ResponseWriter, r *http.Request) {
 		if !decodeAuthJSON(w, r, &body) {
 			return
 		}
+		caller, via, ok := a.caller(r)
+		if !ok {
+			a.notSignedIn(w)
+			return
+		}
 		name, err := a.svc.AddUser(body.Username, body.Password)
 		if err != nil {
 			writeAuthError(w, err, "invalid_user", "")
 			return
 		}
+		a.logChange(r, "user added", name, caller, via)
 		writeJSON(w, http.StatusCreated, userJSON{Name: name})
 	default:
 		w.Header().Set("Allow", "GET, HEAD, POST")
@@ -368,13 +413,18 @@ func (a authHandlers) user(w http.ResponseWriter, r *http.Request) {
 	if !onlyMethod(w, r, http.MethodDelete) {
 		return
 	}
+	caller, via, ok := a.caller(r) // read before the session goes away
+	if !ok {
+		a.notSignedIn(w)
+		return
+	}
 	name := strings.ToLower(r.PathValue("name"))
-	self, _ := requestUser(a.svc, r) // read before the session goes away
 	if err := a.svc.DeleteUser(name); err != nil {
 		writeAuthError(w, err, "invalid_user", "")
 		return
 	}
-	if self == name {
+	a.logChange(r, "user deleted", name, caller, via)
+	if caller == name && via == bySession {
 		a.clearCookie(w, r)
 	}
 	w.WriteHeader(http.StatusNoContent)

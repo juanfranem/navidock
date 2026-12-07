@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -73,12 +74,12 @@ func (s *Service) DeleteUser(name string) error {
 	if len(s.doc.Users) == 1 {
 		return ErrLastUser
 	}
-	next := s.copyDoc()
-	next.Users = slices.Delete(next.Users, i, i+1)
-	if err := s.commitAuth(next); err != nil {
+	if err := s.endSessionsOf(name); err != nil {
 		return err
 	}
-	return s.endSessionsOf(name)
+	next := s.copyDoc()
+	next.Users = slices.Delete(next.Users, i, i+1)
+	return s.commitAuth(next)
 }
 
 // SetPassword sets another user's password without the current one (any
@@ -104,20 +105,33 @@ func (s *Service) SetPassword(name, password string) error {
 	if i < 0 {
 		return ErrUnknownUser
 	}
-	next := s.copyDoc()
-	next.Users[i].Hash = hash
-	if err := s.commitAuth(next); err != nil {
+	if err := s.endSessionsOf(name); err != nil {
 		return err
 	}
-	return s.endSessionsOf(name)
+	next := s.copyDoc()
+	next.Users[i].Hash = hash
+	return s.commitAuth(next)
 }
 
-// endSessionsOf removes every session of name; called with mu held.
+// endSessionsOf removes every session of name and saves the rest; called
+// with mu held, before the user change is written, so a restart can never
+// bring back a session the change ended. A failed write keeps the sessions
+// (nothing changed); if the user change then fails, those sessions stay
+// ended, which only signs that user out.
 func (s *Service) endSessionsOf(name string) error {
+	removed := map[string]*session{}
 	for id, se := range s.sessions {
 		if se.User == name {
+			removed[id] = se
 			delete(s.sessions, id)
 		}
 	}
-	return s.saveSessions()
+	if len(removed) == 0 {
+		return nil
+	}
+	if err := s.saveSessions(); err != nil {
+		maps.Copy(s.sessions, removed)
+		return err
+	}
+	return nil
 }

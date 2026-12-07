@@ -2,8 +2,12 @@ package server
 
 import (
 	"net/http"
+	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/juanfranem/navidock/internal/auth"
 )
 
 func TestUsersListAndAdd(t *testing.T) {
@@ -93,4 +97,55 @@ func TestResetAnotherUsersPassword(t *testing.T) {
 	wantStatus(t, send(t, h, authReq{method: http.MethodPost, path: "/api/auth/login", body: `{"username":"bob","password":"password3"}`}), http.StatusNoContent, "")
 	// The admin's own session is untouched.
 	wantStatus(t, send(t, h, authReq{method: http.MethodGet, path: "/api/auth/users", cookie: admin}), http.StatusOK, "")
+}
+
+// turnOnWhileRead is a request body that turns login on while the handler
+// reads it: a request let through while login was off must not finish as if
+// it still were (security review of M3c).
+type turnOnWhileRead struct {
+	t    *testing.T
+	svc  *auth.Service
+	body *strings.Reader
+	done bool
+}
+
+func (b *turnOnWhileRead) Read(p []byte) (int, error) {
+	if !b.done {
+		b.done = true
+		if _, err := b.svc.Enable("10.0.0.9", "admin", "password1", false); err != nil {
+			b.t.Fatal(err)
+		}
+	}
+	return b.body.Read(p)
+}
+
+func TestHeldBodyCannotOutliveLoginOff(t *testing.T) {
+	for _, tc := range []struct{ method, path, body string }{
+		{http.MethodPost, "/api/auth/users", `{"username":"eve","password":"password9"}`},
+		{http.MethodPut, "/api/auth/users/admin/password", `{"new":"password9"}`},
+		{http.MethodPut, "/api/auth/settings", `{"enabled":false,"guestView":false}`},
+	} {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			svc := testAuth(t)
+			h := New(Options{Version: "t", Static: builtUI, Config: testStore(t), Auth: svc})
+			body := &turnOnWhileRead{t: t, svc: svc, body: strings.NewReader(tc.body)}
+			req := httptest.NewRequestWithContext(t.Context(), tc.method, tc.path, body)
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Sec-Fetch-Site", "same-origin")
+			req.Host = "localhost"
+			req.RemoteAddr = "10.0.0.66:40000"
+			res := httptest.NewRecorder()
+			h.ServeHTTP(res, req)
+			wantStatus(t, res, http.StatusUnauthorized, "unauthenticated")
+			if !svc.Settings().Enabled {
+				t.Fatal("login was turned off")
+			}
+			if got, _ := svc.Users(); !slices.Equal(got, []string{"admin"}) {
+				t.Fatalf("users = %v", got)
+			}
+			if _, err := svc.Login("10.0.0.9", "admin", "password1"); err != nil {
+				t.Fatalf("admin password changed: %v", err)
+			}
+		})
+	}
 }
