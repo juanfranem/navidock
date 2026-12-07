@@ -260,3 +260,94 @@ func TestStoreNoLoad(t *testing.T) {
 		t.Fatalf("with -no-plugins the catalog keeps the built-ins only: %+v", set.Registry.Manifests())
 	}
 }
+
+// failStateWrites makes every state.json write fail; package files are written.
+func failStateWrites(s *Store) {
+	s.writeFile = func(path string, data []byte) error {
+		if filepath.Base(path) == StateFile {
+			return errors.New("disk full")
+		}
+		return os.WriteFile(path, data, 0o600)
+	}
+}
+
+// updateAfterRollback leaves weather at 1.0.0 with 1.2.0 as previous.
+func updateAfterRollback(t *testing.T, s *Store) (Package, []byte) {
+	t.Helper()
+	v1, d1 := weatherVersion(t, "1.0.0")
+	v2, d2 := weatherVersion(t, "1.2.0")
+	if _, err := s.Install(v1, d1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Update("weather", v2, d2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Rollback("weather"); err != nil {
+		t.Fatal(err)
+	}
+	return v2, d2
+}
+
+func TestStoreUpdateToThePreviousVersion(t *testing.T) {
+	s := newStore(t)
+	v2, d2 := updateAfterRollback(t, s)
+	if _, err := s.Update("weather", v2, d2); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(filepath.Join(s.DataDir, "plugins", "weather", "1.2.0.json")) {
+		t.Fatal("the package in use was deleted")
+	}
+	if _, l, err := s.Load(); err != nil || len(l.Broken) != 0 || len(l.Plugins) != 1 {
+		t.Fatalf("load = %+v %v", l, err)
+	}
+}
+
+func TestStoreFailedUpdateKeepsThePrevious(t *testing.T) {
+	s := newStore(t)
+	v2, d2 := updateAfterRollback(t, s)
+	file := filepath.Join(s.DataDir, "plugins", "weather", "1.2.0.json")
+	failStateWrites(s)
+	if _, err := s.Update("weather", v2, d2); err == nil {
+		t.Fatal("update succeeded")
+	}
+	if !exists(file) {
+		t.Fatal("the previous package was deleted")
+	}
+
+	// A re-published 1.2.0 (other bytes) must not replace the kept one either.
+	d := validDoc(t)
+	d.manifest()["version"] = "1.2.0"
+	d.en()["plugin.description"] = "Re-published."
+	data := d.bytes(t)
+	expect := expectFor(&fakeRuntime{})
+	expect.Source, expect.Version = weatherSource, "1.2.0"
+	republished, err := Parse(data, expect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Update("weather", republished, data); err == nil {
+		t.Fatal("update succeeded")
+	}
+	if got, err := os.ReadFile(file); err != nil || string(got) != string(d2) {
+		t.Fatalf("previous package changed: %v", err)
+	}
+
+	s.writeFile = nil
+	if set, err := s.Rollback("weather"); err != nil || set.State.Plugins[0].Version != "1.2.0" || len(set.Broken) != 0 {
+		t.Fatalf("rollback = %+v %v", set, err)
+	}
+}
+
+func TestReadStateChecksThePreviousVersion(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "plugins"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	state := `{"plugins":[{"id":"x1","source":"a/b","version":"1.0.0","sha256":"","previous":{"version":"../../config","sha256":""}}]}`
+	if err := os.WriteFile(filepath.Join(dir, "plugins", "state.json"), []byte(state), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadState(dir); err == nil {
+		t.Fatal("a previous version naming another path was accepted")
+	}
+}

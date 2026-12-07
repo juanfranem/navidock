@@ -123,7 +123,7 @@ func (s *Store) Update(id string, pkg Package, data []byte) (Set, error) {
 		Previous: &Previous{Version: cur.Version, SHA256: cur.SHA256},
 	}
 	var cleanup func()
-	if old := cur.Previous; old != nil {
+	if old := cur.Previous; old != nil && old.Version != pkg.Version {
 		cleanup = func() { _ = os.Remove(packagePath(s.DataDir, id, old.Version)) }
 	}
 	return s.commit(next, id, &pending{version: pkg.Version, data: data}, cleanup)
@@ -172,7 +172,9 @@ type pending struct {
 }
 
 // commit writes file (if any), loads next (target must load), writes
-// state.json and runs cleanup. On failure it removes the file it wrote.
+// state.json and runs cleanup. On failure it puts back what was at the
+// file's path: the old state may still list that version (as previous,
+// after a rollback), so its bytes are restored rather than deleted.
 func (s *Store) commit(next State, target string, file *pending, cleanup func()) (Set, error) {
 	undo := func() {}
 	if file != nil {
@@ -180,10 +182,14 @@ func (s *Store) commit(next State, target string, file *pending, cleanup func())
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			return Set{}, err
 		}
+		old, readErr := os.ReadFile(path) //nolint:gosec // id and version are checked
 		if err := s.write(path, file.data); err != nil {
 			return Set{}, err
 		}
 		undo = func() { _ = os.Remove(path) }
+		if readErr == nil {
+			undo = func() { _ = atomicfile.WriteFile(path, old) }
+		}
 	}
 	set, err := s.load(next, target)
 	if err != nil {

@@ -79,6 +79,11 @@ func ReadState(dataDir string) (State, error) {
 		if _, err := ParseVersion(p.Version); err != nil || p.Version != trimV(p.Version) {
 			return State{}, fmt.Errorf("%s: plugins[%d]: invalid version", StateFile, i)
 		}
+		if prev := p.Previous; prev != nil {
+			if _, err := ParseVersion(prev.Version); err != nil || prev.Version != trimV(prev.Version) {
+				return State{}, fmt.Errorf("%s: plugins[%d]: invalid previous version", StateFile, i)
+			}
+		}
 	}
 	return st, nil
 }
