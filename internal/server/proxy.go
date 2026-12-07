@@ -9,13 +9,13 @@ import (
 	"unicode"
 )
 
-// trustedProxies are the peers whose forwarding headers are believed
+// TrustedProxies are the peers whose forwarding headers are believed
 // (ADR 0013 Q5): X-Forwarded-For/-Proto and the auth header.
-type trustedProxies []netip.Prefix
+type TrustedProxies []netip.Prefix
 
 // ParseTrustedProxies reads a comma-separated list of IPs and CIDRs.
-func ParseTrustedProxies(s string) (trustedProxies, error) {
-	var out trustedProxies
+func ParseTrustedProxies(s string) (TrustedProxies, error) {
+	var out TrustedProxies
 	if strings.TrimSpace(s) == "" {
 		return out, nil
 	}
@@ -39,7 +39,7 @@ func ParseTrustedProxies(s string) (trustedProxies, error) {
 	return out, nil
 }
 
-func (p trustedProxies) contains(a netip.Addr) bool {
+func (p TrustedProxies) contains(a netip.Addr) bool {
 	a = a.Unmap()
 	for _, prefix := range p {
 		if prefix.Contains(a) {
@@ -49,7 +49,7 @@ func (p trustedProxies) contains(a netip.Addr) bool {
 	return false
 }
 
-func (p trustedProxies) containsString(s string) bool {
+func (p TrustedProxies) containsString(s string) bool {
 	a, err := netip.ParseAddr(s)
 	return err == nil && p.contains(a)
 }
@@ -63,14 +63,14 @@ func peer(r *http.Request) string {
 }
 
 // fromTrusted reports whether r came straight from a trusted proxy.
-func (p trustedProxies) fromTrusted(r *http.Request) bool {
+func (p TrustedProxies) fromTrusted(r *http.Request) bool {
 	return len(p) > 0 && p.containsString(peer(r))
 }
 
 // clientIP is the address throttling counts: the TCP peer, or behind a
 // trusted proxy the right-most X-Forwarded-For entry that is not itself a
 // trusted proxy (entries further left can be written by the client).
-func (p trustedProxies) clientIP(r *http.Request) string {
+func (p TrustedProxies) clientIP(r *http.Request) string {
 	ip := peer(r)
 	if !p.fromTrusted(r) {
 		return ip
@@ -94,7 +94,7 @@ func (p trustedProxies) clientIP(r *http.Request) string {
 
 // isHTTPS reports whether the client used HTTPS: directly, or as told by a
 // trusted proxy.
-func (p trustedProxies) isHTTPS(r *http.Request) bool {
+func (p TrustedProxies) isHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
 	}
@@ -107,7 +107,7 @@ const maxProxyUser = 128
 // headerAuth signs in the user a trusted proxy names in header.
 type headerAuth struct {
 	header  string
-	proxies trustedProxies
+	proxies TrustedProxies
 }
 
 // user returns the proxy-authenticated user of r, if any.

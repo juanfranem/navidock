@@ -49,9 +49,22 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		"comma-separated host names allowed besides localhost and IP addresses (env NAVIDOCK_ALLOWED_HOSTS)")
 	healthcheck := fs.Bool("healthcheck", false, "check that the local server is healthy and exit")
 	resetAuth := fs.Bool("reset-auth", false, "turn login off (users are kept, everyone is signed out) and exit; run it while the server is stopped")
+	authHeader := fs.String("auth-header", getenv("NAVIDOCK_AUTH_HEADER"),
+		"header a trusted reverse proxy uses to pass the signed-in user, e.g. Remote-User; needs -trusted-proxies (env NAVIDOCK_AUTH_HEADER)")
+	trustedProxies := fs.String("trusted-proxies", getenv("NAVIDOCK_TRUSTED_PROXIES"),
+		"comma-separated IPs/CIDRs of reverse proxies whose X-Forwarded-* and auth header are believed (env NAVIDOCK_TRUSTED_PROXIES)")
 	secureCookies := fs.Bool("secure-cookies", getenv("NAVIDOCK_SECURE_COOKIES") == "true",
 		"mark the session cookie Secure even over plain http, e.g. behind a TLS proxy (env NAVIDOCK_SECURE_COOKIES=true)")
 	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	proxies, err := server.ParseTrustedProxies(*trustedProxies)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 2
+	}
+	if *authHeader != "" && len(proxies) == 0 {
+		_, _ = fmt.Fprintln(stderr, "-auth-header needs -trusted-proxies: the header must only be believed from your reverse proxy")
 		return 2
 	}
 
@@ -89,12 +102,14 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		return 1
 	}
 	opts := server.Options{
-		Version:       version,
-		Static:        web.FS(),
-		Config:        store,
-		AllowedHosts:  server.ParseAllowedHosts(*allowedHosts),
-		Auth:          authSvc,
-		SecureCookies: *secureCookies,
+		Version:        version,
+		Static:         web.FS(),
+		Config:         store,
+		AllowedHosts:   server.ParseAllowedHosts(*allowedHosts),
+		Auth:           authSvc,
+		SecureCookies:  *secureCookies,
+		AuthHeader:     *authHeader,
+		TrustedProxies: proxies,
 	}
 	if err := serve(ctx, *addr, server.New(opts), log); err != nil {
 		log.Error("server stopped", "err", err)

@@ -34,6 +34,12 @@ type Options struct {
 	// SecureCookies sets the Secure flag on the session cookie even over
 	// plain http (NAVIDOCK_SECURE_COOKIES, ADR 0013 Q4).
 	SecureCookies bool
+	// AuthHeader names the header a trusted proxy uses to pass the signed-in
+	// user (NAVIDOCK_AUTH_HEADER, ADR 0013 Q5); it needs TrustedProxies.
+	AuthHeader string
+	// TrustedProxies are the peers whose X-Forwarded-For/-Proto and
+	// AuthHeader are believed (NAVIDOCK_TRUSTED_PROXIES).
+	TrustedProxies TrustedProxies
 	// Gate guards protected API routes; nil with no Auth allows everything
 	// (ADR 0012). Tests set it to a fake.
 	Gate Gate
@@ -42,15 +48,16 @@ type Options struct {
 // apiRoutes builds the API mux. Every route is registered as public or
 // protected; the returned list lets tests check that none is missing.
 func apiRoutes(opts Options) (*http.ServeMux, []route) {
+	proxy := headerAuth{header: opts.AuthHeader, proxies: opts.TrustedProxies}
 	gate := opts.Gate
 	if gate == nil && opts.Auth != nil {
-		gate = authGate{opts.Auth}
+		gate = authGate{svc: opts.Auth, proxy: proxy}
 	}
 	t := &routeTable{mux: http.NewServeMux(), gate: gate}
 	t.public("/api/health", health(opts.Version))
-	t.public("/api/auth/session", sessionHandler(opts.Auth))
+	t.public("/api/auth/session", sessionHandler(opts.Auth, proxy))
 	if opts.Auth != nil {
-		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies}
+		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies, proxies: opts.TrustedProxies}
 		t.public("/api/auth/login", a.login)
 		t.public("/api/auth/logout", a.logout)
 		t.writeOnly("/api/auth/settings", a.settings)
