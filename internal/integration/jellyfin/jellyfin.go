@@ -183,6 +183,24 @@ func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integratio
 	return integration.Value{Data: data}, nil
 }
 
+// TestConnection implements integration.ConnectionTester: GET /System/Info,
+// cheap and refused without a valid key.
+func (Jellyfin) TestConnection(ctx context.Context, conn integration.Connection, env integration.Env) error {
+	base, err := baseURL(&conn)
+	if err != nil {
+		return &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	body, err := get(ctx, env, base.JoinPath("System", "Info").String())
+	if err != nil {
+		return err
+	}
+	var info map[string]json.RawMessage
+	if err := json.Unmarshal(body, &info); err != nil || info == nil {
+		return invalid(errors.Join(err, errors.New("system info is not an object")))
+	}
+	return nil
+}
+
 // get asks for u as JSON and returns the body of a 2xx answer, read with
 // at most maxBodyBytes.
 func get(ctx context.Context, env integration.Env, u string) ([]byte, error) {

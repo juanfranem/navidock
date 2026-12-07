@@ -470,6 +470,65 @@ func TestItemLink(t *testing.T) {
 	}
 }
 
+func TestTestConnection(t *testing.T) {
+	for _, path := range []string{"", "/jellyfin/"} {
+		u := newUpstream(t)
+		if err := New().TestConnection(context.Background(), conn(t, u.srv.URL+path), env()); err != nil {
+			t.Fatalf("%q: %v", path, err)
+		}
+		reqs := u.requests()
+		want := strings.TrimSuffix(path, "/") + "/System/Info"
+		if len(reqs) != 1 || reqs[0].path != want || reqs[0].method != http.MethodGet || reqs[0].accept != "application/json" {
+			t.Errorf("%q: requests = %+v, want GET %s", path, reqs, want)
+		}
+	}
+	for _, tt := range errorCases {
+		t.Run(tt.name, func(t *testing.T) {
+			u := newUpstream(t)
+			u.set(func(u *upstream) { u.infoStatus, u.info, u.body = tt.status, tt.fixture, tt.body })
+			err := New().TestConnection(context.Background(), conn(t, u.srv.URL), env())
+			if c, s := code(err); c != tt.code || s != tt.upCode {
+				t.Errorf("err = %v (%s %d), want %s %d", err, c, s, tt.code, tt.upCode)
+			}
+		})
+	}
+}
+
+func TestTestConnectionThroughHost(t *testing.T) {
+	u := newUpstream(t)
+	reg, err := integration.NewRegistry(New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := integration.NewFetcher(integration.NewCatalog(reg), integration.FetcherOptions{UserAgent: "NaviDock/test"})
+	c := conn(t, u.srv.URL)
+	s := keyFor(t, u.srv.URL)["c1"]
+	if info := f.TestConnection(context.Background(), New(), c, New().Manifest().Connection.Secret, &s); info != nil {
+		t.Fatalf("test = %+v", info)
+	}
+	if reqs := u.requests(); len(reqs) != 1 || reqs[0].auth != wantAuth {
+		t.Errorf("requests = %+v", reqs)
+	}
+}
+
+func TestNoKeyNoRequest(t *testing.T) {
+	u := newUpstream(t)
+	other := newUpstream(t)
+	for name, src := range map[string]integration.SecretSource{
+		"no secret":                  secrets{},
+		"secret for another origin":  keyFor(t, other.srv.URL),
+		"secret for another service": secrets{"c1": {Integration: "aemet", Origin: conn(t, u.srv.URL).Origin, Value: testKey, Rev: "1"}},
+	} {
+		r := fetchThroughHost(t, card(t, u.srv.URL, `{"connection":"c1"}`), src)
+		if r.Error == nil || r.Error.Code != integration.CodeMissingSecret {
+			t.Errorf("%s: error = %+v, want missing_secret", name, r.Error)
+		}
+	}
+	if reqs := append(u.requests(), other.requests()...); len(reqs) != 0 {
+		t.Errorf("requests = %+v, want none", reqs)
+	}
+}
+
 func TestEmptyList(t *testing.T) {
 	u := newUpstream(t)
 	u.set(func(u *upstream) { u.items = "items-empty.json" })
