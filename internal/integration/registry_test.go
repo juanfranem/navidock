@@ -1,8 +1,11 @@
 package integration
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -149,6 +152,45 @@ func TestManifestJSON(t *testing.T) {
 	}
 	if strings.Contains(string(body), `"TTL"`) || strings.Contains(string(body), `"maxLength":0`) {
 		t.Errorf("manifest JSON leaks internals: %s", body)
+	}
+}
+
+func TestCardSpecJSONRoundTrip(t *testing.T) {
+	data, err := os.ReadFile("testdata/manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m Manifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		t.Fatal(err)
+	}
+	c := m.Cards[0]
+	if c.TTL != time.Hour || c.W != 2 || c.H != 1 || c.View != "list" || !c.Stat || len(c.Fields) != 4 {
+		t.Fatalf("card 0 = %+v", c)
+	}
+	if c := m.Cards[1]; c.TTL != 5*time.Minute || c.W != 4 || c.H != 2 {
+		t.Fatalf("card 1 = %+v", c)
+	}
+	out, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var again Manifest
+	if err := json.Unmarshal(out, &again); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(m, again) {
+		t.Fatalf("round trip changed the manifest:\n%+v\n%+v", m, again)
+	}
+	var compact, want bytes.Buffer
+	if err := json.Compact(&want, data); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Compact(&compact, out); err != nil {
+		t.Fatal(err)
+	}
+	if compact.String() != want.String() {
+		t.Fatalf("marshal output differs from the fixture:\n%s\n%s", compact.String(), want.String())
 	}
 }
 
