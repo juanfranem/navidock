@@ -106,7 +106,7 @@
 				{$t(importing ? 'theme.import.busy' : 'theme.import.button')}
 			</button>
 		</div>
-		<p id="theme-import-msg" class="msg" class:error={importError} role="status">
+		<p id="theme-import-msg" class="msg" class:failed={importError} role="status">
 			{#if importError}
 				{$t(`theme.import.error.${importError}` as MessageKey)}
 			{:else if imported}
@@ -210,7 +210,7 @@
 		color: var(--muted);
 		font-size: 0.8125rem;
 	}
-	.msg.error {
+	.msg.failed {
 		color: var(--danger);
 	}
 	.visually-hidden {

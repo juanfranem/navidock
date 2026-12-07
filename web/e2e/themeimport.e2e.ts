@@ -51,6 +51,10 @@ test('a theme imported from a web address previews and saves', async ({ page, re
 	await dlg.getByRole('button', { name: 'Import' }).click();
 	await expect(dlg.getByText('Enter a full web address')).toBeVisible();
 	await expect(url).toHaveAttribute('aria-invalid', 'true');
+	// The message sits below the field, not over it.
+	const msg = dlg.getByText('Enter a full web address');
+	const [fieldBox, msgBox] = [await url.boundingBox(), await msg.boundingBox()];
+	expect(msgBox!.y).toBeGreaterThanOrEqual(fieldBox!.y + fieldBox!.height);
 
 	await url.fill(`${base}/config.json`);
 	await url.press('Enter'); // imports; does not apply the dialog
