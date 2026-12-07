@@ -1,0 +1,266 @@
+package integration
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+)
+
+// connFake is an integration whose connections take a secret.
+type connFake struct {
+	m     Manifest
+	fetch func(ctx context.Context, card Card, env Env) (Value, error)
+}
+
+func (f connFake) Manifest() Manifest { return f.m }
+func (f connFake) Fetch(ctx context.Context, card Card, env Env) (Value, error) {
+	return f.fetch(ctx, card, env)
+}
+
+// secretMap is a SecretSource in memory.
+type secretMap map[string]Secret
+
+func (s secretMap) Secret(id string) (Secret, bool) { v, ok := s[id]; return v, ok }
+
+// seen records what reached a test server.
+type seen struct {
+	mu   sync.Mutex
+	reqs []*http.Request
+}
+
+func (s *seen) add(r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.reqs = append(s.reqs, r.Clone(context.Background()))
+}
+func (s *seen) get() []*http.Request {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]*http.Request(nil), s.reqs...)
+}
+
+func origin(t *testing.T, raw string) string {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, raw, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o, ok := Origin(req.URL)
+	if !ok {
+		t.Fatalf("no origin for %s", raw)
+	}
+	return o
+}
+
+// secretFetcher builds a fetcher for an integration "demo" whose connection
+// secret goes where sspec says, and whose Fetch runs fetch.
+func secretFetcher(t *testing.T, sspec SecretSpec, src SecretSource, fetch func(context.Context, Card, Env) (Value, error)) *Fetcher {
+	t.Helper()
+	m := connManifest()
+	sspec.LabelKey, sspec.HelpKey = "s.label", "s.help"
+	m.Connection.Secret = &sspec
+	reg, err := NewRegistry(connFake{m: m, fetch: fetch})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return NewFetcher(NewCatalog(reg), FetcherOptions{UserAgent: "NaviDock/test", Secrets: src})
+}
+
+func connCard(conn Connection) Card {
+	return Card{Type: "demo.card", Options: json.RawMessage(`{}`), Connection: &conn}
+}
+
+// get fetches path and reads the body, failing the fetch on any error.
+func get(ctx context.Context, env Env, url string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := env.HTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	_, err = io.Copy(io.Discard, resp.Body)
+	return err
+}
+
+func TestSecretGoesOnlyToItsOrigin(t *testing.T) {
+	var other seen
+	srvB := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { other.add(r) }))
+	defer srvB.Close()
+	var own seen
+	srvA := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		own.add(r)
+		switch r.URL.Path {
+		case "/same":
+			http.Redirect(w, r, "/landed", http.StatusFound)
+		case "/cross":
+			http.Redirect(w, r, srvB.URL+"/elsewhere", http.StatusFound)
+		}
+	}))
+	defer srvA.Close()
+	conn := Connection{ID: "c1", Origin: origin(t, srvA.URL)}
+
+	tests := []struct {
+		name string
+		spec SecretSpec
+		// carries reports the secret a request carries, "" for none.
+		carries func(r *http.Request) string
+		want    string
+	}{
+		{
+			"header with prefix", SecretSpec{In: SecretInHeader, Name: "Authorization", Prefix: "Bearer "},
+			func(r *http.Request) string { return r.Header.Get("Authorization") }, "Bearer k-1",
+		},
+		{
+			"query", SecretSpec{In: SecretInQuery, Name: "api_key"},
+			func(r *http.Request) string { return r.URL.Query().Get("api_key") }, "k-1",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			own.reqs, other.reqs = nil, nil
+			src := secretMap{"c1": {Integration: "demo", Origin: conn.Origin, Value: "k-1", Rev: "r1"}}
+			fr := secretFetcher(t, tt.spec, src, func(ctx context.Context, _ Card, env Env) (Value, error) {
+				for _, p := range []string{"/direct?x=1", "/same", "/cross"} {
+					req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srvA.URL+p, nil)
+					resp, err := env.NewHTTP().Do(req)
+					if err != nil {
+						return Value{}, err
+					}
+					_ = resp.Body.Close()
+					// Fetch never sees the value: not on its request, nor on
+					// the request the response points at.
+					if tt.carries(req) != "" || tt.carries(resp.Request) != "" {
+						return Value{}, invalidValue("the secret reached Fetch")
+					}
+				}
+				return listValue("ok"), nil
+			})
+			if res := wait(t, fr.Start(connCard(conn))); res.Error != nil {
+				t.Fatalf("result %+v", res)
+			}
+			got := map[string]string{}
+			for _, r := range own.get() {
+				got[r.URL.Path] = tt.carries(r)
+			}
+			for _, path := range []string{"/direct", "/same", "/landed", "/cross"} {
+				if got[path] != tt.want {
+					t.Errorf("%s carried %q, want %q", path, got[path], tt.want)
+				}
+			}
+			if q := own.get()[0].URL.Query().Get("x"); q != "1" {
+				t.Errorf("the request's own query was lost: x=%q", q)
+			}
+			reqs := other.get()
+			if len(reqs) != 1 {
+				t.Fatalf("other origin got %d requests, want 1", len(reqs))
+			}
+			if s := tt.carries(reqs[0]); s != "" {
+				t.Errorf("redirect to another origin carried %q", s)
+			}
+		})
+	}
+}
+
+func TestMissingSecretSendsNothing(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits.Add(1) }))
+	defer srv.Close()
+	own := origin(t, srv.URL)
+	conn := Connection{ID: "c1", Origin: own}
+	spec := SecretSpec{In: SecretInHeader, Name: "X-Api-Key"}
+	for name, src := range map[string]SecretSource{
+		"no store":          nil,
+		"none saved":        secretMap{},
+		"other integration": secretMap{"c1": {Integration: "other", Origin: own, Value: "k", Rev: "r"}},
+		"other origin":      secretMap{"c1": {Integration: "demo", Origin: "http://other.example", Value: "k", Rev: "r"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fr := secretFetcher(t, spec, src, func(ctx context.Context, _ Card, env Env) (Value, error) {
+				return listValue("x"), get(ctx, env, srv.URL)
+			})
+			res := wait(t, fr.Start(connCard(conn)))
+			if res.Error == nil || res.Error.Code != CodeMissingSecret {
+				t.Fatalf("result %+v, want missing_secret", res)
+			}
+			if n := hits.Load(); n != 0 {
+				t.Fatalf("%d requests sent without a secret", n)
+			}
+		})
+	}
+}
+
+// A transport error on a request carrying a query secret does not reveal it.
+func TestSecretNotInErrors(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := "http://" + l.Addr().String()
+	_ = l.Close() // nothing listens: the request fails
+	conn := Connection{ID: "c1", Origin: origin(t, addr)}
+	src := secretMap{"c1": {Integration: "demo", Origin: conn.Origin, Value: "very-secret-value", Rev: "r"}}
+	var fetchErr error
+	fr := secretFetcher(t, SecretSpec{In: SecretInQuery, Name: "key"}, src, func(ctx context.Context, _ Card, env Env) (Value, error) {
+		fetchErr = get(ctx, env, addr+"/x")
+		return Value{}, fetchErr
+	})
+	res := wait(t, fr.Start(connCard(conn)))
+	if res.Error == nil || fetchErr == nil {
+		t.Fatalf("result %+v, want an error", res)
+	}
+	if strings.Contains(fetchErr.Error(), "very-secret-value") {
+		t.Fatalf("error reveals the secret: %v", fetchErr)
+	}
+}
+
+func TestSecretRevisionChangesKey(t *testing.T) {
+	a := connCard(Connection{ID: "c1", Origin: "https://a.example", SecretRev: "r1"})
+	b := connCard(Connection{ID: "c1", Origin: "https://a.example", SecretRev: "r2"})
+	if Key(a, "1") == Key(b, "1") {
+		t.Fatal("a new secret revision kept the cache key")
+	}
+}
+
+func TestTestConnectionInjectsSecret(t *testing.T) {
+	var got seen
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got.add(r) }))
+	defer srv.Close()
+	conn := Connection{ID: "draft", Origin: origin(t, srv.URL)}
+	spec := SecretSpec{In: SecretInHeader, Name: "X-Api-Key"}
+	fr := secretFetcher(t, spec, nil, nil)
+	tester := testerFunc(func(ctx context.Context, _ Connection, env Env) error { return get(ctx, env, srv.URL) })
+
+	if info := fr.TestConnection(tester, conn, &spec, nil); info == nil || info.Code != CodeMissingSecret {
+		t.Fatalf("no secret: %+v, want missing_secret", info)
+	}
+	if n := len(got.get()); n != 0 {
+		t.Fatalf("%d requests without a secret", n)
+	}
+	sec := Secret{Integration: "demo", Origin: conn.Origin, Value: "draft-key"}
+	if info := fr.TestConnection(tester, conn, &spec, &sec); info != nil {
+		t.Fatalf("test failed: %+v", info)
+	}
+	if reqs := got.get(); len(reqs) != 1 || reqs[0].Header.Get("X-Api-Key") != "draft-key" {
+		t.Fatalf("requests %v", reqs)
+	}
+	failing := testerFunc(func(context.Context, Connection, Env) error { return &Error{Code: CodeUpstreamStatus, Status: 401} })
+	if info := fr.TestConnection(failing, conn, &spec, &sec); info == nil || info.Code != CodeUpstreamStatus || info.Status != 401 {
+		t.Fatalf("failing test: %+v", info)
+	}
+}
+
+type testerFunc func(ctx context.Context, conn Connection, env Env) error
+
+func (f testerFunc) TestConnection(ctx context.Context, conn Connection, env Env) error {
+	return f(ctx, conn, env)
+}
