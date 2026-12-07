@@ -1,0 +1,6 @@
+{
+  "descripcion": "exito",
+  "estado": 200,
+  "datos": "{{BASE}}/opendata/sh/a1b2c3d4",
+  "metadatos": "{{BASE}}/opendata/sh/e5f6a7b8"
+}
