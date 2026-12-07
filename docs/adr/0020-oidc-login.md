@@ -1,6 +1,14 @@
 # 0020 — OIDC login (M3e)
 
-Status: **proposed**. The architecture below is decided by the architect; the security choices it plugs into are open as Q1–Q8 in the [M3e1 spec](../specs/m3e-oidc-login.md#open-questions-for-the-maintainer) and are marked *(pending Qn)* where the design depends on them. Each such part is written for the recommended answer; if the maintainer picks another option, only that part changes.
+Status: accepted. The maintainer answered the security questions in [#42](https://github.com/juanfranem/navidock/issues/42) on 2026-12-07 with `A C A A A A A A`, the recommended options; the parts marked *(pending Qn)* below hold as written:
+- **Q1 = A**: settings from env/flags only; the client secret from `NAVIDOCK_OIDC_CLIENT_SECRET_FILE` or `NAVIDOCK_OIDC_CLIENT_SECRET`, never in `auth.json`, the API or exports.
+- **Q2 = C**: explicit link: a signed-in local user links their identity (`iss` + `sub`) once; only linked identities can sign in. No user is created automatically.
+- **Q3 = A**: password login always stays available.
+- **Q4 = A**: explicit `NAVIDOCK_OIDC_REDIRECT_URL`, required, https (loopback excepted), ending in `/api/auth/oidc/callback`.
+- **Q5 = A**: state, nonce and PKCE verifier in server memory (≤ 100 flows, 10 min, single use), bound to the browser by an `HttpOnly`, `SameSite=Lax` cookie.
+- **Q6 = A**: one https issuer (loopback excepted), exact issuer match, advertised asymmetric algorithms only.
+- **Q7 = A**: an ordinary NaviDock session; IdP tokens are discarded; sign-out ends only the NaviDock session.
+- **Q8 = A**: confidential client only: the secret is required.
 
 ## Context
 ADR 0013 Q6 = B (#28): OIDC built in with [`github.com/coreos/go-oidc/v3`](https://pkg.go.dev/github.com/coreos/go-oidc/v3/oidc) and [`golang.org/x/oauth2`](https://pkg.go.dev/golang.org/x/oauth2). It must fit ADR 0012: users and settings in `auth.json`, hashed session tokens in `sessions.json`, the access gate with public/read/write classes, no roles (every signed-in user can edit), login off by default. M3d already accepts users named by a trusted proxy header (env/flag only, no local account). M3c (manage users) adds local users with Argon2id hashes, user deletion and password reset.

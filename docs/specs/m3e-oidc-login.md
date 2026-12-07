@@ -2,7 +2,7 @@
 
 Architecture: [ADR 0020](../adr/0020-oidc-login.md) (proposed). Built on [ADR 0012](../adr/0012-auth-architecture.md) and [ADR 0013](../adr/0013-m3-security-decisions.md) Q6 = B (#28: `go-oidc` + `oauth2`). Builds on M3b1/M3b2, M3c (users) and M3d (trusted proxies). The UI is [M3e2](m3e2-oidc-login-ui.md).
 
-**Status: blocked on the maintainer for Q1–Q8 below.** Criteria marked *(independent)* hold under every option and can be built before the answers; the others are written for the recommended answers and are rewritten if an answer differs.
+**Status: answered.** The maintainer chose the recommended option for every question in [#42](https://github.com/juanfranem/navidock/issues/42) (`A C A A A A A A`), so all criteria hold as written.
 
 ## Goal
 An operator points NaviDock at an OpenID Connect provider (Authentik, Keycloak, Authelia, Google…). A local user links their account to their provider identity once, and from then on signs in through the provider instead of typing a NaviDock password.
@@ -30,7 +30,7 @@ An operator points NaviDock at an OpenID Connect provider (Authentik, Keycloak, 
 - New dependencies: `github.com/coreos/go-oidc/v3` (OIDC discovery and ID token verification, decided in ADR 0013 Q6) and `golang.org/x/oauth2` (code exchange and PKCE helpers, same decision). `go-jose/v4` comes in through go-oidc.
 
 ## Security considerations
-- Every security choice is listed below as Q1–Q8; nothing here closes them. Implementation of the dependent criteria waits for the maintainer's answer.
+- Every security choice is listed below as Q1–Q8, with the maintainer's answers recorded in ADR 0020.
 - Link CSRF: linking is started only by a cross-origin-protected `POST` from a local session, and the callback links to the user stored in the pending flow, never to whoever is signed in at callback time.
 - Login CSRF / code injection: the callback needs the flow cookie equal to `state`, a single-use pending entry, PKCE and a matching nonce.
 - Open redirect: `next` is stored server-side at start and validated as a same-site path; the callback never reads a return URL from its own query.
@@ -42,7 +42,7 @@ An operator points NaviDock at an OpenID Connect provider (Authentik, Keycloak, 
 - Table-driven tests for AC4 (one row per failure), fake clock for flow expiry and discovery back-off, HTTP tests through `server.New` that follow the `302`/`303` chain by hand (read `Location`, call the mock's `/authorize`, then the callback with the cookie).
 - `cmd` tests for AC1 with a fake `getenv` and a temp secret file.
 
-## Open questions for the maintainer
+## Questions answered by the maintainer (#42: `A C A A A A A A`)
 All are security/auth decisions (CLAUDE.md STOP list). Each has a recommendation; the design and the dependent criteria above assume it.
 
 **Q1 — Where the OIDC settings and the client secret live**
