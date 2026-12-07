@@ -5,6 +5,7 @@ package integrationtest
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"time"
 
@@ -20,7 +21,8 @@ import (
 // origin, insecureTls allowed, a header secret X-Api-Key; its "fake.conn"
 // card type has a required "connection" field and an optional "limit"
 // (number 1–5). Fetching a fake.conn card lists the connection it received:
-// id, origin, options and "insecure" when it skips TLS checks.
+// id, origin, options and "insecure" when it skips TLS checks. Testing a
+// connection asks <origin>/ping for a 2xx answer.
 type Counter struct{}
 
 // Manifest implements integration.Integration.
@@ -73,6 +75,21 @@ func (Counter) Fetch(_ context.Context, card integration.Card, _ integration.Env
 	}
 	data, err := json.Marshal(map[string]any{"items": items})
 	return integration.Value{Data: data}, err
+}
+
+// TestConnection implements integration.ConnectionTester: GET <origin>/ping
+// must answer 2xx.
+func (Counter) TestConnection(ctx context.Context, conn integration.Connection, env integration.Env) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, conn.Origin+"/ping", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := env.HTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	_ = resp.Body.Close()
+	return integration.StatusError(resp.StatusCode)
 }
 
 // ValidateOptions implements integration.OptionsValidator.

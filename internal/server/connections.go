@@ -1,0 +1,261 @@
+package server
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"mime"
+	"net/http"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/secrets"
+)
+
+// maxSecretBytes caps a connection secret (ADR 0023 Decision 3).
+const maxSecretBytes = 4096
+
+// maxConnectionBody caps the bodies of the secret and test routes.
+const maxConnectionBody = 64 << 10
+
+// connectionHandlers serve /api/connections/{id}/secret and …/test
+// (ADR 0023 Decisions 3 and 4). No response ever carries a secret value.
+type connectionHandlers struct {
+	config  *config.Store
+	cat     *integration.Catalog
+	secrets *secrets.Store
+	fetcher *integration.Fetcher
+}
+
+// stored returns the saved connection id.
+func (h connectionHandlers) stored(id string) (config.Connection, bool) {
+	body, _ := h.config.Get()
+	var doc config.Document
+	if json.Unmarshal(body, &doc) != nil {
+		return config.Connection{}, false
+	}
+	for _, c := range doc.Connections {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return config.Connection{}, false
+}
+
+// resolve returns the integration connection c stands for and its secret
+// spec; ok is false when the integration is unknown, has no connection, or
+// c's options do not fit it.
+func resolve(reg *integration.Registry, c config.Connection) (integration.Connection, *integration.SecretSpec, bool) {
+	m, _, found := reg.Integration(c.Integration)
+	if !found || m.Connection == nil {
+		return integration.Connection{}, nil, false
+	}
+	conn, err := integration.ResolveConnection(m.Connection, c.ID, c.Options, c.InsecureTLS)
+	return conn, m.Connection.Secret, err == nil
+}
+
+// boundSecret returns the saved secret of conn if it was saved for
+// integrationID and conn's current origin (ADR 0019 Q4 = A).
+func boundSecret(store *secrets.Store, integrationID string, conn integration.Connection) (integration.Secret, bool) {
+	s, ok := store.Secret(conn.ID)
+	if !ok || s.Integration != integrationID || s.Origin != conn.Origin {
+		return integration.Secret{}, false
+	}
+	return s, true
+}
+
+// secretState is the body of GET …/secret.
+type secretState struct {
+	Set       bool       `json:"set"`
+	Matches   *bool      `json:"matches,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+}
+
+func (h connectionHandlers) state(c config.Connection) secretState {
+	info, ok := h.secrets.Info(c.ID)
+	if !ok {
+		return secretState{}
+	}
+	reg, _ := h.cat.Snapshot()
+	conn, spec, resolved := resolve(reg, c)
+	_, bound := boundSecret(h.secrets, c.Integration, conn)
+	matches := resolved && spec != nil && bound
+	at := info.UpdatedAt
+	return secretState{Set: true, Matches: &matches, UpdatedAt: &at}
+}
+
+// secret serves GET, PUT and DELETE /api/connections/{id}/secret.
+func (h connectionHandlers) secret(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet, http.MethodPut, http.MethodDelete:
+	default:
+		w.Header().Set("Allow", "GET, PUT, DELETE")
+		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
+		return
+	}
+	c, ok := h.stored(r.PathValue("id"))
+	if !ok {
+		writeError(w, http.StatusNotFound, "unknown_connection", nil)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	switch r.Method {
+	case http.MethodGet:
+		writeJSON(w, http.StatusOK, h.state(c))
+	case http.MethodDelete:
+		if err := h.secrets.Delete(c.ID); err != nil {
+			slog.Error("deleting a connection secret", "err", err)
+			writeError(w, http.StatusInternalServerError, "internal", nil)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	case http.MethodPut:
+		var body struct {
+			Value *string `json:"value"`
+		}
+		if !readJSON(w, r, &body) {
+			return
+		}
+		if code := checkSecret(body.Value); code != "" {
+			writeError(w, http.StatusUnprocessableEntity, "invalid_secret", []config.Problem{{Path: "value", Code: code}})
+			return
+		}
+		reg, _ := h.cat.Snapshot()
+		conn, spec, resolved := resolve(reg, c)
+		if !resolved || spec == nil {
+			writeError(w, http.StatusUnprocessableEntity, "no_secret", nil)
+			return
+		}
+		// The origin comes from the stored connection, never from the client.
+		if err := h.secrets.Set(c.ID, c.Integration, conn.Origin, *body.Value); err != nil {
+			slog.Error("saving a connection secret", "err", err)
+			writeError(w, http.StatusInternalServerError, "internal", nil)
+			return
+		}
+		writeJSON(w, http.StatusOK, h.state(c))
+	}
+}
+
+// checkSecret returns the problem code of a secret value, "" when valid.
+func checkSecret(v *string) string {
+	switch {
+	case v == nil || *v == "":
+		return config.CodeRequired
+	case len(*v) > maxSecretBytes:
+		return config.CodeTooLong
+	case !utf8.ValidString(*v) || strings.ContainsFunc(*v, unicode.IsControl):
+		return config.CodeInvalidFormat
+	}
+	return ""
+}
+
+// test serves POST /api/connections/{id}/test: it checks a draft connection
+// with the integration's tester, before or without saving it.
+func (h connectionHandlers) test(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
+		return
+	}
+	var body struct {
+		Connection *config.Connection `json:"connection"`
+		Secret     *string            `json:"secret"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if body.Connection == nil {
+		writeError(w, http.StatusUnprocessableEntity, "invalid_config", []config.Problem{{Path: "connection", Code: config.CodeRequired}})
+		return
+	}
+	draft := *body.Connection
+	draft.ID = r.PathValue("id")
+	reg, _ := h.cat.Snapshot()
+	if problems := checkDraft(reg, draft); len(problems) > 0 {
+		writeError(w, http.StatusUnprocessableEntity, "invalid_config", problems)
+		return
+	}
+	_, impl, _ := reg.Integration(draft.Integration)
+	tester, ok := impl.(integration.ConnectionTester)
+	if !ok {
+		writeError(w, http.StatusUnprocessableEntity, "not_testable", nil)
+		return
+	}
+	conn, spec, _ := resolve(reg, draft)
+	var secret *integration.Secret
+	switch {
+	case spec == nil:
+	case body.Secret != nil:
+		if code := checkSecret(body.Secret); code != "" {
+			writeError(w, http.StatusUnprocessableEntity, "invalid_secret", []config.Problem{{Path: "secret", Code: code}})
+			return
+		}
+		// A typed secret goes only to the draft's own origin.
+		secret = &integration.Secret{Integration: draft.Integration, Origin: conn.Origin, Value: *body.Secret}
+	default:
+		// A saved secret is used only while the draft keeps its binding, so
+		// this route cannot send it to another server.
+		if s, ok := boundSecret(h.secrets, draft.Integration, conn); ok {
+			secret = &s
+		}
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if info := h.fetcher.TestConnection(tester, conn, spec, secret); info != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": testError{Code: info.Code, Status: info.Status}})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+type testError struct {
+	Code   string `json:"code"`
+	Status int    `json:"status,omitempty"`
+}
+
+// checkDraft validates a draft connection with the rules of a saved one,
+// reporting paths under "connection". Only a built-in integration with a
+// connection can be tested.
+func checkDraft(reg *integration.Registry, draft config.Connection) []config.Problem {
+	doc := config.Document{Version: config.CurrentVersion, Connections: []config.Connection{draft}}
+	var out []config.Problem
+	for _, p := range config.ValidateWith(doc, reg) {
+		if rest, ok := strings.CutPrefix(p.Path, "connections[0]"); ok {
+			out = append(out, config.Problem{Path: "connection" + rest, Code: p.Code})
+		}
+	}
+	if len(out) == 0 {
+		if m, _, found := reg.Integration(draft.Integration); !found || m.Connection == nil {
+			out = append(out, config.Problem{Path: "connection.integration", Code: config.CodeUnknownType})
+		}
+	}
+	return out
+}
+
+// readJSON decodes a small JSON request body strictly into v, writing the
+// error response and returning false when it cannot.
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", nil)
+		return false
+	}
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxConnectionBody))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, config.CodeTooLarge, nil)
+			return false
+		}
+		writeError(w, http.StatusBadRequest, "bad_request", nil)
+		return false
+	}
+	if err := config.DecodeStrict(data, v); err != nil {
+		writeError(w, http.StatusBadRequest, config.CodeInvalidJSON, nil)
+		return false
+	}
+	return true
+}

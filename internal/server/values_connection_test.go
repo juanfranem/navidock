@@ -10,6 +10,7 @@ import (
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/integrationtest"
+	"github.com/juanfranem/navidock/internal/secrets"
 )
 
 // connDoc is a current-version document with two connections of the fake
@@ -39,8 +40,14 @@ func TestValuesPassTheCardsConnection(t *testing.T) {
 	if _, etag, err = store.Replace(etag, connDoc(t, true)); err != nil {
 		t.Fatal(err)
 	}
-	fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t"})
-	h := New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher})
+	sec := secrets.NewMemory()
+	for id, origin := range map[string]string{"k1": "https://nas.lan", "k2": "http://other.lan:8096"} {
+		if err := sec.Set(id, "fake", origin, "key-"+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t", Secrets: sec})
+	h := New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher, Secrets: sec})
 	res := do(t, h, http.MethodGet, "/api/values?cards=c1,c3")
 	var got map[string]struct {
 		Value struct {
@@ -66,7 +73,7 @@ func TestValuesPassTheCardsConnection(t *testing.T) {
 
 	// Cards on the same connection with equal options share a cache entry;
 	// the connection's insecureTls is part of the key.
-	ci := cardIndex{store: store, cat: cat, fetcher: fetcher}
+	ci := cardIndex{store: store, cat: cat, fetcher: fetcher, secrets: sec}
 	key := func(id string) string {
 		index, reg := ci.get()
 		return integration.Key(index[id].card, reg.Version("fake.conn"))

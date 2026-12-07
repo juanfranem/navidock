@@ -10,6 +10,7 @@ import (
 
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/secrets"
 )
 
 // maxValueCards caps the ids in one GET /api/values, like /api/status.
@@ -21,8 +22,8 @@ var valuesDeadline = 10 * time.Second
 
 // valuesHandler serves GET /api/values?cards=<id>,<id>. Cards are looked up
 // in the stored config, so the server only fetches for cards the user saved.
-func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integration.Fetcher) http.HandlerFunc {
-	cards := cardIndex{store: store, cat: cat, fetcher: fetcher}
+func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integration.Fetcher, sec *secrets.Store) http.HandlerFunc {
+	cards := cardIndex{store: store, cat: cat, fetcher: fetcher, secrets: sec}
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", "GET")
@@ -76,15 +77,18 @@ type indexedCard struct {
 }
 
 // cardIndex maps the ids of integration cards to what to fetch, rebuilt
-// only when the stored document (by ETag) or the catalog (by generation)
-// changes; a rebuild also drops cached values no card uses any more.
+// only when the stored document (by ETag), the catalog or the secrets (by
+// generation) change; a rebuild also drops cached values no card uses any
+// more.
 type cardIndex struct {
 	store   *config.Store
 	cat     *integration.Catalog
 	fetcher *integration.Fetcher
+	secrets *secrets.Store
 	mu      sync.Mutex
 	etag    string
 	gen     uint64
+	secGen  uint64
 	reg     *integration.Registry
 	index   map[string]indexedCard
 }
@@ -97,7 +101,8 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 	// document after a newer one.
 	body, etag := ci.store.Get()
 	reg, gen := ci.cat.Snapshot()
-	if ci.index != nil && etag == ci.etag && gen == ci.gen {
+	secGen := ci.secrets.Generation()
+	if ci.index != nil && etag == ci.etag && gen == ci.gen && secGen == ci.secGen {
 		return ci.index, ci.reg
 	}
 	index := map[string]indexedCard{}
@@ -125,7 +130,7 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 			}
 		}
 	}
-	ci.etag, ci.gen, ci.reg, ci.index = etag, gen, reg, index
+	ci.etag, ci.gen, ci.secGen, ci.reg, ci.index = etag, gen, secGen, reg, index
 	ci.fetcher.Retain(keep)
 	return index, reg
 }
@@ -133,7 +138,9 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 // indexCard decides how a stored integration card is served. Built-in
 // cards passed these checks on save; cards of external plugins are checked
 // here, against the schema of the plugin installed now. A card with a
-// connection field gets the stored connection it names (ADR 0023).
+// connection field gets the stored connection it names and, when the
+// integration takes a secret, that secret's revision; without a secret bound
+// to the connection it shows missing_secret (ADR 0023).
 func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Card, conns map[string]config.Connection) indexedCard {
 	spec, impl, ok := reg.Lookup(c.Type)
 	if !ok {
@@ -157,6 +164,13 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 		conn, ok := connectionOf(reg, id, opts, f.Key, conns)
 		if !ok {
 			return indexedCard{code: integration.CodeInvalidOptions}
+		}
+		if m, _, _ := reg.Integration(id); m.Connection.Secret != nil {
+			s, ok := boundSecret(ci.secrets, id, conn)
+			if !ok {
+				return indexedCard{code: integration.CodeMissingSecret}
+			}
+			conn.SecretRev = s.Rev
 		}
 		card.Connection = &conn
 	}

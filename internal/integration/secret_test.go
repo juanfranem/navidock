@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -48,11 +49,11 @@ func (s *seen) get() []*http.Request {
 
 func origin(t *testing.T, raw string) string {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodGet, raw, nil)
+	u, err := url.Parse(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	o, ok := Origin(req.URL)
+	o, ok := Origin(u)
 	if !ok {
 		t.Fatalf("no origin for %s", raw)
 	}
@@ -94,7 +95,7 @@ func get(ctx context.Context, env Env, url string) error {
 
 func TestSecretGoesOnlyToItsOrigin(t *testing.T) {
 	var other seen
-	srvB := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { other.add(r) }))
+	srvB := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { other.add(r) }))
 	defer srvB.Close()
 	var own seen
 	srvA := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -201,7 +202,8 @@ func TestMissingSecretSendsNothing(t *testing.T) {
 
 // A transport error on a request carrying a query secret does not reveal it.
 func TestSecretNotInErrors(t *testing.T) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	var lc net.ListenConfig
+	l, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +235,7 @@ func TestSecretRevisionChangesKey(t *testing.T) {
 
 func TestTestConnectionInjectsSecret(t *testing.T) {
 	var got seen
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got.add(r) }))
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got.add(r) }))
 	defer srv.Close()
 	conn := Connection{ID: "draft", Origin: origin(t, srv.URL)}
 	spec := SecretSpec{In: SecretInHeader, Name: "X-Api-Key"}
@@ -263,4 +265,35 @@ type testerFunc func(ctx context.Context, conn Connection, env Env) error
 
 func (f testerFunc) TestConnection(ctx context.Context, conn Connection, env Env) error {
 	return f(ctx, conn, env)
+}
+
+// roundTripFunc is an http.RoundTripper made of a func.
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// Same host, other scheme: another origin, so no secret.
+func TestSecretNotSentOverPlainHTTP(t *testing.T) {
+	var got []string
+	tr := secretTransport{
+		base: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			got = append(got, r.URL.Scheme+" "+r.Header.Get("X-Api-Key"))
+			return &http.Response{StatusCode: 200, Body: http.NoBody, Request: r}, nil
+		}),
+		secret: boundSecret{spec: SecretSpec{In: SecretInHeader, Name: "X-Api-Key"}, secret: Secret{Origin: "https://nas.lan", Value: "k"}},
+	}
+	for _, u := range []string{"https://nas.lan/a", "http://nas.lan/a"} {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, u, nil)
+		resp, err := tr.RoundTrip(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.Request != req {
+			t.Fatal("the response points at the request carrying the secret")
+		}
+	}
+	if strings.Join(got, ",") != "https k,http " {
+		t.Fatalf("sent %q", got)
+	}
 }
