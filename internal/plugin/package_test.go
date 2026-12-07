@@ -2,12 +2,16 @@ package plugin
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -218,6 +222,54 @@ func TestParseRuntimeSeam(t *testing.T) {
 			t.Fatalf("err %v, calls %d", err, rt.calls)
 		}
 	})
+}
+
+func TestParsePackage(t *testing.T) {
+	data := readPackage(t, "valid.json")
+	pkg, err := Parse(data, expectFor(&fakeRuntime{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(data)
+	if pkg.Source != "github.com/acme/navidock-weather" || pkg.Version != "1.2.0" ||
+		pkg.SHA256 != hex.EncodeToString(sum[:]) || pkg.NameKey != "plugin.name" ||
+		pkg.DescriptionKey != "plugin.description" || pkg.Runtime != "fake" {
+		t.Fatalf("package = %+v", pkg)
+	}
+	if string(pkg.Permissions) != `{"hosts": ["api.example.org"]}` {
+		t.Errorf("permissions = %s", pkg.Permissions)
+	}
+	if pkg.Manifest.ID != "weather" || pkg.Manifest.Cards[0].TTL != 10*time.Minute || pkg.Manifest.Cards[1].W != 4 {
+		t.Errorf("manifest = %+v", pkg.Manifest)
+	}
+	if len(pkg.Fetch) != 2 || pkg.Fetch["weather.week"] == nil {
+		t.Errorf("fetch = %v", pkg.Fetch)
+	}
+
+	again, err := Parse(slices.Clone(data), expectFor(&fakeRuntime{}))
+	if err != nil || !reflect.DeepEqual(pkg, again) {
+		t.Fatalf("second parse differs: %v\n%+v\n%+v", err, pkg, again)
+	}
+	edited := slices.Clone(data)
+	edited[len(edited)-1] = ' '
+	if other, err := Parse(edited, expectFor(&fakeRuntime{})); err != nil || other.SHA256 == pkg.SHA256 {
+		t.Fatalf("digest ignores a byte change: %v", err)
+	}
+
+	d := validDoc(t)
+	d.card(0)["ttlSec"] = 1
+	d.card(1)["ttlSec"] = 999999999
+	pkg, err = Parse(d.bytes(t), expectFor(&fakeRuntime{}))
+	if err != nil || pkg.Manifest.Cards[0].TTL != integration.MinTTL || pkg.Manifest.Cards[1].TTL != integration.MaxTTL {
+		t.Fatalf("TTL not clamped: %v %+v", err, pkg.Manifest.Cards)
+	}
+
+	e := expectFor(&fakeRuntime{})
+	e.Source = "https://gitlab.com/acme/weather"
+	_, err = Parse(data, e)
+	if got := problemsOf(t, err); !slices.Equal(got, []Problem{{Path: "source", Code: "invalid_source"}}) {
+		t.Fatalf("bad source: %v", got)
+	}
 }
 
 func TestParseEnvelope(t *testing.T) {

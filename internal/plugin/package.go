@@ -4,6 +4,8 @@
 package plugin
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -80,7 +82,17 @@ type Expect struct {
 
 // Package is a parsed and fully checked navidock-plugin.json.
 type Package struct {
+	Source         string // canonical github.com/<owner>/<repo>
+	Version        string // without a leading "v"
+	SHA256         string // hex digest of the exact package bytes
+	NameKey        string
+	DescriptionKey string
+	Runtime        string
+	Permissions    json.RawMessage // as written; nil when absent
+	// Manifest has each card's TTL clamped like the registry does.
 	Manifest integration.Manifest
+	// Fetch maps each card type to its raw "fetch" block (nil when absent).
+	Fetch map[string]json.RawMessage
 }
 
 var topLevelKeys = []string{"format", "runtime", "minHost", "nameKey", "descriptionKey", "permissions", "manifest"}
@@ -138,6 +150,10 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	for _, k := range keys {
 		add(k, CodeUnknownField)
 	}
+	source, err := ParseSource(expect.Source)
+	if err != nil {
+		add("source", CodeInvalidSource)
+	}
 	if v, err := ParseVersion(expect.Version); err != nil || m.Version != v.String() {
 		add("manifest.version", CodeVersionMismatch)
 	}
@@ -178,7 +194,21 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	if ps := rt.Check(env.Permissions, fetch, m); len(ps) > 0 {
 		return Package{}, &Error{Problems: ps}
 	}
-	return Package{Manifest: m}, nil
+	for i, c := range m.Cards {
+		m.Cards[i].TTL = min(max(c.TTL, integration.MinTTL), integration.MaxTTL)
+	}
+	sum := sha256.Sum256(data)
+	return Package{
+		Source:         source,
+		Version:        m.Version,
+		SHA256:         hex.EncodeToString(sum[:]),
+		NameKey:        env.NameKey,
+		DescriptionKey: env.DescriptionKey,
+		Runtime:        env.Runtime,
+		Permissions:    env.Permissions,
+		Manifest:       m,
+		Fetch:          fetch,
+	}, nil
 }
 
 // fetchBlocks maps each card type to its raw "fetch" block (nil if absent).
