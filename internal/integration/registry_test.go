@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,6 +112,67 @@ func TestRegistryRejects(t *testing.T) {
 	}
 	if _, err := NewRegistry(stub{goodManifest()}, stub{goodManifest()}); err == nil || !strings.Contains(err.Error(), "duplicate") {
 		t.Fatalf("duplicate manifest: %v", err)
+	}
+}
+
+func TestCheckManifestProblems(t *testing.T) {
+	both := CheckOptions{RequireLocales: []string{"en", "es"}, Views: Views()}
+	tests := []struct {
+		name   string
+		change func(m *Manifest)
+		want   Problem
+	}{
+		{"bad id", func(m *Manifest) { m.ID = "Demo" }, Problem{"id", "invalid_format"}},
+		{"contract", func(m *Manifest) { m.Contract = 2 }, Problem{"contract", "unsupported_contract"}},
+		{"type prefix", func(m *Manifest) { m.Cards[0].Type = "other.card" }, Problem{"cards[0].type", "invalid_format"}},
+		{"duplicate type", func(m *Manifest) { m.Cards = append(m.Cards, m.Cards[0]) }, Problem{"cards[1].type", "duplicate"}},
+		{"view", func(m *Manifest) { m.Cards[0].View = "table" }, Problem{"cards[0].view", "unsupported_view"}},
+		{"width", func(m *Manifest) { m.Cards[0].W = 5 }, Problem{"cards[0].w", "out_of_range"}},
+		{"height", func(m *Manifest) { m.Cards[0].H = 0 }, Problem{"cards[0].h", "out_of_range"}},
+		{"card label", func(m *Manifest) { m.Cards[0].LabelKey = "nope" }, Problem{"cards[0].labelKey", "missing_label"}},
+		{"field key", func(m *Manifest) { m.Cards[0].Fields[0].Key = "Label" }, Problem{"cards[0].fields[0].key", "invalid_format"}},
+		{"duplicate key", func(m *Manifest) { m.Cards[0].Fields[1].Key = "label" }, Problem{"cards[0].fields[1].key", "duplicate"}},
+		{"field type", func(m *Manifest) { m.Cards[0].Fields[0].Type = "secret" }, Problem{"cards[0].fields[0].type", "unknown_type"}},
+		{"number range", func(m *Manifest) { m.Cards[0].Fields[1].Min = ptr(20) }, Problem{"cards[0].fields[1].min", "out_of_range"}},
+		{"choices", func(m *Manifest) { m.Cards[0].Fields[2].Choices = nil }, Problem{"cards[0].fields[2].choices", "out_of_range"}},
+		{"choice value", func(m *Manifest) {
+			m.Cards[0].Fields[2].Choices = []Choice{{"a", "c.a"}, {"a", "c.b"}}
+		}, Problem{"cards[0].fields[2].choices[1].value", "duplicate"}},
+		{"choice label", func(m *Manifest) { m.Cards[0].Fields[2].Choices[1].LabelKey = "nope" }, Problem{"cards[0].fields[2].choices[1].labelKey", "missing_label"}},
+		{"list items", func(m *Manifest) { m.Cards[0].Fields[3].Items = "number" }, Problem{"cards[0].fields[3].items", "unknown_type"}},
+		{"list maxItems", func(m *Manifest) { m.Cards[0].Fields[3].MaxItems = 51 }, Problem{"cards[0].fields[3].maxItems", "out_of_range"}},
+		{"maxLength", func(m *Manifest) { m.Cards[0].Fields[0].MaxLength = 2049 }, Problem{"cards[0].fields[0].maxLength", "out_of_range"}},
+		{"field label", func(m *Manifest) { m.Cards[0].Fields[1].LabelKey = "nope" }, Problem{"cards[0].fields[1].labelKey", "missing_label"}},
+		{"help label", func(m *Manifest) { delete(m.I18n["es"], "f.help") }, Problem{"cards[0].fields[0].helpKey", "missing_label"}},
+		{"default", func(m *Manifest) { m.Cards[0].Fields[1].Default = json.RawMessage(`30`) }, Problem{"cards[0].fields[1].default", "invalid_default"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := goodManifest()
+			m.I18n["es"] = maps.Clone(m.I18n["en"])
+			tt.change(&m)
+			if ps := CheckManifest(m, both); !slices.Contains(ps, tt.want) {
+				t.Fatalf("problems %v, want %v", ps, tt.want)
+			}
+		})
+	}
+	if ps := CheckManifest(goodManifest(), both); len(ps) != 0 {
+		t.Fatalf("valid manifest: %v", ps)
+	}
+}
+
+func TestCheckManifestLocales(t *testing.T) {
+	m := goodManifest()
+	delete(m.I18n, "es")
+	if ps := CheckManifest(m, CheckOptions{RequireLocales: []string{"en"}, Views: Views()}); len(ps) != 0 {
+		t.Fatalf("en only: %v", ps)
+	}
+	ps := CheckManifest(m, CheckOptions{RequireLocales: []string{"en", "es"}, Views: Views()})
+	if len(ps) == 0 || ps[0] != (Problem{"cards[0].labelKey", "missing_label"}) {
+		t.Fatalf("en+es: %v", ps)
+	}
+	if ps := CheckManifest(goodManifest(), CheckOptions{RequireLocales: []string{"en"}, Views: []string{"forecast"}}); len(ps) != 1 || ps[0].Code != "unsupported_view" {
+		t.Fatalf("views: %v", ps)
 	}
 }
 
