@@ -16,6 +16,7 @@
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { defaultOptions } from '#lib/integrations/fields.js';
 	import IntegrationDialog from '#lib/integrations/IntegrationDialog.svelte';
+	import MissingPluginDialog from '#lib/integrations/MissingPluginDialog.svelte';
 	import { integrationText } from '#lib/integrations/text.js';
 	import TypePicker from '#lib/integrations/TypePicker.svelte';
 	import BoardDialog from './BoardDialog.svelte';
@@ -257,7 +258,7 @@
 			else newCard(sectionId, 'link');
 			return;
 		}
-		if (card.type !== 'link' && !catalogState.lookup(card.type)) return;
+		if (!editable(card.type)) return;
 		form = {
 			kind: 'card',
 			section: sectionId,
@@ -271,6 +272,10 @@
 			}
 		};
 	}
+
+	/** Links, known types, and (once the catalog has loaded) types known to be missing. */
+	const editable = (type: string) =>
+		type === 'link' || !!catalogState.lookup(type) || catalogState.missing(type);
 
 	function newCard(sectionId: string, type: string) {
 		const spec = catalogState.lookup(type)?.spec;
@@ -636,17 +641,19 @@
 							<button
 								type="button"
 								class="face card-face"
-								disabled={card.type !== 'link' && !catalogState.lookup(card.type)}
+								disabled={!editable(card.type)}
 								onclick={() => openCard(section.id, card)}
 							>
 								{#if card.type === 'link'}
 									<LinkFace options={card.options as LinkOptions} />
-								{:else if catalogState.lookup(card.type)}
-									<span class="type-face" data-testid="integration-face">
+								{:else}
+									<span
+										class="type-face"
+										title={typeLabel(card.type)}
+										data-testid="integration-face"
+									>
 										{typeLabel(card.type)}
 									</span>
-								{:else}
-									{$t('card.unsupported', { type: card.type })}
 								{/if}
 							</button>
 						</div>
@@ -707,6 +714,13 @@
 			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
 			onclose={() => (form = null)}
 			ondelete={f.id ? () => deleteCard(f.id!, typeLabel(f.value.type)) : undefined}
+		/>
+	{:else if catalogState.missing(f.value.type)}
+		<MissingPluginDialog
+			type={f.value.type}
+			options={f.value.options}
+			onclose={() => (form = null)}
+			ondelete={f.id ? () => deleteCard(f.id!, f.value.type) : undefined}
 		/>
 	{:else}
 		<CardDialog
@@ -870,6 +884,14 @@
 			gap: 0.25rem;
 			padding: 0.375rem 0.375rem 0.375rem 1.5rem;
 		}
+	}
+	/* Long type names end in an ellipsis instead of running under the handle. */
+	.type-face {
+		min-width: 0;
+		max-width: 100%;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 	.handle {
 		touch-action: none;

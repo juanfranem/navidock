@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -60,7 +61,7 @@ func TestIntegrationCards(t *testing.T) {
 			[]Problem{{cp + ".options.label", CodeInvalidFormat}}},
 		{"own rule skipped when fields fail", `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"bad","count":0}}`,
 			[]Problem{{cp + ".options.count", CodeOutOfRange}}},
-		{"unregistered type", `{"id":"c","type":"news.feed","w":1,"h":1,"options":{}}`,
+		{"unknown card of a built-in", `{"id":"c","type":"fake.nope","w":1,"h":1,"options":{}}`,
 			[]Problem{{cp + ".type", CodeUnknownType}}},
 		{"stat variant allowed", `{"id":"c","type":"fake.counter","w":1,"h":1,"variant":"stat","options":{"label":"A"}}`, nil},
 		{"compact variant", `{"id":"c","type":"fake.counter","w":1,"h":1,"variant":"compact","options":{"label":"A"}}`, nil},
@@ -81,9 +82,12 @@ func TestIntegrationCards(t *testing.T) {
 }
 
 func TestValidateWithoutRegistry(t *testing.T) {
-	doc := cardDoc(t, `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"A"}}`)
+	// Without built-ins, an "<id>.<name>" card is an external plugin card.
+	if got := Validate(cardDoc(t, `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"A"}}`)); got != nil {
+		t.Fatalf("external card: %v", got)
+	}
 	want := []Problem{{cp + ".type", CodeUnknownType}}
-	if got := Validate(doc); !reflect.DeepEqual(got, want) {
+	if got := Validate(cardDoc(t, `{"id":"c","type":"counter","w":1,"h":1,"options":{}}`)); !reflect.DeepEqual(got, want) {
 		t.Fatalf("problems %v, want %v", got, want)
 	}
 }
@@ -95,10 +99,7 @@ func TestStoreWithIntegrations(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, FileName), []byte(file), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Load(dir); err == nil {
-		t.Fatal("loaded an integration card without the registry")
-	}
-	s, err := Load(dir, WithIntegrations(integrationtest.Registry()))
+	s, err := Load(dir, WithIntegrations(integrationtest.Catalog()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +127,7 @@ func TestV6FileLoadsUnchangedExceptVersion(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, FileName), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := Load(dir, WithIntegrations(integrationtest.Registry()))
+	s, err := Load(dir, WithIntegrations(integrationtest.Catalog()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,11 +135,51 @@ func TestV6FileLoadsUnchangedExceptVersion(t *testing.T) {
 	var before, after map[string]any
 	_ = json.Unmarshal(raw, &before)
 	_ = json.Unmarshal(body, &after)
-	if after["version"] != float64(7) {
+	if after["version"] != float64(CurrentVersion) {
 		t.Fatalf("version %v", after["version"])
 	}
-	before["version"] = float64(7)
+	before["version"] = float64(CurrentVersion)
 	if !reflect.DeepEqual(before, after) {
 		t.Fatalf("content changed:\n%s\nfrom\n%s", body, raw)
+	}
+}
+
+func TestV7FileLoadsAndSavesAsCurrentVersion(t *testing.T) {
+	raw, err := os.ReadFile("testdata/v7.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, FileName), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Load(dir, WithIntegrations(integrationtest.Catalog()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, etag := s.Get()
+	var before, after map[string]any
+	_ = json.Unmarshal(raw, &before)
+	_ = json.Unmarshal(body, &after)
+	if CurrentVersion != 8 || after["version"] != float64(CurrentVersion) {
+		t.Fatalf("CurrentVersion %d, served version %v", CurrentVersion, after["version"])
+	}
+	before["version"] = float64(CurrentVersion)
+	if !reflect.DeepEqual(before, after) {
+		t.Fatalf("content changed:\n%s\nfrom\n%s", body, raw)
+	}
+	doc, err := Decode(strings.NewReader(string(body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, _, err := s.Replace(etag, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(saved), fmt.Sprintf(`"version": %d`, CurrentVersion)) {
+		t.Fatalf("saved as %s", saved)
+	}
+	if bak, err := os.ReadFile(filepath.Join(dir, "config.v7.bak")); err != nil || string(bak) != string(raw) {
+		t.Fatalf("v7 backup = %s, %v", bak, err)
 	}
 }

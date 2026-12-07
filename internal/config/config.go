@@ -16,7 +16,12 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 7
+const CurrentVersion = 8
+
+// MaxDocumentBytes caps a document, both as sent (PUT /api/config) and as
+// stored (indented): a document that grows past it once stored could not be
+// sent back (ADR 0004).
+const MaxDocumentBytes = 1 << 20
 
 // migrations[v] upgrades a decoded version-v document to version v+1.
 var migrations = map[int]func(*Document){
@@ -34,6 +39,9 @@ var migrations = map[int]func(*Document){
 	// v7 only adds integration card types and the "stat" variant (M4a,
 	// ADR 0014/0017); every v6 document is a valid v7 document.
 	6: func(*Document) {},
+	// v8 accepts cards of external plugins ("<id>.<name>"), installed or not
+	// (M8b, ADR 0021); every v7 document is a valid v8 document.
+	7: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
@@ -98,6 +106,7 @@ const (
 	CodeUnknownType        = "unknown_type"
 	CodeUnsupportedVersion = "unsupported_version"
 	CodeInvalidJSON        = "invalid_json"
+	CodeTooLarge           = "too_large"
 )
 
 // DecodeError means the input could not be read as a document at all.
@@ -174,9 +183,8 @@ func DecodeStrict(data []byte, v any) error {
 
 // marshal returns the canonical bytes of a validated doc: indented,
 // newline-terminated, empty lists as [] rather than null, and card options
-// re-encoded from their validated values. It does not modify doc. reg may be
-// nil (no integration card types).
-func marshal(doc Document, reg *integration.Registry) ([]byte, error) {
+// re-encoded from their validated values. It does not modify doc.
+func marshal(doc Document, types integrationTypes) ([]byte, error) {
 	boards := make([]Board, len(doc.Boards))
 	for i, b := range doc.Boards {
 		sections := make([]Section, len(b.Sections))
@@ -189,7 +197,13 @@ func marshal(doc Document, reg *integration.Registry) ([]byte, error) {
 						return nil, err
 					}
 					c.Options = opts
-				} else if spec, _, ok := reg.Lookup(c.Type); ok {
+				} else if types.external(c.Type) {
+					opts, err := canonicalExternal(c.Options)
+					if err != nil {
+						return nil, err
+					}
+					c.Options = opts
+				} else if spec, _, ok := types.reg.Lookup(c.Type); ok {
 					opts, err := integration.CanonicalOptions(spec.Fields, c.Options)
 					if err != nil {
 						return nil, err

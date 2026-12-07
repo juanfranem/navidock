@@ -39,3 +39,8 @@ Go table tests over package and response fixtures; `httptest` servers for reques
 
 ## Risks / open questions
 - The declarative format will not fit every API; the author guide (M9) must state its limits clearly.
+
+## Notes from M8b
+- `config.Load` reads the built-in ids from the catalog once, at load time; plugins swapped in later are treated as external. If M8c starts with installed plugins already in the catalog at load time, pass `config.Load` an explicit list of built-in ids so plugin cards are not taken for built-ins.
+- The catalog can swap between the values handler's card index check (installed, options valid) and `Fetcher.Start`, which reads `Current()` again. Pass the registry (or generation) the index was built from into `Start` and re-check, or skip the fetch, when it no longer matches, so a card is never fetched by a plugin version that did not validate its options.
+- External card options are opaque at save time: config checks only shape (object, ≤ 8 KiB, ≤ 16 levels deep) and the installed plugin's field schema runs only at fetch time (`invalid_options`). Whether installed plugins also get save-time validation, and how plugin secrets stay out of `options` (which are stored in `config.json` and exported), must be settled together with #43 Q6 and #35.

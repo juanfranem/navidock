@@ -12,6 +12,7 @@
 		onclose,
 		ondelete,
 		deleteLabel = '',
+		readonly = false,
 		children
 	}: {
 		title: string;
@@ -21,6 +22,8 @@
 		/** Shows a Delete button when set (existing items only). */
 		ondelete?: () => void;
 		deleteLabel?: string;
+		/** Nothing to apply: a single Close button instead of Cancel and Apply. */
+		readonly?: boolean;
 		children: Snippet;
 	} = $props();
 
@@ -68,8 +71,12 @@
 			{#if ondelete}
 				<button type="button" class="danger" onclick={ondelete}>{deleteLabel}</button>
 			{/if}
-			<button type="button" class="cancel" onclick={onclose}>{$t('form.cancel')}</button>
-			<button type="submit" class="primary" disabled={busy}>{$t('form.apply')}</button>
+			<button type="button" class="cancel" onclick={onclose}>
+				{$t(readonly ? 'form.close' : 'form.cancel')}
+			</button>
+			{#if !readonly}
+				<button type="submit" class="primary" disabled={busy}>{$t('form.apply')}</button>
+			{/if}
 		</div>
 	</form>
 </dialog>

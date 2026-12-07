@@ -15,15 +15,21 @@ import (
 
 // fake is an integration whose Fetch a test controls.
 type fake struct {
-	stat  bool
-	ttl   time.Duration
-	fetch func(ctx context.Context, card Card, env Env) (Value, error)
+	// version is the manifest version; empty means "1".
+	version string
+	stat    bool
+	ttl     time.Duration
+	fetch   func(ctx context.Context, card Card, env Env) (Value, error)
 }
 
 func (f *fake) Manifest() Manifest {
 	texts := map[string]string{"card": "Card"}
+	version := f.version
+	if version == "" {
+		version = "1"
+	}
 	return Manifest{
-		ID: "fake", Version: "1", Contract: ContractVersion,
+		ID: "fake", Version: version, Contract: ContractVersion,
 		Cards: []CardSpec{{Type: "fake.card", LabelKey: "card", View: "list", Stat: f.stat, TTL: f.ttl, W: 1, H: 1}},
 		I18n:  map[string]map[string]string{"en": texts, "es": texts},
 	}
@@ -60,7 +66,7 @@ func newTestFetcher(t *testing.T, f *fake) (*Fetcher, *clock) {
 		t.Fatal(err)
 	}
 	clk := &clock{t: time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
-	return NewFetcher(reg, FetcherOptions{UserAgent: "NaviDock/test", Now: clk.now}), clk
+	return NewFetcher(NewCatalog(reg), FetcherOptions{UserAgent: "NaviDock/test", Now: clk.now}), clk
 }
 
 var card = Card{Type: "fake.card", Options: json.RawMessage(`{}`)}
@@ -291,10 +297,10 @@ func TestFetcherRetain(t *testing.T) {
 	other := Card{Type: "fake.card", Options: json.RawMessage(`{"x":1}`)}
 	wait(t, fr.Start(card))
 	wait(t, fr.Start(other))
-	fr.Retain(map[string]bool{Key(card): true})
+	fr.Retain(map[string]bool{Key(card, "1"): true})
 	fr.mu.Lock()
 	defer fr.mu.Unlock()
-	if _, ok := fr.cache[Key(card)]; !ok || len(fr.cache) != 1 {
+	if _, ok := fr.cache[Key(card, "1")]; !ok || len(fr.cache) != 1 {
 		t.Fatalf("cache after Retain has %d entries", len(fr.cache))
 	}
 }
@@ -450,10 +456,33 @@ func TestFetcherDoesNotCacheRemovedCards(t *testing.T) {
 }
 
 func TestKeyIgnoresLayout(t *testing.T) {
-	a := Key(Card{Type: "fake.card", Options: json.RawMessage(`{"a":1}`)})
-	b := Key(Card{Type: "fake.card", Options: json.RawMessage("{\n  \"a\": 1\n}")})
-	c := Key(Card{Type: "fake.card", Options: json.RawMessage(`{"a":2}`)})
-	if a != b || a == c {
-		t.Fatalf("keys %s %s %s", a, b, c)
+	a := Key(Card{Type: "fake.card", Options: json.RawMessage(`{"a":1}`)}, "1")
+	b := Key(Card{Type: "fake.card", Options: json.RawMessage("{\n  \"a\": 1\n}")}, "1")
+	c := Key(Card{Type: "fake.card", Options: json.RawMessage(`{"a":2}`)}, "1")
+	d := Key(Card{Type: "fake.card", Options: json.RawMessage(`{"a":1}`)}, "2")
+	if a != b || a == c || a == d {
+		t.Fatalf("keys %s %s %s %s", a, b, c, d)
+	}
+}
+
+func TestFetcherRefetchesAfterVersionChange(t *testing.T) {
+	one := &fake{ttl: time.Hour, fetch: func(context.Context, Card, Env) (Value, error) { return listValue("one"), nil }}
+	two := &fake{version: "2", ttl: time.Hour, fetch: func(context.Context, Card, Env) (Value, error) { return listValue("two"), nil }}
+	regOne, err := NewRegistry(one)
+	if err != nil {
+		t.Fatal(err)
+	}
+	regTwo, err := NewRegistry(two)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat := NewCatalog(regOne)
+	fr := NewFetcher(cat, FetcherOptions{})
+	if res := wait(t, fr.Start(card)); !strings.Contains(string(res.Value.Data), "one") {
+		t.Fatalf("first fetch: %s", res.Value.Data)
+	}
+	cat.Swap(regTwo)
+	if res := wait(t, fr.Start(card)); !strings.Contains(string(res.Value.Data), "two") {
+		t.Fatalf("after the swap: %s, want a fetch by version 2", res.Value.Data)
 	}
 }

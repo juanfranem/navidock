@@ -8,7 +8,7 @@ import (
 
 // integrationsHandler serves the integration catalog (ADR 0014, 0018): what
 // card types exist, their option fields and translations. Read class.
-func integrationsHandler(reg *integration.Registry) http.HandlerFunc {
+func integrationsHandler(cat *integration.Catalog) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
@@ -19,6 +19,6 @@ func integrationsHandler(reg *integration.Registry) http.HandlerFunc {
 		writeJSON(w, http.StatusOK, struct {
 			Contract     int                    `json:"contract"`
 			Integrations []integration.Manifest `json:"integrations"`
-		}{integration.ContractVersion, reg.Manifests()})
+		}{integration.ContractVersion, cat.Current().Manifests()})
 	}
 }

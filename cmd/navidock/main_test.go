@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/juanfranem/navidock/internal/config"
 )
 
 func noEnv(string) string { return "" }
@@ -357,7 +360,7 @@ func TestStartupMigratesV6Config(t *testing.T) {
 	defer func() { cancel(); <-done }()
 	for range 100 {
 		// The backup is written first, then the migrated file.
-		if body, _ := os.ReadFile(filepath.Join(dir, "config.json")); strings.Contains(string(body), `"version": 7`) {
+		if body, _ := os.ReadFile(filepath.Join(dir, "config.json")); strings.Contains(string(body), fmt.Sprintf(`"version": %d`, config.CurrentVersion)) {
 			if bak, err := os.ReadFile(filepath.Join(dir, "config.v6.bak")); err != nil || string(bak) != v6 {
 				t.Fatalf("backup = %s, %v", bak, err)
 			}

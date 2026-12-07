@@ -77,6 +77,13 @@ describe('putConfig', () => {
 		});
 	});
 
+	it('maps 413 to a too_large problem', async () => {
+		expect(await putConfig(doc, '"e"', reply(413, '{"error":"too_large"}'))).toEqual({
+			ok: false,
+			error: { kind: 'invalid', code: 'too_large', details: [] }
+		});
+	});
+
 	it('maps 401 to unauthenticated', async () => {
 		expect(await putConfig(doc, '"e"', reply(401, '{"error":"unauthenticated"}'))).toEqual({
 			ok: false,

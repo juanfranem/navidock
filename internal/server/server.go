@@ -41,8 +41,9 @@ type Options struct {
 	// TrustedProxies are the peers whose X-Forwarded-For/-Proto and
 	// AuthHeader are believed (NAVIDOCK_TRUSTED_PROXIES).
 	TrustedProxies TrustedProxies
-	// Integrations is the integration catalog; nil serves an empty one.
-	Integrations *integration.Registry
+	// Integrations is the integration catalog, read per request; nil serves
+	// an empty one.
+	Integrations *integration.Catalog
 	// Values fetches integration card values; nil means a default fetcher
 	// for Integrations.
 	Values *integration.Fetcher

@@ -1,6 +1,7 @@
 // Data shapes of the integration views (ADR 0017). The server already checked
 // and cleaned every value; these readers only make sure the UI never breaks
 // on a shape it does not expect (an older or newer server).
+import type { FetchError } from '#lib/api/integrations.js';
 import type { MessageKey } from '#lib/i18n/index.js';
 
 export interface ListItem {
@@ -104,7 +105,11 @@ export const ERROR_CODES = [
 	'invalid_response',
 	'blocked_address',
 	'invalid_value',
-	'missing_secret'
+	'missing_secret',
+	// Cards of external plugins, never fetched (ADR 0021).
+	'not_installed',
+	'plugin_error',
+	'invalid_options'
 ] as const;
 
 /** i18n key for a fetch error code; unknown codes get a generic text. */
@@ -112,6 +117,22 @@ export function errorKey(code: string): MessageKey {
 	return (ERROR_CODES as readonly string[]).includes(code)
 		? (`integration.error.${code}` as MessageKey)
 		: 'integration.error.unknown';
+}
+
+/** The values an error text may use: the upstream status and the plugin id. */
+export function errorParams(error: FetchError, type: string): { status: number | ''; id: string } {
+	return { status: error.status ?? '', id: pluginId(type) ?? type };
+}
+
+const PLUGIN_TYPE = /^([a-z][a-z0-9-]{1,30})\.[a-z][a-z0-9-]{0,30}$/;
+
+/**
+ * The integration id of a card type of the form "<id>.<name>" (ADR 0014),
+ * or null. Such a card is an integration card even when its plugin is not
+ * installed: the server then answers why it cannot show it (ADR 0021).
+ */
+export function pluginId(type: string): string | null {
+	return PLUGIN_TYPE.exec(type)?.[1] ?? null;
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
