@@ -206,6 +206,7 @@ type previewCard struct {
 	Type     string         `json:"type"`
 	LabelKey string         `json:"labelKey"`
 	Host     string         `json:"host,omitempty"`
+	Scheme   string         `json:"scheme,omitempty"` // of host: "http" or "https"
 	URLField *previewField  `json:"urlField,omitempty"`
 	Fields   []previewField `json:"fields"`
 }
@@ -226,7 +227,7 @@ func describe(f *plugin.Fetched) previewJSON {
 		for _, f := range c.Fields {
 			labels[f.Key] = f.LabelKey
 		}
-		cards[i] = previewCard{Type: c.Type, LabelKey: c.LabelKey, Host: t.Host, Fields: []previewField{}}
+		cards[i] = previewCard{Type: c.Type, LabelKey: c.LabelKey, Host: t.Host, Scheme: t.Scheme, Fields: []previewField{}}
 		keys = append(keys, c.LabelKey)
 		if t.URLField != "" {
 			cards[i].URLField = &previewField{Key: t.URLField, LabelKey: labels[t.URLField]}

@@ -154,7 +154,7 @@ func TestTargets(t *testing.T) {
 		t.Fatalf("pihole: %+v, want %+v", got, want)
 	}
 	if got, want := Targets(examplePackage(t, "weather.json")), map[string]CardTarget{
-		"skycast.week": {Host: "api.weather.example", Fields: []string{"lat", "lon", "units"}},
+		"skycast.week": {Host: "api.weather.example", Scheme: "https", Fields: []string{"lat", "lon", "units"}},
 	}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("weather: %+v, want %+v", got, want)
 	}
@@ -172,8 +172,18 @@ func TestTargets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := Targets(pkg)["skycast.week"], (CardTarget{Host: "api.weather.example", Fields: []string{"lat", "lon", "units"}}); !reflect.DeepEqual(got, want) {
+	if got, want := Targets(pkg)["skycast.week"], (CardTarget{Host: "api.weather.example", Scheme: "https", Fields: []string{"lat", "lon", "units"}}); !reflect.DeepEqual(got, want) {
 		t.Fatalf("placeholders: %+v, want %+v", got, want)
+	}
+
+	// Plain http is reported, so the UI can warn about it.
+	fetch["url"] = "http://api.weather.example/v1/{{options.units}}"
+	pkg, err = Parse(d.bytes(t), declarativeExpect("acme/navidock-weather", "2.1.0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := Targets(pkg)["skycast.week"]; got.Scheme != "http" || got.Host != "api.weather.example" {
+		t.Fatalf("http: %+v", got)
 	}
 
 	// A card that sends no field still lists none, not null.

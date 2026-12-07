@@ -155,7 +155,7 @@ func Hosts(pkg Package) []string {
 // security review): the plugin may reach such hosts on ports 80 and 443.
 const (
 	RiskLoopback = "loopback"      // this machine: localhost, 127.0.0.0/8, ::1
-	RiskPrivate  = "private"       // a private, link-local, shared or unspecified address
+	RiskPrivate  = "private"       // a private, link-local, shared or unspecified address, or a local-only name
 	RiskWildcard = "wide_wildcard" // "*." + a single label: every host of a TLD ("*.lan", "*.com")
 )
 
@@ -163,16 +163,35 @@ const (
 // addresses of overlay networks such as Tailscale).
 var sharedSpace = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
 
+// localSuffixes are names that only resolve on a local network (RFC 8375,
+// RFC 6762, ICANN's .internal).
+var localSuffixes = []string{"home.arpa", "internal", "local", "lan"}
+
+// underAny reports whether name is one of suffixes or below one.
+func underAny(name string, suffixes ...string) bool {
+	for _, s := range suffixes {
+		if name == s || strings.HasSuffix(name, "."+s) {
+			return true
+		}
+	}
+	return false
+}
+
 // HostRisk is the risk of one permissions.hosts entry, or "" for none.
+// Unmarked entries are not known to be public: a public name may still
+// resolve to a local address.
 func HostRisk(entry string) string {
 	p, ok := parseHostPattern(entry)
 	switch {
 	case !ok:
 		return ""
+	case p.suffix && !strings.Contains(p.name, "."):
+		return RiskWildcard
+	case underAny(p.name, "localhost"):
+		return RiskLoopback
+	case underAny(p.name, localSuffixes...):
+		return RiskPrivate
 	case p.suffix:
-		if !strings.Contains(p.name, ".") {
-			return RiskWildcard
-		}
 		return ""
 	}
 	if ip := net.ParseIP(p.name); ip != nil {
@@ -183,9 +202,6 @@ func HostRisk(entry string) string {
 			return RiskPrivate
 		}
 		return ""
-	}
-	if p.name == "localhost" || strings.HasSuffix(p.name, ".localhost") {
-		return RiskLoopback
 	}
 	return ""
 }

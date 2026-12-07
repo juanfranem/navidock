@@ -4,10 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"net/url"
 	"regexp"
 	"slices"
-	"strings"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -227,6 +225,7 @@ func child(path, key string) string {
 // the address the user types in the card's url field.
 type CardTarget struct {
 	Host     string   // the fixed host (with its port, if any), lower case
+	Scheme   string   // the fixed host's scheme, "http" or "https"
 	URLField string   // or the key of the url field the request starts with
 	Fields   []string // other fields sent in the path, query or headers, in manifest order
 }
@@ -256,16 +255,7 @@ func Targets(pkg Package) map[string]CardTarget {
 		if c.url.urlStart {
 			t.URLField = c.url.parts[0].key
 		} else {
-			sample := ""
-			for _, p := range c.url.parts {
-				sample += p.lit
-				if p.key != "" {
-					sample += "x"
-				}
-			}
-			if u, err := url.Parse(sample); err == nil {
-				t.Host = strings.ToLower(u.Host)
-			}
+			t.Host, t.Scheme = c.url.host, c.url.scheme
 		}
 		mark(c.url)
 		for _, n := range append(slices.Clone(c.query), c.headers...) {

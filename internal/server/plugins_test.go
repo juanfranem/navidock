@@ -552,6 +552,7 @@ func TestPluginPreviewMarksHostsAndTargets(t *testing.T) {
 			Cards     []struct {
 				Type     string         `json:"type"`
 				Host     string         `json:"host"`
+				Scheme   string         `json:"scheme"`
 				URLField *previewField  `json:"urlField"`
 				Fields   []previewField `json:"fields"`
 			} `json:"cards"`
@@ -566,7 +567,7 @@ func TestPluginPreviewMarksHostsAndTargets(t *testing.T) {
 		t.Fatalf("hostRisks = %v", p.HostRisks)
 	}
 	if len(p.Cards) != 2 || p.Cards[0].URLField == nil || *p.Cards[0].URLField != (previewField{Key: "server", LabelKey: "f.server"}) || p.Cards[1].URLField != nil || p.Cards[0].Host != "" || p.Cards[0].Fields == nil || len(p.Cards[0].Fields) != 0 ||
-		p.Cards[1].Host != "api.example.org" || len(p.Cards[1].Fields) != 1 || p.Cards[1].Fields[0].Key != "key" || p.Cards[1].Fields[0].LabelKey != "f.key" {
+		p.Cards[1].Host != "api.example.org" || p.Cards[1].Scheme != "https" || p.Cards[0].Scheme != "" || len(p.Cards[1].Fields) != 1 || p.Cards[1].Fields[0].Key != "key" || p.Cards[1].Fields[0].LabelKey != "f.key" {
 		t.Fatalf("cards = %s", res.Body)
 	}
 	if p.I18n["en"]["f.key"] != "API key" || p.I18n["en"]["f.server"] != "Server" {
