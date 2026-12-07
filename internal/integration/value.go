@@ -68,6 +68,8 @@ func CheckValue(view string, stat bool, v Value) (Value, error) {
 		out.Data, err = checkList(v.Data)
 	case "forecast":
 		out.Data, err = checkForecast(v.Data)
+	case "status":
+		out.Data, err = checkStatus(v.Data)
 	default:
 		return Value{}, invalidValue("unknown view %q", view)
 	}
@@ -187,6 +189,113 @@ func checkForecast(raw json.RawMessage) (json.RawMessage, error) {
 		IssuedAt string        `json:"issuedAt,omitempty"`
 		Days     []forecastDay `json:"days"`
 	}{cleanText(in.Place, 100), cleanTime(in.IssuedAt), days})
+}
+
+// States is the `status` view vocabulary the UI translates and colours
+// (ADR 0042); anything else becomes "unknown".
+var States = []string{"ok", "running", "paused", "stopped", "warning", "error", "unknown"}
+
+// Usage is a `status` row's space used, in bytes.
+type Usage struct {
+	Used  int64 `json:"used"`
+	Total int64 `json:"total"`
+}
+
+// StatusRow is one row of the `status` view (ADR 0042).
+type StatusRow struct {
+	Name  string `json:"name"`
+	State string `json:"state"`
+	Usage *Usage `json:"usage,omitempty"`
+	Temp  *int64 `json:"temp,omitempty"`
+	URL   string `json:"url,omitempty"`
+}
+
+// StatusData is the data of the `status` view.
+type StatusData struct {
+	Summary *StatusRow  `json:"summary,omitempty"`
+	Items   []StatusRow `json:"items"`
+}
+
+// Limits of the `status` view (ADR 0042).
+const (
+	maxStatusName = 100
+	minStatusTemp = -40
+	maxStatusTemp = 150
+	maxUsageBytes = 1 << 53
+)
+
+type rawStatusRow struct {
+	Name  string          `json:"name"`
+	State string          `json:"state"`
+	Usage json.RawMessage `json:"usage"`
+	Temp  json.RawMessage `json:"temp"`
+	URL   string          `json:"url"`
+}
+
+func checkStatus(raw json.RawMessage) (json.RawMessage, error) {
+	var in struct {
+		Summary *rawStatusRow   `json:"summary"`
+		Items   *[]rawStatusRow `json:"items"`
+	}
+	if err := decodeData(raw, &in); err != nil {
+		return nil, err
+	}
+	if in.Items == nil {
+		return nil, invalidValue("status: no items")
+	}
+	var out StatusData
+	if in.Summary != nil {
+		if r, ok := checkStatusRow(*in.Summary); ok {
+			out.Summary = &r
+		}
+	}
+	out.Items = make([]StatusRow, 0, min(len(*in.Items), maxListItems))
+	for _, it := range *in.Items {
+		if len(out.Items) == maxListItems {
+			break
+		}
+		if r, ok := checkStatusRow(it); ok {
+			out.Items = append(out.Items, r)
+		}
+	}
+	return json.Marshal(out)
+}
+
+// checkStatusRow cleans one row; a row without a name is dropped.
+func checkStatusRow(in rawStatusRow) (StatusRow, bool) {
+	r := StatusRow{Name: cleanText(in.Name, maxStatusName), State: in.State}
+	if r.Name == "" {
+		return StatusRow{}, false
+	}
+	if !slices.Contains(States, r.State) {
+		r.State = "unknown"
+	}
+	r.Usage = checkUsage(in.Usage)
+	if t, ok := boundedInt(in.Temp, minStatusTemp, maxStatusTemp); ok {
+		r.Temp = &t
+	}
+	if IsWebURL(in.URL) && len(in.URL) <= maxURLLength && !hasUserinfo(in.URL) {
+		r.URL = in.URL
+	}
+	return r, true
+}
+
+// checkUsage returns a usage with whole byte counts, 0 ≤ used ≤ total,
+// 0 < total ≤ 2^53, or nil.
+func checkUsage(raw json.RawMessage) *Usage {
+	var u struct {
+		Used  json.RawMessage `json:"used"`
+		Total json.RawMessage `json:"total"`
+	}
+	if len(raw) == 0 || json.Unmarshal(raw, &u) != nil {
+		return nil
+	}
+	total, okT := boundedInt(u.Total, 1, maxUsageBytes)
+	used, okU := boundedInt(u.Used, 0, total)
+	if !okT || !okU {
+		return nil
+	}
+	return &Usage{Used: used, Total: total}
 }
 
 // boundedInt reads a whole JSON number within [lo, hi].
