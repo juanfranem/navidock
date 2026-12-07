@@ -130,6 +130,8 @@ func TestParseManifest(t *testing.T) {
 			[]Problem{{Path: "manifest.i18n.en.plugin.name", Code: "invalid_text"}}},
 		{"zero-width in description", func(d doc) { d.en()["plugin.description"] = "Rain" + string(rune(0x200b)) + "fall" },
 			[]Problem{{Path: "manifest.i18n.en.plugin.description", Code: "invalid_text"}}},
+		{"emoji with a zero-width joiner", func(d doc) { d.en()["plugin.name"] = "Pride " + string([]rune{0x1f3f3, 0xfe0f, 0x200d, 0x1f308}) }, nil},
+		{"Persian with a zero-width non-joiner", func(d doc) { d.en()["card.now"] = "می" + string(rune(0x200c)) + "خواهم" }, nil},
 		{"control in label", func(d doc) { d.en()["card.now"] = "Now\x07" },
 			[]Problem{{Path: "manifest.i18n.en.card.now", Code: "invalid_text"}}},
 		{"newline in es label", func(d doc) { d.i18n()["es"] = map[string]any{"card.now": "Ahora\n"} },

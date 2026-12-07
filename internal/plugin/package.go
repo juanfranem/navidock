@@ -299,7 +299,16 @@ func checkTexts(i18n map[string]map[string]string, nameKey string) []Problem {
 }
 
 // isHidden reports control (Cc) and format (Cf) characters.
-func isHidden(r rune) bool { return unicode.In(r, unicode.Cc, unicode.Cf) }
+// isHidden reports control and format characters (bidi overrides,
+// zero-width spaces), which could disguise a plugin's name. The zero-width
+// joiner and non-joiner stay allowed: emoji sequences and scripts such as
+// Persian need them.
+func isHidden(r rune) bool {
+	if r == '‌' || r == '‍' {
+		return false
+	}
+	return unicode.In(r, unicode.Cc, unicode.Cf)
+}
 
 // typeErrorPath is the JSON path of a type mismatch below base, or base.
 // encoding/json writes array indexes as segments ("fields.1.min"); they
