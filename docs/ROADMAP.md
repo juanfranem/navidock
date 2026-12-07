@@ -38,18 +38,16 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | todo |
 | M5e | Media: Radarr & Lidarr | M5d | todo |
 | M5f | Media: Prowlarr & Bazarr | M5c, M5d | todo |
-| M5 | Media: Jellyfin & *arr | M4d3 | todo |
 | M6a | Home: Home Assistant entities (read-only) | M4d3 | todo |
-| M6b | Home: Home Assistant toggles & actions 🔒 | M6a | blocked (needs maintainer) |
-| M6c | Home: Frigate connection & events 🔒 | M6a | blocked (needs maintainer) |
-| M6d | Home: camera snapshots 🔒 | M6c | blocked (needs maintainer) |
-| M6e | Home: live camera view 🔒 | M6d | blocked (needs maintainer) |
-| M6 | Home: Home Assistant & Frigate 🔒 | M4d3 | todo |
+| M6b | Home: Home Assistant toggles & actions 🔒 | M6a | blocked (needs maintainer) #60 |
+| M6c | Home: Frigate connection & events 🔒 | M6a | blocked (needs maintainer) #60 |
+| M6d | Home: camera snapshots 🔒 | M6c | blocked (needs maintainer) #60 |
+| M6e | Home: live camera view 🔒 | M6d | blocked (needs maintainer) #60 |
 | M7a | YouTube: latest videos from channels (no key) | M4e | todo |
-| M7b | Unraid: connection, status view & array card 🔒 | M4d3 | todo |
-| M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | todo |
-| M7d | Unraid: start/stop containers & VMs 🔒🏛 | M7c | todo |
-| M7e | YouTube: thumbnails 🔒 | M7a | todo |
+| M7b | Unraid: connection, status view & array card 🔒 | M4d3 | blocked (needs maintainer) #60 |
+| M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | blocked (needs maintainer) #60 |
+| M7d | Unraid: start/stop containers & VMs 🔒🏛 | M7c | blocked (needs maintainer) #60 |
+| M7e | YouTube: thumbnails 🔒 | M7a | blocked (needs maintainer) #60 |
 | M7f | YouTube: import subscriptions from Google Takeout | M7a | todo |
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |

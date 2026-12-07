@@ -2,6 +2,9 @@
 
 Status: accepted. Amends [ADR 0016](0016-integration-polling-and-cache.md) (TTL clamp and browser poll interval).
 
+
+> **Note (ordering with M5):** [ADR 0026](0026-live-cards-short-ttl.md) (M5b) lowers the global TTL floor to 30 s first and adds live-card polling. This ADR then lowers the floor for built-in LAN integrations to 10 s and makes polling follow the shortest shown TTL (10–60 s). Plugins keep ADR 0026's 30 s floor, not the 5 min floor this ADR was written against.
+
 ## Context
 ADR 0016 clamps every card TTL to [5 min, 24 h] and the browser asks for values every 60 s. That suits public APIs with quotas (AEMET, feeds). Home Assistant entity states (ADR 0030) on the LAN change by the second; a door sensor or light shown 5 minutes late makes the card misleading, and M6b toggles need the new state to show soon after a change made elsewhere. ADR 0016's other properties must hold: nothing fetched while nobody looks, single-flight per key, ≤ 4 concurrent fetches. External plugins (M8) can point at any public API, so their floor should not drop.
 

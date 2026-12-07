@@ -1,5 +1,7 @@
 # 0033 — M6 security decisions (Home Assistant & Frigate)
 
+Asked in [#60](https://github.com/juanfranem/navidock/issues/60) (questions M6-Q1…Q8).
+
 Status: **proposed** — waiting for the maintainer's answers on a `needs-maintainer` issue. M6a (read-only HA entities) proceeds under the existing answers of [ADR 0019](0019-m4-security-decisions.md) (#35) and does not wait; M6b–M6e wait for the questions listed for them below.
 
 ## Context
