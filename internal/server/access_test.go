@@ -32,27 +32,31 @@ func (g *fakeGate) called() []string {
 }
 
 func TestRouteAccessClasses(t *testing.T) {
-	want := map[string]bool{ // pattern → public
-		"/api/health":       true,
-		"/api/auth/session": true,
-		"/api/":             true, // unknown routes: 404
-		"/api/config":       false,
-		"/api/status":       false,
-		"/api/custom.css":   false,
-		"/api/theme/import": false,
+	want := map[string]string{ // pattern → class
+		"/api/health":                     "public",
+		"/api/auth/session":               "public",
+		"/api/auth/login":                 "public",
+		"/api/auth/logout":                "public",
+		"/api/":                           "public", // unknown routes: 404
+		"/api/config":                     "method",
+		"/api/status":                     "method",
+		"/api/custom.css":                 "method",
+		"/api/theme/import":               "method",
+		"/api/auth/settings":              "write",
+		"/api/auth/users/{name}/password": "write",
 	}
-	_, got := apiRoutes(Options{Version: "t", Static: builtUI, Config: testStore(t)})
+	_, got := apiRoutes(Options{Version: "t", Static: builtUI, Config: testStore(t), Auth: testAuth(t)})
 	if len(got) != len(want) {
 		t.Errorf("registered %d routes, table lists %d: %v", len(got), len(want), got)
 	}
 	for _, r := range got {
-		public, ok := want[r.pattern]
+		class, ok := want[r.pattern]
 		if !ok {
 			t.Errorf("route %s has no entry in the access table", r.pattern)
 			continue
 		}
-		if r.public != public {
-			t.Errorf("route %s public = %v, want %v", r.pattern, r.public, public)
+		if r.class != class {
+			t.Errorf("route %s class = %q, want %q", r.pattern, r.class, class)
 		}
 	}
 }
@@ -168,7 +172,7 @@ func TestAuthSession(t *testing.T) {
 			t.Fatalf("%s Cache-Control = %q", method, cc)
 		}
 		if method == http.MethodGet {
-			if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":false,"user":null}` {
+			if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":false,"guestView":false,"user":null}` {
 				t.Fatalf("body = %s", got)
 			}
 		}

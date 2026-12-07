@@ -36,7 +36,7 @@ func TestCustomCSSEndpoint(t *testing.T) {
 	for k, v := range map[string]string{
 		"Content-Type":           "text/css; charset=utf-8",
 		"X-Content-Type-Options": "nosniff",
-		"Cache-Control":          "no-cache",
+		"Cache-Control":          "private, no-cache",
 	} {
 		if got := res.Header().Get(k); got != v {
 			t.Errorf("%s = %q, want %q", k, got, v)

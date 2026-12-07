@@ -1,0 +1,284 @@
+package server
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"math"
+	"mime"
+	"net"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/juanfranem/navidock/internal/auth"
+	"github.com/juanfranem/navidock/internal/config"
+)
+
+const (
+	sessionCookieName = "navidock_session"
+	maxAuthBody       = 4 << 10
+	sessionMaxAge     = 30 * 24 * time.Hour
+	retryAfterUnit    = time.Second
+)
+
+// authGate allows everything while login is off; with login on, reads need a
+// session unless guests may view, and writes always need one (ADR 0013 Q1).
+type authGate struct{ svc *auth.Service }
+
+func (g authGate) Allow(r *http.Request, a Access) bool {
+	st := g.svc.Settings()
+	if !st.Enabled || (a == AccessRead && st.GuestView) {
+		return true
+	}
+	_, ok := requestUser(g.svc, r)
+	return ok
+}
+
+// requestUser returns the user of the request's session cookie, if valid.
+func requestUser(svc *auth.Service, r *http.Request) (string, bool) {
+	c, err := r.Cookie(sessionCookieName)
+	if err != nil {
+		return "", false
+	}
+	return svc.SessionUser(c.Value)
+}
+
+func sessionToken(r *http.Request) string {
+	if c, err := r.Cookie(sessionCookieName); err == nil {
+		return c.Value
+	}
+	return ""
+}
+
+// clientIP is the TCP peer; trusted proxy headers come in M3d.
+func clientIP(r *http.Request) string {
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+// sessionHandler answers GET /api/auth/session (ADR 0012).
+func sessionHandler(svc *auth.Service) http.HandlerFunc {
+	type userJSON struct {
+		Name string `json:"name"`
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
+			return
+		}
+		body := struct {
+			Enabled   bool      `json:"enabled"`
+			GuestView bool      `json:"guestView"`
+			User      *userJSON `json:"user"`
+		}{}
+		if svc != nil {
+			st := svc.Settings()
+			body.Enabled, body.GuestView = st.Enabled, st.GuestView
+			if name, ok := requestUser(svc, r); ok && st.Enabled {
+				body.User = &userJSON{Name: name}
+			}
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, body)
+	}
+}
+
+type authHandlers struct {
+	svc    *auth.Service
+	secure bool
+}
+
+func (a authHandlers) setCookie(w http.ResponseWriter, r *http.Request, token string) {
+	http.SetCookie(w, &http.Cookie{
+		Name: sessionCookieName, Value: token, Path: "/",
+		MaxAge: int(sessionMaxAge / time.Second), HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, Secure: a.secure || r.TLS != nil,
+	})
+}
+
+func (a authHandlers) clearCookie(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, Secure: a.secure || r.TLS != nil,
+	})
+}
+
+func onlyMethod(w http.ResponseWriter, r *http.Request, method string) bool {
+	if r.Method == method {
+		return true
+	}
+	w.Header().Set("Allow", method)
+	writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
+	return false
+}
+
+// decodeAuthJSON reads a small JSON body with no unknown fields into v.
+func decodeAuthJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", nil)
+		return false
+	}
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxAuthBody))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, "too_large", nil)
+		} else {
+			writeError(w, http.StatusBadRequest, "bad_request", nil)
+		}
+		return false
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", nil)
+		return false
+	}
+	return true
+}
+
+// writeAuthError maps service errors to responses. invalid names the 422
+// code and prefix is prepended to the field path of an InputError.
+func writeAuthError(w http.ResponseWriter, err error, invalid, prefix string) {
+	var ie *auth.InputError
+	var be *auth.BlockedError
+	switch {
+	case errors.As(err, &ie):
+		writeError(w, http.StatusUnprocessableEntity, invalid, []config.Problem{{Path: prefix + ie.Field, Code: ie.Code}})
+	case errors.As(err, &be):
+		secs := int(math.Ceil(float64(be.RetryAfter) / float64(retryAfterUnit)))
+		w.Header().Set("Retry-After", strconv.Itoa(max(secs, 1)))
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", nil)
+	case errors.Is(err, auth.ErrInvalidCredentials):
+		w.Header().Set("WWW-Authenticate", "Session")
+		writeError(w, http.StatusUnauthorized, "invalid_credentials", nil)
+	case errors.Is(err, auth.ErrLoginDisabled):
+		writeError(w, http.StatusConflict, "login_disabled", nil)
+	default:
+		slog.Error("auth", "err", err)
+		writeError(w, http.StatusInternalServerError, "internal", nil)
+	}
+}
+
+// login answers POST /api/auth/login.
+func (a authHandlers) login(w http.ResponseWriter, r *http.Request) {
+	if !onlyMethod(w, r, http.MethodPost) {
+		return
+	}
+	var body struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if !decodeAuthJSON(w, r, &body) {
+		return
+	}
+	token, err := a.svc.Login(clientIP(r), body.Username, body.Password)
+	if err != nil {
+		writeAuthError(w, err, "bad_request", "")
+		return
+	}
+	a.setCookie(w, r, token)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// logout answers POST /api/auth/logout. It is public: it only ends the
+// caller's own session.
+func (a authHandlers) logout(w http.ResponseWriter, r *http.Request) {
+	if !onlyMethod(w, r, http.MethodPost) {
+		return
+	}
+	if token := sessionToken(r); token != "" {
+		a.svc.Logout(token)
+	}
+	a.clearCookie(w, r)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type settingsJSON struct {
+	Enabled   bool `json:"enabled"`
+	GuestView bool `json:"guestView"`
+	HasUsers  bool `json:"hasUsers"`
+}
+
+func (a authHandlers) writeSettings(w http.ResponseWriter) {
+	st := a.svc.Settings()
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, settingsJSON{Enabled: st.Enabled, GuestView: st.GuestView, HasUsers: st.HasUsers})
+}
+
+// settings answers GET/PUT /api/auth/settings (class write for both).
+func (a authHandlers) settings(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead:
+		a.writeSettings(w)
+		return
+	case http.MethodPut:
+	default:
+		w.Header().Set("Allow", "GET, HEAD, PUT")
+		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
+		return
+	}
+	var body struct {
+		Enabled   bool `json:"enabled"`
+		GuestView bool `json:"guestView"`
+		Admin     *struct {
+			Username string `json:"username"`
+			Password string `json:"password"`
+		} `json:"admin"`
+	}
+	if !decodeAuthJSON(w, r, &body) {
+		return
+	}
+	if body.Enabled && !a.svc.Settings().Enabled {
+		// Turning login on: create the first admin, or prove to be a user.
+		if body.Admin == nil {
+			writeError(w, http.StatusUnprocessableEntity, "invalid_settings", []config.Problem{{Path: "admin", Code: "required"}})
+			return
+		}
+		token, err := a.svc.Enable(clientIP(r), body.Admin.Username, body.Admin.Password, body.GuestView)
+		if err != nil {
+			writeAuthError(w, err, "invalid_settings", "admin.")
+			return
+		}
+		a.setCookie(w, r, token)
+	} else if err := a.svc.SetSettings(body.Enabled, body.GuestView); err != nil {
+		writeAuthError(w, err, "invalid_settings", "")
+		return
+	}
+	a.writeSettings(w)
+}
+
+// password answers PUT /api/auth/users/{name}/password: a signed-in user
+// changes their own password (other users' come with M3c).
+func (a authHandlers) password(w http.ResponseWriter, r *http.Request) {
+	if !onlyMethod(w, r, http.MethodPut) {
+		return
+	}
+	user, ok := requestUser(a.svc, r)
+	if !ok {
+		writeUnauthenticated(w)
+		return
+	}
+	if r.PathValue("name") != user {
+		writeError(w, http.StatusForbidden, "forbidden", nil)
+		return
+	}
+	var body struct {
+		Current string `json:"current"`
+		New     string `json:"new"`
+	}
+	if !decodeAuthJSON(w, r, &body) {
+		return
+	}
+	if err := a.svc.ChangePassword(clientIP(r), user, body.Current, body.New, sessionToken(r)); err != nil {
+		writeAuthError(w, err, "invalid_password", "")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

@@ -23,7 +23,7 @@ func customCSSHandler(store *config.Store) http.HandlerFunc {
 		etag := `"` + hex.EncodeToString(sum[:])[:16] + `"`
 		h := w.Header()
 		h.Set("Content-Type", "text/css; charset=utf-8")
-		h.Set("Cache-Control", "no-cache")
+		h.Set("Cache-Control", "private, no-cache") // may be behind login: never in shared caches
 		h.Set("ETag", etag)
 		if r.Header.Get("If-None-Match") == etag {
 			w.WriteHeader(http.StatusNotModified)

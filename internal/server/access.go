@@ -38,10 +38,11 @@ func accessFor(method string) Access {
 	return AccessWrite
 }
 
-// route is one registered API pattern and whether it skips the gate.
+// route is one registered API pattern and its access class: "public" (no
+// gate), "method" (GET/HEAD read, others write) or "write" (always write).
 type route struct {
 	pattern string
-	public  bool
+	class   string
 }
 
 // routeTable registers API routes with their access class and records them,
@@ -53,39 +54,40 @@ type routeTable struct {
 }
 
 func (t *routeTable) public(pattern string, h http.HandlerFunc) {
-	t.routes = append(t.routes, route{pattern: pattern, public: true})
+	t.routes = append(t.routes, route{pattern: pattern, class: "public"})
 	t.mux.Handle(pattern, h)
 }
 
+// protected registers a route whose method decides read or write.
 func (t *routeTable) protected(pattern string, h http.HandlerFunc) {
-	t.routes = append(t.routes, route{pattern: pattern})
+	t.routes = append(t.routes, route{pattern: pattern, class: "method"})
+	t.mux.Handle(pattern, t.guard(func(r *http.Request) Access { return accessFor(r.Method) }, h))
+}
+
+// writeOnly registers a route that needs write access for every method, GET
+// included, so guests can never read it (auth management, ADR 0012).
+func (t *routeTable) writeOnly(pattern string, h http.HandlerFunc) {
+	t.routes = append(t.routes, route{pattern: pattern, class: "write"})
+	t.mux.Handle(pattern, t.guard(func(*http.Request) Access { return AccessWrite }, h))
+}
+
+func (t *routeTable) guard(access func(*http.Request) Access, h http.HandlerFunc) http.Handler {
 	if t.gate == nil {
-		t.mux.Handle(pattern, h)
-		return
+		return h
 	}
 	gate := t.gate
-	t.mux.Handle(pattern, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !gate.Allow(r, accessFor(r.Method)) {
-			writeError(w, http.StatusUnauthorized, "unauthenticated", nil)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !gate.Allow(r, access(r)) {
+			writeUnauthenticated(w)
 			return
 		}
 		h(w, r)
-	}))
+	})
 }
 
-// sessionHandler answers GET /api/auth/session. Login does not exist yet
-// (M3b), so it is always off; the shape is fixed by ADR 0012.
-func sessionHandler() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			w.Header().Set("Allow", "GET, HEAD")
-			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
-			return
-		}
-		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, http.StatusOK, struct {
-			Enabled bool `json:"enabled"`
-			User    any  `json:"user"`
-		}{})
-	}
+// writeUnauthenticated answers 401 with the WWW-Authenticate header RFC 9110
+// requires; the custom scheme keeps browsers from showing a Basic-auth prompt.
+func writeUnauthenticated(w http.ResponseWriter) {
+	w.Header().Set("WWW-Authenticate", "Session")
+	writeError(w, http.StatusUnauthorized, "unauthenticated", nil)
 }

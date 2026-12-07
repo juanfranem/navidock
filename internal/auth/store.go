@@ -72,8 +72,6 @@ type Options struct {
 	// Now and Sleep default to the real clock; tests replace them.
 	Now   func() time.Time
 	Sleep func(time.Duration)
-	// SecureCookies forces the Secure cookie flag (NAVIDOCK_SECURE_COOKIES).
-	SecureCookies bool
 }
 
 type user struct {
@@ -107,7 +105,6 @@ type Service struct {
 	dir      string
 	now      func() time.Time
 	sleep    func(time.Duration)
-	secure   bool
 	throttle *throttle
 
 	mu       sync.Mutex
@@ -120,7 +117,7 @@ type Service struct {
 // corrupt sessions.json only signs everyone out.
 func Load(dir string, opts Options) (*Service, error) {
 	s := &Service{
-		dir: dir, now: opts.Now, sleep: opts.Sleep, secure: opts.SecureCookies,
+		dir: dir, now: opts.Now, sleep: opts.Sleep,
 		doc: authDoc{Version: fileVersion}, sessions: map[string]*session{},
 	}
 	if s.now == nil {
