@@ -23,6 +23,9 @@ const (
 	// attribute of a tag at once, so one tag with thousands would cost far
 	// more memory than the body.
 	maxAttrs = 256
+	// maxDepth bounds element nesting for the same reason: the decoder keeps
+	// one entry per open element. Feeds nest a handful of levels.
+	maxDepth = 64
 )
 
 // feed is one parsed source.
@@ -47,8 +50,8 @@ var errNotFeed = errors.New("not an RSS 2.0 or Atom 1.0 feed")
 // knows are.
 func parse(body []byte, base *url.URL) (feed, error) {
 	body = bytes.TrimPrefix(body, []byte("\xef\xbb\xbf"))
-	if tooManyAttrs(body) {
-		return feed{}, fmt.Errorf("a tag with more than %d attributes", maxAttrs)
+	if err := checkShape(body); err != nil {
+		return feed{}, err
 	}
 	dec := xml.NewDecoder(bytes.NewReader(body))
 	dec.Strict = true
@@ -73,24 +76,104 @@ func parse(body []byte, base *url.URL) (feed, error) {
 	}
 }
 
-// tooManyAttrs reports a tag with more than maxAttrs attributes, counting
-// the '=' between a '<' and the next '>' (an over-count inside quoted values
-// only makes it stricter).
-func tooManyAttrs(body []byte) bool {
-	n, inTag := 0, false
-	for _, c := range body {
+// checkShape refuses, before parsing, the two shapes encoding/xml would hold
+// in memory all at once: a tag with more than maxAttrs attributes and
+// elements nested deeper than maxDepth. It reads tags the way XML does:
+// quoted attribute values may contain '>', and comments, CDATA sections,
+// processing instructions and declarations are not tags. Anything malformed
+// is left for the decoder to refuse.
+func checkShape(b []byte) error {
+	depth := 0
+	for i := 0; i < len(b); i++ {
+		if b[i] != '<' {
+			continue
+		}
+		rest := b[i:]
+		var skip int
 		switch {
-		case c == '<':
-			n, inTag = 0, true
-		case c == '>':
-			inTag = false
-		case c == '=' && inTag:
-			if n++; n > maxAttrs {
-				return true
+		case bytes.HasPrefix(rest, []byte("<!--")):
+			skip = indexAfter(rest, "-->")
+		case bytes.HasPrefix(rest, []byte("<![CDATA[")):
+			skip = indexAfter(rest, "]]>")
+		case bytes.HasPrefix(rest, []byte("<?")):
+			skip = indexAfter(rest, "?>")
+		case bytes.HasPrefix(rest, []byte("<!")):
+			skip = declEnd(rest)
+		case bytes.HasPrefix(rest, []byte("</")):
+			depth--
+			skip = indexAfter(rest, ">")
+		default:
+			attrs, end, selfClosing := scanTag(rest)
+			if attrs > maxAttrs {
+				return fmt.Errorf("a tag with more than %d attributes", maxAttrs)
 			}
+			if !selfClosing {
+				if depth++; depth > maxDepth {
+					return fmt.Errorf("elements nested deeper than %d", maxDepth)
+				}
+			}
+			skip = end
+		}
+		if skip < 0 {
+			return nil
+		}
+		i += skip - 1
+	}
+	return nil
+}
+
+// indexAfter returns the index just past the first sep in b, or -1.
+func indexAfter(b []byte, sep string) int {
+	if i := bytes.Index(b, []byte(sep)); i >= 0 {
+		return i + len(sep)
+	}
+	return -1
+}
+
+// scanTag reads the start tag at the beginning of b: its attribute count
+// (the '=' outside quoted values), the index just past its '>' (-1 if it
+// never ends) and whether it closes itself.
+func scanTag(b []byte) (attrs, end int, selfClosing bool) {
+	var quote byte
+	for j := 1; j < len(b); j++ {
+		switch c := b[j]; {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '"' || c == '\'':
+			quote = c
+		case c == '=':
+			attrs++
+		case c == '>':
+			return attrs, j + 1, b[j-1] == '/'
 		}
 	}
-	return false
+	return attrs, -1, false
+}
+
+// declEnd returns the index just past a <!DOCTYPE …> declaration, whose
+// internal subset in [ ] may hold '>' of its own, or -1.
+func declEnd(b []byte) int {
+	var quote byte
+	brackets := 0
+	for j := 2; j < len(b); j++ {
+		switch c := b[j]; {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '"' || c == '\'':
+			quote = c
+		case c == '[':
+			brackets++
+		case c == ']':
+			brackets--
+		case c == '>' && brackets <= 0:
+			return j + 1
+		}
+	}
+	return -1
 }
 
 // children calls fn for every child element of the element just opened, up
@@ -149,6 +232,12 @@ func readMarkupText(dec *xml.Decoder) (string, error) {
 		case xml.CharData:
 			appendCapped(&b, t)
 		case xml.StartElement:
+			if name := strings.ToLower(t.Name.Local); name == "script" || name == "style" {
+				if err := dec.Skip(); err != nil {
+					return "", err
+				}
+				continue
+			}
 			depth++
 			if breakTags[strings.ToLower(t.Name.Local)] {
 				appendCapped(&b, []byte(" "))

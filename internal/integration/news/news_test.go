@@ -428,43 +428,78 @@ func TestPublicAndLocalSourcesInOneCard(t *testing.T) {
 	}
 }
 
-// A hostile body of empty elements, attributes or items stays cheap to parse:
-// the parser keeps only what a card shows and at most maxItemsPerFeed items.
+// A hostile body stays cheap to parse: the parser keeps only what a card
+// shows (at most maxItemsPerFeed items), and the shapes encoding/xml would
+// hold all at once (thousands of attributes on a tag, deep nesting) are
+// refused before parsing. The heap is sampled during the parse, so the peak
+// is bounded, not only what is left after it.
 func TestParseMemoryIsBounded(t *testing.T) {
 	const size = 2 << 20
 	pad := func(prefix, unit, suffix string) []byte {
 		n := (size - len(prefix) - len(suffix)) / len(unit)
 		return []byte(prefix + strings.Repeat(unit, n) + suffix)
 	}
-	cases := map[string][]byte{
-		"empty elements in one item": pad(`<rss version="2.0"><channel><title>T</title><item><title>x</title>`, `<a/>`, `</item></channel></rss>`),
-		"empty items":                pad(`<rss version="2.0"><channel><title>T</title>`, `<item/>`, `</channel></rss>`),
-		"atom entries":               pad(`<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title>`, `<entry><title>e</title></entry>`, `</feed>`),
-		"many attributes":            pad(`<rss version="2.0"><channel><title a="1"`, ` a="1"`, `>T</title></channel></rss>`),
-		"deep xhtml":                 pad(`<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>e</title><content type="xhtml"><div>`, `<p>x</p>`, `</div></content></entry></feed>`),
+	rss := `<rss version="2.0"><channel><title>T</title><item><title>x</title>`
+	xhtml := `<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>e</title><content type="xhtml"><div>`
+	cases := []struct {
+		name    string
+		body    []byte
+		refused bool
+	}{
+		{"empty elements in one item", pad(rss, `<a/>`, `</item></channel></rss>`), false},
+		{"empty items", pad(`<rss version="2.0"><channel><title>T</title>`, `<item/>`, `</channel></rss>`), false},
+		{"atom entries", pad(`<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title>`, `<entry><title>e</title></entry>`, `</feed>`), false},
+		{"wide xhtml", pad(xhtml, `<p>x</p>`, `</div></content></entry></feed>`), false},
+		{"equals signs in CDATA", pad(rss+`<description><![CDATA[`, `a=1 `, `]]></description></item></channel></rss>`), false},
+		{"many attributes", pad(`<rss version="2.0"><channel><title a="1"`, ` a="1"`, `>T</title></channel></rss>`), true},
+		{"many attributes hiding behind quoted >", pad(rss+`<a`, ` b=">"`, `/></item></channel></rss>`), true},
+		{"deep nesting", pad(rss, `<a>`, ``), true},
+		{"deep xhtml", pad(xhtml, `<a>`, ``), true},
 	}
-	for name, body := range cases {
-		t.Run(name, func(t *testing.T) {
-			var before, after runtime.MemStats
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
 			runtime.GC()
+			var before runtime.MemStats
 			runtime.ReadMemStats(&before)
-			f, err := parse(body, nil)
-			runtime.ReadMemStats(&after)
-			// A tag with thousands of attributes is refused before parsing.
-			if wantErr := name == "many attributes"; (err != nil) != wantErr {
-				t.Fatalf("err = %v, want error: %v", err, wantErr)
+			var peak atomic.Uint64
+			done := make(chan struct{})
+			go func() {
+				var m runtime.MemStats
+				for {
+					select {
+					case <-done:
+						return
+					case <-time.After(time.Millisecond):
+						runtime.ReadMemStats(&m)
+						if m.HeapAlloc > peak.Load() {
+							peak.Store(m.HeapAlloc)
+						}
+					}
+				}
+			}()
+			f, err := parse(c.body, nil)
+			close(done)
+			if (err != nil) != c.refused {
+				t.Fatalf("err = %v, want refused: %v", err, c.refused)
 			}
 			if len(f.items) > maxItemsPerFeed {
 				t.Fatalf("kept %d items", len(f.items))
 			}
-			// Live memory after parsing: what the result holds, not the
-			// garbage of the token stream.
-			runtime.GC()
-			runtime.ReadMemStats(&after)
-			if grew := int64(after.HeapAlloc) - int64(before.HeapAlloc); grew > 4<<20 {
-				t.Fatalf("heap grew by %d bytes", grew)
+			if grew := int64(peak.Load()) - int64(before.HeapAlloc); grew > 24<<20 {
+				t.Fatalf("heap peaked %d MiB above the start", grew>>20)
 			}
 			runtime.KeepAlive(f)
 		})
+	}
+}
+
+// Script and style text inside Atom xhtml never reaches the card.
+func TestXHTMLDropsScriptAndStyle(t *testing.T) {
+	body := `<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><entry><title>A</title>
+		<content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Hi</p><style>p{color:red}</style><script>track()</script><p>there</p></div></content>
+		</entry></feed>`
+	f, err := parse([]byte(body), nil)
+	if err != nil || len(f.items) != 1 || f.items[0].summary != "Hi there" {
+		t.Fatalf("got %+v, %v", f.items, err)
 	}
 }
