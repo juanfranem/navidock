@@ -21,7 +21,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M3b1 | Auth: login, sessions & first admin (server) 🔒 | M3a | done |
 | M3b2 | Auth: login page, user menu & login settings (UI) 🔒 | M3b1 | done |
 | M3c | Auth: manage users 🔒 | M3b2 | todo |
-| M3d | Auth: reverse-proxy header auth 🔒 | M3b1 | todo |
+| M3d | Auth: reverse-proxy header auth 🔒 | M3b1 | done |
 | M3e | Auth: OIDC login 🔒🏛 | M3b2 | todo |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |
 | M5 | Media: Jellyfin & *arr | M4 | todo |
@@ -60,7 +60,7 @@ Designed and split: architecture in [ADR 0012](adr/0012-auth-architecture.md) (a
 - **M3b1 — Login, sessions & first admin, server 🔒** ([spec](specs/m3b1-login-backend.md), Q1–Q4): `auth.json`, Argon2id hashing, login/logout, session cookie and throttling, login on/off with the first admin, change own password, `-reset-auth` recovery.
 - **M3b2 — Login UI 🔒** ([spec](specs/m3b2-login-ui.md)): `/login` page, user menu (sign out, change password), "Users & login" dialog to turn login on/off and set guest view.
 - **M3c — Manage users 🔒** (Q1, Q3): add/remove users and reset another user's password in the "Users & login" dialog.
-- **M3d — Reverse-proxy header auth 🔒** (Q5 = B): trusted header + trusted proxies, env/flag only.
+- **M3d — Reverse-proxy header auth 🔒** ([spec](specs/m3d-proxy-header-auth.md), Q5 = B): trusted header + trusted proxies, env/flag only.
 - **M3e — OIDC login 🔒🏛** (Q6 = B): `go-oidc` + `oauth2`; designed by the architect when it starts.
 
 ## M4 — Integration framework + weather & news 🔒🏛

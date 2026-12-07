@@ -10,11 +10,20 @@ const off = { enabled: false, guestView: false, user: null };
 describe('getSession', () => {
 	it('parses the session', async () => {
 		const f = reply(200, '{"enabled":true,"guestView":true,"user":{"name":"ana"}}');
-		expect(await getSession(f)).toEqual({ enabled: true, guestView: true, user: { name: 'ana' } });
+		expect(await getSession(f)).toEqual({
+			enabled: true,
+			guestView: true,
+			user: { name: 'ana', source: 'session' }
+		});
 		expect(f).toHaveBeenCalledWith(
 			'/api/auth/session',
 			expect.objectContaining({ cache: 'no-store' })
 		);
+	});
+
+	it('reads the user source', async () => {
+		const f = reply(200, '{"enabled":true,"user":{"name":"ana@x","source":"proxy"}}');
+		expect((await getSession(f)).user).toEqual({ name: 'ana@x', source: 'proxy' });
 	});
 
 	it('reads a missing guestView as false', async () => {

@@ -4,7 +4,11 @@ import { canEdit, mustSignIn, showSignIn } from './rules';
 const off = { enabled: false, guestView: false, user: null };
 const guest = { enabled: true, guestView: true, user: null };
 const closed = { enabled: true, guestView: false, user: null };
-const signedIn = { enabled: true, guestView: false, user: { name: 'ana' } };
+const signedIn = {
+	enabled: true,
+	guestView: false,
+	user: { name: 'ana', source: 'session' as const }
+};
 
 describe('session rules', () => {
 	it.each([

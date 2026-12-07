@@ -200,3 +200,15 @@ test('turning login off and on again from the dialog keeps the users', async ({ 
 	const session: unknown = await (await page.request.get('/api/auth/session')).json();
 	expect(session).toMatchObject({ enabled: true, guestView: true, user: { name: USER } });
 });
+
+test('a user named by the trusted proxy is signed in without a password', async ({ page }) => {
+	await loginOn(page, false);
+	await page.context().clearCookies();
+	await page.setExtraHTTPHeaders({ 'X-Test-User': 'ana@example.com' });
+	await page.goto('/');
+	await expect(page.getByRole('link', { name: /Jellyfin/ })).toBeVisible();
+	await expect(page.getByTestId('proxy-user')).toHaveText('ana@example.com');
+	// Sign out and password live at the proxy, not here.
+	await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+});
