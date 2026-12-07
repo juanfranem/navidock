@@ -1,8 +1,13 @@
 package integration
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
+	"os"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,6 +115,67 @@ func TestRegistryRejects(t *testing.T) {
 	}
 }
 
+func TestCheckManifestProblems(t *testing.T) {
+	both := CheckOptions{RequireLocales: []string{"en", "es"}, Views: Views()}
+	tests := []struct {
+		name   string
+		change func(m *Manifest)
+		want   Problem
+	}{
+		{"bad id", func(m *Manifest) { m.ID = "Demo" }, Problem{"id", "invalid_format"}},
+		{"contract", func(m *Manifest) { m.Contract = 2 }, Problem{"contract", "unsupported_contract"}},
+		{"type prefix", func(m *Manifest) { m.Cards[0].Type = "other.card" }, Problem{"cards[0].type", "invalid_format"}},
+		{"duplicate type", func(m *Manifest) { m.Cards = append(m.Cards, m.Cards[0]) }, Problem{"cards[1].type", "duplicate"}},
+		{"view", func(m *Manifest) { m.Cards[0].View = "table" }, Problem{"cards[0].view", "unsupported_view"}},
+		{"width", func(m *Manifest) { m.Cards[0].W = 5 }, Problem{"cards[0].w", "out_of_range"}},
+		{"height", func(m *Manifest) { m.Cards[0].H = 0 }, Problem{"cards[0].h", "out_of_range"}},
+		{"card label", func(m *Manifest) { m.Cards[0].LabelKey = "nope" }, Problem{"cards[0].labelKey", "missing_label"}},
+		{"field key", func(m *Manifest) { m.Cards[0].Fields[0].Key = "Label" }, Problem{"cards[0].fields[0].key", "invalid_format"}},
+		{"duplicate key", func(m *Manifest) { m.Cards[0].Fields[1].Key = "label" }, Problem{"cards[0].fields[1].key", "duplicate"}},
+		{"field type", func(m *Manifest) { m.Cards[0].Fields[0].Type = "secret" }, Problem{"cards[0].fields[0].type", "unknown_type"}},
+		{"number range", func(m *Manifest) { m.Cards[0].Fields[1].Min = ptr(20) }, Problem{"cards[0].fields[1].min", "out_of_range"}},
+		{"choices", func(m *Manifest) { m.Cards[0].Fields[2].Choices = nil }, Problem{"cards[0].fields[2].choices", "out_of_range"}},
+		{"choice value", func(m *Manifest) {
+			m.Cards[0].Fields[2].Choices = []Choice{{"a", "c.a"}, {"a", "c.b"}}
+		}, Problem{"cards[0].fields[2].choices[1].value", "duplicate"}},
+		{"choice label", func(m *Manifest) { m.Cards[0].Fields[2].Choices[1].LabelKey = "nope" }, Problem{"cards[0].fields[2].choices[1].labelKey", "missing_label"}},
+		{"list items", func(m *Manifest) { m.Cards[0].Fields[3].Items = "number" }, Problem{"cards[0].fields[3].items", "unknown_type"}},
+		{"list maxItems", func(m *Manifest) { m.Cards[0].Fields[3].MaxItems = 51 }, Problem{"cards[0].fields[3].maxItems", "out_of_range"}},
+		{"maxLength", func(m *Manifest) { m.Cards[0].Fields[0].MaxLength = 2049 }, Problem{"cards[0].fields[0].maxLength", "out_of_range"}},
+		{"field label", func(m *Manifest) { m.Cards[0].Fields[1].LabelKey = "nope" }, Problem{"cards[0].fields[1].labelKey", "missing_label"}},
+		{"help label", func(m *Manifest) { delete(m.I18n["es"], "f.help") }, Problem{"cards[0].fields[0].helpKey", "missing_label"}},
+		{"default", func(m *Manifest) { m.Cards[0].Fields[1].Default = json.RawMessage(`30`) }, Problem{"cards[0].fields[1].default", "invalid_default"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := goodManifest()
+			m.I18n["es"] = maps.Clone(m.I18n["en"])
+			tt.change(&m)
+			if ps := CheckManifest(m, both); !slices.Contains(ps, tt.want) {
+				t.Fatalf("problems %v, want %v", ps, tt.want)
+			}
+		})
+	}
+	if ps := CheckManifest(goodManifest(), both); len(ps) != 0 {
+		t.Fatalf("valid manifest: %v", ps)
+	}
+}
+
+func TestCheckManifestLocales(t *testing.T) {
+	m := goodManifest()
+	delete(m.I18n, "es")
+	if ps := CheckManifest(m, CheckOptions{RequireLocales: []string{"en"}, Views: Views()}); len(ps) != 0 {
+		t.Fatalf("en only: %v", ps)
+	}
+	ps := CheckManifest(m, CheckOptions{RequireLocales: []string{"en", "es"}, Views: Views()})
+	if len(ps) == 0 || ps[0] != (Problem{"cards[0].labelKey", "missing_label"}) {
+		t.Fatalf("en+es: %v", ps)
+	}
+	if ps := CheckManifest(goodManifest(), CheckOptions{RequireLocales: []string{"en"}, Views: []string{"forecast"}}); len(ps) != 1 || ps[0].Code != "unsupported_view" {
+		t.Fatalf("views: %v", ps)
+	}
+}
+
 func TestRegistryClampsTTL(t *testing.T) {
 	for _, tt := range []struct{ in, want time.Duration }{
 		{0, 5 * time.Minute},
@@ -149,6 +215,45 @@ func TestManifestJSON(t *testing.T) {
 	}
 	if strings.Contains(string(body), `"TTL"`) || strings.Contains(string(body), `"maxLength":0`) {
 		t.Errorf("manifest JSON leaks internals: %s", body)
+	}
+}
+
+func TestCardSpecJSONRoundTrip(t *testing.T) {
+	data, err := os.ReadFile("testdata/manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m Manifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		t.Fatal(err)
+	}
+	c := m.Cards[0]
+	if c.TTL != time.Hour || c.W != 2 || c.H != 1 || c.View != "list" || !c.Stat || len(c.Fields) != 4 {
+		t.Fatalf("card 0 = %+v", c)
+	}
+	if c := m.Cards[1]; c.TTL != 5*time.Minute || c.W != 4 || c.H != 2 {
+		t.Fatalf("card 1 = %+v", c)
+	}
+	out, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var again Manifest
+	if err := json.Unmarshal(out, &again); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(m, again) {
+		t.Fatalf("round trip changed the manifest:\n%+v\n%+v", m, again)
+	}
+	var compact, want bytes.Buffer
+	if err := json.Compact(&want, data); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Compact(&compact, out); err != nil {
+		t.Fatal(err)
+	}
+	if compact.String() != want.String() {
+		t.Fatalf("marshal output differs from the fixture:\n%s\n%s", compact.String(), want.String())
 	}
 }
 

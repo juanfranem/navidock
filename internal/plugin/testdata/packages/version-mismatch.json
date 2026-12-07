@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "runtime": "fake",
+  "nameKey": "name",
+  "descriptionKey": "description",
+  "manifest": {
+    "id": "mini",
+    "version": "1.2.1",
+    "contract": 1,
+    "cards": [
+      {"type": "mini.card", "labelKey": "card", "fields": [], "view": "list", "ttlSec": 300, "w": 1, "h": 1}
+    ],
+    "i18n": {
+      "en": {"name": "Mini", "description": "Smallest valid package.", "card": "Card"},
+      "es": {"name": "Mini", "description": "El paquete válido más pequeño.", "card": "Tarjeta"}
+    }
+  }
+}

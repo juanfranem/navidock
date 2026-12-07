@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "runtime": "fake",
+  "minHost": "1.0.0",
+  "nameKey": "plugin.name",
+  "descriptionKey": "plugin.description",
+  "permissions": {"hosts": ["api.example.org"]},
+  "manifest": {
+    "id": "weather",
+    "version": "1.2.0",
+    "contract": 1,
+    "cards": [
+      {
+        "type": "weather.now",
+        "labelKey": "card.now",
+        "fields": [
+          {"key": "city", "type": "text", "labelKey": "f.city", "required": true},
+          {"key": "units", "type": "select", "labelKey": "f.units", "choices": [{"value": "c", "labelKey": "u.c"}, {"value": "f", "labelKey": "u.f"}], "default": "c"}
+        ],
+        "view": "list",
+        "stat": true,
+        "ttlSec": 600,
+        "w": 2,
+        "h": 2,
+        "fetch": {"url": "https://api.example.org/now?city={city}"}
+      },
+      {
+        "type": "weather.week",
+        "labelKey": "card.week",
+        "fields": [],
+        "view": "forecast",
+        "stat": false,
+        "ttlSec": "3600",
+        "w": 4,
+        "h": 2,
+        "fetch": {"url": "https://api.example.org/week"}
+      }
+    ],
+    "i18n": {
+      "en": {
+        "plugin.name": "Weather",
+        "plugin.description": "Current weather and the week ahead.",
+        "card.now": "Weather now",
+        "card.week": "Weekly forecast",
+        "f.city": "City",
+        "f.units": "Units",
+        "u.c": "Celsius",
+        "u.f": "Fahrenheit"
+      }
+    }
+  }
+}

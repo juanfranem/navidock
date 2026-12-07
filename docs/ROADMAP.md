@@ -32,7 +32,11 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M5 | Media: Jellyfin & *arr | M4d | todo |
 | M6 | Home: Home Assistant & Frigate 🔒 | M4d | todo |
 | M7 | Unraid & YouTube | M4d | todo |
-| M8 | External plugins from GitHub URL 🔒🏛 | M4c | todo |
+| M8a | Plugins: package format & versions (server) | M4c | done |
+| M8b | Plugins: live catalog & cards of missing plugins | M8a | todo |
+| M8c | Plugins: runtime & loading installed plugins 🔒 | M8b | blocked (needs maintainer) #43 |
+| M8d | Plugins: install, update, rollback & remove from GitHub 🔒 | M8c | blocked (needs maintainer) #43 |
+| M8e | Plugins: Plugins dialog (UI) 🔒 | M8d | blocked (needs maintainer) #43 |
 | M9 | Release 1.0 | all | todo |
 
 ## M0 — Scaffolding
@@ -89,6 +93,12 @@ Designed and split: contract in [ADR 0014](adr/0014-integration-contract.md), fi
 
 ## M8 — External plugins from GitHub URL 🔒🏛
 Install cards/integrations from a GitHub repo URL (like Jellyfin plugin repositories): manifest format, versioning, sandboxing model, update flow.
+Designed and split: architecture in [ADR 0021](adr/0021-external-plugins-architecture.md) (one GitHub repo = one plugin, versions = releases carrying a `navidock-plugin.json` asset, packages stored in `<data>/plugins/` outside the config, live catalog swap without restart, cards of missing plugins kept as inert "not installed" cards); the declarative runtime (request templates + JSON-Pointer mapping onto host views, no third-party code) is [ADR 0022](adr/0022-declarative-plugin-runtime.md), *proposed* until Q1 is answered. Security questions Q1–Q8 are in the [M8a spec](specs/m8a-plugin-package.md#open-questions-for-the-maintainer); M8a and M8b do not depend on them:
+- **M8a — Package format & versions (server)** ([spec](specs/m8a-plugin-package.md)): `internal/plugin` parses and checks `navidock-plugin.json` (shared manifest checks, `en`-only labels allowed for plugins), GitHub source parsing, semver. No network, no install.
+- **M8b — Live catalog & cards of missing plugins** ([spec](specs/m8b-plugin-catalog.md)): `integration.Catalog` swappable at run time, external `<id>.<name>` cards valid whether or not installed (schema bump), fetch-time option checks, cache key with the plugin version, `not_installed`/`plugin_error`/`invalid_options` states in the UI.
+- **M8c — Runtime & loading 🔒** ([spec](specs/m8c-plugin-runtime.md), Q1, Q5, Q6): declarative runtime (if Q1 = A), destination guard, start-up loading with digest check, `-no-plugins`.
+- **M8d — Install, update, rollback & remove from GitHub 🔒** ([spec](specs/m8d-plugin-install.md), Q3, Q4, Q7, Q8): releases client on `httptest` fixtures, preview → install of a pinned digest, update/rollback/remove with catalog swap, write-class routes.
+- **M8e — Plugins dialog (UI) 🔒** ([spec](specs/m8e-plugins-dialog.md), Q2, Q3, Q4, Q7): lazy-loaded dialog with preview (hosts, digest), update/rollback/remove.
 
 ## M9 — Release 1.0
 User docs, plugin author guide, Docker image on GHCR, release automation (changelog + versions from Conventional Commits), screenshots.
