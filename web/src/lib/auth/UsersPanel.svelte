@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { deleteUser, listUsers } from '#lib/api/auth.js';
 	import { t, type MessageKey } from '#lib/i18n/index.js';
 	import AddUserDialog from './AddUserDialog.svelte';
@@ -16,6 +17,7 @@
 	let message = $state<Message | null>(null);
 	let notice = $state<{ key: MessageKey; name: string } | null>(null);
 	let form = $state<{ kind: 'add' } | { kind: 'reset'; name: string } | null>(null);
+	let addButton = $state<HTMLButtonElement>();
 
 	async function load() {
 		const res = await listUsers();
@@ -40,6 +42,9 @@
 		}
 		notice = { key: 'auth.userRemoved', name };
 		await load();
+		// The pressed button is gone: keep focus in the dialog.
+		await tick();
+		addButton?.focus();
 	}
 
 	function done(key: MessageKey, name: string) {
@@ -80,7 +85,9 @@
 				</li>
 			{/each}
 		</ul>
-		<button type="button" onclick={() => (form = { kind: 'add' })}>{$t('auth.addUser')}</button>
+		<button type="button" bind:this={addButton} onclick={() => (form = { kind: 'add' })}>
+			{$t('auth.addUser')}
+		</button>
 	{:else if !message}
 		<p class="hint">{$t('auth.loading')}</p>
 	{/if}
@@ -121,12 +128,14 @@
 	}
 	li {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem;
 		padding: 0.25rem 0;
 	}
 	.name {
-		flex: 1;
+		/* Long names push the buttons to their own line instead of breaking up. */
+		flex: 1 1 10rem;
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}

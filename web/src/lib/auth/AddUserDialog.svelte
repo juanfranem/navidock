@@ -24,8 +24,11 @@
 			onadded(res.value);
 			return true;
 		}
-		password = repeat = '';
 		const e = res.error;
+		// A taken or invalid name alone keeps the typed passwords.
+		if (e.kind !== 'invalid' || e.details.some((d) => d.path !== 'username')) {
+			password = repeat = '';
+		}
 		if (e.kind === 'invalid') {
 			for (const d of e.details) {
 				errors[d.path === 'username' ? 'username' : 'password'] = fieldMessage(d.code);
