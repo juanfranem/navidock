@@ -69,7 +69,7 @@ type GitHub struct {
 	UserAgent     string
 	// NewClient returns the client of one operation; nil means an outbound
 	// client that refuses local addresses after a public one.
-	NewClient func() *http.Client
+	NewClient func() *http.Client //nolint:forbidigo // host code: the host's outbound client is injected here, never built by a plugin
 }
 
 // Release is one installable release: published, not a pre-release, with a
@@ -371,15 +371,18 @@ func rateLimitReset(h http.Header) time.Time {
 	return time.Time{}
 }
 
+// doer sends a request; the guarded client of one operation.
+type doer interface {
+	Do(*http.Request) (*http.Response, error)
+}
+
 // client is the operation's outbound client whose transport refuses any
 // request (first or redirect hop) that allow does not accept or that is not
 // https, before connecting.
-func (g GitHub) client(allow func(*url.URL) bool) (*http.Client, error) {
-	var base *http.Client
+func (g GitHub) client(allow func(*url.URL) bool) (doer, error) {
+	base := outbound.NewClient(outbound.Options{Timeout: ghTimeout, MaxRedirects: ghRedirects, NoLocalAfterPublic: true})
 	if g.NewClient != nil {
 		base = g.NewClient()
-	} else {
-		base = outbound.NewClient(outbound.Options{Timeout: ghTimeout, MaxRedirects: ghRedirects, NoLocalAfterPublic: true})
 	}
 	if base == nil || base.Transport == nil {
 		return nil, errors.New("plugin: no outbound HTTP client")

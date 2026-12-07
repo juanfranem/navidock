@@ -47,11 +47,6 @@ linters:
       # The plugin runtime wraps the host's client with its destination guard.
       - path: ^internal/plugin/guard\.go$
         linters: [forbidigo]
-      # The GitHub client is host code, not plugin code: it builds its client
-      # with outbound.NewClient (or takes one from the host) and wraps the
-      # transport with the fixed GitHub host guard.
-      - path: ^internal/plugin/github\.go$
-        linters: [forbidigo]
 
 formatters:
   enable:
