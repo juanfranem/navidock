@@ -98,7 +98,10 @@ func checkShape(b []byte) error {
 		case bytes.HasPrefix(rest, []byte("<?")):
 			skip = indexAfter(rest, "?>")
 		case bytes.HasPrefix(rest, []byte("<!")):
-			skip = declEnd(rest)
+			var err error
+			if skip, err = declEnd(rest); err != nil {
+				return err
+			}
 		case bytes.HasPrefix(rest, []byte("</")):
 			depth--
 			skip = indexAfter(rest, ">")
@@ -152,11 +155,17 @@ func scanTag(b []byte) (attrs, end int, selfClosing bool) {
 	return attrs, -1, false
 }
 
-// declEnd returns the index just past a <!DOCTYPE …> declaration, whose
-// internal subset in [ ] may hold '>' of its own, or -1.
-func declEnd(b []byte) int {
+// errInternalSubset refuses a declaration with an internal subset
+// (<!DOCTYPE x [ … ]>). Feeds have no use for one, DTDs are never expanded,
+// and where it ends is read differently by encoding/xml (first '>') and by
+// XML itself (after ']'), which would let a body hide from checkShape.
+var errInternalSubset = errors.New("a declaration with an internal subset")
+
+// declEnd returns the index just past a <!…> declaration, ending it at the
+// first '>' outside quotes as encoding/xml does, or -1. A '[' in it is
+// refused.
+func declEnd(b []byte) (int, error) {
 	var quote byte
-	brackets := 0
 	for j := 2; j < len(b); j++ {
 		switch c := b[j]; {
 		case quote != 0:
@@ -166,14 +175,12 @@ func declEnd(b []byte) int {
 		case c == '"' || c == '\'':
 			quote = c
 		case c == '[':
-			brackets++
-		case c == ']':
-			brackets--
-		case c == '>' && brackets <= 0:
-			return j + 1
+			return 0, errInternalSubset
+		case c == '>':
+			return j + 1, nil
 		}
 	}
-	return -1
+	return -1, nil
 }
 
 // children calls fn for every child element of the element just opened, up

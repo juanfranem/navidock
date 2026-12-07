@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -435,15 +436,20 @@ func TestPublicAndLocalSourcesInOneCard(t *testing.T) {
 // is bounded, not only what is left after it.
 func TestParseMemoryIsBounded(t *testing.T) {
 	const size = 2 << 20
-	pad := func(prefix, unit, suffix string) []byte {
-		n := (size - len(prefix) - len(suffix)) / len(unit)
-		return []byte(prefix + strings.Repeat(unit, n) + suffix)
+	// Bodies are built inside their subtest, so only one is in memory, and
+	// the collector runs at its default pace whatever GOGC the run has.
+	defer debug.SetGCPercent(debug.SetGCPercent(100))
+	pad := func(prefix, unit, suffix string) func() []byte {
+		return func() []byte {
+			n := (size - len(prefix) - len(suffix)) / len(unit)
+			return []byte(prefix + strings.Repeat(unit, n) + suffix)
+		}
 	}
 	rss := `<rss version="2.0"><channel><title>T</title><item><title>x</title>`
 	xhtml := `<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>e</title><content type="xhtml"><div>`
 	cases := []struct {
 		name    string
-		body    []byte
+		body    func() []byte
 		refused bool
 	}{
 		{"empty elements in one item", pad(rss, `<a/>`, `</item></channel></rss>`), false},
@@ -455,9 +461,13 @@ func TestParseMemoryIsBounded(t *testing.T) {
 		{"many attributes hiding behind quoted >", pad(rss+`<a`, ` b=">"`, `/></item></channel></rss>`), true},
 		{"deep nesting", pad(rss, `<a>`, ``), true},
 		{"deep xhtml", pad(xhtml, `<a>`, ``), true},
+		{"deep nesting behind an unclosed DOCTYPE bracket", pad(`<!DOCTYPE x [>`+rss, `<a>`, `]>`), true},
+		{"many attributes behind an unclosed DOCTYPE bracket", pad(`<!DOCTYPE x [>`+rss+`<a`, ` b=">"`, `/></item></channel></rss>`), true},
+		{"plain DOCTYPE", pad(`<!DOCTYPE rss SYSTEM "x">`+rss, `<a/>`, `</item></channel></rss>`), false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			body := c.body()
 			runtime.GC()
 			var before runtime.MemStats
 			runtime.ReadMemStats(&before)
@@ -477,7 +487,7 @@ func TestParseMemoryIsBounded(t *testing.T) {
 					}
 				}
 			}()
-			f, err := parse(c.body, nil)
+			f, err := parse(body, nil)
 			close(done)
 			if (err != nil) != c.refused {
 				t.Fatalf("err = %v, want refused: %v", err, c.refused)
