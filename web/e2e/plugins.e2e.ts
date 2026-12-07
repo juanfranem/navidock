@@ -248,10 +248,23 @@ test.describe('plugins dialog', () => {
 		}
 	});
 
-	test('shows an empty state; Escape closes the dialog', async ({ page }) => {
+	test('loads only when opened; empty state; Escape closes the dialog', async ({ page }) => {
 		await mock(page);
-		const dlg = await openPlugins(page);
+		await page.goto('/');
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Plugins', exact: true })).toBeVisible();
+		// The dialog's code comes with a dynamic import when it is opened (AC8).
+		const chunks: string[] = [];
+		page.on('request', (r) => {
+			if (r.url().includes('/_app/immutable/')) chunks.push(r.url());
+		});
+		await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+		const dlg = page.getByRole('dialog', { name: 'Plugins' });
 		await expect(dlg.getByTestId('plugins-empty')).toContainText('No plugins installed');
+		expect(chunks.length).toBeGreaterThan(0);
+		await expect(dlg.getByRole('button', { name: /Add plugin/ })).toHaveAccessibleName(
+			'+ Add plugin'
+		);
 		await page.keyboard.press('Escape');
 		await expect(dlg).toBeHidden();
 		await expect(page.getByRole('button', { name: 'Plugins', exact: true })).toBeFocused();

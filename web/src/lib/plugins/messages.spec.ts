@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import en from '#lib/i18n/en.json';
+import { translate } from '#lib/i18n/index.js';
+import en from './i18n/en.json';
+import es from './i18n/es.json';
 import {
 	ERROR_CODES,
 	pluginErrorMessage,
@@ -15,6 +17,17 @@ const api = (status: number, code: string, resetAt?: string) => ({
 	problems: [],
 	versions: [],
 	...(resetAt ? { resetAt } : {})
+});
+
+describe('plugin messages', () => {
+	it('es has exactly the keys of en', () => {
+		expect(Object.keys(es).sort()).toEqual(Object.keys(en).sort());
+	});
+
+	it('are added to the dictionaries when this module loads', () => {
+		expect(translate('es', 'plugins.title')).toBe(es['plugins.title']);
+		expect(translate('en', 'plugins.error.busy')).toBe(en['plugins.error.busy']);
+	});
 });
 
 describe('pluginErrorMessage', () => {

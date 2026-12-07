@@ -19,7 +19,8 @@
 			{#each problems as pr, i (i)}
 				{@const m = problemMessage(pr.code)}
 				<li>
-					{#if pr.path}<code>{pr.path}</code>{': '}{/if}{$t(m.key, m.params)}
+					{#if pr.path}<code>{pr.path}</code>:{/if}
+					{$t(m.key, m.params)}
 				</li>
 			{/each}
 		</ul>

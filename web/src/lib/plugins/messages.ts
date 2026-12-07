@@ -1,5 +1,10 @@
-import type { MessageKey } from '#lib/i18n/index.js';
+import { addMessages, type MessageKey } from '#lib/i18n/index.js';
 import type { PluginError, Texts } from './api.js';
+import en from './i18n/en.json';
+import es from './i18n/es.json';
+
+// The plugins.* messages load with the plugins dialog, not with the page (M8e AC8).
+addMessages({ en, es });
 
 export type Message = { key: MessageKey; params?: Record<string, string | number> };
 
