@@ -1,6 +1,8 @@
 package config
 
 import (
+	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -83,5 +85,40 @@ func TestExternalOptionsAreCanonical(t *testing.T) {
               }`
 	if !strings.Contains(string(body), want) {
 		t.Fatalf("options not canonical:\n%s", body)
+	}
+}
+
+// wideDoc has n external cards whose options are a wide array: under the
+// 8 KiB cap compact, but one indented line per item once stored.
+func wideDoc(t *testing.T, n int) Document {
+	t.Helper()
+	items := strings.TrimSuffix(strings.Repeat("0,", 4000), ",")
+	cards := make([]string, n)
+	for i := range cards {
+		cards[i] = fmt.Sprintf(`{"id":"c%d","type":"news.feed","w":1,"h":1,"options":{"a":[%s]}}`, i, items)
+	}
+	doc, err := Decode(strings.NewReader(`{"version":8,"boards":[{"id":"b","slug":"home","title":"Home","sections":[` +
+		`{"id":"s","title":"","span":1,"cards":[` + strings.Join(cards, ",") + `]}]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+func TestReplaceRefusesOversizedStoredDocument(t *testing.T) {
+	s, err := Load(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, etag := s.Get()
+	if _, _, err := s.Replace(etag, wideDoc(t, 2)); err != nil {
+		t.Fatalf("a normal document: %v", err)
+	}
+	before, etag := s.Get()
+	if _, _, err := s.Replace(etag, wideDoc(t, 20)); !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("Replace = %v, want ErrTooLarge", err)
+	}
+	if after, _ := s.Get(); string(after) != string(before) {
+		t.Fatal("the stored document changed")
 	}
 }

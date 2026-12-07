@@ -13,7 +13,8 @@ export const SERVER_CODES = [
 	'unknown_type',
 	'unsupported_version',
 	'invalid_json',
-	'invalid_config'
+	'invalid_config',
+	'too_large'
 ] as const;
 
 /** i18n key for a server error code; unknown codes get a generic message. */

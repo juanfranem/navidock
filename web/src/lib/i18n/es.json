@@ -35,6 +35,7 @@
 	"problem.duplicate": "duplicado",
 	"problem.too_many": "demasiados elementos",
 	"problem.unknown_field": "campo desconocido",
+	"problem.too_large": "el panel sería demasiado grande para guardarlo",
 	"problem.unknown_type": "tipo de tarjeta desconocido",
 	"problem.unsupported_version": "el archivo es de otra versión de NaviDock",
 	"problem.invalid_json": "no es JSON válido",

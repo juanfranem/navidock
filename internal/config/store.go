@@ -21,6 +21,10 @@ const FileName = "config.json"
 // ErrStale means the caller's If-Match no longer matches the stored document.
 var ErrStale = errors.New("config changed since it was read")
 
+// ErrTooLarge means the stored (indented) document would exceed
+// MaxDocumentBytes.
+var ErrTooLarge = errors.New("config too large once stored")
+
 // Store keeps the document in memory and persists every change atomically.
 // Reads never touch the disk; writes are serialised by mu.
 type Store struct {
@@ -131,7 +135,7 @@ func (s *Store) Get() (body []byte, etag string) {
 }
 
 // Replace stores doc if ifMatch equals the current ETag. It returns
-// ErrStale, a *ValidationError, or a write error; on any error the stored
+// ErrStale, a *ValidationError, ErrTooLarge, or a write error; on any error the stored
 // document (memory and disk) is unchanged.
 func (s *Store) Replace(ifMatch string, doc Document) (body []byte, etag string, err error) {
 	s.mu.Lock()
@@ -145,6 +149,9 @@ func (s *Store) Replace(ifMatch string, doc Document) (body []byte, etag string,
 	body, err = marshal(doc, s.types())
 	if err != nil {
 		return nil, "", err
+	}
+	if len(body) > MaxDocumentBytes {
+		return nil, "", ErrTooLarge
 	}
 	if err := s.writeFile(s.path+".bak", s.body); err != nil {
 		return nil, "", err

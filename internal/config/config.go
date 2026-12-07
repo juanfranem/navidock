@@ -18,6 +18,11 @@ import (
 // adds a migration (ADR 0004).
 const CurrentVersion = 8
 
+// MaxDocumentBytes caps a document, both as sent (PUT /api/config) and as
+// stored (indented): a document that grows past it once stored could not be
+// sent back (ADR 0004).
+const MaxDocumentBytes = 1 << 20
+
 // migrations[v] upgrades a decoded version-v document to version v+1.
 var migrations = map[int]func(*Document){
 	// v2 only adds optional link options (status, insecureTls), so a v1
@@ -101,6 +106,7 @@ const (
 	CodeUnknownType        = "unknown_type"
 	CodeUnsupportedVersion = "unsupported_version"
 	CodeInvalidJSON        = "invalid_json"
+	CodeTooLarge           = "too_large"
 )
 
 // DecodeError means the input could not be read as a document at all.

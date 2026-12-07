@@ -22,6 +22,9 @@ async function toResult(res: Response): Promise<ConfigResult> {
 	}
 	if (res.status === 401) return { ok: false, error: { kind: 'unauthenticated' } };
 	if (res.status === 412) return { ok: false, error: { kind: 'stale' } };
+	// Too large as sent or once stored: a problem the editor can explain.
+	if (res.status === 413)
+		return { ok: false, error: { kind: 'invalid', code: 'too_large', details: [] } };
 	if (res.status === 422) {
 		const body = (await res.json()) as { error?: string; details?: Problem[] };
 		return {

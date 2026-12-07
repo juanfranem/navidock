@@ -35,6 +35,7 @@
 	"problem.duplicate": "duplicated",
 	"problem.too_many": "too many items",
 	"problem.unknown_field": "unknown field",
+	"problem.too_large": "the dashboard would be too large to save",
 	"problem.unknown_type": "unknown card type",
 	"problem.unsupported_version": "the file was made by a different NaviDock version",
 	"problem.invalid_json": "not valid JSON",

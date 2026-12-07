@@ -50,3 +50,23 @@ func TestCatalogSwapKeepsConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestPutConfigTooLargeOnceStored(t *testing.T) {
+	store := testStore(t)
+	h := New(Options{Version: "t", Static: builtUI, Config: store})
+	items := strings.TrimSuffix(strings.Repeat("0,", 4000), ",")
+	cards := make([]string, 20)
+	for i := range cards {
+		cards[i] = fmt.Sprintf(`{"id":"c%d","type":"news.feed","w":1,"h":1,"options":{"a":[%s]}}`, i, items)
+	}
+	body := fmt.Sprintf(`{"version":%d,"boards":[{"id":"b","slug":"home","title":"Home","sections":[`+
+		`{"id":"s","title":"","span":1,"cards":[%s]}]}]}`, config.CurrentVersion, strings.Join(cards, ","))
+	if len(body) > config.MaxDocumentBytes {
+		t.Fatalf("the request itself is %d bytes", len(body))
+	}
+	_, etag := store.Get()
+	res := put(t, h, putReq{body: body, contentType: "application/json", ifMatch: etag})
+	if res.Code != http.StatusRequestEntityTooLarge || !strings.Contains(res.Body.String(), `"error":"too_large"`) {
+		t.Fatalf("%d %s", res.Code, res.Body)
+	}
+}
