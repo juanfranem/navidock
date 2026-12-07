@@ -63,7 +63,6 @@
 	"edit.deleteCardConfirm": "Delete the card \"{label}\"?",
 	"edit.moveHandle": "Move {label}",
 	"edit.problems": "Some values were rejected:",
-	"errors.unauthenticated": "Sign in to save changes.",
 	"edit.saveFailed": "Saving failed (HTTP {status}).",
 	"edit.conflictTitle": "Someone else changed the dashboard",
 	"edit.conflictBody": "It was saved from another tab or device after you started editing.",
@@ -132,6 +131,7 @@
 	"theme.import.error.fetch_failed": "Could not download the theme. Check the address and that NaviDock can reach it.",
 	"theme.import.error.too_large": "That file is too large to be a theme.",
 	"theme.import.error.invalid_theme": "That address does not contain a valid NaviDock theme.",
+	"theme.import.error.unauthenticated": "Sign in to import themes.",
 	"form.variant": "Style",
 	"form.variant.compact": "Compact",
 	"form.variant.tile": "Tile",
@@ -141,5 +141,6 @@
 	"edit.customCss": "Custom CSS",
 	"form.css": "CSS",
 	"form.cssHint": "Applies after you save. If it breaks the page, open it with ?⁠safe at the end of the address to turn it off for a while.",
-	"safe.notice": "Safe mode: your custom CSS is turned off. Reload the page without ?safe to use it again."
+	"safe.notice": "Safe mode: your custom CSS is turned off. Reload the page without ?safe to use it again.",
+	"errors.unauthenticated": "Sign in to save changes."
 }

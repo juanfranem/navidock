@@ -79,6 +79,13 @@ describe('Editor', () => {
 		expect(e.dirty).toBe(true);
 	});
 
+	it('overwrite maps a 401 while re-reading to unauthenticated', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(401, { error: 'unauthenticated' })));
+		const e = new Editor(doc, '"v1"');
+		expect(await e.overwrite()).toBe(false);
+		expect(e.failure).toEqual({ kind: 'unauthenticated' });
+	});
+
 	it('keeps the document a 422 refers to, even after later edits', async () => {
 		vi.stubGlobal(
 			'fetch',

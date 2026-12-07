@@ -32,7 +32,7 @@ All options store a self-describing PHC string per user in `auth.json` (`0600`),
 - **B. A, kept in memory only.** Nothing on disk; every restart or update signs everyone out.
 - **C. Stateless signed cookie** (HMAC key in the data dir). No session file, but a stolen cookie cannot be revoked short of rotating the key (which signs everyone out).
 - Cookie in all options: `HttpOnly`, `SameSite=Lax`, `Path=/`; `Secure` when the request arrived over HTTPS (directly, or via a trusted proxy if Q5 = B) or when `NAVIDOCK_SECURE_COOKIES=true`. Plain-http LAN use keeps working.
-- Throttling in all options: after 5 failed logins in 15 minutes for the same client IP or the same username, further attempts get `429` for 15 minutes (in memory). The client IP is the TCP peer unless Q5 = B makes a proxy trusted.
+- Throttling in all options (in memory): after 5 failed logins in 15 minutes from the same client IP, that IP gets `429` for 15 minutes. Failures for one username from many IPs only slow its logins down (a growing delay of a few seconds at most), never block them, so nobody can lock the owner out just by guessing their name. The client IP is the TCP peer unless Q5 = B makes a proxy trusted.
 - **Recommendation: A**, with the cookie and throttling rules above.
 
 ## Q5 — Reverse-proxy header auth (Authelia, Authentik, oauth2-proxy…)

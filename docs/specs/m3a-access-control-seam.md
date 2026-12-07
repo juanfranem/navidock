@@ -21,7 +21,7 @@ Prepare the server and UI for optional login without changing behaviour: every A
 
 ## Design notes
 - `internal/server/access.go`: `type Access int` (`AccessPublic`, `AccessRead`, `AccessWrite`), `type Gate interface{ Allow(*http.Request, Access) bool }`, and a small `routes` helper that registers `pattern → (public bool, handler)` on the API mux and records it for the table test. The gate wraps each protected handler; `Access` is derived from the method.
-- Order stays: allowed hosts → security headers → cross-origin protection → (gate per route) → handler.
+- Order stays: security headers → allowed hosts → cross-origin protection → (gate per route) → handler.
 - `internal/server/session.go`: the session handler takes the gate's view of "enabled / current user"; in M3a it is a constant `{enabled:false,user:null}`. Keep the JSON shape from ADR 0012.
 - Web: `#lib/api/session.ts` (`getSession(fetcher)`), `ApiError` gains `{ kind: 'unauthenticated' }`; the edit store maps it to the i18n key `errors.unauthenticated`. The layout does not use the session yet beyond loading it (M3b decides redirects).
 
