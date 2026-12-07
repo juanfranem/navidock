@@ -1,0 +1,1054 @@
+[
+ {
+  "name": "all valid, canonical in field order",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   },
+   {
+    "key": "note",
+    "type": "text",
+    "labelKey": "l"
+   },
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   },
+   {
+    "key": "link",
+    "type": "url",
+    "labelKey": "l"
+   },
+   {
+    "key": "count",
+    "type": "number",
+    "labelKey": "l",
+    "min": 1,
+    "max": 10
+   },
+   {
+    "key": "on",
+    "type": "boolean",
+    "labelKey": "l"
+   },
+   {
+    "key": "mode",
+    "type": "select",
+    "labelKey": "l",
+    "choices": [
+     {
+      "value": "a",
+      "labelKey": "l"
+     },
+     {
+      "value": "b",
+      "labelKey": "l"
+     }
+    ]
+   },
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3
+   },
+   {
+    "key": "tags",
+    "type": "list",
+    "labelKey": "l",
+    "items": "text",
+    "maxItems": 5,
+    "maxLength": 4
+   }
+  ],
+  "options": {
+   "tags": [
+    "x"
+   ],
+   "urls": [
+    "https://a.lan"
+   ],
+   "mode": "b",
+   "on": true,
+   "count": 3,
+   "link": "http://b.lan/x",
+   "url": "https://c.lan",
+   "note": "n",
+   "label": "Hi"
+  },
+  "problems": [],
+  "canonical": {
+   "label": "Hi",
+   "note": "n",
+   "url": "https://c.lan",
+   "link": "http://b.lan/x",
+   "count": 3,
+   "on": true,
+   "mode": "b",
+   "urls": [
+    "https://a.lan"
+   ],
+   "tags": [
+    "x"
+   ]
+  }
+ },
+ {
+  "name": "optional fields absent stay absent",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   },
+   {
+    "key": "note",
+    "type": "text",
+    "labelKey": "l"
+   },
+   {
+    "key": "link",
+    "type": "url",
+    "labelKey": "l"
+   },
+   {
+    "key": "count",
+    "type": "number",
+    "labelKey": "l",
+    "min": 1,
+    "max": 10
+   },
+   {
+    "key": "on",
+    "type": "boolean",
+    "labelKey": "l"
+   },
+   {
+    "key": "mode",
+    "type": "select",
+    "labelKey": "l",
+    "choices": [
+     {
+      "value": "a",
+      "labelKey": "l"
+     },
+     {
+      "value": "b",
+      "labelKey": "l"
+     }
+    ]
+   },
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3
+   }
+  ],
+  "options": {
+   "label": "Hi"
+  },
+  "problems": [],
+  "canonical": {
+   "label": "Hi"
+  }
+ },
+ {
+  "name": "empty optional values are dropped",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   },
+   {
+    "key": "note",
+    "type": "text",
+    "labelKey": "l"
+   },
+   {
+    "key": "link",
+    "type": "url",
+    "labelKey": "l"
+   },
+   {
+    "key": "mode",
+    "type": "select",
+    "labelKey": "l",
+    "choices": [
+     {
+      "value": "a",
+      "labelKey": "l"
+     },
+     {
+      "value": "b",
+      "labelKey": "l"
+     }
+    ]
+   },
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3
+   }
+  ],
+  "options": {
+   "label": "Hi",
+   "note": "",
+   "link": "",
+   "mode": "",
+   "urls": []
+  },
+  "problems": [],
+  "canonical": {
+   "label": "Hi"
+  }
+ },
+ {
+  "name": "null options is an empty object",
+  "fields": [
+   {
+    "key": "note",
+    "type": "text",
+    "labelKey": "l"
+   }
+  ],
+  "options": null,
+  "problems": [],
+  "canonical": {}
+ },
+ {
+  "name": "options not an object",
+  "fields": [
+   {
+    "key": "note",
+    "type": "text",
+    "labelKey": "l"
+   }
+  ],
+  "options": [
+   1
+  ],
+  "problems": [
+   {
+    "path": "options",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "options a string",
+  "fields": [
+   {
+    "key": "note",
+    "type": "text",
+    "labelKey": "l"
+   }
+  ],
+  "options": "x",
+  "problems": [
+   {
+    "path": "options",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "unknown key",
+  "fields": [
+   {
+    "key": "note",
+    "type": "text",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "nope": 1
+  },
+  "problems": [
+   {
+    "path": "options",
+    "code": "unknown_field"
+   }
+  ]
+ },
+ {
+  "name": "key case must match exactly",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "URL": "https://a.lan"
+  },
+  "problems": [
+   {
+    "path": "options",
+    "code": "unknown_field"
+   }
+  ]
+ },
+ {
+  "name": "text required missing",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   }
+  ],
+  "options": {},
+  "problems": [
+   {
+    "path": "options.label",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "text required blank",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   }
+  ],
+  "options": {
+   "label": "   "
+  },
+  "problems": [
+   {
+    "path": "options.label",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "text required null",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   }
+  ],
+  "options": {
+   "label": null
+  },
+  "problems": [
+   {
+    "path": "options.label",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "text too long (runes)",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   }
+  ],
+  "options": {
+   "label": "ñññññññññññ"
+  },
+  "problems": [
+   {
+    "path": "options.label",
+    "code": "too_long"
+   }
+  ]
+ },
+ {
+  "name": "text at the limit",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   }
+  ],
+  "options": {
+   "label": "ññññññññññ"
+  },
+  "problems": [],
+  "canonical": {
+   "label": "ññññññññññ"
+  }
+ },
+ {
+  "name": "text default max length is 200",
+  "fields": [
+   {
+    "key": "note",
+    "type": "text",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "problems": [
+   {
+    "path": "options.note",
+    "code": "too_long"
+   }
+  ]
+ },
+ {
+  "name": "text not a string",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   }
+  ],
+  "options": {
+   "label": 5
+  },
+  "problems": [
+   {
+    "path": "options.label",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "url required",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {},
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "url not http",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": "ftp://a.lan"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "invalid_url"
+   }
+  ]
+ },
+ {
+  "name": "url javascript",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": "javascript:alert(1)"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "invalid_url"
+   }
+  ]
+ },
+ {
+  "name": "url without host",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": "https://"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "invalid_url"
+   }
+  ]
+ },
+ {
+  "name": "url relative",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": "/x"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "invalid_url"
+   }
+  ]
+ },
+ {
+  "name": "url too long",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": "https://a.lan/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "too_long"
+   }
+  ]
+ },
+ {
+  "name": "url not a string",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": true
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "number below min",
+  "fields": [
+   {
+    "key": "count",
+    "type": "number",
+    "labelKey": "l",
+    "min": 1,
+    "max": 10
+   }
+  ],
+  "options": {
+   "count": 0
+  },
+  "problems": [
+   {
+    "path": "options.count",
+    "code": "out_of_range"
+   }
+  ]
+ },
+ {
+  "name": "number above max",
+  "fields": [
+   {
+    "key": "count",
+    "type": "number",
+    "labelKey": "l",
+    "min": 1,
+    "max": 10
+   }
+  ],
+  "options": {
+   "count": 11
+  },
+  "problems": [
+   {
+    "path": "options.count",
+    "code": "out_of_range"
+   }
+  ]
+ },
+ {
+  "name": "number with a fraction",
+  "fields": [
+   {
+    "key": "count",
+    "type": "number",
+    "labelKey": "l",
+    "min": 1,
+    "max": 10
+   }
+  ],
+  "options": {
+   "count": 2.5
+  },
+  "problems": [
+   {
+    "path": "options.count",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "integral number written with exponent",
+  "fields": [
+   {
+    "key": "count",
+    "type": "number",
+    "labelKey": "l",
+    "min": 1,
+    "max": 10
+   }
+  ],
+  "options": {
+   "count": 1e1
+  },
+  "problems": [],
+  "canonical": {
+   "count": 10
+  }
+ },
+ {
+  "name": "number as a string",
+  "fields": [
+   {
+    "key": "count",
+    "type": "number",
+    "labelKey": "l",
+    "min": 1,
+    "max": 10
+   }
+  ],
+  "options": {
+   "count": "3"
+  },
+  "problems": [
+   {
+    "path": "options.count",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "number required",
+  "fields": [
+   {
+    "key": "count",
+    "type": "number",
+    "labelKey": "l",
+    "min": 1,
+    "max": 10,
+    "required": true
+   }
+  ],
+  "options": {},
+  "problems": [
+   {
+    "path": "options.count",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "boolean false kept",
+  "fields": [
+   {
+    "key": "on",
+    "type": "boolean",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "on": false
+  },
+  "problems": [],
+  "canonical": {
+   "on": false
+  }
+ },
+ {
+  "name": "boolean not a bool",
+  "fields": [
+   {
+    "key": "on",
+    "type": "boolean",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "on": "yes"
+  },
+  "problems": [
+   {
+    "path": "options.on",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "select unknown choice",
+  "fields": [
+   {
+    "key": "mode",
+    "type": "select",
+    "labelKey": "l",
+    "choices": [
+     {
+      "value": "a",
+      "labelKey": "l"
+     },
+     {
+      "value": "b",
+      "labelKey": "l"
+     }
+    ]
+   }
+  ],
+  "options": {
+   "mode": "c"
+  },
+  "problems": [
+   {
+    "path": "options.mode",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "select choice case matters",
+  "fields": [
+   {
+    "key": "mode",
+    "type": "select",
+    "labelKey": "l",
+    "choices": [
+     {
+      "value": "a",
+      "labelKey": "l"
+     },
+     {
+      "value": "b",
+      "labelKey": "l"
+     }
+    ]
+   }
+  ],
+  "options": {
+   "mode": "A"
+  },
+  "problems": [
+   {
+    "path": "options.mode",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "select required",
+  "fields": [
+   {
+    "key": "mode",
+    "type": "select",
+    "labelKey": "l",
+    "choices": [
+     {
+      "value": "a",
+      "labelKey": "l"
+     },
+     {
+      "value": "b",
+      "labelKey": "l"
+     }
+    ],
+    "required": true
+   }
+  ],
+  "options": {
+   "mode": ""
+  },
+  "problems": [
+   {
+    "path": "options.mode",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "list required empty",
+  "fields": [
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3,
+    "required": true
+   }
+  ],
+  "options": {
+   "urls": []
+  },
+  "problems": [
+   {
+    "path": "options.urls",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "list required missing",
+  "fields": [
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3,
+    "required": true
+   }
+  ],
+  "options": {},
+  "problems": [
+   {
+    "path": "options.urls",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "list not an array",
+  "fields": [
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3
+   }
+  ],
+  "options": {
+   "urls": "https://a.lan"
+  },
+  "problems": [
+   {
+    "path": "options.urls",
+    "code": "invalid_format"
+   }
+  ]
+ },
+ {
+  "name": "list too many",
+  "fields": [
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3
+   }
+  ],
+  "options": {
+   "urls": [
+    "https://a.lan",
+    "https://b.lan",
+    "https://c.lan",
+    "https://d.lan"
+   ]
+  },
+  "problems": [
+   {
+    "path": "options.urls",
+    "code": "too_many"
+   }
+  ]
+ },
+ {
+  "name": "list duplicate",
+  "fields": [
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3
+   }
+  ],
+  "options": {
+   "urls": [
+    "https://a.lan",
+    "https://a.lan"
+   ]
+  },
+  "problems": [
+   {
+    "path": "options.urls[1]",
+    "code": "duplicate"
+   }
+  ]
+ },
+ {
+  "name": "list item errors are indexed",
+  "fields": [
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3
+   }
+  ],
+  "options": {
+   "urls": [
+    "ftp://b.lan",
+    3,
+    ""
+   ]
+  },
+  "problems": [
+   {
+    "path": "options.urls[0]",
+    "code": "invalid_url"
+   },
+   {
+    "path": "options.urls[1]",
+    "code": "invalid_format"
+   },
+   {
+    "path": "options.urls[2]",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "list of text items",
+  "fields": [
+   {
+    "key": "tags",
+    "type": "list",
+    "labelKey": "l",
+    "items": "text",
+    "maxItems": 5,
+    "maxLength": 4
+   }
+  ],
+  "options": {
+   "tags": [
+    "ab",
+    "toolong",
+    " "
+   ]
+  },
+  "problems": [
+   {
+    "path": "options.tags[1]",
+    "code": "too_long"
+   },
+   {
+    "path": "options.tags[2]",
+    "code": "required"
+   }
+  ]
+ },
+ {
+  "name": "several problems in field order",
+  "fields": [
+   {
+    "key": "label",
+    "type": "text",
+    "labelKey": "l",
+    "required": true,
+    "maxLength": 10
+   },
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   },
+   {
+    "key": "count",
+    "type": "number",
+    "labelKey": "l",
+    "min": 1,
+    "max": 10
+   }
+  ],
+  "options": {
+   "count": 99,
+   "url": "x"
+  },
+  "problems": [
+   {
+    "path": "options.label",
+    "code": "required"
+   },
+   {
+    "path": "options.url",
+    "code": "invalid_url"
+   },
+   {
+    "path": "options.count",
+    "code": "out_of_range"
+   }
+  ]
+ }
+]
