@@ -57,11 +57,13 @@ type FetcherOptions struct {
 // runs; errors keep the last value and back off.
 type Fetcher struct {
 	cat       *Catalog
-	client    *http.Client
 	userAgent string
-	now       func() time.Time
-	deadline  time.Duration
-	sem       chan struct{}
+	// clientTimeout bounds a whole fetch's requests, a backstop for
+	// integrations that forget to use their context.
+	clientTimeout time.Duration
+	now           func() time.Time
+	deadline      time.Duration
+	sem           chan struct{}
 
 	mu       sync.Mutex
 	cache    map[string]*cacheEntry // by Key
@@ -88,20 +90,38 @@ type call struct {
 }
 
 // NewFetcher returns a Fetcher for the card types of the catalog's current
-// registry, read on every call. All integration requests go through one
-// client built with the outbound rules (ADR 0018).
+// registry, read on every call. Every fetch gets its own client built with
+// the outbound rules (ADR 0018, 0023).
 func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 	now := o.Now
 	if now == nil {
 		now = time.Now
 	}
-	// One client for every fetch. If the "no local address after a public
-	// one" rule is ever turned on (ADR 0019 Q3), the client must be built per
-	// fetch instead: that rule keeps its state per client (ADR 0018).
-	client := outbound.NewClient(outbound.Options{Timeout: phaseTimeout, MaxRedirects: maxRedirects})
-	client.Transport = userAgent{base: client.Transport, ua: o.UserAgent}
-	// A backstop for integrations that forget to use their context.
-	client.Timeout = fetchDeadline
+	return &Fetcher{
+		cat:           cat,
+		clientTimeout: fetchDeadline,
+		userAgent:     o.UserAgent,
+		now:           now,
+		deadline:      fetchDeadline,
+		sem:           make(chan struct{}, maxConcurrentFetches),
+		cache:         map[string]*cacheEntry{},
+		inflight:      map[string]*call{},
+	}
+}
+
+// clientFor builds the client of one fetch: its own, because the "no local
+// address after a public one" rule keeps its state per client (ADR 0019
+// Q3 = B), and skipping certificate checks only when the card's connection
+// opted in (Q6 = A).
+func (f *Fetcher) clientFor(conn *Connection) *http.Client {
+	client := outbound.NewClient(outbound.Options{
+		Timeout:            phaseTimeout,
+		MaxRedirects:       maxRedirects,
+		InsecureTLS:        conn != nil && conn.InsecureTLS,
+		NoLocalAfterPublic: true,
+	})
+	client.Transport = userAgent{base: client.Transport, ua: f.userAgent}
+	client.Timeout = f.clientTimeout
 	follow := client.CheckRedirect
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if err := follow(req, via); err != nil {
@@ -120,16 +140,7 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 		}
 		return nil
 	}
-	return &Fetcher{
-		cat:       cat,
-		client:    client,
-		userAgent: o.UserAgent,
-		now:       now,
-		deadline:  fetchDeadline,
-		sem:       make(chan struct{}, maxConcurrentFetches),
-		cache:     map[string]*cacheEntry{},
-		inflight:  map[string]*call{},
-	}
+	return client
 }
 
 // safeOnRedirect are the request headers kept when a redirect leaves the
@@ -327,7 +338,9 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card) (v Value, er
 			v, err = Value{}, invalidValue("fetch panicked: %v", p)
 		}
 	}()
-	env := Env{HTTP: f.client, UserAgent: f.userAgent, Now: f.now}
+	client := f.clientFor(card.Connection)
+	defer client.CloseIdleConnections()
+	env := Env{HTTP: client, UserAgent: f.userAgent, Now: f.now}
 	v, err = impl.Fetch(ctx, card, env)
 	if err != nil {
 		return Value{}, err

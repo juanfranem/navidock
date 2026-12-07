@@ -135,3 +135,21 @@ func TestNoLocalAfterPublic(t *testing.T) {
 		})
 	}
 }
+
+func TestSetPublicForTest(t *testing.T) {
+	check := noLocalAfterPublic(new(atomic.Bool))
+	restore := SetPublicForTest("127.0.0.1:8080")
+	if err := check("tcp", "127.0.0.1:8080", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := check("tcp", "127.0.0.1:9090", nil); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("local after a test-public address: %v", err)
+	}
+	restore()
+	check = noLocalAfterPublic(new(atomic.Bool))
+	for _, hop := range []string{"127.0.0.1:8080", "127.0.0.1:9090"} {
+		if err := check("tcp", hop, nil); err != nil {
+			t.Fatalf("after restore, %s: %v", hop, err)
+		}
+	}
+}

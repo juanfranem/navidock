@@ -99,7 +99,7 @@ func noLocalAfterPublic(sawPublic *atomic.Bool) func(string, string, syscall.Raw
 			return err
 		}
 		host, _, _ := net.SplitHostPort(address)
-		if !local(net.ParseIP(host)) {
+		if !local(net.ParseIP(host)) || isPublicForTest(address) {
 			sawPublic.Store(true)
 		} else if sawPublic.Load() {
 			return fmt.Errorf("%w: %s after a public address", ErrBlocked, host)
