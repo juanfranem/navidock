@@ -13,13 +13,14 @@ Users see a "Sign in with <name>" button on the login page, understand why an SS
 - [x] AC1 (Vitest) *(independent)*: `getSession` parses `sso` (`{name}` or `null`, `null` when missing) and `user.linked` (false when missing); `linkSSO()` maps `200 {"url"}` → `{ok, url}`, `401` → `unauthenticated`, `404` → `not_configured`; `unlinkSSO()` maps `204`/`401`/`404`. `ssoLoginURL(next)` builds `/api/auth/oidc/login?next=` from `safeReturnPath(next)`.
 - [x] AC2 (Playwright) *(independent)*: with `sso` set, `/login` shows a "Sign in with <name>" link (a plain `<a href>` to `ssoLoginURL(next)`, so no JS navigation is needed) below the password form; with `sso:null` it is absent. The password form stays (Q3 = A).
 - [x] AC3 (Playwright) *(independent)*: `/login?sso_error=<code>` shows a translated message for each code (`expired`, `denied`, `failed`, `not_linked`, `already_linked`, `login_disabled`, `unavailable`, unknown → generic); the message for `not_linked` says to sign in with a password first and link the account from the user menu. The query parameter is removed from the address bar after it is shown.
-- [ ] AC4 (Playwright) *(pending Q2)*: signed in with a session and `sso` set, the user menu shows "Link single sign-on" when `linked` is false and "Unlink single sign-on" when true; it is hidden for proxy users and when `sso` is null. Link calls `POST /api/auth/oidc/link` and navigates to the returned `url`; unlink asks to confirm, calls `DELETE` and updates the menu. `/?sso=linked` shows a status message; `/?sso_error=already_linked` shows its error on the dashboard.
-- [ ] AC5: every new string in `en` and `es` (parity test); lint, check, unit and e2e pass; initial JS size reported (target: < 1 kB gzip growth, the link/unlink code loaded with the user menu); `ui-verifier` passes.
+- [x] AC4 (Playwright): signed in with a session and `sso` set, the user menu shows "Link single sign-on" when `linked` is false and "Unlink single sign-on" when true; it is hidden for proxy users and when `sso` is null. Link calls `POST /api/auth/oidc/link` and navigates to the returned `url`; unlink asks to confirm, calls `DELETE` and updates the menu. `/?sso=linked` shows a status message; `/?sso_error=already_linked` shows its error on the dashboard.
+- [ ] AC5: every new string in `en` and `es` (parity test); lint, check, unit and e2e pass; initial JS size reported (target: < 1 kB gzip growth, the link/unlink code loaded with the user menu); `ui-verifier` passes. — *Done: en/es strings, lint, check, Vitest, Playwright; initial JS 57.8 kB gzip (+0.8 kB). Left: `ui-verifier`.*
 
 ## Design notes
 - The SSO button is a link, not a `fetch`: the browser must follow the `302` to the IdP itself.
 - Error and status messages come from the query string only as a code looked up in the i18n table; the raw value is never rendered.
-- Link/unlink live in the existing user menu component; no new route, no new dependency.
+- Link/unlink live in the existing user menu component; no new route, no new dependency. The link/unlink calls (`#lib/auth/sso.ts`) load when the item is chosen, and the dashboard notice (`SSONotice.svelte`) only when the address has `sso` or `sso_error`, to keep the initial JS growth under 1 kB.
+- Unlink confirms with the browser's `confirm()`, as removing a user does in "Users & login". A `503` from `POST /link` shows the "provider cannot be reached" message.
 
 ## Security considerations
 - No secrets or tokens reach the browser; the only new data is `sso.name` (rendered as text).

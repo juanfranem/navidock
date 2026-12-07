@@ -34,6 +34,26 @@ NAVIDOCK_AUTH_HEADER=Remote-User           # the header with the signed-in user 
 - `NAVIDOCK_TRUSTED_PROXIES` alone (without the header) only makes NaviDock use `X-Forwarded-For` and `X-Forwarded-Proto` from the proxy, so failed-login limits apply to the real visitor and the session cookie is marked secure behind HTTPS. Without it, every visitor behind the proxy shares the proxy's address for those limits.
 - These settings are deliberately not editable from the web panel.
 
+### Single sign-on (OIDC)
+NaviDock can sign people in through an OpenID Connect provider (Authentik, Keycloak, Authelia, Google…). Create a **confidential** client (with a client secret) at the provider, register this redirect URL exactly, and set:
+
+```sh
+NAVIDOCK_OIDC_ISSUER=https://auth.example.lan/application/o/navidock/   # the provider's issuer URL (or -oidc-issuer)
+NAVIDOCK_OIDC_CLIENT_ID=navidock                                        # (or -oidc-client-id)
+NAVIDOCK_OIDC_CLIENT_SECRET_FILE=/run/secrets/navidock_oidc             # file with the secret (or -oidc-client-secret-file)
+# NAVIDOCK_OIDC_CLIENT_SECRET=...                                       # or the secret itself, if you cannot use a file
+NAVIDOCK_OIDC_REDIRECT_URL=https://dash.example.lan/api/auth/oidc/callback  # register this at the provider (or -oidc-redirect-url)
+NAVIDOCK_OIDC_NAME=Authentik                                            # button label, "Sign in with Authentik" (default "SSO")
+```
+
+- Set all four of issuer, client id, secret and redirect URL, or none (single sign-on off). A partial set, an `http://` issuer or redirect URL (only `localhost` and loopback addresses may use http), or a redirect URL not ending in `/api/auth/oidc/callback` stops NaviDock at start-up with a message naming the setting. The secret file is read once at start-up; a trailing newline is ignored. The secret is never logged, stored in the data directory or sent to the browser.
+- **Authentik:** create an OAuth2/OpenID provider (confidential client, redirect URI as above) and an application for it; the issuer is `https://<authentik>/application/o/<application slug>/`.
+- **Keycloak:** create an OpenID Connect client with *Client authentication* on and the redirect URI as above; the issuer is `https://<keycloak>/realms/<realm>`.
+- **Linking an account:** single sign-on needs login on. Each user signs in once with their password, opens the menu with their name and chooses **Link single sign-on**; after signing in at the provider, their NaviDock account is linked to that provider account. From then on **Sign in with …** on the sign-in page signs them in. A provider account that is not linked is refused: nobody gets in without a NaviDock account. **Unlink single sign-on** in the same menu, or deleting the user, removes the link.
+- Signing in through the provider gives an ordinary NaviDock session (signing out ends only the NaviDock session). Disabling someone at the provider takes effect at their next sign-in; unlink or delete them in NaviDock to lock them out at once.
+- **Recovery:** password sign-in always keeps working, so a provider outage never locks you out, and `-reset-auth` works as above. NaviDock contacts the provider only when someone uses single sign-on, not at start-up. Keep NaviDock's and the provider's clocks in sync: ID tokens are checked against their expiry time.
+- The provider is reached with the same rules as integrations (private LAN addresses allowed; link-local and cloud metadata addresses refused). These settings are deliberately not editable from the web panel.
+
 ## Host names
 NaviDock only answers requests addressed to `localhost`, an IP address, or a host name you allow. This blocks DNS-rebinding attacks from other websites. If you open NaviDock by name (for example `navidock.home.lan` or your reverse-proxy domain), list it once:
 
