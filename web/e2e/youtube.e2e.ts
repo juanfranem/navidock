@@ -108,3 +108,84 @@ test('a handle is refused with a translated error', async ({ page, request }) =>
 	};
 	expect(saved.boards[0].sections[0].cards).toHaveLength(0);
 });
+
+// M7f: Google Takeout subscriptions.csv, read in the browser. Files are
+// generated here with invented ids (UC + 22 characters).
+const id = (n: number) => `UCnavidockTakeoutChan${String(n).padStart(3, '0')}`;
+
+async function openNewCard(page: Page) {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('button', { name: '+ Add card' }).click();
+	await page
+		.getByRole('dialog', { name: 'What kind of card?' })
+		.getByRole('button', { name: 'YouTube' })
+		.click();
+	return page.getByRole('dialog', { name: 'New card: YouTube' });
+}
+
+async function importCsv(page: Page, csv: string) {
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Import from Google Takeout' }).click();
+	await (
+		await chooser
+	).setFiles({ name: 'subscriptions.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+}
+
+test('a Takeout subscriptions.csv fills the channels and saves only the ids', async ({
+	page,
+	request
+}) => {
+	const uploads: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() !== 'GET') uploads.push(`${r.method()} ${r.url()}`);
+	});
+	const dlg = await openNewCard(page);
+	await expect(dlg).toContainText('only the channel IDs are kept');
+	const csv =
+		'\uFEFFID del canal,URL del canal,Título del canal\r\n' +
+		`${id(1)},http://www.youtube.com/channel/${id(1)},Taller Ficticio\r\n` +
+		`${id(2)},http://www.youtube.com/channel/${id(2)},"Racks, cables y más"\r\n` +
+		`${id(1)},http://www.youtube.com/channel/${id(1)},Taller Ficticio\r\n`;
+	await importCsv(page, csv);
+	await expect(dlg.getByRole('status')).toHaveText('Channels added: 2.');
+	const channels = dlg.getByRole('group', { name: 'Channels' });
+	await expect(channels.getByLabel('Item 1', { exact: true })).toHaveValue(id(1));
+	await expect(channels.getByLabel('Item 2', { exact: true })).toHaveValue(id(2));
+	expect(uploads).toEqual([]);
+
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	const saved = (await (await request.get('/api/config')).json()) as {
+		boards: { sections: { cards: { options: unknown }[] }[] }[];
+	};
+	expect(saved.boards[0].sections[0].cards[0].options).toMatchObject({
+		channels: [id(1), id(2)]
+	});
+});
+
+test('a Takeout import stops at 50 channels and says how many did not fit', async ({ page }) => {
+	const dlg = await openNewCard(page);
+	const channels = dlg.getByRole('group', { name: 'Channels' });
+	await channels.getByRole('button', { name: '+ Add' }).click();
+	await channels.getByLabel('Item 1', { exact: true }).fill(CHANNEL);
+	const rows = Array.from({ length: 52 }, (_, i) => `${id(i)},u,t`).join('\n');
+	await importCsv(page, `Channel Id,Channel Url,Channel Title\n${CHANNEL},u,t\n${rows}\n`);
+	await expect(dlg.getByRole('status')).toHaveText(
+		'Channels added: 49. Already listed: 1. Not added, over the limit of 50: 3.'
+	);
+	await expect(channels.getByRole('textbox')).toHaveCount(50);
+	await expect(channels.getByLabel('Item 1', { exact: true })).toHaveValue(CHANNEL);
+	await expect(channels.getByLabel('Item 50', { exact: true })).toHaveValue(id(48));
+	await expect(channels.getByRole('button', { name: '+ Add' })).toBeDisabled();
+});
+
+test('a file that is not a Takeout export leaves the list unchanged', async ({ page }) => {
+	const dlg = await openNewCard(page);
+	await importCsv(page, 'name,age\nalice,3\n');
+	await expect(dlg.getByRole('status')).toHaveText(
+		'No channel IDs found in this file. Choose the subscriptions file of your Takeout export.'
+	);
+	await expect(dlg.getByRole('group', { name: 'Channels' }).getByRole('textbox')).toHaveCount(0);
+});
