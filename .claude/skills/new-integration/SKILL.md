@@ -29,7 +29,13 @@ The contract is in ADR 0014–0018 and 0023; `internal/integration/news` (M4e) i
 - Concurrency inside one fetch is bounded (news: 2 at a time) and stops with `ctx`.
 
 ## 4. Connections and secrets (ADR 0023)
-Only for services with a base URL or credentials shared by several cards: declare `Manifest.Connection` (`URLField` or a fixed `Origin`, optional `Secret`, `InsecureTLS` only if self-signed certificates are expected) and a `connection` field on the card. `Fetch` reads `card.Connection` (options, origin); the host injects the secret header and keeps certificate skipping to that origin. Public services with no key (feeds) need none.
+Only for services with a base URL or credentials shared by several cards: declare `Manifest.Connection` (`URLField` or a fixed `Origin`, optional `Secret`, `InsecureTLS` only if self-signed certificates are expected) and a `connection` field on the card. `Fetch` reads `card.Connection` (options, origin); the host injects the secret header and keeps certificate skipping to that origin. Public services with no key (feeds) need none. `internal/integration/aemet` (M4f) is the worked example:
+- **Never read or log the secret**: it is not in `Card` or `Env`. The host adds it to every request whose origin is the connection's, and to no other.
+- **Fixed upstream**: keep the base URL in the struct (`New()` for the real service, an unexported `newWithBase` for tests) and derive `Origin` from it, so tests against `httptest` (http on loopback is accepted) get the key injected too.
+- **Follow-up URLs** from a response (AEMET's `datos`) are followed only on the same scheme and host; anything else is `invalid_response` with no request.
+- **Implement `ConnectionTester`** with one cheap request so the dialog's "Test" works; map its errors like `Fetch`.
+- **Tests**: run at least one fetch through `integration.NewFetcher` with an in-memory `SecretSource` and assert the header on the `httptest` side, plus one with no secret asserting `missing_secret` and no request.
+- Help texts say where the user gets the key and whether it expires.
 
 ## 5. Fixtures and tests
 - Fixtures are handcrafted or recorded from the service's **official API docs**; cite the doc in the spec's Test strategy. No real responses with personal data, no secrets.
