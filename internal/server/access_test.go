@@ -45,6 +45,8 @@ func TestRouteAccessClasses(t *testing.T) {
 		"/api/integrations":               "method",
 		"/api/values":                     "method",
 		"/api/auth/settings":              "write",
+		"/api/auth/users":                 "write",
+		"/api/auth/users/{name}":          "write",
 		"/api/auth/users/{name}/password": "write",
 	}
 	_, got := apiRoutes(Options{Version: "t", Static: builtUI, Config: testStore(t), Auth: testAuth(t)})

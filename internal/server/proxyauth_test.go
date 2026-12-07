@@ -114,3 +114,18 @@ func TestThrottleUsesForwardedClient(t *testing.T) {
 	// Another client behind the same proxy is not blocked.
 	wantStatus(t, login("203.0.113.8", "password1"), http.StatusNoContent, "")
 }
+
+func TestProxyUserCanResetAnotherUsersPassword(t *testing.T) {
+	h := proxyServer(t)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/api/auth/users/admin/password",
+		strings.NewReader(`{"new":"password9"}`))
+	req.Host = "localhost"
+	req.RemoteAddr = "10.0.0.2:40000"
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Remote-User", "ana")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	wantStatus(t, rec, http.StatusNoContent, "")
+	res := send(t, h, authReq{method: http.MethodPost, path: "/api/auth/login", body: `{"username":"admin","password":"password9"}`})
+	wantStatus(t, res, http.StatusNoContent, "")
+}

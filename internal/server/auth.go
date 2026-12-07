@@ -98,6 +98,7 @@ type authHandlers struct {
 	svc     *auth.Service
 	secure  bool
 	proxies TrustedProxies
+	proxy   headerAuth
 }
 
 func (a authHandlers) setCookie(w http.ResponseWriter, r *http.Request, token string) {
@@ -169,6 +170,10 @@ func writeAuthError(w http.ResponseWriter, err error, invalid, prefix string) {
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", nil)
 	case errors.Is(err, auth.ErrLoginDisabled), errors.Is(err, auth.ErrNotEnabled):
 		writeError(w, http.StatusConflict, "login_disabled", nil)
+	case errors.Is(err, auth.ErrLastUser):
+		writeError(w, http.StatusConflict, "last_user", nil)
+	case errors.Is(err, auth.ErrUnknownUser):
+		writeError(w, http.StatusNotFound, "unknown_user", nil)
 	case errors.Is(err, auth.ErrBusy):
 		w.Header().Set("Retry-After", "5")
 		writeError(w, http.StatusServiceUnavailable, "busy", nil)
@@ -266,19 +271,17 @@ func (a authHandlers) settings(w http.ResponseWriter, r *http.Request) {
 	a.writeSettings(w)
 }
 
-// password answers PUT /api/auth/users/{name}/password: a signed-in user
-// changes their own password (other users' come with M3c).
+// password answers PUT /api/auth/users/{name}/password. Your own password
+// needs the current one; another user's is set without it (any signed-in
+// user may, ADR 0013 Q1, M3c) and ends all of their sessions.
 func (a authHandlers) password(w http.ResponseWriter, r *http.Request) {
 	if !onlyMethod(w, r, http.MethodPut) {
 		return
 	}
-	user, ok := requestUser(a.svc, r)
-	if !ok {
-		writeUnauthenticated(w)
-		return
-	}
-	if strings.ToLower(r.PathValue("name")) != user {
-		writeError(w, http.StatusForbidden, "forbidden", nil)
+	self, hasSession := requestUser(a.svc, r)
+	proxyUser, viaProxy := a.proxy.user(r)
+	if !hasSession && !viaProxy {
+		a.notSignedIn(w)
 		return
 	}
 	var body struct {
@@ -288,9 +291,91 @@ func (a authHandlers) password(w http.ResponseWriter, r *http.Request) {
 	if !decodeAuthJSON(w, r, &body) {
 		return
 	}
-	if err := a.svc.ChangePassword(a.proxies.clientIP(r), user, body.Current, body.New, sessionToken(r)); err != nil {
+	name := strings.ToLower(r.PathValue("name"))
+	var err error
+	switch {
+	case hasSession && name == self:
+		err = a.svc.ChangePassword(a.proxies.clientIP(r), self, body.Current, body.New, sessionToken(r))
+	case viaProxy && name == strings.ToLower(proxyUser):
+		// Your own password is changed only from a local session (M3d): the
+		// proxy, not NaviDock, checks who you are.
+		writeUnauthenticated(w)
+		return
+	default:
+		err = a.svc.SetPassword(name, body.New)
+	}
+	if err != nil {
 		writeAuthError(w, err, "invalid_password", "")
 		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// notSignedIn answers a user-management call without a signed-in user: the
+// gate lets those through only while login is off.
+func (a authHandlers) notSignedIn(w http.ResponseWriter) {
+	if !a.svc.Settings().Enabled {
+		writeError(w, http.StatusConflict, "login_disabled", nil)
+		return
+	}
+	writeUnauthenticated(w)
+}
+
+type userJSON struct {
+	Name string `json:"name"`
+}
+
+// users answers GET /api/auth/users (the list) and POST (add a user).
+func (a authHandlers) users(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead:
+		names, err := a.svc.Users()
+		if err != nil {
+			writeAuthError(w, err, "invalid_user", "")
+			return
+		}
+		list := make([]userJSON, len(names))
+		for i, n := range names {
+			list[i] = userJSON{Name: n}
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, struct {
+			Users []userJSON `json:"users"`
+		}{list})
+	case http.MethodPost:
+		var body struct {
+			Username string `json:"username"`
+			Password string `json:"password"`
+		}
+		if !decodeAuthJSON(w, r, &body) {
+			return
+		}
+		name, err := a.svc.AddUser(body.Username, body.Password)
+		if err != nil {
+			writeAuthError(w, err, "invalid_user", "")
+			return
+		}
+		writeJSON(w, http.StatusCreated, userJSON{Name: name})
+	default:
+		w.Header().Set("Allow", "GET, HEAD, POST")
+		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
+	}
+}
+
+// user answers DELETE /api/auth/users/{name}. Deleting yourself also clears
+// your cookie (the session is already gone).
+func (a authHandlers) user(w http.ResponseWriter, r *http.Request) {
+	if !onlyMethod(w, r, http.MethodDelete) {
+		return
+	}
+	name := strings.ToLower(r.PathValue("name"))
+	self, _ := requestUser(a.svc, r) // read before the session goes away
+	if err := a.svc.DeleteUser(name); err != nil {
+		writeAuthError(w, err, "invalid_user", "")
+		return
+	}
+	if self == name {
+		a.clearCookie(w, r)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
