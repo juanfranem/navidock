@@ -28,12 +28,21 @@ export function pollValues(
 		...timing
 	}: { fetcher?: typeof fetch; interval?: number; doc?: VisibilitySource; now?: () => number } = {}
 ): () => void {
-	return startPolling(
+	// A new board starts without the last board's failure, and answers that
+	// arrive after stop() are ignored.
+	sink.failed = false;
+	let stopped = false;
+	const stop = startPolling(
 		() =>
 			getValues(ids, fetcher).then((results) => {
+				if (stopped) return;
 				sink.failed = results === null;
 				if (results) sink.results = { ...sink.results, ...results };
 			}),
 		timing
 	);
+	return () => {
+		stopped = true;
+		stop();
+	};
 }

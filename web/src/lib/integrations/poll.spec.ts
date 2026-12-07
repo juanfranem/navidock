@@ -79,3 +79,17 @@ describe('pollValues', () => {
 		stop();
 	});
 });
+
+describe('pollValues on a new board', () => {
+	it('clears an old failure and ignores answers after stop', async () => {
+		const sink: ValuesSink = { results: {}, failed: true };
+		let answer!: (r: Response) => void;
+		const fetcher = vi.fn(() => new Promise<Response>((r) => (answer = r)));
+		const stop = pollValues(['n'], sink, { fetcher, doc: new FakeDoc(), interval: 1000 });
+		expect(sink.failed).toBe(false);
+		stop();
+		answer(new Response('', { status: 500 }));
+		await flush();
+		expect(sink.failed).toBe(false);
+	});
+});

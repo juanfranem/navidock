@@ -1090,5 +1090,40 @@
     "code": "invalid_url"
    }
   ]
+ },
+ {
+  "name": "url with a bare percent in the query",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": "https://a.lan/?q=100%"
+  },
+  "problems": []
+ },
+ {
+  "name": "url with a bad escape in the fragment",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": "https://a.lan/#50%"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "invalid_url"
+   }
+  ]
  }
 ]

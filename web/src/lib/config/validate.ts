@@ -21,11 +21,21 @@ function text(s: string, required: boolean, max: number): string | undefined {
 
 // Go's url.Parse refuses these; the browser's URL parser would quietly fix them.
 // eslint-disable-next-line no-control-regex -- control characters are the point
-const NOT_PARSED_BY_GO = /[\x00-\x1f\x7f]|%(?![0-9a-fA-F]{2})/;
+const CONTROL = /[\x00-\x1f\x7f]/;
+const BAD_ESCAPE = /%(?![0-9a-fA-F]{2})/;
+
+/** Go checks % escapes everywhere except in the query, which it keeps as is. */
+function badEscape(s: string): boolean {
+	const hash = s.indexOf('#');
+	const beforeHash = hash < 0 ? s : s.slice(0, hash);
+	const q = beforeHash.indexOf('?');
+	const checked = (q < 0 ? beforeHash : beforeHash.slice(0, q)) + (hash < 0 ? '' : s.slice(hash));
+	return BAD_ESCAPE.test(checked);
+}
 
 /** Same rule as Go's IsWebURL: absolute http/https with a host. */
 export function isWebURL(s: string): boolean {
-	if (NOT_PARSED_BY_GO.test(s)) return false;
+	if (CONTROL.test(s) || badEscape(s)) return false;
 	try {
 		const u = new URL(s);
 		return (u.protocol === 'http:' || u.protocol === 'https:') && u.host !== '';
