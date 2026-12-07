@@ -236,7 +236,10 @@ test('a new key is typed once and saved after the dashboard', async ({ page }) =
 	await form.getByRole('button', { name: 'Replace' }).click();
 	const input = form.getByLabel('API key');
 	await expect(input).toHaveAttribute('type', 'password');
-	await expect(input).toHaveAttribute('autocomplete', 'off');
+	// Password managers must not save or fill it.
+	await expect(input).toHaveAttribute('autocomplete', 'new-password');
+	await expect(input).toHaveAttribute('data-1p-ignore', '');
+	await expect(input).toHaveAttribute('data-lpignore', 'true');
 	await expect(input).toHaveValue('');
 	await input.fill(KEY);
 	await form.getByRole('button', { name: 'Apply' }).click();
@@ -309,6 +312,66 @@ test('a key that fails to save stays pending and is reported', async ({ page }) 
 	await alert.getByRole('button', { name: 'Connections' }).click();
 	await expect(page.getByRole('dialog', { name: 'Edit connection' })).toBeVisible();
 	expect(m.log).toEqual(['PUT /api/config', 'PUT /api/connections/k1/secret']);
+});
+
+test('a saved key is removed when the address changes and no key is typed', async ({ page }) => {
+	const m = await mock(page, { secret: savedKey });
+	const form = await editK1(page);
+	await form.getByLabel('Server address').fill('https://other.lan');
+	await expect(form.getByText(/saved key was for another address/)).toBeVisible();
+	await form.getByRole('button', { name: 'Apply' }).click();
+	await page
+		.getByRole('dialog', { name: 'Connections' })
+		.getByRole('button', { name: 'Close' })
+		.click();
+	await save(page);
+	expect(m.log).toEqual(['PUT /api/config', 'DELETE /api/connections/k1/secret']);
+});
+
+test('a key waiting for Save does not follow a new address', async ({ page }) => {
+	const m = await mock(page, { secret: {} });
+	const list = await openConnections(page);
+	await list.getByRole('button', { name: '+ Add connection' }).click();
+	let form = page.getByRole('dialog', { name: 'New connection' });
+	await form.getByLabel('Name', { exact: true }).fill('Office');
+	await form.getByLabel('Server address').fill('https://office.lan');
+	await form.getByLabel('API key').fill(KEY);
+	await form.getByRole('button', { name: 'Apply' }).click();
+	await list.getByRole('button', { name: 'Edit Office' }).click();
+
+	form = page.getByRole('dialog', { name: 'Edit connection' });
+	await expect(form.getByTestId('secret-field')).toContainText(
+		'Key saved when you save the dashboard'
+	);
+	await form.getByLabel('Server address').fill('https://elsewhere.lan');
+	await expect(form.getByText(/saved key was for another address/)).toBeVisible();
+	await form.getByRole('button', { name: 'Test' }).click();
+	await expect(form.getByRole('status')).toHaveText('There is no key to test with: type it first');
+	await form.getByRole('button', { name: 'Apply' }).click();
+	await expect(list.getByTestId('connection').nth(1)).toContainText('Key not set');
+	await list.getByRole('button', { name: 'Close' }).click();
+	await save(page);
+	expect(m.log).toEqual(['PUT /api/config']);
+	expect(m.log.some((l) => l.includes('/test'))).toBe(false);
+});
+
+test('a key over the size limit keeps the form open', async ({ page }) => {
+	await mock(page, { secret: savedKey });
+	const form = await editK1(page);
+	await form.getByRole('button', { name: 'Replace' }).click();
+	await form.getByLabel('API key').fill('k'.repeat(4097));
+	await form.getByRole('button', { name: 'Apply' }).click();
+	await expect(form).toBeVisible();
+	await expect(form.getByText('too long', { exact: false })).toBeVisible();
+});
+
+test('Test after Remove asks for a key instead of using the saved one', async ({ page }) => {
+	const m = await mock(page, { secret: savedKey });
+	const form = await editK1(page);
+	await form.getByRole('button', { name: 'Remove' }).click();
+	await form.getByRole('button', { name: 'Test' }).click();
+	await expect(form.getByRole('status')).toHaveText('There is no key to test with: type it first');
+	expect(m.log).toEqual([]);
 });
 
 test('Test sends the draft and the typed key, and explains the answer', async ({ page }) => {

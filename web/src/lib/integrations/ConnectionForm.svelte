@@ -9,7 +9,7 @@
 	import { canonicalOptions, defaultOptions } from './fields.js';
 	import SchemaForm from './SchemaForm.svelte';
 	import SecretField from './SecretField.svelte';
-	import { keyState, plainHttp, validateConnection } from './connections.js';
+	import { bindingOf, keyState, plainHttp, validateConnection } from './connections.js';
 	import { integrationText } from './text.js';
 	import { errorKey } from './views.js';
 
@@ -101,15 +101,8 @@
 	const optionProblems = $derived(problems.filter((p) => p.path.startsWith('options')));
 
 	const insecure = $derived(spec.insecureTls && insecureTls);
-	const key = $derived(
-		keyState(
-			spec,
-			{ id, integration, name, insecureTls: insecure, options },
-			savedConn,
-			pending,
-			status
-		)
-	);
+	const live = $derived<Connection>({ id, integration, name, insecureTls: insecure, options });
+	const key = $derived(keyState(spec, live, savedConn, pending, status));
 	/** A key that will be used: saved for this address, or waiting for Save. */
 	const saved = $derived(key === 'pending' || key === 'saved');
 	const typing = $derived(!!spec.secret && secret !== '');
@@ -127,17 +120,19 @@
 
 	function secretChange(): SecretChange | null | undefined {
 		if (!spec.secret) return pending ? null : undefined;
-		// A key saved for another address no longer applies: remove it.
-		if (key === 'other' && mode === 'keep' && secret === '') return { kind: 'remove' };
+		// A key for another address no longer applies: drop one waiting for
+		// Save, remove the saved one.
+		if (key === 'other' && mode === 'keep' && secret === '')
+			return pending?.kind === 'set' && status?.set !== true ? null : { kind: 'remove' };
 		if (mode === 'remove') return { kind: 'remove' };
-		if (secret !== '') return { kind: 'set', value: secret };
+		if (secret !== '') return { kind: 'set', value: secret, bound: bindingOf(spec, live) };
 		if (pending?.kind === 'remove') return null; // "Undo" a removal
 		return undefined;
 	}
 
 	function apply(): boolean {
 		touched = true;
-		if (problems.length > 0) return false;
+		if (problems.length > 0 || secretTooLong) return false;
 		onapply(draft(), secretChange());
 		return true;
 	}
@@ -157,14 +152,19 @@
 
 	async function test() {
 		touched = true;
-		if (problems.length > 0) return;
+		if (problems.length > 0 || secretTooLong) return;
+		// After "Remove" (or with no key for this address) there is nothing to test with.
+		if (spec.secret && secret === '' && (mode === 'remove' || key === 'other' || key === 'none')) {
+			result = { ok: false, key: 'connections.test.noKey' };
+			return;
+		}
 		testing = true;
 		result = null;
 		// The typed key, else the one waiting for Save, else the saved one (server side).
 		const typed =
 			secret !== ''
 				? secret
-				: pending?.kind === 'set' && mode === 'keep'
+				: pending?.kind === 'set' && key === 'pending' && mode === 'keep'
 					? pending.value
 					: undefined;
 		const r = await testConnection(draft(), spec.secret ? typed : undefined);
@@ -199,10 +199,9 @@
 						};
 	}
 
-	const secretError = $derived.by(() => {
-		if (!touched || secret === '') return undefined;
-		return new TextEncoder().encode(secret).length > 4096 ? $t(problemKey('too_long')) : undefined;
-	});
+	// The server's limit (internal/server/connections.go).
+	const secretTooLong = $derived(new TextEncoder().encode(secret).length > 4096);
+	const secretError = $derived(touched && secretTooLong ? $t(problemKey('too_long')) : undefined);
 </script>
 
 <FormDialog
@@ -255,6 +254,7 @@
 			label={text(spec.secret.labelKey)}
 			help={spec.secret.helpKey ? text(spec.secret.helpKey) : undefined}
 			{saved}
+			pending={key === 'pending'}
 			bind:mode
 			bind:value={secret}
 			error={secretError}
@@ -293,7 +293,7 @@
 		color: var(--muted);
 		font-size: 0.875rem;
 	}
-	.warning {
+	.hint.warning {
 		margin: -0.25rem 0 0.75rem;
 		color: var(--danger);
 	}

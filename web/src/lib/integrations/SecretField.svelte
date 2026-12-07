@@ -11,6 +11,7 @@
 		label,
 		help,
 		saved,
+		pending = false,
 		mode = $bindable(),
 		value = $bindable(),
 		error
@@ -19,6 +20,8 @@
 		help?: string;
 		/** A key is saved or waiting to be saved. */
 		saved: boolean;
+		/** The key is not saved yet: it is sent when the dashboard is saved. */
+		pending?: boolean;
 		mode: 'keep' | 'replace' | 'remove';
 		value: string;
 		/** A translated problem with the typed value. */
@@ -48,8 +51,12 @@
 				bind:this={input}
 				bind:value
 				type="password"
-				autocomplete="off"
+				autocomplete="new-password"
 				spellcheck="false"
+				data-1p-ignore
+				data-lpignore="true"
+				data-bwignore
+				data-form-type="other"
 				aria-invalid={!!error}
 				aria-describedby="{id}-err{help ? ` ${id}-help` : ''}"
 			/>
@@ -66,7 +73,7 @@
 				<span>{$t('connections.secret.willRemove')}</span>
 				<button type="button" class="link" onclick={keep}>{$t('connections.secret.undo')}</button>
 			{:else}
-				<span>{$t('connections.secret.saved')}</span>
+				<span>{$t(pending ? 'connections.state.pending' : 'connections.secret.saved')}</span>
 				<button type="button" class="link" onclick={replace}>
 					{$t('connections.secret.replace')}
 				</button>
@@ -104,7 +111,7 @@
 		padding: 0;
 		border: 0;
 		background: none;
-		color: var(--accent);
+		color: inherit;
 		font: inherit;
 		font-size: 0.875rem;
 		text-decoration: underline;

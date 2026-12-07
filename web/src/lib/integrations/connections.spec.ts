@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardSpec, ConnectionSpec } from '#lib/api/integrations.js';
-import type { ConfigDocument } from '#lib/config/types.js';
+import type { ConfigDocument, Connection } from '#lib/config/types.js';
 import {
 	connectionOrigin,
 	keyState,
@@ -50,7 +50,7 @@ describe('keyState', () => {
 	const on = { set: true as const, matches: true, updatedAt: '' };
 	type Pending = Parameters<typeof keyState>[3];
 	type Status = Parameters<typeof keyState>[4];
-	const ks = (draft: typeof saved, pending: Pending, status: Status) =>
+	const ks = (draft: Connection, pending: Pending, status: Status) =>
 		keyState(spec, draft, saved, pending, status);
 
 	it('puts pending changes first, then the server state for the draft', () => {
@@ -63,6 +63,16 @@ describe('keyState', () => {
 		expect(ks(saved, undefined, { ...on, matches: false })).toBe('other');
 		expect(ks({ ...saved, options: { url: 'https://b.lan' } }, undefined, on)).toBe('other');
 		expect(keyState(spec, saved, undefined, undefined, on)).toBe('other');
+	});
+
+	it('binds a key waiting for Save to what it was typed for', () => {
+		const bound = { integration: 'jf', origin: 'https://a.lan', insecureTls: false };
+		const set = { kind: 'set' as const, value: 'x', bound };
+		expect(ks(saved, set, undefined)).toBe('pending');
+		expect(ks({ ...saved, options: { url: 'https://a.lan/p' } }, set, undefined)).toBe('pending');
+		expect(ks({ ...saved, options: { url: 'https://b.lan' } }, set, undefined)).toBe('other');
+		expect(ks({ ...saved, insecureTls: true }, set, undefined)).toBe('other');
+		expect(ks({ ...saved, integration: 'x' }, set, undefined)).toBe('other');
 	});
 });
 

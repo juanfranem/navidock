@@ -1,7 +1,7 @@
 // Pure helpers of the Connections dialog (M4d3, ADR 0023).
 import type { SecretStatus } from '#lib/api/connections.js';
 import type { CardSpec, ConnectionSpec } from '#lib/api/integrations.js';
-import type { SecretChange } from '#lib/edit/editor.svelte.js';
+import type { SecretBinding, SecretChange } from '#lib/edit/editor.svelte.js';
 import type { Connection, ConfigDocument, Problem } from '#lib/config/types.js';
 import { validateOptions } from './fields.js';
 
@@ -39,6 +39,24 @@ export function sameBinding(spec: ConnectionSpec, draft: Connection, saved: Conn
 	);
 }
 
+/** What a key typed now for `draft` is bound to. */
+export function bindingOf(spec: ConnectionSpec, draft: Connection): SecretBinding {
+	return {
+		integration: draft.integration,
+		origin: connectionOrigin(spec, draft.options),
+		insecureTls: draft.insecureTls === true
+	};
+}
+
+/** Whether a key bound to `b` may be sent for `draft` (same rule as the server). */
+function bindsTo(spec: ConnectionSpec, b: SecretBinding, draft: Connection): boolean {
+	return (
+		b.integration === draft.integration &&
+		b.origin === connectionOrigin(spec, draft.options) &&
+		(!draft.insecureTls || b.insecureTls)
+	);
+}
+
 /**
  * What the user should know about a connection's key: waiting for Save
  * (pending, removing), saved and usable, saved for another address or
@@ -53,7 +71,8 @@ export function keyState(
 	pending: SecretChange | undefined,
 	status: SecretStatus | null | undefined
 ): KeyState {
-	if (pending?.kind === 'set') return 'pending';
+	if (pending?.kind === 'set')
+		return !pending.bound || bindsTo(spec, pending.bound, draft) ? 'pending' : 'other';
 	if (pending?.kind === 'remove') return 'removing';
 	if (status === undefined) return 'loading';
 	if (status === null) return 'unknown';

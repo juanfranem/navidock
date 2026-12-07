@@ -57,7 +57,7 @@
 
 	// svelte-ignore state_referenced_locally
 	let form = $state<{ id: string; value?: Connection } | null>(
-		open && connections.some((c) => c.id === open)
+		open && connections.some((c) => c.id === open && manifestOf(c.integration))
 			? { id: open, value: connections.find((c) => c.id === open) }
 			: null
 	);
@@ -99,8 +99,8 @@
 				{@const state = stateOf(c)}
 				<li data-testid="connection">
 					<div class="info">
-						<strong>{c.name}</strong>
-						<span class="meta">
+						<strong title={c.name}>{c.name}</strong>
+						<span class="meta" title={origin}>
 							{m?.connection
 								? integrationText(m, m.connection.labelKey, $locale)
 								: c.integration}{origin ? ` · ${origin}` : ''}
@@ -179,7 +179,8 @@
 		gap: 0.125rem;
 		font-size: 0.875rem;
 	}
-	.info > * {
+	.info > strong,
+	.meta {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

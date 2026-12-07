@@ -13,8 +13,19 @@ export type SaveFailure =
 	/** The document was saved, but connection's secret change was not (it stays pending). */
 	| { kind: 'secret'; connection: string; error: ConnectionError };
 
-/** A connection's secret change waiting for save() (M4d3). */
-export type SecretChange = { kind: 'set'; value: string } | { kind: 'remove' };
+/**
+ * A connection's secret change waiting for save() (M4d3). `bound` is what
+ * the key was typed for; once the draft points elsewhere it no longer
+ * applies, as a saved key would not (ADR 0023).
+ */
+export type SecretChange =
+	{ kind: 'set'; value: string; bound?: SecretBinding } | { kind: 'remove' };
+
+export interface SecretBinding {
+	integration: string;
+	origin: string;
+	insecureTls: boolean;
+}
 
 /**
  * A draft copy of the whole document. Every edit replaces the draft; nothing

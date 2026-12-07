@@ -64,11 +64,16 @@
 <style>
 	.field {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: flex-end;
-		gap: 0.375rem;
+		column-gap: 0.375rem;
 	}
 	.field label {
-		flex: 1;
+		flex: 1 1 12rem;
+		min-width: 0;
+	}
+	select {
+		width: 100%;
 		min-width: 0;
 	}
 	button {

@@ -18,7 +18,7 @@ In edit mode the user opens "Connections", adds a connection (integration, name,
 - [x] AC6 (Playwright): warnings: a connection URL starting with `http:` while a key is set or typed shows "The key will be sent unencrypted"; the TLS opt-out uses the link-status wording and warning.
 - [x] AC7 (Playwright): in a card dialog, a `connection` field lists only connections of the card's integration, preselects the only one when there is exactly one, offers "Manage connections" (opens the dialog and returns), and shows `unknown_connection` from a 422 save. Deleting a connection used by cards is disabled with "Used by N cards".
 - [x] AC8 (Playwright): a card answering `missing_secret` in `/api/values` shows "Key missing — set it in Connections" (with a button opening the dialog in edit mode).
-- [ ] AC9: every new string in `en` and `es` (parity test); `npm run lint`, `npm run check`, Vitest and Playwright pass; the dialog is lazy-loaded and initial JS stays < 150 kB gzip (reported in the PR); `ui-verifier` checks the dialog and card states on desktop and mobile, light and dark.
+- [x] AC9: every new string in `en` and `es` (parity test); `npm run lint`, `npm run check`, Vitest and Playwright pass; the dialog is lazy-loaded and initial JS stays < 150 kB gzip (reported in the PR); `ui-verifier` checks the dialog and card states on desktop and mobile, light and dark.
 
 ## Design notes
 - `web/src/lib/api/connections.ts`; `web/src/lib/integrations/ConnectionsDialog.svelte` (imported with `import()` from `EditBoard`, like other on-demand dialogs), `SecretField.svelte`, `ConnectionField.svelte` used by `SchemaForm` for `type: "connection"`.
