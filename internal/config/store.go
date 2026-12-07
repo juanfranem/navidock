@@ -41,6 +41,8 @@ type Store struct {
 	// builtin are the integration ids in cat at Load: the built-ins, whose
 	// cards are checked strictly; other "<id>.<name>" cards are external.
 	builtin map[string]bool
+	// builtinSet means builtin was given by WithBuiltinIDs.
+	builtinSet bool
 
 	// writeFile is a seam so tests can inject write failures.
 	writeFile func(path string, data []byte) error
@@ -55,6 +57,19 @@ func WithIntegrations(cat *integration.Catalog) Option {
 	return func(s *Store) { s.cat = cat }
 }
 
+// WithBuiltinIDs names the built-in integrations. Without it they are the
+// integrations in the catalog at Load, which is wrong once installed plugins
+// are loaded before the config: their cards would be checked as built-ins.
+func WithBuiltinIDs(ids []string) Option {
+	return func(s *Store) {
+		s.builtin = make(map[string]bool, len(ids))
+		for _, id := range ids {
+			s.builtin[id] = true
+		}
+		s.builtinSet = true
+	}
+}
+
 // Load opens (or, on first start, creates) dir/config.json. A file that
 // cannot be read or validated is an error and is never overwritten.
 func Load(dir string, opts ...Option) (*Store, error) {
@@ -65,7 +80,9 @@ func Load(dir string, opts ...Option) (*Store, error) {
 	for _, o := range opts {
 		o(s)
 	}
-	s.builtin = builtinIDs(s.cat.Current())
+	if !s.builtinSet {
+		s.builtin = builtinIDs(s.cat.Current())
+	}
 
 	data, err := os.ReadFile(s.path)
 	switch {

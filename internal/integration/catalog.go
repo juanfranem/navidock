@@ -39,6 +39,12 @@ func (c *Catalog) load() *catalogState {
 // Current returns the registry in use; nil is an empty registry.
 func (c *Catalog) Current() *Registry { return c.load().reg }
 
+// Snapshot returns the registry in use and its generation, read together.
+func (c *Catalog) Snapshot() (*Registry, uint64) {
+	st := c.load()
+	return st.reg, st.gen
+}
+
 // Generation counts the swaps, so readers can tell the catalog changed.
 func (c *Catalog) Generation() uint64 { return c.load().gen }
 

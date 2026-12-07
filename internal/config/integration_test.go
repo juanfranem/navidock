@@ -183,3 +183,29 @@ func TestV7FileLoadsAndSavesAsCurrentVersion(t *testing.T) {
 		t.Fatalf("v7 backup = %s, %v", bak, err)
 	}
 }
+
+// A plugin already in the catalog at load time is external, not built in,
+// when Load is told the built-in ids (M8c).
+func TestStoreWithBuiltinIDs(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Load(dir, WithIntegrations(integrationtest.Catalog()), WithBuiltinIDs(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, etag := s.Get()
+	// The field schema would refuse this; external options are opaque on save.
+	doc := cardDoc(t, `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"bad","bogus":1}}`)
+	if _, _, err := s.Replace(etag, doc); err != nil {
+		t.Fatalf("Replace = %v, want the card stored as external", err)
+	}
+
+	s, err = Load(t.TempDir(), WithIntegrations(integrationtest.Catalog()), WithBuiltinIDs([]string{"fake"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, etag = s.Get()
+	var ve *ValidationError
+	if _, _, err := s.Replace(etag, doc); !errors.As(err, &ve) {
+		t.Fatalf("Replace = %v, want a validation error for a built-in card", err)
+	}
+}
