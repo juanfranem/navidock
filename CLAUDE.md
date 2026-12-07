@@ -25,6 +25,8 @@ Use the `milestone` skill (`.claude/skills/milestone/SKILL.md`). **Every session
 5. PR → `pr-reviewer` agent (+ `security-reviewer` when the trigger list applies) → fix → CI green → squash-merge yourself.
 6. Update the roadmap, report briefly, continue with the next milestone.
 
+**Autopilot:** the skill creates `.claude/autopilot` (git-ignored); while it exists a Stop hook keeps the turn going from milestone to milestone. Never end a turn with a question or wait for "ok" outside the STOP list below: choose, record the choice, continue. When everything left is blocked on `needs-maintainer` issues, `scripts/wait-maintainer.sh` waits in the background and wakes the session when one is answered. To pause, tell Claude "pausa" (or delete `.claude/autopilot`).
+
 ## When to STOP and ask the maintainer
 Only for **security and authentication** decisions: login/sessions, how integration secrets are stored, running or loading third-party plugin code, CORS/proxying to user URLs, loading remote CSS/themes. Ask through a GitHub issue labelled `needs-maintainer` (so it can be answered from the phone), then move on to the next independent milestone instead of waiting.
 Also stop if blocked: CI or a review loop still failing after 2 fix attempts, or a requirement is ambiguous in a way that changes public behavior.
