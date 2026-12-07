@@ -16,7 +16,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M2a | Theming: light/dark themes & theme editor | M1e | done |
 | M2b | Theming: card variants & list sections | M2a | done |
 | M2c | Theming: custom CSS 🔒 | M2a | done |
-| M2d | Theming: themes from a URL 🔒 | M2a | todo |
+| M2d | Theming: themes from a URL 🔒 | M2a | doing |
 | M3 | Optional authentication 🔒🏛 | M1a | todo |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |
 | M5 | Media: Jellyfin & *arr | M4 | todo |

@@ -1,37 +1,45 @@
 # M2d — Themes from a URL 🔒
 
-> **Status: blocked on a maintainer decision (S3 below).** Do not implement until the `needs-maintainer` issue is answered; then fill in the acceptance criteria and record the answer in an ADR.
+Decided by the maintainer in #21: **B** (one-time server-side import), recorded in [ADR 0011](../adr/0011-custom-css-and-theme-import.md). Theme files (option A) are not built; imported themes carry colours and mode only.
 
 ## Goal
-Users can share themes and apply a theme published by someone else by giving its URL.
+In the theme dialog, a user pastes the web address of a theme someone published; NaviDock downloads it once, checks it, and shows it as a preview the user can apply and save.
 
 ## Scope
-- In (any option): a theme file format = the M2a `theme` object (`{"navidockTheme":1, "mode"?, "light"?, "dark"?}`), export of the current theme to a file, import from a file.
-- Out: a theme gallery/marketplace, automatic theme updates.
+- In: a theme file format, `POST /api/theme/import`, the outbound rules of ADR 0007 shared with the status check, an "Import from a web address" field in the theme dialog, en/es strings.
+- Out: theme file export/upload (option A, not chosen), CSS inside themes (not decided), automatic updates, a gallery.
 
-## Open — needs maintainer
-
-### S3. What "loading a theme from a URL" means
-Facts: M2a themes are plain data (hex colours only, validated server-side), so importing a theme *file* cannot inject CSS. A remote *stylesheet* can do everything custom CSS can (see M2c S2), but controlled by a third party and changeable at any time. The browser cannot fetch other origins today (`connect-src 'self'`).
-
-- **A. Files only, no URL.** Export/import theme JSON (download/upload or paste).
-  - Pros: no outbound requests, no CSP change.
-  - Cons: "from a URL" means "download it yourself first".
-- **B. One-time server-side import from a URL (recommended).** On an explicit "Import from URL" action the server fetches the theme JSON once, with the M1d outbound rules (ADR 0007: http/https only, timeout, link-local/metadata blocked after DNS resolution) plus a 64 KiB body limit and no redirects to other schemes; it validates it with the same strict theme rules and returns it to the editor, which puts it in the draft. Nothing remote is loaded when viewing the dashboard.
-  - Pros: no CSP change, third parties cannot change the dashboard later or see visitors, works with any host (no CORS needed).
-  - Cons: a new outbound request path from the server (SSRF surface, mitigated by ADR 0007 rules); updates to the remote theme need a re-import.
-- **C. Live remote stylesheet.** Store a CSS URL; the page links it on every load; the CSP adds that origin to `style-src-elem` (and probably `font-src`) per request.
-  - Pros: themes update themselves, any CSS works.
-  - Cons: a third party controls the look of the dashboard at any time (defacement, phishing-style overlays), learns the IP of every viewer on each load, dashboard breaks when the host is down, and the CSP must be built per request from config.
-- **D. Browser fetches the theme JSON** (`connect-src` widened to that origin or `https:`).
-  - Cons: needs CORS on the remote host and widens `connect-src` for all scripts; no advantage over B.
-
-If M2c is approved, a sub-question is whether theme files may also carry custom CSS (`"css"` field). Recommendation: allow it only for **file import (A/B)**, shown to the user before applying, never for live URLs.
-
-**Recommendation: A + B** (B reusing the M1d dialer and destination rules).
+## Theme file format
+```json
+{ "navidockTheme": 1, "mode": "dark", "light": { "accent": "#2f6fed" }, "dark": { "bg": "#0b0d10" } }
+```
+`navidockTheme` must be `1`; the rest is exactly the M2a `settings.theme` object, with the same strict rules (ADR 0009). Unknown keys are rejected.
 
 ## Acceptance criteria
-To be written after the decision. Expected shape for A + B: theme file round-trip (export → import gives the same theme); strict validation and size limit on import; `POST /api/theme/fetch` with `httptest` servers covering timeout, size limit, redirects, blocked destinations, invalid JSON; the editor shows the imported theme as a draft preview before Save.
+- [ ] AC1 (Go): the outbound rules (no proxy, link-local / metadata / NAT64-embedded addresses refused after DNS resolution, TLS 1.2+, timeouts) live in one package, `internal/outbound`, used by the status check and the importer; the existing blocked-destination table runs against it unchanged.
+- [ ] AC2 (Go): `POST /api/theme/import` with `{"url": "<http(s) URL>"}` fetches it once (`GET`, `User-Agent: NaviDock/<version>`) and answers `200 {"theme": {...}}` with the canonical theme (defaults left out).
+- [ ] AC3 (Go): errors, each with a stable code: not an absolute http(s) URL → `400 invalid_url`; not JSON / wrong body → `400 bad_request` (or `415` for a non-JSON content type); blocked destination, connection error, timeout or a non-200 answer → `502 fetch_failed`; body over 64 KiB → `502 too_large`; not a theme file (`navidockTheme` ≠ 1, unknown keys, invalid JSON) → `422 invalid_theme`; invalid colour or mode → `422 invalid_theme` with the problems (paths like `light.bg`).
+- [ ] AC4 (Go): redirects are followed at most 3 times and only to http(s); every hop goes through the same address check (a redirect to `169.254.169.254` → `fetch_failed`, nothing sent there).
+- [ ] AC5 (Go): requests from other sites are refused by the existing cross-origin protection (`403`), like every other write.
+- [ ] AC6 (Playwright): the theme dialog has an "Import from a web address" field; importing a theme served by a local test server previews it on the page behind the dialog; Apply + Save stores it; a bad address and a non-theme answer show translated errors and leave the current theme alone.
+- [ ] AC7: all new strings exist in `en` and `es`; no new dependency; JS size reported in the PR.
+
+## Design notes
+- `internal/outbound`: `NewClient(Options{Timeout, InsecureTLS, MaxRedirects})` returns an `*http.Client` whose dialer refuses blocked addresses (moved from `internal/status`), with no proxy. `MaxRedirects` 0 = do not follow (status check); the importer uses 3 and refuses non-http(s) targets.
+- `internal/server/themeimport.go`: body up to 4 KiB; the response body is read with a 64 KiB + 1 limit; strict decode into `{navidockTheme, mode, light, dark}`; validation through `config.ValidateTheme`. Only the validated theme goes back to the browser, never the fetched bytes or remote error text.
+- Web: `#lib/api/theme.js` `importTheme(url)`; `ThemeDialog` replaces its local copy with the result (live preview as in M2a). Nothing is saved until Apply + Save.
 
 ## Security considerations
-See S3. Outbound requests (option B) follow ADR 0007; no remote content is loaded when viewing the dashboard unless option C is chosen.
+- New outbound path (SSRF surface): user-triggered only, one request (plus at most 3 redirects), ADR 0007 address rules on every connection, TLS always verified, short timeout, size limit.
+- What comes back to the browser is a validated list of hex colours and a mode, so the endpoint cannot be used to read other services' responses.
+- No CSP change; nothing remote is loaded when the dashboard is viewed.
+
+## Test strategy
+- Go: `httptest` servers for success, non-200, slow answers (short timeout in tests), large bodies, redirects (to an allowed server and to a blocked address), invalid themes; the blocked-address table moved with the code.
+- Playwright: a small Node HTTP server on 127.0.0.1 started by the test serves the theme files; never the internet.
+
+## Options considered (S3, before the decision)
+- **A.** Theme files only — not chosen.
+- **B.** One-time server-side import from a URL — **chosen**.
+- **C.** Live remote stylesheet — rejected (third party controls the dashboard, sees every viewer).
+- **D.** Browser fetches the theme — rejected (widens `connect-src`, needs CORS).
