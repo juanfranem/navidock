@@ -97,7 +97,7 @@ func enabledServer(t *testing.T, opts Options, body string) (http.Handler, *http
 
 func TestLoginFlow(t *testing.T) {
 	h := New(Options{Version: "t", Static: builtUI, Config: testStore(t), Auth: testAuth(t)})
-	if res := send(t, h, authReq{method: http.MethodGet, path: "/api/auth/session"}); strings.TrimSpace(res.Body.String()) != `{"enabled":false,"guestView":false,"user":null}` {
+	if res := send(t, h, authReq{method: http.MethodGet, path: "/api/auth/session"}); strings.TrimSpace(res.Body.String()) != `{"enabled":false,"guestView":false,"user":null,"sso":null}` {
 		t.Fatalf("session before = %s", res.Body)
 	}
 	wantStatus(t, send(t, h, authReq{method: http.MethodGet, path: "/api/config"}), http.StatusOK, "")
@@ -129,7 +129,7 @@ func TestLoginFlow(t *testing.T) {
 	}
 	wantStatus(t, send(t, h, authReq{method: http.MethodGet, path: "/api/config", cookie: cookie}), http.StatusOK, "")
 	res = send(t, h, authReq{method: http.MethodGet, path: "/api/auth/session", cookie: cookie})
-	if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":true,"guestView":false,"user":{"name":"admin","source":"session"}}` {
+	if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":true,"guestView":false,"user":{"name":"admin","source":"session"},"sso":null}` {
 		t.Fatalf("session = %s", got)
 	}
 

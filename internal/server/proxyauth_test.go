@@ -37,7 +37,7 @@ func TestProxyHeaderSignsIn(t *testing.T) {
 	user := map[string]string{"Remote-User": "ana@example.com"}
 	wantStatus(t, viaProxy(t, h, http.MethodGet, "/api/config", "10.0.0.2", user), http.StatusOK, "")
 	res := viaProxy(t, h, http.MethodGet, "/api/auth/session", "10.0.0.2", user)
-	if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":true,"guestView":false,"user":{"name":"ana@example.com","source":"proxy"}}` {
+	if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":true,"guestView":false,"user":{"name":"ana@example.com","source":"proxy"},"sso":null}` {
 		t.Fatalf("session = %s", got)
 	}
 	if len(res.Result().Cookies()) != 0 {

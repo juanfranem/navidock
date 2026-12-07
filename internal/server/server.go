@@ -41,6 +41,9 @@ type Options struct {
 	// TrustedProxies are the peers whose X-Forwarded-For/-Proto and
 	// AuthHeader are believed (NAVIDOCK_TRUSTED_PROXIES).
 	TrustedProxies TrustedProxies
+	// OIDC is the single sign-on provider (M3e1, ADR 0020); nil when not
+	// configured.
+	OIDC *auth.OIDC
 	// Integrations is the integration catalog; nil serves an empty one.
 	Integrations *integration.Registry
 	// Values fetches integration card values; nil means a default fetcher
@@ -61,7 +64,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	}
 	t := &routeTable{mux: http.NewServeMux(), gate: gate}
 	t.public("/api/health", health(opts.Version))
-	t.public("/api/auth/session", sessionHandler(opts.Auth, proxy))
+	t.public("/api/auth/session", sessionHandler(opts.Auth, proxy, opts.OIDC))
 	if opts.Auth != nil {
 		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies, proxies: opts.TrustedProxies, proxy: proxy}
 		t.public("/api/auth/login", a.login)
@@ -70,6 +73,13 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		t.writeOnly("/api/auth/users", a.users)
 		t.writeOnly("/api/auth/users/{name}", a.user)
 		t.writeOnly("/api/auth/users/{name}/password", a.password)
+		if opts.OIDC == nil {
+			// The sign-in and link flows are registered here once the
+			// open questions of M3e1 (#42) are answered.
+			t.public("/api/auth/oidc/login", ssoNotConfigured)
+			t.public("/api/auth/oidc/callback", ssoNotConfigured)
+			t.writeOnly("/api/auth/oidc/link", ssoNotConfigured)
+		}
 	}
 	t.protected("/api/config", configHandler(opts.Config))
 	checker := opts.Status

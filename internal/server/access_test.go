@@ -37,6 +37,8 @@ func TestRouteAccessClasses(t *testing.T) {
 		"/api/auth/session":               "public",
 		"/api/auth/login":                 "public",
 		"/api/auth/logout":                "public",
+		"/api/auth/oidc/login":            "public",
+		"/api/auth/oidc/callback":         "public",
 		"/api/":                           "public", // unknown routes: 404
 		"/api/config":                     "method",
 		"/api/status":                     "method",
@@ -48,6 +50,7 @@ func TestRouteAccessClasses(t *testing.T) {
 		"/api/auth/users":                 "write",
 		"/api/auth/users/{name}":          "write",
 		"/api/auth/users/{name}/password": "write",
+		"/api/auth/oidc/link":             "write",
 	}
 	_, got := apiRoutes(Options{Version: "t", Static: builtUI, Config: testStore(t), Auth: testAuth(t)})
 	if len(got) != len(want) {
@@ -176,7 +179,7 @@ func TestAuthSession(t *testing.T) {
 			t.Fatalf("%s Cache-Control = %q", method, cc)
 		}
 		if method == http.MethodGet {
-			if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":false,"guestView":false,"user":null}` {
+			if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":false,"guestView":false,"user":null,"sso":null}` {
 				t.Fatalf("body = %s", got)
 			}
 		}

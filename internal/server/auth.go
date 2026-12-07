@@ -61,7 +61,7 @@ func sessionToken(r *http.Request) string {
 }
 
 // sessionHandler answers GET /api/auth/session (ADR 0012).
-func sessionHandler(svc *auth.Service, proxy headerAuth) http.HandlerFunc {
+func sessionHandler(svc *auth.Service, proxy headerAuth, sso *auth.OIDC) http.HandlerFunc {
 	type userJSON struct {
 		Name string `json:"name"`
 		// Source is "proxy" (header from a trusted proxy) or "session" (cookie).
@@ -73,11 +73,19 @@ func sessionHandler(svc *auth.Service, proxy headerAuth) http.HandlerFunc {
 			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
 			return
 		}
+		type ssoJSON struct {
+			// Name is shown on the "Sign in with …" button.
+			Name string `json:"name"`
+		}
 		body := struct {
 			Enabled   bool      `json:"enabled"`
 			GuestView bool      `json:"guestView"`
 			User      *userJSON `json:"user"`
+			SSO       *ssoJSON  `json:"sso"`
 		}{}
+		if sso != nil {
+			body.SSO = &ssoJSON{Name: sso.Name()}
+		}
 		if svc != nil {
 			st := svc.Settings()
 			body.Enabled, body.GuestView = st.Enabled, st.GuestView
@@ -92,6 +100,11 @@ func sessionHandler(svc *auth.Service, proxy headerAuth) http.HandlerFunc {
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, http.StatusOK, body)
 	}
+}
+
+// ssoNotConfigured answers the OIDC routes when no provider is set up.
+func ssoNotConfigured(w http.ResponseWriter, _ *http.Request) {
+	writeError(w, http.StatusNotFound, "sso_not_configured", nil)
 }
 
 type authHandlers struct {
