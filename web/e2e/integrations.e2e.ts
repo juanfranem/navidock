@@ -470,10 +470,11 @@ test('a failing values request shows an error instead of loading forever', async
 test.describe('plugin cards', () => {
 	// Cards of plugins that are not installed, failed to load, or refuse their
 	// options (ADR 0021): the server answers why it shows no value.
+	const absentOptions = { url: 'https://a.lan', n: Array.from({ length: 30 }, (_, i) => i) };
 	function pluginDoc() {
 		const doc: { boards: { sections: { cards: unknown[] }[] }[] } = makeDoc();
 		doc.boards[0].sections[0].cards = [
-			{ id: 'cAbsent', type: 'rss.feed', w: 1, h: 1, options: { url: 'https://a.lan', n: 3 } },
+			{ id: 'cAbsent', type: 'rss.feed', w: 1, h: 1, options: absentOptions },
 			{ id: 'cBroken', type: 'broken.card', w: 1, h: 1, options: {} },
 			{ id: 'cBad', type: 'demo.news', w: 1, h: 1, options: news }
 		];
@@ -562,12 +563,20 @@ test.describe('plugin cards', () => {
 
 		await faces.first().click();
 		const dlg = page.getByRole('dialog', { name: 'Edit card: rss.feed' });
-		await expect(dlg.getByTestId('plugin-missing')).toContainText('Plugin “rss” is not installed');
+		await expect(dlg.getByTestId('plugin-missing')).toHaveText(
+			'This card’s type “rss.feed” is not available. Its options are kept and shown below; you can move or delete the card.'
+		);
 		const json = dlg.getByLabel('Options');
 		await expect(json).toHaveJSProperty('readOnly', true);
-		expect(JSON.parse(await json.inputValue())).toEqual({ url: 'https://a.lan', n: 3 });
+		expect(JSON.parse(await json.inputValue())).toEqual(absentOptions);
+		// Long options start at the top, caret included.
+		await json.focus();
+		await expect(json).toHaveJSProperty('scrollTop', 0);
+		await expect(json).toHaveJSProperty('selectionStart', 0);
 		await expect(dlg.getByRole('textbox')).toHaveCount(1);
-		await dlg.getByRole('button', { name: 'Apply' }).click();
+		// Read-only: nothing to apply.
+		await expect(dlg.getByRole('button', { name: 'Apply' })).toHaveCount(0);
+		await dlg.getByRole('button', { name: 'Close' }).click();
 		await expect(dlg).toHaveCount(0);
 
 		// Move it after the broken card with the keyboard.
