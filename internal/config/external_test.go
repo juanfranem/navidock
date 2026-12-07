@@ -97,7 +97,7 @@ func wideDoc(t *testing.T, n int) Document {
 	for i := range cards {
 		cards[i] = fmt.Sprintf(`{"id":"c%d","type":"news.feed","w":1,"h":1,"options":{"a":[%s]}}`, i, items)
 	}
-	doc, err := Decode(strings.NewReader(`{"version":8,"boards":[{"id":"b","slug":"home","title":"Home","sections":[` +
+	doc, err := Decode(strings.NewReader(fmt.Sprintf(`{"version":%d,"boards":[{"id":"b","slug":"home","title":"Home","sections":[`, CurrentVersion) +
 		`{"id":"s","title":"","span":1,"cards":[` + strings.Join(cards, ",") + `]}]}]}`))
 	if err != nil {
 		t.Fatal(err)

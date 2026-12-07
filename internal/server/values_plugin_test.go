@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -31,7 +32,7 @@ func TestValuesOfPluginCards(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, etag := store.Get()
-	doc, err := config.Decode(strings.NewReader(`{"version":8,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[` +
+	doc, err := config.Decode(strings.NewReader(`{"version":` + strconv.Itoa(config.CurrentVersion) + `,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[` +
 		`{"id":"absent","type":"news.feed","w":1,"h":1,"options":{}},` +
 		`{"id":"broken","type":"broken.card","w":1,"h":1,"options":{}},` +
 		`{"id":"bad","type":"fake.counter","w":1,"h":1,"options":{"label":"A","bogus":1}},` +
