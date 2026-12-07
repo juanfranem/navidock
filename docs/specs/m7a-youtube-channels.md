@@ -40,6 +40,8 @@ A user adds a "YouTube" card, lists the channels (or playlists) they follow, and
 - Playwright: intercept `/api/values` (YouTube is a fixed external origin, so no local upstream can stand in for it on the real server).
 
 ## Open security decisions (M7)
+
+**Answered in [#60](https://github.com/juanfranem/navidock/issues/60): `M7: B A A B`.** Q1 = B (thumbnails loaded by the browser from i.ytimg.com, only while "Load icons from other sites" is on); Q2 = A (no account access; Takeout import only); Q3 = A (recommend a least-privilege Unraid key, accept any key); Q4 = B (start/stop only for signed-in users with write access while login is on; hidden with login off). The text below is the question as asked.
 These are for the whole of M7 and go into one `needs-maintainer` issue. **M7a and M7f do not depend on any of them**; M7b/M7c need Q3, M7d needs Q4, M7e needs Q1, anything beyond Takeout import needs Q2.
 
 **Q1 — YouTube thumbnails (M7e).** Feed content is plain text today (ADR 0019 Q5 = A).

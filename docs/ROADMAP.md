@@ -39,15 +39,15 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M5e | Media: Radarr & Lidarr | M5d | todo |
 | M5f | Media: Prowlarr & Bazarr | M5c, M5d | todo |
 | M6a | Home: Home Assistant entities (read-only) | M4d3 | todo |
-| M6b | Home: Home Assistant toggles & actions 🔒 | M6a | blocked (needs maintainer) #60 |
-| M6c | Home: Frigate connection & events 🔒 | M6a | blocked (needs maintainer) #60 |
-| M6d | Home: camera snapshots 🔒 | M6c | blocked (needs maintainer) #60 |
-| M6e | Home: live camera view 🔒 | M6d | blocked (needs maintainer) #60 |
+| M6b | Home: Home Assistant toggles & actions 🔒 | M6a | todo |
+| M6c | Home: Frigate connection & events 🔒 | M6a | todo |
+| M6d | Home: camera snapshots 🔒 | M6c | todo |
+| M6e | Home: live camera view 🔒 | M6d | todo |
 | M7a | YouTube: latest videos from channels (no key) | M4e | done |
-| M7b | Unraid: connection, status view & array card 🔒 | M4d3 | blocked (needs maintainer) #60 |
-| M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | blocked (needs maintainer) #60 |
-| M7d | Unraid: start/stop containers & VMs 🔒🏛 | M7c | blocked (needs maintainer) #60 |
-| M7e | YouTube: thumbnails 🔒 | M7a | blocked (needs maintainer) #60 |
+| M7b | Unraid: connection, status view & array card 🔒 | M4d3 | todo |
+| M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | todo |
+| M7d | Unraid: start/stop containers & VMs 🔒🏛 | M7c | todo |
+| M7e | YouTube: thumbnails 🔒 | M7a | todo |
 | M7f | YouTube: import subscriptions from Google Takeout | M7a | todo |
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |
@@ -113,7 +113,7 @@ Designed and split: new views `progress` and `counts`, an optional `level` on `l
 - **M5d — \*arr base & Sonarr**: `internal/integration/arr` helper (connection spec with `X-Api-Key`, status test, health, paged queue → `progress`, calendar window), `level` on `list` items, `sonarr` cards `queue`, `calendar`, `health`. Fixtures from the Sonarr OpenAPI file.
 - **M5e — Radarr & Lidarr**: the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums).
 - **M5f — Prowlarr & Bazarr**: `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing); `bazarr.health`, `bazarr.wanted` (`counts` with `labelKey`s, from `/api/badges`).
-- **Open security question — artwork (posters, album covers):** M5 shows text only. Showing images needs either the browser to load them from the media server's URL or NaviDock to proxy them (STOP list: proxying to user URLs). To be asked in a `needs-maintainer` issue; nothing above waits for it. If the answer allows images, a sub-milestone adds an optional image field to `list`/`progress`.
+- **Artwork (posters, album covers):** answered in [#60](https://github.com/juanfranem/navidock/issues/60), M5-Q1 = A: no images for now; revisit together with the M6 image route (M6-Q5 = A).
 
 ## M6 — Home 🔒🏛
 **Home Assistant** (entities, toggles, sensors, HA-like cards), **Frigate** cameras (snapshots/live, events). Camera proxying is a security decision.
