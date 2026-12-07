@@ -134,6 +134,11 @@ test.describe('boards, sections and cards', () => {
 		await secDlg.getByRole('button', { name: 'Apply' }).click();
 
 		await page.getByRole('button', { name: '+ Add card' }).click();
+		// The server has built-in integrations (M4e), so the type comes first.
+		await page
+			.getByRole('dialog', { name: 'What kind of card?' })
+			.getByRole('button', { name: /Link/ })
+			.click();
 		const cardDlg = page.getByRole('dialog', { name: 'New card' });
 		await cardDlg.getByLabel('Label').fill('Plex');
 		await cardDlg.getByLabel('URL', { exact: true }).fill('javascript:alert(1)');
