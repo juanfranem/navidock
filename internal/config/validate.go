@@ -24,6 +24,9 @@ const (
 	// MaxExternalOptions is the size limit of an external plugin card's
 	// canonical options in bytes (ADR 0021).
 	MaxExternalOptions = 8 << 10
+	// MaxExternalDepth is how deep those options may nest, counting objects
+	// and arrays (the options object is level 1).
+	MaxExternalDepth = 16
 )
 
 var (
@@ -298,11 +301,17 @@ func hasScheme(s string) bool {
 func isWebURL(s string) bool { return integration.IsWebURL(s) }
 
 // canonicalExternal re-encodes the options of an external plugin card: a
-// JSON object, compact, keys sorted, numbers as written.
+// JSON object at most MaxExternalDepth levels deep, compact, keys sorted,
+// numbers as written.
 func canonicalExternal(raw json.RawMessage) (json.RawMessage, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || trimmed[0] != '{' {
 		return nil, errors.New("options are not an object")
+	}
+	// Bounded before decoding: every level costs a line and its indentation
+	// in the stored file, so 8 KiB of deep nesting would grow to megabytes.
+	if jsonDepth(trimmed) > MaxExternalDepth {
+		return nil, fmt.Errorf("options nested more than %d levels", MaxExternalDepth)
 	}
 	dec := json.NewDecoder(bytes.NewReader(trimmed))
 	dec.UseNumber()
@@ -321,4 +330,32 @@ func (v *validator) oneOf(path, s string, allowed ...string) {
 	if s != "" && !slices.Contains(allowed, s) {
 		v.add(path, CodeInvalidFormat)
 	}
+}
+
+// jsonDepth returns the deepest nesting of objects and arrays in data,
+// ignoring brackets inside strings. data need not be valid JSON.
+func jsonDepth(data []byte) int {
+	depth, deepest := 0, 0
+	inString, escaped := false, false
+	for _, b := range data {
+		switch {
+		case inString:
+			switch {
+			case escaped:
+				escaped = false
+			case b == '\\':
+				escaped = true
+			case b == '"':
+				inString = false
+			}
+		case b == '"':
+			inString = true
+		case b == '{' || b == '[':
+			depth++
+			deepest = max(deepest, depth)
+		case b == '}' || b == ']':
+			depth--
+		}
+	}
+	return deepest
 }

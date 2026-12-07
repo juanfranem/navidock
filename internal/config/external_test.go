@@ -17,6 +17,10 @@ func TestExternalCards(t *testing.T) {
 		t.Fatal(err)
 	}
 	big := `{"text":"` + strings.Repeat("x", 8<<10) + `"}`
+	// nest is options n levels deep (objects and arrays count).
+	nest := func(n int) string {
+		return `{"a":` + strings.Repeat(`[`, n-2) + `{}` + strings.Repeat(`]`, n-2) + `}`
+	}
 	card := func(typ, rest string) string {
 		return `{"id":"c","type":"` + typ + `","w":1,"h":1` + rest + `}`
 	}
@@ -35,6 +39,10 @@ func TestExternalCards(t *testing.T) {
 		{"options null", card("news.feed", `,"options":null`), []Problem{{cp + ".options", CodeInvalidFormat}}},
 		{"options absent", card("news.feed", ``), []Problem{{cp + ".options", CodeInvalidFormat}}},
 		{"options over 8 KiB", card("news.feed", `,"options":`+big), []Problem{{cp + ".options", CodeTooLong}}},
+		{"16 levels deep", card("news.feed", `,"options":`+nest(16)), nil},
+		{"17 levels deep", card("news.feed", `,"options":`+nest(17)), []Problem{{cp + ".options", CodeInvalidFormat}}},
+		{"4000 levels deep", card("news.feed", `,"options":`+nest(4000)), []Problem{{cp + ".options", CodeInvalidFormat}}},
+		{"brackets in strings do not nest", card("news.feed", `,"options":{"s":"[[[[[[[[[[[[[[[[[[[[{{{{\\\"{{{{"}`), nil},
 		{"unknown card of a built-in", card("fake.nope", `,"options":{}`), []Problem{{cp + ".type", CodeUnknownType}}},
 		{"no dot", card("feed", `,"options":{}`), []Problem{{cp + ".type", CodeUnknownType}}},
 		{"upper case id", card("News.feed", `,"options":{}`), []Problem{{cp + ".type", CodeUnknownType}}},
