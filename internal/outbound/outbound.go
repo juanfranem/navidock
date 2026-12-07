@@ -56,6 +56,9 @@ func NewClient(o Options) *http.Client {
 			MinVersion:         tls.VersionTLS12,
 			InsecureSkipVerify: o.InsecureTLS, //nolint:gosec // per-card opt-in, off by default (ADR 0007)
 		},
+		// The NoLocalAfterPublic check runs on new connections only, so a
+		// redirect back to an earlier host must not reuse a pooled one.
+		DisableKeepAlives: o.NoLocalAfterPublic,
 	}
 	return &http.Client{
 		Transport: transport,

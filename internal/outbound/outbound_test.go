@@ -114,6 +114,8 @@ func TestNoLocalAfterPublic(t *testing.T) {
 		{"public, then loopback", []string{"93.184.215.14:443", "127.0.0.1:8080"}, 1},
 		{"public, then unspecified", []string{"93.184.215.14:443", "0.0.0.0:80"}, 1},
 		{"public, then CGNAT (Tailscale)", []string{"93.184.215.14:443", "100.101.102.103:80"}, 1},
+		{"public, then benchmarking range", []string{"93.184.215.14:443", "198.18.0.5:80"}, 1},
+		{"public, then IPv6 site-local", []string{"[2606:4700::1]:443", "[fec0::1]:80"}, 1},
 		{"public, then ULA", []string{"[2606:4700::1]:443", "[fd12::1]:80"}, 1},
 		{"public, then private through NAT64", []string{"93.184.215.14:443", "[64:ff9b::c0a8:101]:80"}, 1},
 		{"still blocked: metadata first", []string{"169.254.169.254:80"}, 0},

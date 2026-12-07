@@ -39,15 +39,30 @@ func blocked(ip net.IP) bool {
 	return false
 }
 
-// cgnat is 100.64.0.0/10: carrier-grade NAT, also Tailscale's range.
-var cgnat = mustCIDR("100.64.0.0/10")
+// localRanges are not covered by net.IP's helpers: CGNAT (also Tailscale),
+// IETF protocol assignments, benchmarking (also used internally) and the old
+// IPv6 site-local range.
+var localRanges = []*net.IPNet{
+	mustCIDR("100.64.0.0/10"),
+	mustCIDR("192.0.0.0/24"),
+	mustCIDR("198.18.0.0/15"),
+	mustCIDR("fec0::/10"),
+}
 
 // local reports whether ip is on the user's own network or machine:
-// loopback, private (RFC 1918, ULA), CGNAT or unspecified, also through
+// loopback, private (RFC 1918, ULA), unspecified or in localRanges, also through
 // NAT64. Used to stop a public site redirecting into the home network.
 func local(ip net.IP) bool {
 	isLocal := func(ip net.IP) bool {
-		return ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified() || cgnat.Contains(ip)
+		if ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified() {
+			return true
+		}
+		for _, n := range localRanges {
+			if n.Contains(ip) {
+				return true
+			}
+		}
+		return false
 	}
 	if isLocal(ip) {
 		return true
