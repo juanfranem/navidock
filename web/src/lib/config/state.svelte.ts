@@ -10,6 +10,18 @@ class ConfigState {
 	/** Exact body of the last GET/PUT, used for export. */
 	raw = '';
 	etag = '';
+	/**
+	 * The page's Content-Security-Policy was sent with the page and depends on
+	 * the "load icons from other sites" setting (ADR 0011). When a save or an
+	 * import changes that setting, the page must be reloaded to get the
+	 * matching policy; the layout does it once edit mode is closed.
+	 */
+	needsReload = $state(false);
+	/**
+	 * Whether this page's CSP lets images load from other sites: decided by the
+	 * setting at the first load, and fixed until the page is reloaded.
+	 */
+	remoteImagesAllowed = $state(true);
 
 	async load(): Promise<void> {
 		this.status = 'loading';
@@ -28,6 +40,9 @@ class ConfigState {
 
 	/** Takes a successful GET/PUT result as the current document. */
 	accept(res: Extract<ConfigResult, { ok: true }>) {
+		const blocked = (d: ConfigDocument | null) => d?.settings?.blockRemoteIcons === true;
+		if (!this.doc) this.remoteImagesAllowed = !blocked(res.doc);
+		else if (blocked(this.doc) !== blocked(res.doc)) this.needsReload = true;
 		this.doc = res.doc;
 		this.raw = res.raw;
 		this.etag = res.etag;

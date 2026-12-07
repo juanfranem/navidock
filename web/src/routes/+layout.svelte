@@ -33,6 +33,23 @@
 		applyTheme(document.documentElement, themePreview.theme ?? doc?.settings?.theme);
 	});
 
+	// Custom CSS (ADR 0011) is our own /api/custom.css, linked only for the
+	// saved document (the CSP forbids inline styles, so unsaved CSS cannot be
+	// previewed). `v` changes with every save so the browser refetches it.
+	// "?safe" in the address turns it off until the page is reloaded without it.
+	const safeMode = new URLSearchParams(location.search).has('safe');
+	const customCssHref = $derived(
+		!safeMode && configState.doc?.settings?.customCss
+			? `/api/custom.css?v=${encodeURIComponent(configState.etag)}`
+			: undefined
+	);
+
+	// A saved change to "load icons from other sites" needs the page's CSP to
+	// change too, which only a reload gets (see configState.needsReload).
+	$effect(() => {
+		if (configState.needsReload && !editMode.editor) location.reload();
+	});
+
 	// While editing, the nav shows the draft (new and renamed boards).
 	const boards = $derived(editMode.editor?.draft.boards ?? configState.doc?.boards ?? []);
 	const activeSlug = $derived(
@@ -43,7 +60,14 @@
 <svelte:head>
 	<link rel="icon" href={favicon} />
 	<title>{$t('app.title')}</title>
+	{#if customCssHref}
+		<link rel="stylesheet" href={customCssHref} />
+	{/if}
 </svelte:head>
+
+{#if safeMode}
+	<p class="safe" role="status">{$t('safe.notice')}</p>
+{/if}
 
 <header>
 	<a class="brand" href={resolve('/')}>{$t('app.title')}</a>
@@ -89,6 +113,13 @@
 		background: var(--bg);
 		color: var(--fg);
 		font-family: system-ui, sans-serif;
+	}
+	.safe {
+		margin: 0;
+		padding: 0.5rem 1rem;
+		background: var(--accent);
+		color: var(--accent-fg);
+		font-size: 0.875rem;
 	}
 	header {
 		display: flex;

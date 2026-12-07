@@ -19,6 +19,7 @@
 	import SectionDialog from './SectionDialog.svelte';
 	import SettingsDialog from './SettingsDialog.svelte';
 	import ThemeDialog from './ThemeDialog.svelte';
+	import CustomCssDialog from './CustomCssDialog.svelte';
 	import { sortable, type DropTarget } from './sortable.js';
 	import type { BoardValue, CardValue, SectionValue } from './types.js';
 
@@ -121,7 +122,8 @@
 		| { kind: 'section'; id?: string; value: SectionValue }
 		| { kind: 'card'; section: string; id?: string; value: CardValue }
 		| { kind: 'settings' }
-		| { kind: 'theme' };
+		| { kind: 'theme' }
+		| { kind: 'customCss' };
 	let form = $state<Form | null>(null);
 
 	const otherSlugs = (exceptId?: string) =>
@@ -462,6 +464,9 @@
 	<button type="button" onclick={() => (form = { kind: 'theme' })}>
 		{$t('edit.theme')}
 	</button>
+	<button type="button" onclick={() => (form = { kind: 'customCss' })}>
+		{$t('edit.customCss')}
+	</button>
 	<span class="spacer"></span>
 	<button type="button" onclick={cancel}>{$t('edit.cancel')}</button>
 	<button type="button" class="primary" onclick={save} disabled={!editor.dirty || editor.saving}>
@@ -646,6 +651,12 @@
 	<ThemeDialog
 		value={draft.settings?.theme ?? {}}
 		onapply={(theme: Theme | undefined) => editor.apply((d) => setSetting(d, 'theme', theme))}
+		onclose={() => (form = null)}
+	/>
+{:else if form?.kind === 'customCss'}
+	<CustomCssDialog
+		value={draft.settings?.customCss ?? ''}
+		onapply={(css: string | undefined) => editor.apply((d) => setSetting(d, 'customCss', css))}
 		onclose={() => (form = null)}
 	/>
 {/if}

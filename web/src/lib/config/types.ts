@@ -1,4 +1,4 @@
-// Mirrors the config document schema v5 (docs/adr/0004, 0009, 0010). Kept by hand: the
+// Mirrors the config document schema v6 (docs/adr/0004, 0009, 0010, 0011). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
 import type { Theme } from '#lib/theme/tokens.js';
 
@@ -13,6 +13,8 @@ export interface Settings {
 	blockRemoteIcons?: boolean;
 	/** Colour scheme and colour overrides (M2a, ADR 0009). */
 	theme?: Theme;
+	/** The user's own CSS, served as /api/custom.css (M2c, ADR 0011). */
+	customCss?: string;
 }
 
 export interface Board {

@@ -126,5 +126,9 @@
 	"form.variant.tile": "Tile",
 	"form.layout": "Layout",
 	"form.layout.grid": "Grid",
-	"form.layout.list": "List"
+	"form.layout.list": "List",
+	"edit.customCss": "Custom CSS",
+	"form.css": "CSS",
+	"form.cssHint": "Applies after you save. If it breaks the page, open it with ?⁠safe at the end of the address to turn it off for a while.",
+	"safe.notice": "Safe mode: your custom CSS is turned off. Reload the page without ?safe to use it again."
 }

@@ -14,7 +14,7 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 5
+const CurrentVersion = 6
 
 // migrations[v] upgrades a decoded version-v document to version v+1.
 var migrations = map[int]func(*Document){
@@ -27,6 +27,8 @@ var migrations = map[int]func(*Document){
 	3: func(*Document) {},
 	// v5 only adds optional card variant and section layout (M2b, ADR 0010).
 	4: func(*Document) {},
+	// v6 only adds the optional settings.customCss (M2c, ADR 0011).
+	5: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
@@ -44,6 +46,8 @@ type Settings struct {
 	BlockRemoteIcons bool `json:"blockRemoteIcons,omitempty"`
 	// Theme is the colour scheme and colour overrides (ADR 0009).
 	Theme Theme `json:"theme,omitzero"`
+	// CustomCSS is served as /api/custom.css (ADR 0011), at most MaxCustomCSS bytes.
+	CustomCSS string `json:"customCss,omitempty"`
 }
 
 // Board is a dashboard page, reachable at /b/<slug>.
