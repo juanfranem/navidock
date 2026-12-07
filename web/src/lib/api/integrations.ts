@@ -48,6 +48,30 @@ export interface CardSpec {
 	h: number;
 }
 
+export interface SecretSpec {
+	labelKey: string;
+	helpKey?: string;
+	/** Where the server puts the secret: never sent back to this UI. */
+	in: 'header' | 'query';
+	name: string;
+	prefix?: string;
+}
+
+/** The connection an integration's cards share (ADR 0023). */
+export interface ConnectionSpec {
+	labelKey: string;
+	/** Its non-secret options, edited with the card form controls. */
+	fields: Field[];
+	/** The key of the url field whose origin is the connection's address. */
+	urlField?: string;
+	/** A fixed address, "https://host[:port]", when there is no url field. */
+	origin?: string;
+	/** Whether a connection may skip certificate checks. */
+	insecureTls: boolean;
+	secret?: SecretSpec;
+	testable: boolean;
+}
+
 export interface Manifest {
 	id: string;
 	version: string;
@@ -55,14 +79,21 @@ export interface Manifest {
 	cards: CardSpec[];
 	/** Texts by locale, then key. */
 	i18n: Record<string, Record<string, string>>;
+	connection?: ConnectionSpec;
 }
 
 /** The contract version this UI understands (ADR 0014). */
 export const CONTRACT_VERSION = 1;
 
-// "connection" is left out until the form can edit it (M4d3): a card type
-// using it is dropped rather than shown with a field the form cannot fill.
-const FIELD_TYPES: readonly string[] = ['text', 'url', 'number', 'boolean', 'select', 'list'];
+const FIELD_TYPES: readonly string[] = [
+	'text',
+	'url',
+	'number',
+	'boolean',
+	'select',
+	'list',
+	'connection'
+];
 
 function isObject(v: unknown): v is Record<string, unknown> {
 	return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -83,6 +114,35 @@ function parseField(v: unknown): Field | null {
 	}
 	if (f.type === 'list' && f.items !== 'text' && f.items !== 'url') return null;
 	return f;
+}
+
+function parseSecret(v: unknown): SecretSpec | null {
+	if (!isObject(v) || !isString(v.labelKey) || !isString(v.name)) return null;
+	if (v.in !== 'header' && v.in !== 'query') return null;
+	const s: SecretSpec = { labelKey: v.labelKey, in: v.in, name: v.name };
+	if (isString(v.helpKey)) s.helpKey = v.helpKey;
+	if (isString(v.prefix)) s.prefix = v.prefix;
+	return s;
+}
+
+function parseConnection(v: unknown): ConnectionSpec | null {
+	if (!isObject(v) || !isString(v.labelKey) || !Array.isArray(v.fields)) return null;
+	const fields = v.fields.map(parseField);
+	if (fields.some((f) => f === null || f.type === 'connection')) return null;
+	const c: ConnectionSpec = {
+		labelKey: v.labelKey,
+		fields: fields as Field[],
+		insecureTls: v.insecureTls === true,
+		testable: v.testable === true
+	};
+	if (isString(v.urlField)) c.urlField = v.urlField;
+	if (isString(v.origin)) c.origin = v.origin;
+	if (v.secret !== undefined) {
+		const s = parseSecret(v.secret);
+		if (!s) return null;
+		c.secret = s;
+	}
+	return c;
 }
 
 function parseCard(v: unknown): CardSpec | null {
@@ -107,7 +167,12 @@ function parseCard(v: unknown): CardSpec | null {
 function parseManifest(v: unknown): Manifest | null {
 	if (!isObject(v) || !isString(v.id) || v.contract !== CONTRACT_VERSION) return null;
 	if (!Array.isArray(v.cards)) return null;
-	const cards = v.cards.map(parseCard).filter((c): c is CardSpec => c !== null);
+	const connection = v.connection === undefined ? null : parseConnection(v.connection);
+	// A card with a connection field needs the spec to edit that connection.
+	const cards = v.cards
+		.map(parseCard)
+		.filter((c): c is CardSpec => c !== null)
+		.filter((c) => connection || !c.fields.some((f) => f.type === 'connection'));
 	const i18n: Manifest['i18n'] = {};
 	if (isObject(v.i18n)) {
 		for (const [loc, texts] of Object.entries(v.i18n)) {
@@ -117,13 +182,15 @@ function parseManifest(v: unknown): Manifest | null {
 			) as Record<string, string>;
 		}
 	}
-	return {
+	const m: Manifest = {
 		id: v.id,
 		version: isString(v.version) ? v.version : '',
 		contract: v.contract,
 		cards,
 		i18n
 	};
+	if (connection) m.connection = connection;
+	return m;
 }
 
 /** GET /api/integrations: the known card types; null on any failure. Never throws. */
