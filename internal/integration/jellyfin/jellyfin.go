@@ -7,7 +7,11 @@ package jellyfin
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -17,6 +21,7 @@ const (
 	defaultKind  = "all"
 	defaultLimit = 10
 	maxLimit     = 20
+	maxBodyBytes = 1 << 20
 )
 
 // Jellyfin implements integration.Integration and ConnectionTester.
@@ -97,7 +102,106 @@ func (Jellyfin) Manifest() integration.Manifest {
 	}
 }
 
-// Fetch implements integration.Integration.
-func (Jellyfin) Fetch(context.Context, integration.Card, integration.Env) (integration.Value, error) {
-	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured}
+// includeTypes is the includeItemTypes query value of each kind.
+var includeTypes = map[string]string{
+	"all":      "Movie,Episode,MusicAlbum",
+	"movies":   "Movie",
+	"episodes": "Episode",
+	"albums":   "MusicAlbum",
+}
+
+type options struct {
+	Kind  string `json:"kind"`
+	Limit int    `json:"limit"`
+}
+
+type connOptions struct {
+	URL string `json:"url"`
+}
+
+// baseURL is the connection's URL without query or fragment and without a
+// trailing slash; a sub-path (a reverse proxy's /jellyfin) is kept.
+func baseURL(c *integration.Connection) (*url.URL, error) {
+	if c == nil {
+		return nil, errors.New("no connection")
+	}
+	var o connOptions
+	if err := json.Unmarshal(c.Options, &o); err != nil {
+		return nil, err
+	}
+	u, err := url.Parse(o.URL)
+	if err != nil {
+		return nil, err
+	}
+	if u.Scheme != "http" && u.Scheme != "https" || u.Host == "" {
+		return nil, errors.New("not an http(s) URL")
+	}
+	u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
+	u.Path = strings.TrimRight(u.Path, "/")
+	u.RawPath = strings.TrimRight(u.RawPath, "/")
+	return u, nil
+}
+
+// Fetch implements integration.Integration: the server's newest items.
+func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
+	var o options
+	err := json.Unmarshal(card.Options, &o)
+	base, berr := baseURL(card.Connection)
+	if o.Kind == "" {
+		o.Kind = defaultKind
+	}
+	if o.Limit == 0 {
+		o.Limit = defaultLimit
+	}
+	types, known := includeTypes[o.Kind]
+	if err != nil || berr != nil || !known || o.Limit < 1 || o.Limit > maxLimit {
+		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}
+	}
+	u := base.JoinPath("Items")
+	u.RawQuery = url.Values{
+		"recursive":              {"true"},
+		"sortBy":                 {"DateCreated"},
+		"sortOrder":              {"Descending"},
+		"isMissing":              {"false"},
+		"fields":                 {"DateCreated"},
+		"enableTotalRecordCount": {"false"},
+		"includeItemTypes":       {types},
+		"limit":                  {strconv.Itoa(o.Limit)},
+	}.Encode()
+	body, err := get(ctx, env, u.String())
+	if err != nil {
+		return integration.Value{}, err
+	}
+	list, err := parseItems(body, base, o.Limit)
+	if err != nil {
+		return integration.Value{}, err
+	}
+	data, err := json.Marshal(list)
+	if err != nil {
+		return integration.Value{}, err
+	}
+	return integration.Value{Data: data}, nil
+}
+
+// get asks for u as JSON and returns the body of a 2xx answer, read with
+// at most maxBodyBytes.
+func get(ctx context.Context, env integration.Env, u string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	resp, err := env.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if serr := integration.StatusError(resp.StatusCode); serr != nil {
+		return nil, serr
+	}
+	return integration.ReadBody(resp, maxBodyBytes)
+}
+
+func invalid(err error) error {
+	return &integration.Error{Code: integration.CodeInvalidResponse, Err: err}
 }

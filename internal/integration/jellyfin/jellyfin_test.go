@@ -1,13 +1,189 @@
 package jellyfin
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/outbound"
 )
+
+const (
+	testKey  = "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+	wantAuth = `MediaBrowser Token="` + testKey + `"`
+)
+
+func fixture(t *testing.T, name string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("testdata", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+// request is what the test server saw.
+type request struct {
+	method, path, auth, accept string
+	query                      url.Values
+}
+
+// upstream is a Jellyfin server made of fixtures. Every request must be a
+// GET carrying the test key; it serves items under /Items and
+// /jellyfin/Items, and /System/Info.
+type upstream struct {
+	t   *testing.T
+	srv *httptest.Server
+
+	mu sync.Mutex
+	// items is the /Items fixture, answered with status.
+	items  string
+	status int
+	// info is the /System/Info fixture, answered with infoStatus.
+	info       string
+	infoStatus int
+	// body, when set, replaces the fixture.
+	body []byte
+	seen []request
+}
+
+func newUpstream(t *testing.T) *upstream {
+	u := &upstream{t: t, items: "items-mixed.json", status: http.StatusOK, info: "system-info.json", infoStatus: http.StatusOK}
+	u.srv = httptest.NewServer(http.HandlerFunc(u.serve))
+	t.Cleanup(u.srv.Close)
+	return u
+}
+
+func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
+	u.mu.Lock()
+	u.seen = append(u.seen, request{r.Method, r.URL.Path, r.Header.Get("Authorization"), r.Header.Get("Accept"), r.URL.Query()})
+	items, status, info, infoStatus, body := u.items, u.status, u.info, u.infoStatus, u.body
+	u.mu.Unlock()
+	if r.Method != http.MethodGet {
+		u.t.Errorf("%s %s: only GET is allowed", r.Method, r.URL.Path)
+	}
+	if got := r.Header.Get("Authorization"); got != wantAuth {
+		u.t.Errorf("%s: Authorization = %q, want %q", r.URL.Path, got, wantAuth)
+	}
+	name := ""
+	switch r.URL.Path {
+	case "/Items", "/jellyfin/Items":
+		name = items
+	case "/System/Info", "/jellyfin/System/Info":
+		name, status = info, infoStatus
+	default:
+		http.NotFound(w, r)
+		return
+	}
+	if body == nil {
+		body = fixture(u.t, name)
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+}
+
+func (u *upstream) requests() []request {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return append([]request(nil), u.seen...)
+}
+
+func (u *upstream) set(f func(u *upstream)) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	f(u)
+}
+
+// conn resolves a connection to rawURL as the server does.
+func conn(t *testing.T, rawURL string) integration.Connection {
+	t.Helper()
+	opts, _ := json.Marshal(map[string]string{"url": rawURL})
+	c, err := integration.ResolveConnection(New().Manifest().Connection, "c1", opts, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func card(t *testing.T, rawURL, options string) integration.Card {
+	t.Helper()
+	c := conn(t, rawURL)
+	return integration.Card{Type: "jellyfin.latest", Options: json.RawMessage(options), Connection: &c}
+}
+
+// withKey stands in for the host's injector in tests that call Fetch
+// directly: it adds the key to every request.
+type withKey struct{ base http.RoundTripper }
+
+func (k withKey) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set("Authorization", wantAuth)
+	return k.base.RoundTrip(r)
+}
+
+func env() integration.Env {
+	c := outbound.NewClient(outbound.Options{Timeout: 5 * time.Second, MaxRedirects: 3, NoLocalAfterPublic: true})
+	c.Transport = withKey{c.Transport}
+	return integration.Env{HTTP: c, UserAgent: "NaviDock-test", Now: time.Now}
+}
+
+func code(err error) (string, int) {
+	var e *integration.Error
+	if errors.As(err, &e) {
+		return e.Code, e.Status
+	}
+	return "", 0
+}
+
+// secrets is an in-memory integration.SecretSource.
+type secrets map[string]integration.Secret
+
+func (s secrets) Secret(id string) (integration.Secret, bool) { v, ok := s[id]; return v, ok }
+
+// keyFor is the test key saved for the connection to rawURL.
+func keyFor(t *testing.T, rawURL string) secrets {
+	return secrets{"c1": {Integration: "jellyfin", Origin: conn(t, rawURL).Origin, Value: testKey, Rev: "1"}}
+}
+
+// fetchThroughHost runs a fetch the way the server does: through the
+// Fetcher, which injects the key (ADR 0023).
+func fetchThroughHost(t *testing.T, c integration.Card, src integration.SecretSource) integration.Result {
+	t.Helper()
+	reg, err := integration.NewRegistry(New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := integration.NewFetcher(integration.NewCatalog(reg), integration.FetcherOptions{UserAgent: "NaviDock/test", Secrets: src})
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	r, ok := f.Start(c).Wait(ctx)
+	if !ok {
+		t.Fatal("fetch did not finish")
+	}
+	return r
+}
+
+func listOf(t *testing.T, v integration.Value) []listItem {
+	t.Helper()
+	var d struct {
+		Items []listItem `json:"items"`
+	}
+	if err := json.Unmarshal(v.Data, &d); err != nil {
+		t.Fatal(err)
+	}
+	return d.Items
+}
 
 func TestManifestIsValid(t *testing.T) {
 	j := New()
@@ -87,5 +263,50 @@ func TestOptionValidation(t *testing.T) {
 		if (len(got) == 0) != tt.ok {
 			t.Errorf("%s: problems = %v, want ok %v", tt.opts, got, tt.ok)
 		}
+	}
+}
+
+func TestRequest(t *testing.T) {
+	query := func(types, limit string) url.Values {
+		return url.Values{
+			"recursive": {"true"}, "sortBy": {"DateCreated"}, "sortOrder": {"Descending"}, "isMissing": {"false"},
+			"fields": {"DateCreated"}, "enableTotalRecordCount": {"false"},
+			"includeItemTypes": {types}, "limit": {limit},
+		}
+	}
+	all := "Movie,Episode,MusicAlbum"
+	tests := []struct {
+		name, path, options string
+		wantPath            string
+		wantQuery           url.Values
+	}{
+		{"defaults", "", `{"connection":"c1"}`, "/Items", query(all, "10")},
+		{"movies", "/", `{"connection":"c1","kind":"movies","limit":3}`, "/Items", query("Movie", "3")},
+		{"episodes", "", `{"connection":"c1","kind":"episodes","limit":20}`, "/Items", query("Episode", "20")},
+		{"albums", "", `{"connection":"c1","kind":"albums","limit":1}`, "/Items", query("MusicAlbum", "1")},
+		{"all", "", `{"connection":"c1","kind":"all"}`, "/Items", query(all, "10")},
+		{"sub-path", "/jellyfin", `{"connection":"c1"}`, "/jellyfin/Items", query(all, "10")},
+		{"sub-path, slash, query and fragment", "/jellyfin/?x=1#home", `{"connection":"c1"}`, "/jellyfin/Items", query(all, "10")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			u := newUpstream(t)
+			raw := u.srv.URL + tt.path
+			r := fetchThroughHost(t, card(t, raw, tt.options), keyFor(t, raw))
+			if r.Error != nil || r.Value == nil {
+				t.Fatalf("result = %+v", r)
+			}
+			reqs := u.requests()
+			if len(reqs) != 1 {
+				t.Fatalf("requests = %+v, want 1", reqs)
+			}
+			got := reqs[0]
+			if got.method != http.MethodGet || got.path != tt.wantPath || got.auth != wantAuth || got.accept != "application/json" {
+				t.Errorf("request = %+v", got)
+			}
+			if !reflect.DeepEqual(got.query, tt.wantQuery) {
+				t.Errorf("query = %v, want %v", got.query, tt.wantQuery)
+			}
+		})
 	}
 }
