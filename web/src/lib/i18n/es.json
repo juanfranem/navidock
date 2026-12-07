@@ -63,6 +63,7 @@
 	"edit.deleteCardConfirm": "¿Eliminar la tarjeta «{label}»?",
 	"edit.moveHandle": "Mover {label}",
 	"edit.problems": "Se han rechazado algunos valores:",
+	"errors.unauthenticated": "Inicia sesión para guardar los cambios.",
 	"edit.saveFailed": "No se pudo guardar (HTTP {status}).",
 	"edit.conflictTitle": "Alguien más ha cambiado el panel",
 	"edit.conflictBody": "Se guardó desde otra pestaña u otro dispositivo después de que empezaras a editar.",

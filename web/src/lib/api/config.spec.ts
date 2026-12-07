@@ -23,6 +23,13 @@ describe('getConfig', () => {
 		});
 	});
 
+	it('maps 401 to unauthenticated', async () => {
+		expect(await getConfig(reply(401, '{"error":"unauthenticated"}'))).toEqual({
+			ok: false,
+			error: { kind: 'unauthenticated' }
+		});
+	});
+
 	it('reports network errors', async () => {
 		const f = vi.fn(() => Promise.reject(new Error('offline')));
 		expect(await getConfig(f)).toEqual({ ok: false, error: { kind: 'http', status: 0 } });
@@ -67,6 +74,13 @@ describe('putConfig', () => {
 		expect(await putConfig(doc, '"e"', reply(422, '{"error":"unsupported_version"}'))).toEqual({
 			ok: false,
 			error: { kind: 'invalid', code: 'unsupported_version', details: [] }
+		});
+	});
+
+	it('maps 401 to unauthenticated', async () => {
+		expect(await putConfig(doc, '"e"', reply(401, '{"error":"unauthenticated"}'))).toEqual({
+			ok: false,
+			error: { kind: 'unauthenticated' }
 		});
 	});
 

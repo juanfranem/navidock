@@ -63,6 +63,7 @@
 	"edit.deleteCardConfirm": "Delete the card \"{label}\"?",
 	"edit.moveHandle": "Move {label}",
 	"edit.problems": "Some values were rejected:",
+	"errors.unauthenticated": "Sign in to save changes.",
 	"edit.saveFailed": "Saving failed (HTTP {status}).",
 	"edit.conflictTitle": "Someone else changed the dashboard",
 	"edit.conflictBody": "It was saved from another tab or device after you started editing.",

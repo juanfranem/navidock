@@ -85,6 +85,29 @@ test.describe('entering and leaving', () => {
 		expect((await serverDoc(request)).boards.map((b) => b.slug)).toEqual(['home', 'lab']);
 	});
 
+	test('a save refused for login keeps the draft and edit mode', async ({ page, request }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Move board right' }).click();
+		await page.route('/api/config', (route) =>
+			route.request().method() === 'PUT'
+				? route.fulfill({ status: 401, json: { error: 'unauthenticated' } })
+				: route.fallback()
+		);
+		// A full reload would drop this marker.
+		await page.evaluate(() => ((window as unknown as { marker: boolean }).marker = true));
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByRole('alert')).toHaveText('Sign in to save changes.');
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Boards' }).getByRole('link')).toHaveText([
+			'Lab',
+			'Home'
+		]);
+		expect(await page.evaluate(() => (window as unknown as { marker?: boolean }).marker)).toBe(
+			true
+		);
+		expect((await serverDoc(request)).boards.map((b) => b.slug)).toEqual(['home', 'lab']);
+	});
+
 	test('closing the tab with unsaved changes asks first', async ({ page }) => {
 		await startEditing(page);
 		await page.getByRole('button', { name: 'Move board right' }).click();

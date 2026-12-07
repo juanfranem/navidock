@@ -488,6 +488,8 @@
 			{/each}
 		</ul>
 	</div>
+{:else if editor.failure?.kind === 'unauthenticated'}
+	<p class="problems" role="alert">{$t('errors.unauthenticated')}</p>
 {:else if editor.failure?.kind === 'http'}
 	<p class="problems" role="alert">{$t('edit.saveFailed', { status: editor.failure.status })}</p>
 {/if}
