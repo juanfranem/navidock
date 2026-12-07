@@ -22,8 +22,8 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M3b2 | Auth: login page, user menu & login settings (UI) 🔒 | M3b1 | done |
 | M3c | Auth: manage users 🔒 | M3b2 | done |
 | M3d | Auth: reverse-proxy header auth 🔒 | M3b1 | done |
-| M3e1 | Auth: OIDC login (server) 🔒 | M3c, M3d | doing |
-| M3e2 | Auth: OIDC login (UI) 🔒 | M3e1 | doing |
+| M3e1 | Auth: OIDC login (server) 🔒 | M3c, M3d | done |
+| M3e2 | Auth: OIDC login (UI) 🔒 | M3e1 | done |
 | M4a | Integrations: contract, field schema & catalog (server) | M1c | done |
 | M4b | Integrations: fetching, cache & values API (server) | M4a | done |
 | M4c | Integrations: card forms, views & stat variant (UI) | M4b | done |

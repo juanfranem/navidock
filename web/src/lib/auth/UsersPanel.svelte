@@ -172,6 +172,9 @@
 		border-radius: 0.375rem;
 		color: var(--muted);
 		font-size: 0.75rem;
+		/* Kept whole: a long translation moves to the next line instead of splitting its border. */
+		display: inline-block;
+		white-space: nowrap;
 	}
 	button {
 		padding: 0.25rem 0.625rem;
