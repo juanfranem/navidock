@@ -236,3 +236,58 @@ func TestConnectionSpecJSON(t *testing.T) {
 		t.Fatalf("manifest without a connection: %s", b)
 	}
 }
+
+func TestResolveConnection(t *testing.T) {
+	m := connManifest()
+	c, err := ResolveConnection(m.Connection, "k1", json.RawMessage(`{"user":"me","url":"HTTPS://NAS.lan:443/x"}`), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Connection{ID: "k1", Options: json.RawMessage(`{"url":"HTTPS://NAS.lan:443/x","user":"me"}`), InsecureTLS: true, Origin: "https://nas.lan"}
+	if c.ID != want.ID || string(c.Options) != string(want.Options) || c.InsecureTLS != want.InsecureTLS || c.Origin != want.Origin {
+		t.Fatalf("got %+v (options %s)", c, c.Options)
+	}
+
+	fixed(&m, "https://opendata.aemet.es")
+	m.Connection.Fields = nil
+	c, err = ResolveConnection(m.Connection, "k2", nil, true)
+	if err != nil || c.Origin != "https://opendata.aemet.es" || c.InsecureTLS || string(c.Options) != `{}` {
+		t.Fatalf("fixed origin: %+v, %v", c, err)
+	}
+
+	m = connManifest()
+	if _, err := ResolveConnection(m.Connection, "k3", json.RawMessage(`{}`), false); err == nil {
+		t.Fatal("invalid options resolved")
+	}
+}
+
+func TestKeyWithConnection(t *testing.T) {
+	base := func() Card {
+		return Card{Type: "demo.card", Options: json.RawMessage(`{"connection":"k1"}`),
+			Connection: &Connection{ID: "k1", Options: json.RawMessage(`{"url":"https://a.lan"}`), Origin: "https://a.lan"}}
+	}
+	k := Key(base(), "1")
+	if Key(base(), "1") != k {
+		t.Fatal("equal cards, different keys")
+	}
+	changes := map[string]func(c *Card){
+		"no connection": func(c *Card) { c.Connection = nil },
+		"id":            func(c *Card) { c.Connection.ID = "k2" },
+		"options":       func(c *Card) { c.Connection.Options = json.RawMessage(`{"url":"https://b.lan"}`) },
+		"insecureTls":   func(c *Card) { c.Connection.InsecureTLS = true },
+		"secret rev":    func(c *Card) { c.Connection.SecretRev = "4f9c1e7a20b3d865" },
+	}
+	for name, change := range changes {
+		c := base()
+		change(&c)
+		if Key(c, "1") == k {
+			t.Errorf("%s: same key", name)
+		}
+	}
+	// Layout of the connection options does not matter.
+	c := base()
+	c.Connection.Options = json.RawMessage("{\n  \"url\": \"https://a.lan\"\n}")
+	if Key(c, "1") != k {
+		t.Error("layout changed the key")
+	}
+}

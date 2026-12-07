@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
@@ -164,4 +165,29 @@ func deniedHeader(name string) bool {
 		return true
 	}
 	return deniedHeaders[http.CanonicalHeaderKey(name)]
+}
+
+// ResolveConnection builds what Fetch receives for a stored connection of an
+// integration with spec: options canonical, insecureTls only where the spec
+// allows it, origin from URLField's value or the fixed Origin. options must
+// be valid for spec.Fields.
+func ResolveConnection(spec *ConnectionSpec, id string, options json.RawMessage, insecureTLS bool) (Connection, error) {
+	opts, err := CanonicalOptions(spec.Fields, options)
+	if err != nil {
+		return Connection{}, err
+	}
+	origin := spec.Origin
+	if spec.URLField != "" {
+		var values map[string]json.RawMessage
+		var raw string
+		if json.Unmarshal(opts, &values) != nil || json.Unmarshal(values[spec.URLField], &raw) != nil {
+			return Connection{}, fmt.Errorf("connection %s: no %s", id, spec.URLField)
+		}
+		u, err := url.Parse(raw)
+		if err != nil {
+			return Connection{}, err
+		}
+		origin = Origin(u)
+	}
+	return Connection{ID: id, Options: opts, InsecureTLS: insecureTLS && spec.InsecureTLS, Origin: origin}, nil
 }

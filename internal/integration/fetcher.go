@@ -150,17 +150,29 @@ func (u userAgent) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 // Key identifies a card's cache entry: its type, canonical options and the
-// version of the integration fetching it, so identical cards share one
-// entry, while edited options or an updated integration are a new one.
-// Layout does not matter: the stored config is indented.
+// version of the integration fetching it, plus its connection's id, options,
+// insecureTls and secret revision, so identical cards share one entry, while
+// edited options, an edited connection or an updated integration are a new
+// one. Layout does not matter: the stored config is indented.
 func Key(c Card, version string) string {
-	var opts bytes.Buffer
-	if json.Compact(&opts, c.Options) != nil {
-		opts.Reset()
-		opts.Write(c.Options)
+	h := sha256.New()
+	h.Write([]byte(c.Type + "\x00" + version + "\x00"))
+	h.Write(compact(c.Options))
+	if conn := c.Connection; conn != nil {
+		fmt.Fprintf(h, "\x00%s\x00", conn.ID)
+		h.Write(compact(conn.Options))
+		fmt.Fprintf(h, "\x00%t\x00%s", conn.InsecureTLS, conn.SecretRev)
 	}
-	sum := sha256.Sum256(append([]byte(c.Type+"\x00"+version+"\x00"), opts.Bytes()...))
-	return hex.EncodeToString(sum[:])
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// compact returns raw without insignificant spaces (raw itself if invalid).
+func compact(raw json.RawMessage) []byte {
+	var b bytes.Buffer
+	if json.Compact(&b, raw) != nil {
+		return raw
+	}
+	return b.Bytes()
 }
 
 // Pending is a result that may still be being fetched.
