@@ -122,17 +122,10 @@ func (y YouTube) Fetch(ctx context.Context, card integration.Card, env integrati
 	}
 	hideShorts := o.HideShorts == nil || *o.HideShorts
 
-	// slot[i] is the index in feeds of entry i's feed, -1 if it is invalid.
+	// The valid entries, without duplicates, in card order.
 	var feeds []entry
-	slot := make([]int, len(o.Channels))
-	for i, s := range o.Channels {
-		e, ok := parseEntry(s)
-		if !ok {
-			slot[i] = -1
-			continue
-		}
-		if slot[i] = slices.Index(feeds, e); slot[i] < 0 {
-			slot[i] = len(feeds)
+	for _, s := range o.Channels {
+		if e, ok := parseEntry(s); ok && !slices.Contains(feeds, e) {
 			feeds = append(feeds, e)
 		}
 	}
@@ -163,10 +156,11 @@ func (y YouTube) Fetch(ctx context.Context, card integration.Card, env integrati
 		}
 	}
 	if len(ok) == 0 {
-		if slot[0] < 0 {
+		if len(feeds) == 0 {
 			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("not a channel or playlist")}
 		}
-		return integration.Value{}, errs[slot[0]]
+		// Every feed failed: show the first valid entry's real error.
+		return integration.Value{}, errs[0]
 	}
 	items := merge(ok, hideShorts)
 	stat := &integration.Stat{Value: strconv.Itoa(countRecent(items, env.Now()))}

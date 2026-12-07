@@ -319,6 +319,10 @@ func TestErrors(t *testing.T) {
 		_, err := newWithBase(u.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{idHTML, id429}}), env())
 		assertCode(t, err, integration.CodeInvalidResponse)
 	})
+	t.Run("an invalid first entry does not hide the real error", func(t *testing.T) {
+		_, err := newWithBase(u.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{"@someone", id429}}), env())
+		assertCode(t, err, integration.CodeUpstreamRateLimited)
+	})
 	t.Run("no valid entry, no request", func(t *testing.T) {
 		fresh := newUpstream(t)
 		_, err := newWithBase(fresh.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{"@someone"}}), env())
