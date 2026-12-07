@@ -161,6 +161,10 @@ type Connection struct {
 // bound to the integration and origin it was saved for. Integrations never
 // receive it; only the fetcher's transport does.
 type Secret struct {
+	// InsecureTLS records that the secret was saved for a connection that
+	// skips certificate checks; one saved with checks on is never sent
+	// without them.
+	InsecureTLS bool
 	Integration string
 	Origin      string
 	Value       string
@@ -221,4 +225,11 @@ func (e *Error) Unwrap() error { return e.Err }
 type Problem struct {
 	Path string `json:"path"`
 	Code string `json:"code"`
+}
+
+// BoundTo reports whether the secret may be sent for conn of integration
+// id: saved for that integration and origin, and not saved with certificate
+// checks on for a connection that now skips them (ADR 0023).
+func (s Secret) BoundTo(id string, conn Connection) bool {
+	return s.Integration == id && s.Origin == conn.Origin && (s.InsecureTLS || !conn.InsecureTLS)
 }

@@ -11,6 +11,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
@@ -97,7 +98,8 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	if sec == nil {
 		sec = secrets.NewMemory()
 	}
-	t.protected("/api/config", configHandler(opts.Config, sec))
+	writes := &sync.Mutex{}
+	t.protected("/api/config", configHandler(opts.Config, sec, writes))
 	checker := opts.Status
 	if checker == nil {
 		checker = status.New("NaviDock/" + opts.Version)
@@ -111,7 +113,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: sec})
 	}
 	t.protected("/api/values", valuesHandler(opts.Config, opts.Integrations, values, sec))
-	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values}
+	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes}
 	t.writeOnly("/api/connections/{id}/secret", conns.secret)
 	t.writeOnly("/api/connections/{id}/test", conns.test)
 	if opts.Plugins != nil {

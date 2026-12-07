@@ -49,14 +49,14 @@ func TestRoundTrip(t *testing.T) {
 	at := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
 	s.now = func() time.Time { return at }
 	gen := s.Generation()
-	if err := s.Set("c1", "aemet", "https://opendata.aemet.es", "k-1"); err != nil {
+	if err := s.Set("c1", "aemet", "https://opendata.aemet.es", false, "k-1"); err != nil {
 		t.Fatal(err)
 	}
 	first, _ := s.Secret("c1")
 	if s.Generation() == gen {
 		t.Fatal("generation unchanged by Set")
 	}
-	if err := s.Set("c1", "aemet", "https://opendata.aemet.es", "k-1"); err != nil {
+	if err := s.Set("c1", "aemet", "https://opendata.aemet.es", false, "k-1"); err != nil {
 		t.Fatal(err)
 	}
 	second, _ := s.Secret("c1")
@@ -106,7 +106,7 @@ func TestDeleteAndRetain(t *testing.T) {
 	path := filepath.Join(t.TempDir(), FileName)
 	s, _ := Open(path)
 	for _, id := range []string{"a", "b", "c"} {
-		if err := s.Set(id, "x", "https://x.example", "v-"+id); err != nil {
+		if err := s.Set(id, "x", "https://x.example", false, "v-"+id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -132,7 +132,7 @@ func TestDeleteAndRetain(t *testing.T) {
 func TestFailedWriteKeepsState(t *testing.T) {
 	dir := t.TempDir()
 	s, _ := Open(filepath.Join(dir, "missing-dir", FileName))
-	if err := s.Set("c1", "x", "https://x.example", "v"); err == nil {
+	if err := s.Set("c1", "x", "https://x.example", false, "v"); err == nil {
 		t.Fatal("write into a missing directory succeeded")
 	}
 	if _, ok := s.Secret("c1"); ok || s.Generation() != 0 {
@@ -142,10 +142,31 @@ func TestFailedWriteKeepsState(t *testing.T) {
 
 func TestMemoryStore(t *testing.T) {
 	s := NewMemory()
-	if err := s.Set("c1", "x", "https://x.example", "v"); err != nil {
+	if err := s.Set("c1", "x", "https://x.example", false, "v"); err != nil {
 		t.Fatal(err)
 	}
 	if sec, ok := s.Secret("c1"); !ok || sec.Value != "v" {
 		t.Fatal("memory store lost the secret")
+	}
+}
+
+// Opening a file readable by others makes it 0600 again.
+func TestOpenRestrictsMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("no Unix file modes")
+	}
+	path := filepath.Join(t.TempDir(), FileName)
+	if err := os.WriteFile(path, []byte(`{"version":1,"secrets":{}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(path); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mode := info.Mode().Perm(); mode != 0o600 {
+		t.Fatalf("mode = %o, want 600", mode)
 	}
 }

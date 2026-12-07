@@ -8,6 +8,7 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -30,6 +31,10 @@ type connectionHandlers struct {
 	cat     *integration.Catalog
 	secrets *secrets.Store
 	fetcher *integration.Fetcher
+	// writes is held from reading the stored connection to saving its
+	// secret, and by config saves from Replace to pruning, so a secret is
+	// never saved for a connection a concurrent save just removed.
+	writes *sync.Mutex
 }
 
 // stored returns the saved connection id.
@@ -59,11 +64,11 @@ func resolve(reg *integration.Registry, c config.Connection) (integration.Connec
 	return conn, m.Connection.Secret, err == nil
 }
 
-// boundSecret returns the saved secret of conn if it was saved for
-// integrationID and conn's current origin (ADR 0019 Q4 = A).
+// boundSecret returns the saved secret of conn if it is still bound to it
+// (integration.Secret.BoundTo; ADR 0019 Q4 = A).
 func boundSecret(store *secrets.Store, integrationID string, conn integration.Connection) (integration.Secret, bool) {
 	s, ok := store.Secret(conn.ID)
-	if !ok || s.Integration != integrationID || s.Origin != conn.Origin {
+	if !ok || !s.BoundTo(integrationID, conn) {
 		return integration.Secret{}, false
 	}
 	return s, true
@@ -97,6 +102,10 @@ func (h connectionHandlers) secret(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "GET, PUT, DELETE")
 		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
 		return
+	}
+	if r.Method != http.MethodGet {
+		h.writes.Lock()
+		defer h.writes.Unlock()
 	}
 	c, ok := h.stored(r.PathValue("id"))
 	if !ok {
@@ -132,7 +141,7 @@ func (h connectionHandlers) secret(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// The origin comes from the stored connection, never from the client.
-		if err := h.secrets.Set(c.ID, c.Integration, conn.Origin, *body.Value); err != nil {
+		if err := h.secrets.Set(c.ID, c.Integration, conn.Origin, conn.InsecureTLS, *body.Value); err != nil {
 			slog.Error("saving a connection secret", "err", err)
 			writeError(w, http.StatusInternalServerError, "internal", nil)
 			return
@@ -196,7 +205,7 @@ func (h connectionHandlers) test(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// A typed secret goes only to the draft's own origin.
-		secret = &integration.Secret{Integration: draft.Integration, Origin: conn.Origin, Value: *body.Secret}
+		secret = &integration.Secret{Integration: draft.Integration, Origin: conn.Origin, InsecureTLS: conn.InsecureTLS, Value: *body.Secret}
 	default:
 		// A saved secret is used only while the draft keeps its binding, so
 		// this route cannot send it to another server.
@@ -205,7 +214,7 @@ func (h connectionHandlers) test(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	if info := h.fetcher.TestConnection(tester, conn, spec, secret); info != nil {
+	if info := h.fetcher.TestConnection(r.Context(), tester, conn, spec, secret); info != nil {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": testError{Code: info.Code, Status: info.Status}})
 		return
 	}

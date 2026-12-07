@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -437,7 +438,7 @@ func (f *Fetcher) bind(integrationID string, sspec *SecretSpec, conn *Connection
 		return nil, missing
 	}
 	s, ok := f.secrets.Secret(conn.ID)
-	if !ok || s.Integration != integrationID || s.Origin != conn.Origin {
+	if !ok || !s.BoundTo(integrationID, *conn) {
 		return nil, missing
 	}
 	return &boundSecret{spec: *sspec, secret: s}, nil
@@ -461,9 +462,7 @@ func (t secretTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	case SecretInHeader:
 		sent.Header.Set(name, t.secret.spec.Prefix+value)
 	case SecretInQuery:
-		q := sent.URL.Query()
-		q.Set(name, value)
-		sent.URL.RawQuery = q.Encode()
+		sent.URL.RawQuery = withQueryParam(sent.URL.RawQuery, name, value)
 	}
 	resp, err := t.base.RoundTrip(sent)
 	if resp != nil {
@@ -472,6 +471,21 @@ func (t secretTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 		resp.Request = r
 	}
 	return resp, err
+}
+
+// withQueryParam sets name=value in rawQuery, dropping any pair already
+// named name and leaving every other pair exactly as the integration wrote
+// it (order, encoding, bare keys).
+func withQueryParam(rawQuery, name, value string) string {
+	var kept []string
+	for pair := range strings.SplitSeq(rawQuery, "&") {
+		key, _, _ := strings.Cut(pair, "=")
+		if k, err := url.QueryUnescape(key); pair == "" || err == nil && k == name {
+			continue
+		}
+		kept = append(kept, pair)
+	}
+	return strings.Join(append(kept, url.QueryEscape(name)+"="+url.QueryEscape(value)), "&")
 }
 
 // CloseIdleConnections passes http.Client.CloseIdleConnections through.
@@ -516,11 +530,16 @@ func (r Result) String() string {
 // same semaphore, deadline and outbound client, and secret injection when
 // the integration takes a secret (ADR 0023 Decision 4). secret is the one to
 // send, already checked by the caller to belong to conn; nil with a sspec
-// is missing_secret. It returns nil when the check passes.
-func (f *Fetcher) TestConnection(tester ConnectionTester, conn Connection, sspec *SecretSpec, secret *Secret) (info *ErrorInfo) {
-	f.sem <- struct{}{}
+// is missing_secret. ctx is the caller's (the HTTP request's): a caller that
+// goes away stops waiting. It returns nil when the check passes.
+func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, conn Connection, sspec *SecretSpec, secret *Secret) (info *ErrorInfo) {
+	select {
+	case f.sem <- struct{}{}:
+	case <-ctx.Done():
+		return errorInfo(ctx.Err(), f.now())
+	}
 	defer func() { <-f.sem }()
-	ctx, cancel := context.WithTimeout(context.Background(), f.deadline)
+	ctx, cancel := context.WithTimeout(ctx, f.deadline)
 	defer cancel()
 	var bound *boundSecret
 	if sspec != nil {

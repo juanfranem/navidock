@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -37,6 +38,7 @@ type Info struct {
 type entry struct {
 	Integration string    `json:"integration"`
 	Origin      string    `json:"origin"`
+	InsecureTLS bool      `json:"insecureTls,omitempty"`
 	Value       string    `json:"value"`
 	Rev         string    `json:"rev"`
 	UpdatedAt   time.Time `json:"updatedAt"`
@@ -84,6 +86,19 @@ func Open(path string) (*Store, error) {
 		}
 		s.entries[id] = e
 	}
+	// A file restored from a backup may have lost its mode: make it
+	// readable by NaviDock's user only again.
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, fmt.Errorf("reading %s: %w", path, err)
+		}
+		if info.Mode().Perm() != 0o600 {
+			if err := os.Chmod(path, 0o600); err != nil {
+				return nil, fmt.Errorf("restricting %s: %w", path, err)
+			}
+		}
+	}
 	return s, nil
 }
 
@@ -101,7 +116,7 @@ func (s *Store) Secret(id string) (integration.Secret, bool) {
 	if !ok {
 		return integration.Secret{}, false
 	}
-	return integration.Secret{Integration: e.Integration, Origin: e.Origin, Value: e.Value, Rev: e.Rev}, true
+	return integration.Secret{Integration: e.Integration, Origin: e.Origin, InsecureTLS: e.InsecureTLS, Value: e.Value, Rev: e.Rev}, true
 }
 
 // Info returns what may be shown about id's secret.
@@ -116,15 +131,15 @@ func (s *Store) Info(id string) (Info, bool) {
 // state (the values card index) is out of date.
 func (s *Store) Generation() uint64 { return s.gen.Load() }
 
-// Set stores value for connection id, bound to integration and origin, with
-// a new revision.
-func (s *Store) Set(id, integrationID, origin, value string) error {
+// Set stores value for connection id, bound to integration, origin and
+// whether the connection skips certificate checks, with a new revision.
+func (s *Store) Set(id, integrationID, origin string, insecureTLS bool, value string) error {
 	rev := make([]byte, 8)
 	if _, err := rand.Read(rev); err != nil {
 		return err
 	}
 	return s.update(func(m map[string]entry) bool {
-		m[id] = entry{Integration: integrationID, Origin: origin, Value: value, Rev: hex.EncodeToString(rev), UpdatedAt: s.now().UTC()}
+		m[id] = entry{Integration: integrationID, Origin: origin, InsecureTLS: insecureTLS, Value: value, Rev: hex.EncodeToString(rev), UpdatedAt: s.now().UTC()}
 		return true
 	})
 }

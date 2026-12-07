@@ -33,6 +33,8 @@ A connection's secret can be set, replaced and removed through write-only routes
 - Q1 = A: file 0600, atomic writer, never exported or logged; AC1, AC9.
 - Q2 = A: no route returns the value; AC2, AC9.
 - Q4 = A: origin computed server-side from the stored connection, binding also to the integration id; enforced per request hop and at fetch time; AC4, AC5. 4.1(a): http origins are accepted; the warning is UI (M4d3).
+- Review addition (stricter than Q4 = A, no new choice for the maintainer): the binding also records whether the connection skipped certificate checks when the secret was saved. A secret saved with checks on is never sent once the connection (or a test draft) skips them; it shows `missing_secret` / `matches:false` until saved again.
+- Saving a secret and saving the config share one lock, so a secret is never saved for a connection a concurrent config save just removed. `Open` makes an existing `secrets.json` 0600 again (Unix).
 - Test route sends a typed secret only to the draft's origin and a saved one only if the draft still matches its binding, so it cannot be used to move a saved key to another server.
 - Logs: request errors are logged as codes; nothing logs request URLs of integration fetches.
 

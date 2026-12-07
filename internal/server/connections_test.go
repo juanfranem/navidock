@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
@@ -205,6 +206,24 @@ func TestSecretBinding(t *testing.T) {
 	if sec, _ := s.sec.Secret("k1"); sec.Origin != "https://nas.lan:8443" {
 		t.Fatalf("bound to %s", sec.Origin)
 	}
+	unbound := func(why string) {
+		t.Helper()
+		if code := s.valueCode(t, "c1"); code != integration.CodeMissingSecret {
+			t.Errorf("%s: %q", why, code)
+		}
+		if res := s.send(t, http.MethodGet, "/api/connections/k1/secret", ""); !strings.Contains(res.Body.String(), `"matches":false`) {
+			t.Errorf("%s: %s", why, res.Body)
+		}
+	}
+	insecure := secretDoc(t, "https://nas.lan:8443", true)
+	insecure.Connections[0].InsecureTLS = true
+	s.replace(t, insecure)
+	unbound("after turning certificate checks off")
+	s.replace(t, secretDoc(t, "https://nas.lan:8443", true))
+	if err := s.sec.Set("k1", "other", "https://nas.lan:8443", false, "k"); err != nil {
+		t.Fatal(err)
+	}
+	unbound("saved for another integration")
 }
 
 func TestSecretRevisionInCacheKey(t *testing.T) {
@@ -214,11 +233,28 @@ func TestSecretRevisionInCacheKey(t *testing.T) {
 		index, reg := ci.get()
 		return integration.Key(index["c1"].card, reg.Version("fake.conn"))
 	}
+	fetchedAt := func() time.Time {
+		t.Helper()
+		res := s.send(t, http.MethodGet, "/api/values?cards=c1", "")
+		var got map[string]integration.Result
+		if err := json.Unmarshal(res.Body.Bytes(), &got); err != nil || got["c1"].Value == nil || got["c1"].FetchedAt == nil {
+			t.Fatalf("values: %s", res.Body)
+		}
+		return *got["c1"].FetchedAt
+	}
 	s.send(t, http.MethodPut, "/api/connections/k1/secret", `{"value":"one"}`)
 	first := key()
+	before := fetchedAt()
+	if !fetchedAt().Equal(before) {
+		t.Fatal("not served from the cache")
+	}
+	time.Sleep(2 * time.Millisecond) // FetchedAt of a new fetch must differ
 	s.send(t, http.MethodPut, "/api/connections/k1/secret", `{"value":"one"}`)
 	if key() == first {
 		t.Fatal("a replaced secret kept the cache key")
+	}
+	if fetchedAt().Equal(before) {
+		t.Fatal("a replaced secret served the cached value")
 	}
 	s.send(t, http.MethodDelete, "/api/connections/k1/secret", "")
 	if code := s.valueCode(t, "c1"); code != integration.CodeMissingSecret {
@@ -315,7 +351,7 @@ func TestConnectionTestRoute(t *testing.T) {
 	}
 	n := len(up.seen())
 	origin := "http://" + up.Listener.Addr().String()
-	if err := s.sec.Set("k1", "fake", origin, "typed"); err != nil {
+	if err := s.sec.Set("k1", "fake", origin, false, "typed"); err != nil {
 		t.Fatal(err)
 	}
 	if got := result(s.send(t, http.MethodPost, "/api/connections/k1/test", draft(up.URL, ""))); got != `{"ok":true}` {
@@ -407,6 +443,26 @@ func TestSecretNeverLeaks(t *testing.T) {
 		call(http.MethodPost, "/api/connections/n1/test", `{"connection":{"integration":"fake","name":"N","options":{"url":"`+url+`"}},"secret":"`+canary+`"}`)
 		call(http.MethodPost, "/api/connections/n1/test", `{"connection":{"integration":"fake","name":"N","options":{"url":"`+url+`"}},"secret":"`+canary+`x"}`)
 	}
+	// The same with the secret in the query string, where an error that
+	// quoted the request URL would reveal it.
+	reg, err := integration.NewRegistry(queryCounter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	qcat := integration.NewCatalog(reg)
+	qstore, err := config.Load(t.TempDir(), config.WithIntegrations(qcat))
+	if err != nil {
+		t.Fatal(err)
+	}
+	qh := New(Options{Version: "t", Static: builtUI, Config: qstore, Integrations: qcat})
+	for _, url := range []string{up.URL, closed} {
+		res := send(t, qh, authReq{method: http.MethodPost, path: "/api/connections/q1/test",
+			body: `{"connection":{"integration":"fake","name":"Q","options":{"url":"` + url + `"}},"secret":"` + canary + `"}`})
+		if !strings.Contains(res.Body.String(), `"ok":false`) {
+			t.Errorf("query secret test against %s: %s", url, res.Body)
+		}
+		bodies = append(bodies, "query test → "+res.Body.String())
+	}
 	call(http.MethodDelete, "/api/connections/k1/secret", "")
 	call(http.MethodGet, "/api/values?cards=c1", "")
 
@@ -438,4 +494,13 @@ func (w lockedWriter) Write(p []byte) (int, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.b.Write(p)
+}
+
+// queryCounter is the fake integration with its secret in the query string.
+type queryCounter struct{ integrationtest.Counter }
+
+func (queryCounter) Manifest() integration.Manifest {
+	m := integrationtest.Counter{}.Manifest()
+	m.Connection.Secret = &integration.SecretSpec{LabelKey: "apiKey", In: integration.SecretInQuery, Name: "api_key"}
+	return m
 }

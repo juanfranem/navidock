@@ -12,6 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // connFake is an integration whose connections take a secret.
@@ -242,21 +243,21 @@ func TestTestConnectionInjectsSecret(t *testing.T) {
 	fr := secretFetcher(t, spec, nil, nil)
 	tester := testerFunc(func(ctx context.Context, _ Connection, env Env) error { return get(ctx, env, srv.URL) })
 
-	if info := fr.TestConnection(tester, conn, &spec, nil); info == nil || info.Code != CodeMissingSecret {
+	if info := fr.TestConnection(t.Context(), tester, conn, &spec, nil); info == nil || info.Code != CodeMissingSecret {
 		t.Fatalf("no secret: %+v, want missing_secret", info)
 	}
 	if n := len(got.get()); n != 0 {
 		t.Fatalf("%d requests without a secret", n)
 	}
 	sec := Secret{Integration: "demo", Origin: conn.Origin, Value: "draft-key"}
-	if info := fr.TestConnection(tester, conn, &spec, &sec); info != nil {
+	if info := fr.TestConnection(t.Context(), tester, conn, &spec, &sec); info != nil {
 		t.Fatalf("test failed: %+v", info)
 	}
 	if reqs := got.get(); len(reqs) != 1 || reqs[0].Header.Get("X-Api-Key") != "draft-key" {
 		t.Fatalf("requests %v", reqs)
 	}
 	failing := testerFunc(func(context.Context, Connection, Env) error { return &Error{Code: CodeUpstreamStatus, Status: 401} })
-	if info := fr.TestConnection(failing, conn, &spec, &sec); info == nil || info.Code != CodeUpstreamStatus || info.Status != 401 {
+	if info := fr.TestConnection(t.Context(), failing, conn, &spec, &sec); info == nil || info.Code != CodeUpstreamStatus || info.Status != 401 {
 		t.Fatalf("failing test: %+v", info)
 	}
 }
@@ -295,5 +296,56 @@ func TestSecretNotSentOverPlainHTTP(t *testing.T) {
 	}
 	if strings.Join(got, ",") != "https k,http " {
 		t.Fatalf("sent %q", got)
+	}
+}
+
+func TestQuerySecretKeepsTheQuery(t *testing.T) {
+	for raw, want := range map[string]string{
+		"":                              "api_key=k%26v",
+		"b=2&flag&a=x%20y":              "b=2&flag&a=x%20y&api_key=k%26v",
+		"api_key=old&b=2&api%5Fkey=old": "b=2&api_key=k%26v",
+	} {
+		if got := withQueryParam(raw, "api_key", "k&v"); got != want {
+			t.Errorf("withQueryParam(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
+// A secret saved while certificate checks were on is not sent once the
+// connection skips them.
+func TestSecretNotSentWithoutTLSChecks(t *testing.T) {
+	src := secretMap{"c1": {Integration: "demo", Origin: "https://nas.lan", Value: "k", Rev: "r"}}
+	fr := secretFetcher(t, SecretSpec{In: SecretInHeader, Name: "X-Api-Key"}, src, func(context.Context, Card, Env) (Value, error) {
+		return listValue("x"), nil
+	})
+	res := wait(t, fr.Start(connCard(Connection{ID: "c1", Origin: "https://nas.lan", InsecureTLS: true})))
+	if res.Error == nil || res.Error.Code != CodeMissingSecret {
+		t.Fatalf("result %+v, want missing_secret", res)
+	}
+}
+
+// TestConnection waits for a fetch slot and runs under the fetch deadline.
+func TestTestConnectionSharesSlotsAndDeadline(t *testing.T) {
+	fr := secretFetcher(t, SecretSpec{In: SecretInHeader, Name: "X-Api-Key"}, nil, nil)
+	conn := Connection{ID: "c1", Origin: "https://nas.lan"}
+	var ran atomic.Bool
+	quick := testerFunc(func(context.Context, Connection, Env) error { ran.Store(true); return nil })
+	for range cap(fr.sem) {
+		fr.sem <- struct{}{}
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	if info := fr.TestConnection(ctx, quick, conn, nil, nil); info == nil || ran.Load() {
+		t.Fatalf("ran with every slot taken: %+v", info)
+	}
+	<-fr.sem
+	if info := fr.TestConnection(t.Context(), quick, conn, nil, nil); info != nil || !ran.Load() {
+		t.Fatalf("with a free slot: %+v", info)
+	}
+
+	fr.deadline = 50 * time.Millisecond
+	slow := testerFunc(func(ctx context.Context, _ Connection, _ Env) error { <-ctx.Done(); return ctx.Err() })
+	if info := fr.TestConnection(t.Context(), slow, conn, nil, nil); info == nil || info.Code != CodeUpstreamTimeout {
+		t.Fatalf("slow tester: %+v", info)
 	}
 }

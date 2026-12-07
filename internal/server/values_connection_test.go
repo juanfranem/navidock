@@ -42,7 +42,7 @@ func TestValuesPassTheCardsConnection(t *testing.T) {
 	}
 	sec := secrets.NewMemory()
 	for id, origin := range map[string]string{"k1": "https://nas.lan", "k2": "http://other.lan:8096"} {
-		if err := sec.Set(id, "fake", origin, "key-"+id); err != nil {
+		if err := sec.Set(id, "fake", origin, id == "k1", "key-"+id); err != nil {
 			t.Fatal(err)
 		}
 	}

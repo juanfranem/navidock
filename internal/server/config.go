@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"sync"
 
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/secrets"
@@ -14,7 +15,7 @@ import (
 
 // configHandler serves GET/HEAD/PUT /api/config (ADR 0005). A saved
 // document drops the secrets of the connections it no longer has.
-func configHandler(store *config.Store, sec *secrets.Store) http.HandlerFunc {
+func configHandler(store *config.Store, sec *secrets.Store, writes *sync.Mutex) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
@@ -24,7 +25,7 @@ func configHandler(store *config.Store, sec *secrets.Store) http.HandlerFunc {
 			}
 			writeConfig(w, body, etag)
 		case http.MethodPut:
-			putConfig(w, r, store, sec)
+			putConfig(w, r, store, sec, writes)
 		default:
 			w.Header().Set("Allow", "GET, HEAD, PUT")
 			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
@@ -32,7 +33,7 @@ func configHandler(store *config.Store, sec *secrets.Store) http.HandlerFunc {
 	}
 }
 
-func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec *secrets.Store) {
+func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec *secrets.Store, writes *sync.Mutex) {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", nil)
 		return
@@ -68,6 +69,9 @@ func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec 
 		return
 	}
 
+	// Held until the secrets are pruned (see connectionHandlers.writes).
+	writes.Lock()
+	defer writes.Unlock()
 	body, etag, err := store.Replace(ifMatch, doc)
 	var invalid *config.ValidationError
 	switch {

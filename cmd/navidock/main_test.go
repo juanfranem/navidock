@@ -391,7 +391,7 @@ func TestOpenSecretsDropsUnknownConnections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := old.Set("gone", "fake", "https://a.example", "v"); err != nil {
+	if err := old.Set("gone", "fake", "https://a.example", false, "v"); err != nil {
 		t.Fatal(err)
 	}
 	store, err := config.Load(dir)
