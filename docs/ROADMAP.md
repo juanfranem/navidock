@@ -26,17 +26,20 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M4a | Integrations: contract, field schema & catalog (server) | M1c | done |
 | M4b | Integrations: fetching, cache & values API (server) | M4a | done |
 | M4c | Integrations: card forms, views & stat variant (UI) | M4b | done |
-| M4d | Integrations: connections & secrets 🔒 | M4c | doing |
+| M4d1 | Integrations: connections, contract & config (server) | M4c | doing |
+| M4d2 | Integrations: secrets store, API & injection (server) 🔒 | M4d1 | todo |
+| M4d3 | Integrations: Connections dialog (UI) 🔒 | M4d2 | todo |
 | M4e | Integrations: news (RSS/Atom) 🔒 | M4c | todo |
-| M4f | Integrations: AEMET forecast 🔒 | M4d | todo |
-| M5 | Media: Jellyfin & *arr | M4d | todo |
-| M6 | Home: Home Assistant & Frigate 🔒 | M4d | todo |
-| M7 | Unraid & YouTube | M4d | todo |
+| M4f | Integrations: AEMET forecast 🔒 | M4d3 | todo |
+| M5 | Media: Jellyfin & *arr | M4d3 | todo |
+| M6 | Home: Home Assistant & Frigate 🔒 | M4d3 | todo |
+| M7 | Unraid & YouTube | M4d3 | todo |
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |
 | M8c | Plugins: runtime & loading installed plugins 🔒 | M8b | done |
 | M8d | Plugins: install, update, rollback & remove from GitHub 🔒 | M8c | done |
 | M8e | Plugins: Plugins dialog (UI) 🔒 | M8d | todo |
+| M8f | Plugins: connections & secrets 🔒 | M4d2, M8c | todo |
 | M9 | Release 1.0 | all | todo |
 
 ## M0 — Scaffolding
@@ -74,13 +77,15 @@ Designed and split: architecture in [ADR 0012](adr/0012-auth-architecture.md) (a
 
 ## M4 — Integration framework + weather & news 🔒🏛
 Integration interface used by **all** built-in integrations (same contract external plugins will use in M8), per-integration settings form generated from a schema, server-side polling/caching, secret handling (🔒). First integrations: **AEMET forecast**, **news (RSS/Atom, multiple sources)**. Adds the **stat (glance) card variant** together with the integration value contract (moved from M2b, ADR 0010). Create the `new-integration` skill (recipe: contract, fixtures, settings schema, card) once the interface exists.
-Designed and split: contract in [ADR 0014](adr/0014-integration-contract.md), field schema and generated forms in [ADR 0015](adr/0015-integration-settings-schema.md), on-demand fetching with a TTL cache in [ADR 0016](adr/0016-integration-polling-and-cache.md), value contract, views and the `stat` variant in [ADR 0017](adr/0017-integration-values-and-stat-variant.md), network rules and route classes in [ADR 0018](adr/0018-integration-network-and-access.md). Security questions Q1–Q6 are open in [ADR 0019](adr/0019-m4-security-decisions.md) (status *proposed*); M4a–M4c do not depend on them:
+Designed and split: contract in [ADR 0014](adr/0014-integration-contract.md), field schema and generated forms in [ADR 0015](adr/0015-integration-settings-schema.md), on-demand fetching with a TTL cache in [ADR 0016](adr/0016-integration-polling-and-cache.md), value contract, views and the `stat` variant in [ADR 0017](adr/0017-integration-values-and-stat-variant.md), network rules and route classes in [ADR 0018](adr/0018-integration-network-and-access.md). Security questions Q1–Q6 are answered in [ADR 0019](adr/0019-m4-security-decisions.md) (#35: `1A 2A 3B 4A(a) 5A 6A`); connections and host-injected secrets are designed in [ADR 0023](adr/0023-integration-connections-and-secrets.md) and the [M4d design](specs/m4d-connections.md):
 - **M4a — Contract, field schema & catalog (server)** ([spec](specs/m4a-integration-contract.md)): `internal/integration` (contract v1, manifest, registry, field-schema validation with shared Go/TS test cases), schema v7 (integration card types validated by their fields, `stat` variant), `GET /api/integrations`, `forbidigo` rule. No built-in integration yet; no behaviour change.
 - **M4b — Fetching, cache & values API (server)** ([spec](specs/m4b-integration-fetching.md)): value validation for the `list`/`forecast`/`stat` shapes, `Fetcher` (TTL cache keyed by type + options, stale-while-revalidate, last good value kept on errors with back-off, single-flight, 4 concurrent fetches, 20 s deadline, 64 KiB value cap, `Retain` on config change), host-built outbound client and `ReadBody`, `GET /api/values?cards=` (read class). Tested with a fake integration against `httptest`.
 - **M4c — Card forms, views & stat variant (UI)** ([spec](specs/m4c-integration-ui.md)): catalog client, "add card" type picker (link + catalog card types), generic `SchemaForm` (6 field types, TS validator on the shared cases, manifest i18n lookup with `en` fallback), `IntegrationCard` with `list`/`forecast`/`stat` renderers, 14 inline-SVG condition icons, loading/stale/error states, values polling with `startPolling`. Playwright with intercepted `/api/integrations` and `/api/values`. JS size reported.
-- **M4d — Connections & secrets 🔒** (ADR 0019 Q1, Q2, Q4, Q6): additive `Manifest.Connection` spec, schema v8 top-level `connections` (id, integration, name, non-secret fields) referenced by card `options.connection`, secret storage and write-only secret API as answered, "Connections" dialog with a secret field and "Test", `missing_secret` state, cache key includes the secret revision.
-- **M4e — News (RSS/Atom) 🔒** (Q3, Q5): `news.feed` card (`sources`: 1–10 feed URLs, `limit` 1–50, default 10), RSS 2.0 and Atom 1.0 parsed with `encoding/xml` (UTF-8 and ISO-8859-1/Windows-1252 only), items merged and sorted by date, HTML reduced to text, `list` view + `stat` (items in the last 24 h); per-source errors do not hide other sources. Fixtures handcrafted from the [RSS 2.0 spec](https://www.rssboard.org/rss-specification) and [RFC 4287](https://www.rfc-editor.org/rfc/rfc4287). Creates the `new-integration` skill.
-- **M4f — AEMET forecast 🔒** (Q1, Q2 via M4d): `aemet.forecast` card (municipality INE code, 5 digits), connection with the API key sent in the `api_key` header, two-step fetch (`datos` URL followed only on the same https host), `estado` 401/404/429 mapped to error codes (keys now expire every 3 months, so 401 shows "key invalid or expired"), latin-1/UTF-8 tolerant decoding, `estadoCielo` → condition mapping, `forecast` view + `stat` (today's max). Fixtures handcrafted from the [AEMET OpenData docs](https://opendata.aemet.es/dist/index.html) and the response's `metadatos` description. Updates the `new-integration` skill with the connection step.
+- **M4d1 — Connections: contract & config (server)** ([spec](specs/m4d1-connections-config.md), Q3, Q6): additive `Manifest.Connection` spec and `connection` field type, schema v9 top-level `connections` (id, integration, name, `insecureTls`, non-secret options) referenced by a card's `connection` field, `Card.Connection` passed to `Fetch`, cache key with the connection, per-fetch client (`insecureTls` from the connection, no local after public), plugin loader refuses connections until M8f. No secrets, no visible change.
+- **M4d2 — Secrets: store, API & injection (server) 🔒** ([spec](specs/m4d2-secrets.md), Q1, Q2, Q4): `<data>/secrets.json` (0600), write-only `GET/PUT/DELETE /api/connections/{id}/secret`, `POST /api/connections/{id}/test`, host-side injection (header or query) only to the bound (integration, origin), `missing_secret`, secret revision in the cache key, pruning after config writes, no-leak tests.
+- **M4d3 — Connections dialog (UI) 🔒** ([spec](specs/m4d3-connections-ui.md), Q2, Q4.1, Q6): lazy "Connections" dialog with secret field (Saved · Replace · Remove), Test, http/TLS warnings, `connection` field in card forms, secrets saved right after the document, `missing_secret` state.
+- **M4e — News (RSS/Atom) 🔒** ([spec](specs/m4e-news.md), Q3, Q5): `news.feed` card (`sources`: 1–10 feed URLs, `limit` 1–50, default 10), RSS 2.0 and Atom 1.0 parsed with `encoding/xml` (UTF-8 and ISO-8859-1/Windows-1252 only), items merged and sorted by date, HTML reduced to text, `list` view + `stat` (items in the last 24 h); per-source errors do not hide other sources. Fixtures handcrafted from the [RSS 2.0 spec](https://www.rssboard.org/rss-specification) and [RFC 4287](https://www.rfc-editor.org/rfc/rfc4287). Creates the `new-integration` skill.
+- **M4f — AEMET forecast 🔒** ([spec](specs/m4f-aemet.md), Q1, Q2, Q4 via M4d): `aemet.forecast` card (municipality INE code, 5 digits), connection with the API key host-injected in the `api_key` header (fixed origin `https://opendata.aemet.es`), two-step fetch (`datos` URL followed only on the same https host), `estado` 401/404/429 mapped to error codes (keys now expire every 3 months, so 401 shows "key invalid or expired"), latin-1/UTF-8 tolerant decoding, `estadoCielo` → condition mapping, `forecast` view + `stat` (today's max). Fixtures handcrafted from the [AEMET OpenData docs](https://opendata.aemet.es/dist/index.html) and the response's `metadatos` description. Updates the `new-integration` skill with the connection step.
 
 ## M5 — Media
 **Jellyfin** (latest, now playing, libraries), **\*arr** suite (Sonarr, Radarr, Lidarr, Prowlarr, Bazarr; queue, calendar, health).
@@ -99,6 +104,7 @@ Designed and split: architecture in [ADR 0021](adr/0021-external-plugins-archite
 - **M8c — Runtime & loading 🔒** ([spec](specs/m8c-plugin-runtime.md), Q1, Q5, Q6): declarative runtime (if Q1 = A), destination guard, start-up loading with digest check, `-no-plugins`.
 - **M8d — Install, update, rollback & remove from GitHub 🔒** ([spec](specs/m8d-plugin-install.md), Q3, Q4, Q7, Q8): releases client on `httptest` fixtures, preview → install of a pinned digest, update/rollback/remove with catalog swap, write-class routes.
 - **M8e — Plugins dialog (UI) 🔒** ([spec](specs/m8e-plugins-dialog.md), Q2, Q3, Q4, Q7): lazy-loaded dialog with preview (hosts, digest), update/rollback/remove.
+- **M8f — Plugin connections & secrets 🔒** (Q6 = B, [ADR 0023](adr/0023-integration-connections-and-secrets.md)): lift the M4d1 loader refusal; plugin manifests may declare a `connection` (only with `urlField`: a plugin-chosen fixed origin would be Q6 option C) and a `connection` card field; `{{connection.<key>}}` request placeholders; the destination guard also allows the connection's origin; secret injection and binding are the M4d2 host mechanism unchanged; the install preview shows where the secret is sent. Spec written when it is next.
 
 ## M9 — Release 1.0
 User docs, plugin author guide, Docker image on GHCR, release automation (changelog + versions from Conventional Commits), screenshots.
