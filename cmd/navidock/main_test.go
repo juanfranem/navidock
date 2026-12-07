@@ -278,3 +278,69 @@ func TestSecureCookiesFromEnv(t *testing.T) {
 		t.Fatalf("status %d cookies %v, want a Secure session cookie over http", res.StatusCode, res.Cookies())
 	}
 }
+
+func TestProxyFlagsValidated(t *testing.T) {
+	for name, tc := range map[string]struct {
+		args []string
+		want string
+	}{
+		"header without proxies": {[]string{"-auth-header", "Remote-User"}, "-trusted-proxies"},
+		"bad proxy":              {[]string{"-trusted-proxies", "proxy.lan"}, "proxy.lan"},
+		"everyone":               {[]string{"-trusted-proxies", "0.0.0.0/0"}, "0.0.0.0/0"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var out strings.Builder
+			full := append([]string{"-addr", freeAddr(t), "-data", t.TempDir()}, tc.args...)
+			if code := run(t.Context(), full, noEnv, &out); code != 2 {
+				t.Fatalf("exit %d, want 2; output %s", code, out.String())
+			}
+			if !strings.Contains(out.String(), tc.want) {
+				t.Fatalf("output %q does not name %q", out.String(), tc.want)
+			}
+		})
+	}
+}
+
+func TestProxyHeaderFromEnv(t *testing.T) {
+	addr := freeAddr(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	env := func(k string) string {
+		switch k {
+		case "NAVIDOCK_AUTH_HEADER":
+			return "Remote-User"
+		case "NAVIDOCK_TRUSTED_PROXIES":
+			return "127.0.0.1"
+		}
+		return ""
+	}
+	go func() { done <- run(ctx, []string{"-addr", addr, "-data", t.TempDir()}, env, io.Discard) }()
+	defer func() { cancel(); <-done }()
+
+	body := `{"enabled":true,"guestView":false,"admin":{"username":"admin","password":"password1"}}`
+	var res *http.Response
+	var err error
+	for range 50 {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPut, "http://"+addr+"/api/auth/settings", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		res, err = http.DefaultClient.Do(req)
+		if err == nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err != nil {
+		t.Fatalf("server never answered: %v", err)
+	}
+	_ = res.Body.Close()
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/api/config", nil)
+	req.Header.Set("Remote-User", "ana")
+	res, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("config via trusted proxy header = %d, want 200", res.StatusCode)
+	}
+}

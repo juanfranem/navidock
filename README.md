@@ -17,6 +17,21 @@ Login is off by default: anyone who can reach NaviDock can view and change the d
 - **Locked out?** Stop NaviDock and run `navidock -reset-auth` (Docker: `docker run --rm -v <data>:/data <image> -reset-auth`). It turns login off, keeps the users and signs everyone out.
 - **Behind an HTTPS reverse proxy**, set `NAVIDOCK_SECURE_COOKIES=true` (or `-secure-cookies`) so the session cookie is only sent over HTTPS. Direct HTTPS connections get it automatically.
 
+### Sign-in through your reverse proxy
+If your reverse proxy already signs people in (Authelia, Authentik, oauth2-proxy…) and passes the user name in a header, NaviDock can trust it:
+
+```sh
+NAVIDOCK_TRUSTED_PROXIES=172.18.0.2        # your proxy's IP or CIDR, comma-separated (or -trusted-proxies)
+NAVIDOCK_AUTH_HEADER=Remote-User           # the header with the signed-in user (or -auth-header)
+```
+
+- The header is believed **only** from the listed proxy addresses. **NaviDock's port must not be reachable except through the proxy**; otherwise anyone could send the header themselves. With Docker, do not publish NaviDock's port, and list the proxy container's own IP, not the Docker network: connections to a published port can appear to come from the network's gateway. `0.0.0.0/0` and `::/0` are refused.
+- **The proxy must set or remove the header on every route to NaviDock**, including routes it lets through without signing in (for example Authelia `bypass` rules). A proxy that only adds the header would pass on a value the visitor sent. With nginx, `proxy_set_header Remote-User $user;` replaces whatever the visitor sent. NaviDock ignores the header when it arrives more than once.
+- With login on, a user named by the header can view and edit without a NaviDock account or password, including the login settings. Every user your proxy lets through therefore has full access to NaviDock. Requests through the proxy without the header still need a NaviDock sign-in.
+- With login off, the header changes nothing: everyone can view and edit.
+- `NAVIDOCK_TRUSTED_PROXIES` alone (without the header) only makes NaviDock use `X-Forwarded-For` and `X-Forwarded-Proto` from the proxy, so failed-login limits apply to the real visitor and the session cookie is marked secure behind HTTPS. Without it, every visitor behind the proxy shares the proxy's address for those limits.
+- These settings are deliberately not editable from the web panel.
+
 ## Host names
 NaviDock only answers requests addressed to `localhost`, an IP address, or a host name you allow. This blocks DNS-rebinding attacks from other websites. If you open NaviDock by name (for example `navidock.home.lan` or your reverse-proxy domain), list it once:
 

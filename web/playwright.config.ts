@@ -18,7 +18,14 @@ export default defineConfig({
 	webServer: {
 		command: 'go run ./cmd/navidock',
 		cwd: '..',
-		env: { NAVIDOCK_ADDR: addr, NAVIDOCK_DATA_DIR: dataDir },
+		// The browser connects from 127.0.0.1, so it acts as the trusted proxy:
+		// tests that send X-Test-User sign in as that user (M3d).
+		env: {
+			NAVIDOCK_ADDR: addr,
+			NAVIDOCK_DATA_DIR: dataDir,
+			NAVIDOCK_TRUSTED_PROXIES: '127.0.0.1',
+			NAVIDOCK_AUTH_HEADER: 'X-Test-User'
+		},
 		url: `http://${addr}/api/health`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000

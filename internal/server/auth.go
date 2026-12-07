@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"math"
 	"mime"
-	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -27,11 +26,18 @@ const (
 
 // authGate allows everything while login is off; with login on, reads need a
 // session unless guests may view, and writes always need one (ADR 0013 Q1).
-type authGate struct{ svc *auth.Service }
+// A user named by a trusted proxy's header counts as signed in (M3d).
+type authGate struct {
+	svc   *auth.Service
+	proxy headerAuth
+}
 
 func (g authGate) Allow(r *http.Request, a Access) bool {
 	st := g.svc.Settings()
 	if !st.Enabled || (a == AccessRead && st.GuestView) {
+		return true
+	}
+	if _, ok := g.proxy.user(r); ok {
 		return true
 	}
 	_, ok := requestUser(g.svc, r)
@@ -54,18 +60,12 @@ func sessionToken(r *http.Request) string {
 	return ""
 }
 
-// clientIP is the TCP peer; trusted proxy headers come in M3d.
-func clientIP(r *http.Request) string {
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		return host
-	}
-	return r.RemoteAddr
-}
-
 // sessionHandler answers GET /api/auth/session (ADR 0012).
-func sessionHandler(svc *auth.Service) http.HandlerFunc {
+func sessionHandler(svc *auth.Service, proxy headerAuth) http.HandlerFunc {
 	type userJSON struct {
 		Name string `json:"name"`
+		// Source is "proxy" (header from a trusted proxy) or "session" (cookie).
+		Source string `json:"source"`
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -82,8 +82,10 @@ func sessionHandler(svc *auth.Service) http.HandlerFunc {
 			st := svc.Settings()
 			body.Enabled, body.GuestView = st.Enabled, st.GuestView
 			if st.Enabled { // while off, a stale cookie is neither shown nor refreshed
-				if name, ok := requestUser(svc, r); ok {
-					body.User = &userJSON{Name: name}
+				if name, ok := proxy.user(r); ok {
+					body.User = &userJSON{Name: name, Source: "proxy"}
+				} else if name, ok := requestUser(svc, r); ok {
+					body.User = &userJSON{Name: name, Source: "session"}
 				}
 			}
 		}
@@ -93,8 +95,9 @@ func sessionHandler(svc *auth.Service) http.HandlerFunc {
 }
 
 type authHandlers struct {
-	svc    *auth.Service
-	secure bool
+	svc     *auth.Service
+	secure  bool
+	proxies TrustedProxies
 }
 
 func (a authHandlers) setCookie(w http.ResponseWriter, r *http.Request, token string) {
@@ -105,12 +108,13 @@ func (a authHandlers) clearCookie(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, a.cookie(r, "", -1))
 }
 
-// cookie builds the session cookie. Secure is set over TLS or when forced:
+// cookie builds the session cookie. Secure is set over HTTPS (direct, or
+// as a trusted proxy reports it) or when forced:
 // plain-http LAN use must keep working (ADR 0013 Q4).
 func (a authHandlers) cookie(r *http.Request, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{ //nolint:gosec // G124: Secure is conditional by design, see ADR 0013 Q4
 		Name: sessionCookieName, Value: value, Path: "/", MaxAge: maxAge,
-		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: a.secure || r.TLS != nil,
+		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: a.secure || a.proxies.isHTTPS(r),
 	}
 }
 
@@ -186,7 +190,7 @@ func (a authHandlers) login(w http.ResponseWriter, r *http.Request) {
 	if !decodeAuthJSON(w, r, &body) {
 		return
 	}
-	token, err := a.svc.Login(clientIP(r), body.Username, body.Password)
+	token, err := a.svc.Login(a.proxies.clientIP(r), body.Username, body.Password)
 	if err != nil {
 		writeAuthError(w, err, "bad_request", "")
 		return
@@ -249,7 +253,7 @@ func (a authHandlers) settings(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, "invalid_settings", []config.Problem{{Path: "admin", Code: "required"}})
 			return
 		}
-		token, err := a.svc.Enable(clientIP(r), body.Admin.Username, body.Admin.Password, body.GuestView)
+		token, err := a.svc.Enable(a.proxies.clientIP(r), body.Admin.Username, body.Admin.Password, body.GuestView)
 		if err != nil {
 			writeAuthError(w, err, "invalid_settings", "admin.")
 			return
@@ -284,7 +288,7 @@ func (a authHandlers) password(w http.ResponseWriter, r *http.Request) {
 	if !decodeAuthJSON(w, r, &body) {
 		return
 	}
-	if err := a.svc.ChangePassword(clientIP(r), user, body.Current, body.New, sessionToken(r)); err != nil {
+	if err := a.svc.ChangePassword(a.proxies.clientIP(r), user, body.Current, body.New, sessionToken(r)); err != nil {
 		writeAuthError(w, err, "invalid_password", "")
 		return
 	}

@@ -129,7 +129,7 @@ func TestLoginFlow(t *testing.T) {
 	}
 	wantStatus(t, send(t, h, authReq{method: http.MethodGet, path: "/api/config", cookie: cookie}), http.StatusOK, "")
 	res = send(t, h, authReq{method: http.MethodGet, path: "/api/auth/session", cookie: cookie})
-	if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":true,"guestView":false,"user":{"name":"admin"}}` {
+	if got := strings.TrimSpace(res.Body.String()); got != `{"enabled":true,"guestView":false,"user":{"name":"admin","source":"session"}}` {
 		t.Fatalf("session = %s", got)
 	}
 

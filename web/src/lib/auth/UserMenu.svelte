@@ -3,15 +3,17 @@
 	import { sessionState } from '#lib/auth/session.svelte.js';
 	import { t } from '#lib/i18n/index.js';
 
-	let { name }: { name: string } = $props();
+	/** local: a NaviDock account (not a user named by the reverse proxy), so it
+	 * can sign out and change its password here. */
+	let { name, local = true }: { name: string; local?: boolean } = $props();
 
-	let menu: HTMLDetailsElement;
+	let menu = $state<HTMLDetailsElement>();
 	let changing = $state(false);
 	let changed = $state(false);
 
 	// The layout reacts to the new session: sign-in page or guest dashboard.
 	async function signOut() {
-		menu.open = false;
+		if (menu) menu.open = false;
 		changed = false;
 		await logout();
 		await sessionState.load();
@@ -19,7 +21,7 @@
 
 	// Escape closes the menu and gives focus back to its button.
 	function onkeydown(e: KeyboardEvent) {
-		if (e.key === 'Escape' && menu.open) {
+		if (e.key === 'Escape' && menu?.open) {
 			menu.open = false;
 			menu.querySelector('summary')?.focus();
 		}
@@ -33,7 +35,7 @@
 	});
 
 	function openChange() {
-		menu.open = false;
+		if (menu) menu.open = false;
 		changed = false;
 		changing = true;
 	}
@@ -41,15 +43,20 @@
 
 <svelte:window {onkeydown} />
 
-<details class="user" bind:this={menu}>
-	<summary aria-label={$t('auth.userMenu', { name })}>
-		{name} <span aria-hidden="true">▾</span>
-	</summary>
-	<div class="items">
-		<button type="button" onclick={openChange}>{$t('auth.changePassword')}</button>
-		<button type="button" onclick={signOut}>{$t('auth.signOut')}</button>
-	</div>
-</details>
+{#if local}
+	<details class="user" bind:this={menu}>
+		<summary aria-label={$t('auth.userMenu', { name })}>
+			{name} <span aria-hidden="true">▾</span>
+		</summary>
+		<div class="items">
+			<button type="button" onclick={openChange}>{$t('auth.changePassword')}</button>
+			<button type="button" onclick={signOut}>{$t('auth.signOut')}</button>
+		</div>
+	</details>
+{:else}
+	<!-- Signed in by the reverse proxy: signing out and the password live there. -->
+	<span class="user name" data-testid="proxy-user">{name}</span>
+{/if}
 {#if changed}
 	<p class="notice" role="status">{$t('auth.passwordChanged')}</p>
 {/if}
@@ -66,7 +73,8 @@
 		position: relative;
 		margin-left: auto;
 	}
-	summary {
+	summary,
+	.name {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
 		border-radius: 0.5rem;

@@ -130,7 +130,10 @@
 			<ImportExport />
 		{/if}
 		{#if sessionState.current.user}
-			<UserMenu name={sessionState.current.user.name} />
+			<UserMenu
+				name={sessionState.current.user.name}
+				local={sessionState.current.user.source === 'session'}
+			/>
 		{:else if sessionState.loaded && showSignIn(sessionState.current)}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() starts with resolve('/login') -->
 			<a class="sign-in" href={loginHref()}>{$t('auth.signIn')}</a>

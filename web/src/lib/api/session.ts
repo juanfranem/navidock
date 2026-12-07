@@ -1,5 +1,7 @@
 /** The login state from GET /api/auth/session (ADR 0012). */
-export type Session = { enabled: boolean; guestView: boolean; user: { name: string } | null };
+/** source: 'proxy' when a trusted reverse proxy named the user (M3d). */
+export type SessionUser = { name: string; source: 'session' | 'proxy' };
+export type Session = { enabled: boolean; guestView: boolean; user: SessionUser | null };
 
 const loginOff: Session = { enabled: false, guestView: false, user: null };
 
@@ -14,11 +16,14 @@ export async function getSession(fetcher: typeof fetch = fetch): Promise<Session
 		if (!res.ok) return loginOff;
 		const body = (await res.json()) as { enabled?: unknown; guestView?: unknown; user?: unknown };
 		if (typeof body.enabled !== 'boolean') return loginOff;
-		const user = body.user as { name?: unknown } | null | undefined;
+		const user = body.user as { name?: unknown; source?: unknown } | null | undefined;
 		return {
 			enabled: body.enabled,
 			guestView: body.guestView === true,
-			user: user && typeof user.name === 'string' ? { name: user.name } : null
+			user:
+				user && typeof user.name === 'string'
+					? { name: user.name, source: user.source === 'proxy' ? 'proxy' : 'session' }
+					: null
 		};
 	} catch {
 		return loginOff;
