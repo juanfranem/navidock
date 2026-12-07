@@ -42,6 +42,7 @@ func TestRouteAccessClasses(t *testing.T) {
 		"/api/status":                     "method",
 		"/api/custom.css":                 "method",
 		"/api/theme/import":               "method",
+		"/api/integrations":               "method",
 		"/api/auth/settings":              "write",
 		"/api/auth/users/{name}/password": "write",
 	}
@@ -119,7 +120,7 @@ func TestGateDeniesWrites(t *testing.T) {
 func TestGateDeniesReads(t *testing.T) {
 	gate := &fakeGate{deny: map[Access]bool{AccessRead: true}}
 	h := New(Options{Version: "t", Static: builtUI, Config: testStore(t), Gate: gate})
-	for _, path := range []string{"/api/config", "/api/status", "/api/custom.css"} {
+	for _, path := range []string{"/api/config", "/api/status", "/api/custom.css", "/api/integrations"} {
 		t.Run(path, func(t *testing.T) {
 			assertUnauthenticated(t, do(t, h, http.MethodGet, path))
 		})

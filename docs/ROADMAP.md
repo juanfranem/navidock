@@ -23,7 +23,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M3c | Auth: manage users 🔒 | M3b2 | todo |
 | M3d | Auth: reverse-proxy header auth 🔒 | M3b1 | done |
 | M3e | Auth: OIDC login 🔒🏛 | M3b2 | todo |
-| M4a | Integrations: contract, field schema & catalog (server) | M1c | doing |
+| M4a | Integrations: contract, field schema & catalog (server) | M1c | done |
 | M4b | Integrations: fetching, cache & values API (server) | M4a | todo |
 | M4c | Integrations: card forms, views & stat variant (UI) | M4b | todo |
 | M4d | Integrations: connections & secrets 🔒 | M4c | blocked (needs maintainer) #35 |

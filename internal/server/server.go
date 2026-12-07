@@ -14,6 +14,7 @@ import (
 
 	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/status"
 )
 
@@ -40,6 +41,8 @@ type Options struct {
 	// TrustedProxies are the peers whose X-Forwarded-For/-Proto and
 	// AuthHeader are believed (NAVIDOCK_TRUSTED_PROXIES).
 	TrustedProxies TrustedProxies
+	// Integrations is the integration catalog; nil serves an empty one.
+	Integrations *integration.Registry
 	// Gate guards protected API routes; nil with no Auth allows everything
 	// (ADR 0012). Tests set it to a fake.
 	Gate Gate
@@ -71,6 +74,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t.protected("/api/status", statusHandler(opts.Config, checker))
 	t.protected("/api/custom.css", customCSSHandler(opts.Config))
 	t.protected("/api/theme/import", themeImportHandler("NaviDock/"+opts.Version))
+	t.protected("/api/integrations", integrationsHandler(opts.Integrations))
 	t.public("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", nil)
 	})

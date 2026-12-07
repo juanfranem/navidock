@@ -17,6 +17,8 @@ import (
 
 	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/builtin"
 	"github.com/juanfranem/navidock/internal/server"
 	"github.com/juanfranem/navidock/web"
 )
@@ -96,7 +98,12 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		log.Error("cannot load auth state", "data", *dataDir, "err", err)
 		return 1
 	}
-	store, err := config.Load(*dataDir)
+	integrations, err := integration.NewRegistry(builtin.All()...)
+	if err != nil {
+		log.Error("bad built-in integration", "err", err)
+		return 1
+	}
+	store, err := config.Load(*dataDir, config.WithIntegrations(integrations))
 	if err != nil {
 		log.Error("cannot load config", "data", *dataDir, "err", err)
 		return 1
@@ -110,6 +117,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		SecureCookies:  *secureCookies,
 		AuthHeader:     *authHeader,
 		TrustedProxies: proxies,
+		Integrations:   integrations,
 	}
 	if err := serve(ctx, *addr, server.New(opts), log); err != nil {
 		log.Error("server stopped", "err", err)
