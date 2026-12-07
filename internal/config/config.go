@@ -16,7 +16,7 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 8
+const CurrentVersion = 9
 
 // MaxDocumentBytes caps a document, both as sent (PUT /api/config) and as
 // stored (indented): a document that grows past it once stored could not be
@@ -42,13 +42,29 @@ var migrations = map[int]func(*Document){
 	// v8 accepts cards of external plugins ("<id>.<name>"), installed or not
 	// (M8b, ADR 0021); every v7 document is a valid v8 document.
 	7: func(*Document) {},
+	// v9 only adds the optional top-level connections (M4d1, ADR 0023).
+	8: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
 type Document struct {
 	Version  int      `json:"version"`
 	Settings Settings `json:"settings,omitzero"`
-	Boards   []Board  `json:"boards"`
+	// Connections are shared by the cards of one integration (ADR 0023).
+	Connections []Connection `json:"connections,omitempty"`
+	Boards      []Board      `json:"boards"`
+}
+
+// Connection is a named connection to a service (ADR 0023): its non-secret
+// options, validated by the integration's connection spec. Cards refer to
+// it by id through a "connection" field.
+type Connection struct {
+	ID          string `json:"id"`
+	Integration string `json:"integration"`
+	Name        string `json:"name"`
+	// InsecureTLS skips certificate checks, only where the spec allows it.
+	InsecureTLS bool            `json:"insecureTls,omitempty"`
+	Options     json.RawMessage `json:"options"`
 }
 
 // Settings apply to the whole dashboard. The zero value is the default and
@@ -107,6 +123,9 @@ const (
 	CodeUnsupportedVersion = "unsupported_version"
 	CodeInvalidJSON        = "invalid_json"
 	CodeTooLarge           = "too_large"
+	// CodeUnknownConnection: a card's connection field names no connection
+	// of the card's integration.
+	CodeUnknownConnection = "unknown_connection"
 )
 
 // DecodeError means the input could not be read as a document at all.
@@ -219,6 +238,16 @@ func marshal(doc Document, types integrationTypes) ([]byte, error) {
 		boards[i] = b
 	}
 	doc.Boards = boards
+	conns := make([]Connection, len(doc.Connections))
+	for i, c := range doc.Connections {
+		opts, err := canonicalConnection(c, types)
+		if err != nil {
+			return nil, err
+		}
+		c.Options = opts
+		conns[i] = c
+	}
+	doc.Connections = conns
 	body, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
 		return nil, err

@@ -37,6 +37,7 @@
 	"problem.unknown_field": "campo desconocido",
 	"problem.too_large": "el panel sería demasiado grande para guardarlo",
 	"problem.unknown_type": "tipo de tarjeta desconocido",
+	"problem.unknown_connection": "elige una conexión de esta integración",
 	"problem.unsupported_version": "el archivo es de otra versión de NaviDock",
 	"problem.invalid_json": "no es JSON válido",
 	"problem.invalid_config": "configuración no válida",

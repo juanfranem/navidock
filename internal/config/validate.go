@@ -27,6 +27,8 @@ const (
 	// MaxExternalDepth is how deep those options may nest, counting objects
 	// and arrays (the options object is level 1).
 	MaxExternalDepth = 16
+	// MaxConnections caps the connections of a document (ADR 0023).
+	MaxConnections = 50
 )
 
 var (
@@ -105,6 +107,7 @@ func validate(doc Document, types integrationTypes) []Problem {
 	if doc.Version != CurrentVersion {
 		v.add("version", CodeUnsupportedVersion)
 	}
+	v.connections(doc.Connections, types)
 	v.theme("settings.theme.", doc.Settings.Theme)
 	if len(doc.Settings.CustomCSS) > MaxCustomCSS {
 		v.add("settings.customCss", CodeTooLong)
@@ -178,13 +181,19 @@ func (v *validator) card(cp string, c Card, types integrationTypes) {
 	} else {
 		v.oneOf(cp+".variant", c.Variant, "compact")
 	}
-	for _, p := range integration.CheckCardOptions(spec, impl, c.Options, cp+".options") {
+	problems := integration.CheckCardOptions(spec, impl, c.Options, cp+".options")
+	for _, p := range problems {
 		v.add(p.Path, p.Code)
+	}
+	if len(problems) == 0 {
+		v.connectionRefs(cp+".options", spec, c.Options)
 	}
 }
 
 type validator struct {
-	ids      map[string]bool
+	ids map[string]bool
+	// conns maps connection ids to their integration id (first of each id).
+	conns    map[string]string
 	problems []Problem
 }
 

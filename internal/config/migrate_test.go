@@ -15,24 +15,22 @@ const v1File = `{"version":1,"boards":[{"id":"b","slug":"home","title":"Home","s
 	`{"id":"c","type":"link","w":1,"h":1,"options":{"label":"A","url":"https://a.lan"}}]}]}]}`
 
 func TestDecodeVersions(t *testing.T) {
-	tests := []struct {
+	type test struct {
 		name    string
 		in      string
 		code    string
 		version int
-	}{
-		{"v1 is migrated", `{"version":1,"boards":[]}`, "", CurrentVersion},
-		{"v2 is migrated", `{"version":2,"boards":[]}`, "", CurrentVersion},
-		{"v3 is migrated", `{"version":3,"boards":[]}`, "", CurrentVersion},
-		{"v4 is migrated", `{"version":4,"boards":[]}`, "", CurrentVersion},
-		{"v5 is migrated", `{"version":5,"boards":[]}`, "", CurrentVersion},
-		{"v6 is migrated", `{"version":6,"boards":[]}`, "", CurrentVersion},
-		{"v7 is migrated", `{"version":7,"boards":[]}`, "", CurrentVersion},
-		{"current", `{"version":8,"boards":[]}`, "", CurrentVersion},
-		{"newer", `{"version":9,"boards":[]}`, CodeUnsupportedVersion, 0},
-		{"zero", `{"version":0,"boards":[]}`, CodeUnsupportedVersion, 0},
-		{"missing", `{"boards":[]}`, CodeUnsupportedVersion, 0},
 	}
+	var tests []test
+	for v := 1; v < CurrentVersion; v++ {
+		tests = append(tests, test{fmt.Sprintf("v%d is migrated", v), fmt.Sprintf(`{"version":%d,"boards":[]}`, v), "", CurrentVersion})
+	}
+	tests = append(tests,
+		test{"current", fmt.Sprintf(`{"version":%d,"boards":[]}`, CurrentVersion), "", CurrentVersion},
+		test{"newer", fmt.Sprintf(`{"version":%d,"boards":[]}`, CurrentVersion+1), CodeUnsupportedVersion, 0},
+		test{"zero", `{"version":0,"boards":[]}`, CodeUnsupportedVersion, 0},
+		test{"missing", `{"boards":[]}`, CodeUnsupportedVersion, 0},
+	)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			doc, err := Decode(strings.NewReader(tt.in))

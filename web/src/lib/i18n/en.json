@@ -37,6 +37,7 @@
 	"problem.unknown_field": "unknown field",
 	"problem.too_large": "the dashboard would be too large to save",
 	"problem.unknown_type": "unknown card type",
+	"problem.unknown_connection": "choose a connection of this integration",
 	"problem.unsupported_version": "the file was made by a different NaviDock version",
 	"problem.invalid_json": "not valid JSON",
 	"problem.invalid_config": "invalid configuration",
