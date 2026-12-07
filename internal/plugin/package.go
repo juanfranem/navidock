@@ -10,8 +10,10 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -39,6 +41,14 @@ const (
 	CodeUnsupportedRuntime  = "unsupported_runtime"
 	CodeIDTaken             = "id_taken"
 	CodeTooLong             = "too_long"
+	CodeInvalidText         = "invalid_text"
+	CodeInvalidKey          = "invalid_key"
+)
+
+// Locale and key names of a plugin's i18n.
+var (
+	localePattern  = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
+	i18nKeyPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,100}$`)
 )
 
 // Problem is one thing wrong with a package: a JSON path and a stable code.
@@ -255,24 +265,41 @@ func nilIfNull(raw json.RawMessage) json.RawMessage {
 	return raw
 }
 
-// checkTexts limits every i18n text to maxText characters, and the plugin
-// name to maxName, in every locale.
+// checkTexts checks the plugin's i18n: locale and key names follow fixed
+// patterns (so paths built from them stay bounded; a bad name is reported at
+// its parent), texts carry no control or format characters (bidi overrides,
+// zero-width) and are at most maxText characters, the name at most maxName.
 func checkTexts(i18n map[string]map[string]string, nameKey string) []Problem {
 	var ps []Problem
 	for _, loc := range slices.Sorted(maps.Keys(i18n)) {
+		if !localePattern.MatchString(loc) {
+			ps = append(ps, Problem{Path: "manifest.i18n", Code: CodeInvalidKey})
+			continue
+		}
 		texts := i18n[loc]
 		for _, key := range slices.Sorted(maps.Keys(texts)) {
+			if !i18nKeyPattern.MatchString(key) {
+				ps = append(ps, Problem{Path: "manifest.i18n." + loc, Code: CodeInvalidKey})
+				continue
+			}
+			path := "manifest.i18n." + loc + "." + key
 			limit := maxText
 			if key == nameKey {
 				limit = maxName
 			}
-			if utf8.RuneCountInString(texts[key]) > limit {
-				ps = append(ps, Problem{Path: "manifest.i18n." + loc + "." + key, Code: CodeTooLong})
+			switch text := texts[key]; {
+			case strings.ContainsFunc(text, isHidden):
+				ps = append(ps, Problem{Path: path, Code: CodeInvalidText})
+			case utf8.RuneCountInString(text) > limit:
+				ps = append(ps, Problem{Path: path, Code: CodeTooLong})
 			}
 		}
 	}
 	return ps
 }
+
+// isHidden reports control (Cc) and format (Cf) characters.
+func isHidden(r rune) bool { return unicode.In(r, unicode.Cc, unicode.Cf) }
 
 // typeErrorPath is the JSON path of a type mismatch below base, or base.
 // encoding/json writes array indexes as segments ("fields.1.min"); they
