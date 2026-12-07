@@ -128,7 +128,7 @@ func TestParseManifest(t *testing.T) {
 			[]Problem{{Path: "manifest.i18n.en.card.now", Code: "too_long"}}},
 		{"bidi override in name", func(d doc) { d.en()["plugin.name"] = "Weather" + string(rune(0x202e)) },
 			[]Problem{{Path: "manifest.i18n.en.plugin.name", Code: "invalid_text"}}},
-		{"zero-width in description", func(d doc) { d.en()["plugin.description"] = "Wea" + string(rune(0x200b)) + "ther" },
+		{"zero-width in description", func(d doc) { d.en()["plugin.description"] = "Rain" + string(rune(0x200b)) + "fall" },
 			[]Problem{{Path: "manifest.i18n.en.plugin.description", Code: "invalid_text"}}},
 		{"control in label", func(d doc) { d.en()["card.now"] = "Now\x07" },
 			[]Problem{{Path: "manifest.i18n.en.card.now", Code: "invalid_text"}}},
