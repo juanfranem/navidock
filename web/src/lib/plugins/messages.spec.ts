@@ -3,6 +3,7 @@ import { translate } from '#lib/i18n/index.js';
 import en from './i18n/en.json';
 import es from './i18n/es.json';
 import {
+	cardSends,
 	ERROR_CODES,
 	pluginErrorMessage,
 	pluginText,
@@ -84,5 +85,42 @@ describe('pluginText', () => {
 		expect(pluginText(texts, 'none', 'es', 'id')).toBe('id');
 		expect(pluginText(texts, 'toString', 'en', 'id')).toBe('id');
 		expect(pluginText(undefined, 'name', 'en', 'id')).toBe('id');
+	});
+});
+
+describe('cardSends', () => {
+	const tr = (loc: 'en' | 'es') => (key: string, params?: Record<string, string | number>) =>
+		translate(loc, key, params);
+	const label = (key: string, fallback: string) =>
+		({ 'f.url': 'Address', 'f.a': 'Token', 'f.b': 'City' })[key] ?? fallback;
+	const fields = [
+		{ key: 'a', labelKey: 'f.a' },
+		{ key: 'b', labelKey: 'f.b' }
+	];
+
+	it('says where requests go and which fields travel, quoted per language', () => {
+		const card = { type: 'x', labelKey: 'x', urlField: { key: 'url', labelKey: 'f.url' }, fields };
+		expect(cardSends(card, tr('en'), label, 'en')).toBe(
+			'Requests go to the address in “Address”. Fields sent: “Token” and “City”.'
+		);
+		expect(cardSends(card, tr('es'), label, 'es')).toBe(
+			'Las peticiones van a la dirección de «Address». Campos enviados: «Token» y «City».'
+		);
+	});
+
+	it('shows the scheme and warns about plain http', () => {
+		const card = { type: 'x', labelKey: 'x', host: 'api.lan', scheme: 'http', fields };
+		expect(cardSends(card, tr('en'), label, 'en')).toBe(
+			'Requests go to http://api.lan. Fields sent: “Token” and “City”. They travel unencrypted, over plain http.'
+		);
+		expect(cardSends({ ...card, scheme: 'https', fields: [] }, tr('en'), label, 'en')).toBe(
+			'Requests go to https://api.lan. No other fields are sent.'
+		);
+	});
+
+	it('says when the destination is unknown', () => {
+		expect(cardSends({ type: 'x', labelKey: 'x', fields: [] }, tr('en'), label, 'en')).toBe(
+			'Where this card sends its fields is unknown.'
+		);
 	});
 });

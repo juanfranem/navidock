@@ -47,6 +47,8 @@ export interface PreviewCard {
 	labelKey: string;
 	/** A fixed host the card's request goes to… */
 	host?: string;
+	/** The fixed host's scheme: "http" or "https". */
+	scheme?: string;
 	/** …or the url field whose address it goes to. */
 	urlField?: PreviewField;
 	/** The other fields sent with it. */
@@ -143,6 +145,7 @@ function card(v: unknown): PreviewCard | null {
 			: []
 	};
 	if (str(v.host)) out.host = v.host;
+	if (str(v.scheme)) out.scheme = v.scheme;
 	const url = field(v.urlField);
 	if (url) out.urlField = url;
 	return out;

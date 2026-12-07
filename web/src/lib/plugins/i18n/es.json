@@ -20,13 +20,13 @@
 	"plugins.hosts": "Hosts con los que puede conectar",
 	"plugins.noHosts": "Ninguno, solo las direcciones que escribas en sus tarjetas",
 	"plugins.risk.loopback": "este equipo",
-	"plugins.risk.private": "dirección de red privada",
+	"plugins.risk.private": "red local",
 	"plugins.risk.wide_wildcard": "todos los hosts de un dominio entero",
 	"plugins.newHost": "nuevo en esta versión",
 	"plugins.sends": "Adónde envía cada tarjeta sus campos",
-	"plugins.sendsHost": "Las peticiones van a {host}",
-	"plugins.sendsURL": "Las peticiones van a la dirección de «{field}»",
-	"plugins.sendsFields": "Campos enviados: {fields}",
+	"plugins.sendsHost": "Las peticiones van a {host}.",
+	"plugins.sendsURL": "Las peticiones van a la dirección de {field}.",
+	"plugins.sendsFields": "Campos enviados: {fields}.",
 	"plugins.sendsNone": "No se envía ningún otro campo.",
 	"plugins.digest": "SHA-256",
 	"plugins.digestHint": "Enfoca para ver el resumen completo",
@@ -112,5 +112,9 @@
 	"plugins.problem.checksum_mismatch": "el archivo guardado ha cambiado",
 	"plugins.problem.missing_package": "falta el archivo guardado",
 	"plugins.problem.id_mismatch": "el archivo guardado es de otro plugin",
-	"plugins.problem.not_loaded": "no cargado (NaviDock se inició con los plugins desactivados)"
+	"plugins.problem.not_loaded": "no cargado (NaviDock se inició con los plugins desactivados)",
+	"plugins.fieldName": "«{name}»",
+	"plugins.sendsUnknown": "No se sabe adónde envía esta tarjeta sus campos.",
+	"plugins.plainHttp": "Viajan sin cifrar, por http.",
+	"plugins.hostsLegend": "⚠ marca los hosts de este equipo, de tu red local o que abarcan un dominio entero. Los hosts sin marca no se comprueban: un nombre público también puede apuntar a tu red."
 }

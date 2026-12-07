@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
 	import type { Preview } from '#lib/plugins/api.js';
-	import { pluginText, problemMessage } from '#lib/plugins/messages.js';
+	import { cardSends, pluginText, problemMessage } from '#lib/plugins/messages.js';
 	import { sourceURL } from '#lib/plugins/sources.js';
 
 	/**
@@ -82,6 +82,7 @@
 						</li>
 					{/each}
 				</ul>
+				<p class="hint legend" data-testid="plugin-hosts-legend">{$t('plugins.hostsLegend')}</p>
 			{/if}
 		</dd>
 	</dl>
@@ -102,17 +103,7 @@
 	<ul class="sends" data-testid="plugin-sends">
 		{#each p.cards as c (c.type)}
 			<li>
-				<strong>{text(c.labelKey, c.type)}</strong>:
-				{#if c.host}
-					{$t('plugins.sendsHost', { host: c.host })}.
-				{:else if c.urlField}
-					{$t('plugins.sendsURL', { field: text(c.urlField.labelKey, c.urlField.key) })}.
-				{/if}
-				{c.fields.length
-					? $t('plugins.sendsFields', {
-							fields: c.fields.map((f) => `“${text(f.labelKey, f.key)}”`).join(', ')
-						})
-					: $t('plugins.sendsNone')}
+				<strong>{text(c.labelKey, c.type)}</strong>: {cardSends(c, $t, text, $locale)}
 			</li>
 		{/each}
 	</ul>
@@ -133,6 +124,21 @@
 	.preview {
 		max-height: 55vh;
 		overflow-y: auto;
+		/* Scroll shadows: a shade at the top or bottom edge while more content
+		   is hidden there; the covers scroll with the content and hide the
+		   shades at either end. */
+		background:
+			linear-gradient(var(--bg) 30%, transparent) center top,
+			linear-gradient(transparent, var(--bg) 70%) center bottom,
+			radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.25), transparent) center top,
+			radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.25), transparent) center bottom;
+		background-repeat: no-repeat;
+		background-size:
+			100% 2.5rem,
+			100% 2.5rem,
+			100% 0.75rem,
+			100% 0.75rem;
+		background-attachment: local, local, scroll, scroll;
 		margin-bottom: 0.75rem;
 		overflow-wrap: anywhere;
 	}
@@ -185,6 +191,10 @@
 		border-left: 3px solid var(--danger);
 		background: var(--card-bg);
 		font-size: 0.8125rem;
+	}
+	.legend {
+		margin: 0.25rem 0 0;
+		font-size: 0.75rem;
 	}
 	.hint {
 		display: block;

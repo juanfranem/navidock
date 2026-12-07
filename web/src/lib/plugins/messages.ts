@@ -1,5 +1,5 @@
 import { addMessages, type MessageKey } from '#lib/i18n/index.js';
-import type { PluginError, Texts } from './api.js';
+import type { PluginError, PreviewCard, Texts } from './api.js';
 import en from './i18n/en.json';
 import es from './i18n/es.json';
 
@@ -118,4 +118,38 @@ export function pluginText(
 		if (t && Object.hasOwn(t, key)) return t[key];
 	}
 	return fallback;
+}
+
+type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
+
+/**
+ * Where a card's requests go and which of its fields travel with them, as
+ * sentences (M8c review). `label` gives a manifest text by key.
+ */
+export function cardSends(
+	card: PreviewCard,
+	t: Translate,
+	label: (key: string, fallback: string) => string,
+	locale: string
+): string {
+	const quote = (key: string, fallback: string) =>
+		t('plugins.fieldName', { name: label(key, fallback) });
+	if (!card.host && !card.urlField) return t('plugins.sendsUnknown');
+	const out = [
+		card.host
+			? t('plugins.sendsHost', { host: card.scheme ? `${card.scheme}://${card.host}` : card.host })
+			: t('plugins.sendsURL', { field: quote(card.urlField!.labelKey, card.urlField!.key) })
+	];
+	if (card.fields.length === 0) {
+		out.push(t('plugins.sendsNone'));
+	} else {
+		const names = card.fields.map((f) => quote(f.labelKey, f.key));
+		out.push(
+			t('plugins.sendsFields', {
+				fields: new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)
+			})
+		);
+		if (card.scheme === 'http') out.push(t('plugins.plainHttp'));
+	}
+	return out.join(' ');
 }

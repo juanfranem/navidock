@@ -65,7 +65,13 @@ const previewBody = {
 				urlField: { key: 'server', labelKey: 'f.server' },
 				fields: [{ key: 'limit', labelKey: 'f.limit' }]
 			},
-			{ type: 'demo.fixed', labelKey: 'card2', host: 'api.example.org', fields: [] }
+			{
+				type: 'demo.fixed',
+				labelKey: 'card2',
+				host: 'api.example.org',
+				scheme: 'https',
+				fields: []
+			}
 		],
 		i18n: { en: { 'plugin.name': 'Demo' } }
 	}
