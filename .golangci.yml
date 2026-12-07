@@ -14,13 +14,21 @@ linters:
   settings:
     forbidigo:
       # Integrations reach the network only through env.HTTP, the client the
-      # host builds with the outbound rules (ADR 0018). Scoped below.
+      # host builds with the outbound rules (ADR 0018). Scoped below. Types
+      # are analysed so an import alias does not hide a call.
+      analyze-types: true
       forbid:
         - pattern: ^http\.(DefaultClient|DefaultTransport|Get|Head|Post|PostForm)$
+          pkg: ^net/http$
           msg: integrations fetch only through env.HTTP (ADR 0018)
         - pattern: ^http\.(Client|Transport)$
+          pkg: ^net/http$
           msg: integrations must not build their own HTTP client (ADR 0018)
         - pattern: ^net\.(Dial\w*|Dialer)$
+          pkg: ^net$
+          msg: integrations must not open connections themselves (ADR 0018)
+        - pattern: ^tls\.(Dial\w*|Dialer)$
+          pkg: ^crypto/tls$
           msg: integrations must not open connections themselves (ADR 0018)
   exclusions:
     paths:

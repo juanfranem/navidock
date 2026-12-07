@@ -1,4 +1,4 @@
-import { expect, fixture, seed, test } from './helpers';
+import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -59,7 +59,7 @@ test('the card form turns the check and the TLS option on', async ({ page, reque
 		version: number;
 		boards: { sections: { cards: { options: Record<string, unknown> }[] }[] }[];
 	};
-	expect(doc.version).toBe(6);
+	expect(doc.version).toBe(SCHEMA_VERSION);
 	expect(doc.boards[0].sections[0].cards[1].options).toMatchObject({
 		label: 'Sonarr',
 		status: true,

@@ -2,6 +2,13 @@ import { test as base, expect, type APIRequestContext } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+/**
+ * The config schema version the server writes (Go config.CurrentVersion).
+ * Bump it together with the Go constant; tests compare against it instead of
+ * repeating the number.
+ */
+export const SCHEMA_VERSION = 7;
+
 export function fixture(name: string): string {
 	return readFileSync(path.join(import.meta.dirname, 'fixtures', name), 'utf8');
 }

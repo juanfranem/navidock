@@ -254,16 +254,8 @@ func hasScheme(s string) bool {
 	return err == nil && u.Scheme != ""
 }
 
-// isWebURL accepts only absolute http/https URLs with a host, which rules out
-// javascript:, data: and relative links.
-func isWebURL(s string) bool {
-	u, err := url.Parse(s)
-	if err != nil {
-		return false
-	}
-	scheme := strings.ToLower(u.Scheme)
-	return (scheme == "http" || scheme == "https") && u.Host != ""
-}
+// isWebURL is the one URL rule shared with integration options.
+func isWebURL(s string) bool { return integration.IsWebURL(s) }
 
 // oneOf checks an optional enum: empty (the default) or one of allowed.
 func (v *validator) oneOf(path, s string, allowed ...string) {

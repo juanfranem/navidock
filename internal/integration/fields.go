@@ -227,7 +227,7 @@ func checkString(f Field, kind, s string) string {
 		switch {
 		case len(s) > maxURLLength:
 			return codeTooLong
-		case !isWebURL(s):
+		case !IsWebURL(s):
 			return codeInvalidURL
 		}
 	case FieldSelect:
@@ -258,8 +258,9 @@ func integer(raw json.RawMessage) (int64, bool) {
 	return int64(f), true
 }
 
-// isWebURL accepts only absolute http/https URLs with a host.
-func isWebURL(s string) bool {
+// IsWebURL accepts only absolute http/https URLs with a host, which rules out
+// javascript:, data: and relative links. Config uses it for link cards too.
+func IsWebURL(s string) bool {
 	u, err := url.Parse(s)
 	if err != nil {
 		return false
