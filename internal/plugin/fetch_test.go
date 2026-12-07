@@ -38,7 +38,10 @@ func newUpstream(t *testing.T, tls bool, h http.HandlerFunc) *upstream {
 	t.Helper()
 	u := &upstream{reqs: make(chan *http.Request, 10)}
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		u.reqs <- r
+		select {
+		case u.reqs <- r:
+		default: // only the first requests are kept
+		}
 		h(w, r)
 	}
 	if tls {

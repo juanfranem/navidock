@@ -35,7 +35,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |
 | M8c | Plugins: runtime & loading installed plugins 🔒 | M8b | done |
-| M8d | Plugins: install, update, rollback & remove from GitHub 🔒 | M8c | todo |
+| M8d | Plugins: install, update, rollback & remove from GitHub 🔒 | M8c | done |
 | M8e | Plugins: Plugins dialog (UI) 🔒 | M8d | todo |
 | M9 | Release 1.0 | all | todo |
 

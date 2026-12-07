@@ -135,3 +135,18 @@ func permitted(u *url.URL, hosts []hostPattern, origins []string) bool {
 	}
 	return false
 }
+
+// Hosts lists a package's permissions.hosts as written, for the install
+// preview; never nil.
+func Hosts(pkg Package) []string {
+	var perms struct {
+		Hosts []string `json:"hosts"`
+	}
+	if pkg.Permissions != nil {
+		_ = json.Unmarshal(pkg.Permissions, &perms) // Parse checked it
+	}
+	if perms.Hosts == nil {
+		return []string{}
+	}
+	return perms.Hosts
+}

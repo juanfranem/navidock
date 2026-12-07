@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/plugin"
 	"github.com/juanfranem/navidock/internal/server"
 	"github.com/juanfranem/navidock/web"
 )
@@ -65,11 +67,11 @@ func pluginDataDir(t *testing.T) string {
 // startWith builds the server as run does, with cards of both plugins.
 func startWith(t *testing.T, dataDir string, noPlugins bool, upstream string) http.Handler {
 	t.Helper()
-	cat, ids, err := loadIntegrations(dataDir, noPlugins, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	cat, plugins, err := loadIntegrations(dataDir, noPlugins, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	store, err := config.Load(dataDir, config.WithIntegrations(cat), config.WithBuiltinIDs(ids))
+	store, err := config.Load(dataDir, config.WithIntegrations(cat), config.WithBuiltinIDs(plugins.Expect.BuiltinIDs))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,4 +260,20 @@ func waitHealthy(t *testing.T, addr string) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatal("server never answered")
+}
+
+// The install path checks packages with the runtime start-up uses: the
+// trusted auth header stays denied to plugins.
+func TestPluginStoreSharesTheStartUpRuntime(t *testing.T) {
+	for _, noPlugins := range []bool{false, true} {
+		_, store, err := loadIntegrations(t.TempDir(), noPlugins, "Remote-User", slog.New(slog.NewTextHandler(io.Discard, nil)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		rt, ok := store.Expect.Runtimes[plugin.RuntimeDeclarative].(plugin.Declarative)
+		if !ok || !slices.Equal(rt.DeniedHeaders, []string{"Remote-User"}) || store.NoLoad != noPlugins ||
+			len(store.Expect.BuiltinIDs) != len(store.Builtins) || store.Expect.HostVersion != version {
+			t.Fatalf("store = %+v", store)
+		}
+	}
 }

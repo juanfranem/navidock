@@ -79,6 +79,11 @@ func ReadState(dataDir string) (State, error) {
 		if _, err := ParseVersion(p.Version); err != nil || p.Version != trimV(p.Version) {
 			return State{}, fmt.Errorf("%s: plugins[%d]: invalid version", StateFile, i)
 		}
+		if prev := p.Previous; prev != nil {
+			if _, err := ParseVersion(prev.Version); err != nil || prev.Version != trimV(prev.Version) {
+				return State{}, fmt.Errorf("%s: plugins[%d]: invalid previous version", StateFile, i)
+			}
+		}
 	}
 	return st, nil
 }
@@ -99,42 +104,61 @@ func LoadInstalled(dataDir string, expect Expect) ([]integration.Integration, ma
 	if err != nil {
 		return nil, nil, err
 	}
-	var loaded []integration.Integration
-	broken := map[string]string{}
+	l := loadState(dataDir, st, expect)
+	return l.Plugins, l.Broken, nil
+}
+
+// Loaded is what loading a state's plugins gave: the integrations and
+// packages of the ones that loaded, and the codes of the ones that did not.
+type Loaded struct {
+	Plugins  []integration.Integration
+	Packages map[string]Package // by id
+	Broken   map[string]string  // id → code
+}
+
+func loadState(dataDir string, st State, expect Expect) Loaded {
+	l := Loaded{Packages: map[string]Package{}, Broken: map[string]string{}}
 	for _, p := range st.Plugins {
-		impl, err := loadOne(dataDir, p, expect)
+		pkg, impl, err := loadOne(dataDir, p, expect)
 		if err != nil {
 			code := CodeInvalidFormat
 			var perr *Error
 			if errors.As(err, &perr) && perr.Code() != "" {
 				code = perr.Code()
 			}
-			broken[p.ID] = code
+			l.Broken[p.ID] = code
 			continue
 		}
-		loaded = append(loaded, impl)
+		l.Plugins = append(l.Plugins, impl)
+		l.Packages[p.ID] = pkg
 	}
-	return loaded, broken, nil
+	return l
 }
 
-func loadOne(dataDir string, p Installed, expect Expect) (integration.Integration, error) {
-	data, err := readPackageFile(filepath.Join(dataDir, Dir, p.ID, p.Version+".json"))
+func loadOne(dataDir string, p Installed, expect Expect) (Package, integration.Integration, error) {
+	data, err := readPackageFile(packagePath(dataDir, p.ID, p.Version))
 	if err != nil {
-		return nil, fail("", CodeMissingPackage)
+		return Package{}, nil, fail("", CodeMissingPackage)
 	}
 	sum := sha256.Sum256(data)
 	if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(strings.ToLower(p.SHA256))) != 1 {
-		return nil, fail("", CodeChecksumMismatch)
+		return Package{}, nil, fail("", CodeChecksumMismatch)
 	}
 	expect.Source, expect.Version = p.Source, p.Version
 	pkg, err := Parse(data, expect)
 	if err != nil {
-		return nil, err
+		return Package{}, nil, err
 	}
 	if pkg.Manifest.ID != p.ID {
-		return nil, fail("manifest.id", CodeIDMismatch)
+		return Package{}, nil, fail("manifest.id", CodeIDMismatch)
 	}
-	return expect.Runtimes[pkg.Runtime].New(pkg)
+	impl, err := expect.Runtimes[pkg.Runtime].New(pkg)
+	return pkg, impl, err
+}
+
+// packagePath is plugins/<id>/<version>.json in dataDir.
+func packagePath(dataDir, id, version string) string {
+	return filepath.Join(dataDir, Dir, id, version+".json")
 }
 
 // readPackageFile reads at most MaxSize+1 bytes, so Parse can refuse a

@@ -103,12 +103,12 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		log.Error("cannot load auth state", "data", *dataDir, "err", err)
 		return 1
 	}
-	integrations, builtinIDs, err := loadIntegrations(*dataDir, *noPlugins, *authHeader, log)
+	integrations, plugins, err := loadIntegrations(*dataDir, *noPlugins, *authHeader, log)
 	if err != nil {
 		log.Error("bad built-in integration", "err", err)
 		return 1
 	}
-	store, err := config.Load(*dataDir, config.WithIntegrations(integrations), config.WithBuiltinIDs(builtinIDs))
+	store, err := config.Load(*dataDir, config.WithIntegrations(integrations), config.WithBuiltinIDs(plugins.Expect.BuiltinIDs))
 	if err != nil {
 		log.Error("cannot load config", "data", *dataDir, "err", err)
 		return 1
@@ -123,6 +123,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		AuthHeader:     *authHeader,
 		TrustedProxies: proxies,
 		Integrations:   integrations,
+		Plugins:        &server.PluginOptions{Store: plugins, GitHub: plugin.GitHub{UserAgent: "NaviDock/" + version}},
 		Values:         integration.NewFetcher(integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + version}),
 	}
 	if err := serve(ctx, *addr, server.New(opts), log); err != nil {
@@ -136,10 +137,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 // noPlugins, the installed plugins (ADR 0021 Decision 3). A plugin that
 // fails to load is logged and reported in the catalog (its cards show
 // plugin_error), never fatal; nothing in the plugins dir is written. It
-// also returns the built-in ids. The error is for a bad built-in.
+// also returns the plugin store, which installs and removes plugins later
+// with the same built-ins and runtimes. The error is for a bad built-in.
 // authHeader, the header this host trusts from its proxy, is one a plugin
 // may not set.
-func loadIntegrations(dataDir string, noPlugins bool, authHeader string, log *slog.Logger) (*integration.Catalog, []string, error) {
+func loadIntegrations(dataDir string, noPlugins bool, authHeader string, log *slog.Logger) (*integration.Catalog, *plugin.Store, error) {
 	builtins := builtin.All()
 	reg, err := integration.NewRegistry(builtins...)
 	if err != nil {
@@ -149,19 +151,25 @@ func loadIntegrations(dataDir string, noPlugins bool, authHeader string, log *sl
 	for _, m := range reg.Manifests() {
 		ids = append(ids, m.ID)
 	}
+	store := &plugin.Store{
+		DataDir: dataDir,
+		Expect: plugin.Expect{
+			HostVersion: version,
+			BuiltinIDs:  ids,
+			Runtimes:    map[string]plugin.Runtime{plugin.RuntimeDeclarative: plugin.Declarative{DeniedHeaders: nonEmpty(authHeader)}},
+		},
+		Builtins: builtins,
+		NoLoad:   noPlugins,
+	}
 	cat := integration.NewCatalog(reg)
 	if noPlugins {
 		log.Info("installed plugins not loaded (-no-plugins)")
-		return cat, ids, nil
+		return cat, store, nil
 	}
-	plugins, broken, err := plugin.LoadInstalled(dataDir, plugin.Expect{
-		HostVersion: version,
-		BuiltinIDs:  ids,
-		Runtimes:    map[string]plugin.Runtime{plugin.RuntimeDeclarative: plugin.Declarative{DeniedHeaders: nonEmpty(authHeader)}},
-	})
+	plugins, broken, err := plugin.LoadInstalled(dataDir, store.Expect)
 	if err != nil {
 		log.Error("cannot read the installed plugins; starting without them", "err", err)
-		return cat, ids, nil
+		return cat, store, nil
 	}
 	for _, id := range slices.Sorted(maps.Keys(broken)) {
 		log.Warn("plugin not loaded", "id", id, "code", broken[id])
@@ -169,10 +177,10 @@ func loadIntegrations(dataDir string, noPlugins bool, authHeader string, log *sl
 	withPlugins, err := integration.NewRegistryWithPlugins(builtins, plugins)
 	if err != nil {
 		log.Error("cannot add the installed plugins; starting without them", "err", err)
-		return cat, ids, nil
+		return cat, store, nil
 	}
 	cat.SwapBroken(withPlugins, broken)
-	return cat, ids, nil
+	return cat, store, nil
 }
 
 func serve(ctx context.Context, addr string, handler http.Handler, log *slog.Logger) error {
