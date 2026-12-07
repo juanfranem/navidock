@@ -1,0 +1,353 @@
+package youtube
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/outbound"
+)
+
+var now = time.Date(2026, 12, 7, 20, 0, 0, 0, time.UTC)
+
+// Ids the test upstream answers in a special way (valid formats, invented).
+const (
+	id404      = "UCnavidockStatusCode404x"
+	id429      = "UCnavidockStatusCode429x"
+	id500      = "UCnavidockStatusCode500x"
+	idHTML     = "UCnavidockHtmlResponse01"
+	idNotAtom  = "UCnavidockNotAtomXml0001"
+	idTooLarge = "UCnavidockTooLargeBody01"
+	idUndated  = "UCnavidockUndatedEntry01"
+)
+
+const undatedFeed = `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+ <title>Undated Corner</title>
+ <entry><title>No date at all</title><link rel="alternate" href="https://www.youtube.com/watch?v=vidU0000001"/></entry>
+ <entry><title>Shorts only in the query</title><link rel="alternate" href="https://www.youtube.com/watch?v=vidU0000002&amp;from=/shorts/x"/>
+  <published>2026-01-01T00:00:00+00:00</published></entry>
+</feed>
+`
+
+func env() integration.Env {
+	client := outbound.NewClient(outbound.Options{Timeout: 5 * time.Second, MaxRedirects: 3, NoLocalAfterPublic: true})
+	return integration.Env{HTTP: client, UserAgent: "NaviDock-test", Now: func() time.Time { return now }}
+}
+
+// upstream is a fake www.youtube.com: it serves the fixtures by feed id and
+// records every request and the peak number in flight.
+type upstream struct {
+	*httptest.Server
+	mu       sync.Mutex
+	requests []*http.Request
+	running  atomic.Int32
+	peak     atomic.Int32
+	delay    time.Duration
+}
+
+func newUpstream(t *testing.T) *upstream {
+	t.Helper()
+	u := &upstream{}
+	files := map[string]string{chanA: "channel.xml", chanB: "channel-b.xml", playlist: "playlist.xml", idHTML: "not-a-feed.html", idNotAtom: "not-atom.xml"}
+	u.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := u.running.Add(1)
+		defer u.running.Add(-1)
+		for {
+			p := u.peak.Load()
+			if n <= p || u.peak.CompareAndSwap(p, n) {
+				break
+			}
+		}
+		u.mu.Lock()
+		u.requests = append(u.requests, r)
+		u.mu.Unlock()
+		time.Sleep(u.delay)
+		if r.URL.Path != "/feeds/videos.xml" {
+			http.NotFound(w, r)
+			return
+		}
+		id := r.URL.Query().Get("channel_id") + r.URL.Query().Get("playlist_id")
+		switch id {
+		case id404:
+			http.NotFound(w, r)
+			return
+		case id429:
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		case id500:
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		case idTooLarge:
+			_, _ = w.Write([]byte(`<feed xmlns="http://www.w3.org/2005/Atom"><title>`))
+			_, _ = w.Write([]byte(strings.Repeat("a", maxBodyBytes)))
+			return
+		case idUndated:
+			_, _ = w.Write([]byte(undatedFeed))
+			return
+		}
+		name, ok := files[id]
+		if !ok {
+			if !strings.HasPrefix(id, "UCnavidockParallel") {
+				http.NotFound(w, r)
+				return
+			}
+			name = "channel.xml"
+		}
+		b, err := os.ReadFile("testdata/" + name)
+		if err != nil {
+			t.Error(err)
+		}
+		w.Header().Set("Content-Type", "text/xml; charset=UTF-8")
+		_, _ = w.Write(b)
+	}))
+	t.Cleanup(u.Close)
+	return u
+}
+
+func card(t *testing.T, opts map[string]any) integration.Card {
+	t.Helper()
+	b, err := json.Marshal(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return integration.Card{Type: "youtube.videos", Options: b}
+}
+
+func fetch(t *testing.T, u *upstream, opts map[string]any) (integration.Value, []listItem) {
+	t.Helper()
+	v, err := newWithBase(u.URL).Fetch(context.Background(), card(t, opts), env())
+	if err != nil {
+		t.Fatalf("fetch: %v", err)
+	}
+	// What the host serves is what CheckValue keeps, unchanged.
+	checked, err := integration.CheckValue("list", true, v)
+	if err != nil {
+		t.Fatalf("CheckValue: %v", err)
+	}
+	a, _ := json.Marshal(v)
+	b, _ := json.Marshal(checked)
+	if string(a) != string(b) {
+		t.Fatalf("CheckValue changed the value:\n%s\n%s", a, b)
+	}
+	var data struct{ Items []listItem }
+	if err := json.Unmarshal(v.Data, &data); err != nil {
+		t.Fatal(err)
+	}
+	return v, data.Items
+}
+
+func titles(items []listItem) string {
+	s := make([]string, len(items))
+	for i, it := range items {
+		s[i] = it.Title
+	}
+	return strings.Join(s, "|")
+}
+
+// assertCode checks err's code and returns its upstream status.
+func assertCode(t *testing.T, err error, code string) int {
+	t.Helper()
+	var e *integration.Error
+	if !errors.As(err, &e) || e.Code != code {
+		t.Fatalf("err = %v, want code %s", err, code)
+	}
+	return e.Status
+}
+
+func TestNewUsesYouTube(t *testing.T) {
+	if New().base != "https://www.youtube.com" {
+		t.Fatalf("base = %q", New().base)
+	}
+}
+
+// AC4: only GET /feeds/videos.xml with one query parameter, each feed once.
+func TestRequests(t *testing.T) {
+	u := newUpstream(t)
+	fetch(t, u, map[string]any{"channels": []string{
+		chanA,
+		"https://www.youtube.com/channel/" + chanA + "/videos",
+		"https://www.youtube.com/playlist?list=" + playlist,
+		" https://m.youtube.com/feeds/videos.xml?channel_id=" + chanA + "&x=1",
+		playlist,
+	}})
+	var got []string
+	for _, r := range u.requests {
+		if r.Method != http.MethodGet || r.URL.Path != "/feeds/videos.xml" || len(r.URL.Query()) != 1 {
+			t.Errorf("request %s %s", r.Method, r.URL)
+		}
+		got = append(got, r.URL.RawQuery)
+	}
+	slices.Sort(got)
+	want := []string{"channel_id=" + chanA, "playlist_id=" + playlist}
+	if !slices.Equal(got, want) {
+		t.Fatalf("queries = %v, want %v", got, want)
+	}
+}
+
+func TestAtMostFourAtATime(t *testing.T) {
+	u := newUpstream(t)
+	u.delay = 20 * time.Millisecond
+	channels := make([]string, 12)
+	for i := range channels {
+		channels[i] = fmt.Sprintf("UCnavidockParallel%06d", i)
+	}
+	fetch(t, u, map[string]any{"channels": channels})
+	if len(u.requests) != 12 {
+		t.Fatalf("%d requests", len(u.requests))
+	}
+	if p := u.peak.Load(); p > parallelFeeds {
+		t.Fatalf("peak concurrency = %d", p)
+	}
+}
+
+// AC5: one channel, every field; ordering is by published, not updated.
+func TestChannelItems(t *testing.T) {
+	u := newUpstream(t)
+	_, items := fetch(t, u, map[string]any{"channels": []string{chanA}, "hideShorts": false})
+	src := "Fictional Workshop"
+	want := []listItem{
+		{Title: "Building a tiny homelab", URL: "https://www.youtube.com/watch?v=vidA0000001", Source: src, Time: "2026-12-07T10:00:00Z"},
+		{Title: "Quick tip: label your cables", URL: "https://www.youtube.com/shorts/vidA0000002", Source: src, Time: "2026-12-07T08:00:00Z"},
+		{Title: "Rack rebuild, part 2", URL: "https://www.youtube.com/watch?v=vidA0000003", Source: src, Time: "2026-12-05T12:00:00Z"},
+		{Title: "Is this fan too loud?", URL: "https://www.youtube.com/shorts/vidA0000004", Source: src, Time: "2026-12-04T09:00:00Z"},
+		{Title: "Rack rebuild, part 1", URL: "https://www.youtube.com/watch?v=vidA0000005", Source: src, Time: "2026-11-20T12:00:00Z"},
+	}
+	if !slices.Equal(items, want) {
+		t.Fatalf("items:\n got %+v\nwant %+v", items, want)
+	}
+}
+
+func TestPlaylist(t *testing.T) {
+	u := newUpstream(t)
+	v, items := fetch(t, u, map[string]any{"channels": []string{playlist}})
+	if titles(items) != "Rack series: planning|Rack series: parts" || items[0].Source != "Rack series" {
+		t.Fatalf("items = %+v", items)
+	}
+	if v.Stat.Value != "0" || v.Stat.Label != "Rack series" {
+		t.Fatalf("stat = %+v", v.Stat)
+	}
+}
+
+// AC5: merged, de-duplicated by URL (first feed wins), newest first, cut.
+func TestMerge(t *testing.T) {
+	u := newUpstream(t)
+	_, items := fetch(t, u, map[string]any{"channels": []string{chanA, chanB}})
+	want := "Building a tiny homelab|Seed trays for winter|Rack rebuild, part 2|Rack rebuild, part 1|Compost update"
+	if got := titles(items); got != want {
+		t.Fatalf("titles = %s", got)
+	}
+	_, items = fetch(t, u, map[string]any{"channels": []string{chanA, chanB}, "limit": 2})
+	if got := titles(items); got != "Building a tiny homelab|Seed trays for winter" {
+		t.Fatalf("titles = %s", got)
+	}
+	_, items = fetch(t, u, map[string]any{"channels": []string{idUndated, chanB}})
+	if got := titles(items); got != "Seed trays for winter|Guest spot: rack rebuild|Compost update|Shorts only in the query|No date at all" {
+		t.Fatalf("undated last; titles = %s", got)
+	}
+	if items[4].Time != "" {
+		t.Fatalf("undated item = %+v", items[4])
+	}
+}
+
+// AC6: Shorts are dropped before the limit; the path decides, not the URL.
+func TestShorts(t *testing.T) {
+	u := newUpstream(t)
+	cases := []struct {
+		name string
+		opts map[string]any
+		want string
+	}{
+		{"hidden by default", map[string]any{"channels": []string{chanA}, "limit": 3},
+			"Building a tiny homelab|Rack rebuild, part 2|Rack rebuild, part 1"},
+		{"hidden", map[string]any{"channels": []string{chanA}, "limit": 3, "hideShorts": true},
+			"Building a tiny homelab|Rack rebuild, part 2|Rack rebuild, part 1"},
+		{"kept", map[string]any{"channels": []string{chanA}, "limit": 3, "hideShorts": false},
+			"Building a tiny homelab|Quick tip: label your cables|Rack rebuild, part 2"},
+		{"query is not the path", map[string]any{"channels": []string{idUndated}},
+			"Shorts only in the query|No date at all"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if _, items := fetch(t, u, c.opts); titles(items) != c.want {
+				t.Fatalf("titles = %s", titles(items))
+			}
+		})
+	}
+}
+
+// AC7: status mapping, invalid bodies, partial and total failure.
+func TestErrors(t *testing.T) {
+	u := newUpstream(t)
+	cases := []struct {
+		id, code string
+		status   int
+	}{
+		{id404, integration.CodeUpstreamStatus, 404},
+		{id429, integration.CodeUpstreamRateLimited, 429},
+		{id500, integration.CodeUpstreamStatus, 500},
+		{idHTML, integration.CodeInvalidResponse, 0},
+		{idNotAtom, integration.CodeInvalidResponse, 0},
+		{idTooLarge, integration.CodeInvalidResponse, 0},
+	}
+	for _, c := range cases {
+		t.Run(c.id, func(t *testing.T) {
+			_, err := newWithBase(u.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{c.id}}), env())
+			if status := assertCode(t, err, c.code); status != c.status {
+				t.Fatalf("status = %d", status)
+			}
+		})
+	}
+	t.Run("one failing feed does not hide the others", func(t *testing.T) {
+		v, items := fetch(t, u, map[string]any{"channels": []string{id404, chanA, idHTML}})
+		if len(items) != 3 || v.Stat.Label != "" {
+			t.Fatalf("items = %+v, stat = %+v", items, v.Stat)
+		}
+	})
+	t.Run("all failing returns the first entry's error", func(t *testing.T) {
+		_, err := newWithBase(u.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{idHTML, id429}}), env())
+		assertCode(t, err, integration.CodeInvalidResponse)
+	})
+	t.Run("no valid entry, no request", func(t *testing.T) {
+		fresh := newUpstream(t)
+		_, err := newWithBase(fresh.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{"@someone"}}), env())
+		assertCode(t, err, integration.CodeNotConfigured)
+		if len(fresh.requests) != 0 {
+			t.Fatalf("%d requests", len(fresh.requests))
+		}
+	})
+}
+
+// AC8: videos of the last 24 hours, after the Shorts filter, before the limit.
+func TestStat(t *testing.T) {
+	u := newUpstream(t)
+	cases := []struct {
+		name         string
+		opts         map[string]any
+		value, label string
+	}{
+		{"shorts hidden", map[string]any{"channels": []string{chanA}}, "1", "Fictional Workshop"},
+		{"shorts kept, limit 1", map[string]any{"channels": []string{chanA}, "hideShorts": false, "limit": 1}, "2", "Fictional Workshop"},
+		{"two channels", map[string]any{"channels": []string{chanA, chanB}}, "1", ""},
+		{"one entry twice is two entries", map[string]any{"channels": []string{chanA, "https://www.youtube.com/channel/" + chanA}}, "1", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			v, _ := fetch(t, u, c.opts)
+			if v.Stat == nil || v.Stat.Value != c.value || v.Stat.Label != c.label || v.Stat.Unit != "" {
+				t.Fatalf("stat = %+v", v.Stat)
+			}
+		})
+	}
+}

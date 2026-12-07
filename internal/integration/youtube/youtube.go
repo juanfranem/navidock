@@ -7,17 +7,35 @@ package youtube
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
+	"slices"
 	"strconv"
+	"strings"
+	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/feed"
 )
 
 const (
-	defaultBase  = "https://www.youtube.com"
-	maxChannels  = 50
-	defaultLimit = 15
+	defaultBase   = "https://www.youtube.com"
+	feedPath      = "/feeds/videos.xml"
+	maxChannels   = 50
+	defaultLimit  = 15
+	maxBodyBytes  = 1 << 20
+	parallelFeeds = 4
+	recentWindow  = 24 * time.Hour
+)
+
+// Limits of the list view (integration.CheckValue cuts to the same).
+const (
+	maxTitle  = 300
+	maxSource = 100
 )
 
 // YouTube implements integration.Integration and OptionsValidator.
@@ -90,7 +108,181 @@ func (YouTube) ValidateOptions(_ string, raw json.RawMessage, path string) []int
 	return problems
 }
 
-// Fetch implements integration.Integration.
-func (YouTube) Fetch(context.Context, integration.Card, integration.Env) (integration.Value, error) {
-	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured}
+// Fetch implements integration.Integration: every distinct feed is fetched
+// (four at a time), the videos merged, de-duplicated, sorted by publication,
+// Shorts dropped if asked, and cut to the limit. One working feed is enough;
+// if none works, the first entry's error is returned.
+func (y YouTube) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
+	var o options
+	if err := json.Unmarshal(card.Options, &o); err != nil || len(o.Channels) == 0 {
+		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	if o.Limit <= 0 {
+		o.Limit = defaultLimit
+	}
+	hideShorts := o.HideShorts == nil || *o.HideShorts
+
+	// slot[i] is the index in feeds of entry i's feed, -1 if it is invalid.
+	var feeds []entry
+	slot := make([]int, len(o.Channels))
+	for i, s := range o.Channels {
+		e, ok := parseEntry(s)
+		if !ok {
+			slot[i] = -1
+			continue
+		}
+		if slot[i] = slices.Index(feeds, e); slot[i] < 0 {
+			slot[i] = len(feeds)
+			feeds = append(feeds, e)
+		}
+	}
+	results := make([]feed.Feed, len(feeds))
+	errs := make([]error, len(feeds))
+	sem := make(chan struct{}, parallelFeeds)
+	var wg sync.WaitGroup
+	for i, e := range feeds {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+			case <-ctx.Done():
+				errs[i] = ctx.Err()
+				return
+			}
+			defer func() { <-sem }()
+			results[i], errs[i] = y.fetchFeed(ctx, env, e)
+		}()
+	}
+	wg.Wait()
+
+	var ok []feed.Feed
+	for i := range feeds {
+		if errs[i] == nil {
+			ok = append(ok, results[i])
+		}
+	}
+	if len(ok) == 0 {
+		if slot[0] < 0 {
+			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("not a channel or playlist")}
+		}
+		return integration.Value{}, errs[slot[0]]
+	}
+	items := merge(ok, hideShorts)
+	stat := &integration.Stat{Value: strconv.Itoa(countRecent(items, env.Now()))}
+	if len(o.Channels) == 1 {
+		stat.Label = cut(ok[0].Title, maxSource)
+	}
+	data, err := json.Marshal(struct {
+		Items []listItem `json:"items"`
+	}{items[:min(len(items), o.Limit)]})
+	if err != nil {
+		return integration.Value{}, err
+	}
+	return integration.Value{Stat: stat, Data: data}, nil
+}
+
+// fetchFeed downloads and parses one feed. The address is built here from a
+// validated id: user text is never used as a URL.
+func (y YouTube) fetchFeed(ctx context.Context, env integration.Env, e entry) (feed.Feed, error) {
+	u := y.base + feedPath + "?" + url.Values{e.kind: {e.id}}.Encode()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return feed.Feed{}, err
+	}
+	req.Header.Set("Accept", "application/atom+xml, application/xml;q=0.9, text/xml;q=0.8")
+	resp, err := env.HTTP.Do(req)
+	if err != nil {
+		return feed.Feed{}, err
+	}
+	if err := integration.StatusError(resp.StatusCode); err != nil {
+		_ = resp.Body.Close()
+		return feed.Feed{}, err
+	}
+	body, err := integration.ReadBody(resp, maxBodyBytes)
+	if err != nil {
+		return feed.Feed{}, err
+	}
+	f, err := feed.Parse(body, resp.Request.URL)
+	if err != nil {
+		return feed.Feed{}, &integration.Error{Code: integration.CodeInvalidResponse, Err: err}
+	}
+	return f, nil
+}
+
+// listItem is one video of the list view.
+type listItem struct {
+	Title  string `json:"title"`
+	URL    string `json:"url,omitempty"`
+	Source string `json:"source,omitempty"`
+	Time   string `json:"time,omitempty"`
+
+	published time.Time
+}
+
+// merge joins the feeds in entry order: videos without a title are skipped,
+// Shorts too if asked, duplicates (same link) keep their first copy, then
+// dated videos come newest first by publication (YouTube moves "updated" when
+// a video's statistics change) and undated ones after, in feed order.
+func merge(feeds []feed.Feed, hideShorts bool) []listItem {
+	seen := map[string]bool{}
+	var items []listItem
+	for _, f := range feeds {
+		source := cut(f.Title, maxSource)
+		for _, fi := range f.Items {
+			it := listItem{Title: cut(fi.Title, maxTitle), URL: fi.URL, Source: source, published: fi.Published}
+			if it.published.IsZero() {
+				it.published = fi.Updated
+			}
+			if !it.published.IsZero() {
+				it.Time = it.published.UTC().Format(time.RFC3339)
+			}
+			key := "u\x00" + it.URL
+			if it.URL == "" {
+				key = "t\x00" + it.Title + "\x00" + it.Source
+			}
+			if it.Title == "" || hideShorts && isShort(it.URL) || seen[key] {
+				continue
+			}
+			seen[key] = true
+			items = append(items, it)
+		}
+	}
+	slices.SortStableFunc(items, func(a, b listItem) int {
+		switch {
+		case a.published.IsZero() && b.published.IsZero():
+			return 0
+		case a.published.IsZero():
+			return 1
+		case b.published.IsZero():
+			return -1
+		}
+		return b.published.Compare(a.published)
+	})
+	return items
+}
+
+// isShort reports whether a video link is a Short (/shorts/<id>).
+func isShort(link string) bool {
+	u, err := url.Parse(link)
+	return err == nil && strings.HasPrefix(u.Path, "/shorts/")
+}
+
+// countRecent counts the videos published within the last 24 hours.
+func countRecent(items []listItem, now time.Time) int {
+	n := 0
+	for _, it := range items {
+		if !it.published.IsZero() && it.published.After(now.Add(-recentWindow)) {
+			n++
+		}
+	}
+	return n
+}
+
+// cut shortens s to n runes.
+func cut(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return string([]rune(s)[:n])
 }
