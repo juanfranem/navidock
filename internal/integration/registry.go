@@ -18,7 +18,7 @@ var (
 	manifestIDPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,30}$`)
 	cardNamePattern   = regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`)
 	fieldKeyPattern   = regexp.MustCompile(`^[a-z][a-zA-Z0-9]{0,31}$`)
-	views             = []string{"list", "forecast"}
+	views             = []string{"list", "forecast", "status"}
 	locales           = []string{"en", "es"}
 )
 

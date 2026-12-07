@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -266,4 +267,14 @@ func (c *cardFetch) mapValue(doc any) (integration.Value, error) {
 		}
 	}
 	return v, nil
+}
+
+// pluginViews are the host views a plugin may declare: those with a data
+// shape above. A new host view is offered to plugins only once its mapping
+// is added here (ADR 0042).
+func pluginViews() []string {
+	return slices.DeleteFunc(integration.Views(), func(v string) bool {
+		_, ok := shapes[v]
+		return !ok
+	})
 }
