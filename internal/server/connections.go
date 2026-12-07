@@ -103,6 +103,19 @@ func (h connectionHandlers) secret(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
 		return
 	}
+	var body struct {
+		Value *string `json:"value"`
+	}
+	if r.Method == http.MethodPut {
+		// Read before taking the lock, so a slow client holds up no config save.
+		if !readJSON(w, r, &body) {
+			return
+		}
+		if code := checkSecret(body.Value); code != "" {
+			writeError(w, http.StatusUnprocessableEntity, "invalid_secret", []config.Problem{{Path: "value", Code: code}})
+			return
+		}
+	}
 	if r.Method != http.MethodGet {
 		h.writes.Lock()
 		defer h.writes.Unlock()
@@ -124,16 +137,6 @@ func (h connectionHandlers) secret(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	case http.MethodPut:
-		var body struct {
-			Value *string `json:"value"`
-		}
-		if !readJSON(w, r, &body) {
-			return
-		}
-		if code := checkSecret(body.Value); code != "" {
-			writeError(w, http.StatusUnprocessableEntity, "invalid_secret", []config.Problem{{Path: "value", Code: code}})
-			return
-		}
 		reg, _ := h.cat.Snapshot()
 		conn, spec, resolved := resolve(reg, c)
 		if !resolved || spec == nil {
