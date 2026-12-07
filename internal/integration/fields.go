@@ -90,6 +90,18 @@ func ValidateOptions(fields []Field, raw json.RawMessage, path string) []Problem
 	return problems
 }
 
+// CheckCardOptions runs every check of a card's options: the field schema,
+// then the integration's own rules (OptionsValidator) if the fields pass.
+// Config runs it on save for built-in cards, the values handler before
+// fetching a card of an external plugin.
+func CheckCardOptions(spec CardSpec, impl Integration, raw json.RawMessage, path string) []Problem {
+	problems := ValidateOptions(spec.Fields, raw, path)
+	if ov, ok := impl.(OptionsValidator); ok && len(problems) == 0 {
+		problems = ov.ValidateOptions(spec.Type, raw, path)
+	}
+	return problems
+}
+
 // CanonicalOptions re-encodes valid options: keys in field order, empty
 // optional values left out. Only these bytes are stored (encoding/json
 // matches keys case-insensitively, so raw bytes could hide a key).

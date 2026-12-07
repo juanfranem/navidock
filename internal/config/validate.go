@@ -175,11 +175,7 @@ func (v *validator) card(cp string, c Card, types integrationTypes) {
 	} else {
 		v.oneOf(cp+".variant", c.Variant, "compact")
 	}
-	problems := integration.ValidateOptions(spec.Fields, c.Options, cp+".options")
-	if ov, ok := impl.(integration.OptionsValidator); ok && len(problems) == 0 {
-		problems = ov.ValidateOptions(c.Type, c.Options, cp+".options")
-	}
-	for _, p := range problems {
+	for _, p := range integration.CheckCardOptions(spec, impl, c.Options, cp+".options") {
 		v.add(p.Path, p.Code)
 	}
 }
