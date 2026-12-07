@@ -73,6 +73,9 @@ type SecretSpec struct {
 	Name string `json:"name"`
 	// Prefix goes before the value, header only (e.g. "Bearer ").
 	Prefix string `json:"prefix,omitempty"`
+	// Suffix goes after the value, header only (e.g. the closing quote of
+	// `MediaBrowser Token="…"`).
+	Suffix string `json:"suffix,omitempty"`
 }
 
 // Where a secret goes.

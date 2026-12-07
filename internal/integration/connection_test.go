@@ -91,6 +91,12 @@ func TestConnectionSpecRules(t *testing.T) {
 		}, Problem{"connection.secret.prefix", "invalid_format"}},
 		{"prefix too long", func(m *Manifest) { secret(m).Prefix = strings.Repeat("p", 33) }, Problem{"connection.secret.prefix", "too_long"}},
 		{"prefix with a control character", func(m *Manifest) { secret(m).Prefix = "Bearer\r\n" }, Problem{"connection.secret.prefix", "invalid_format"}},
+		{"suffix on a query secret", func(m *Manifest) {
+			secret(m).In, secret(m).Name, secret(m).Suffix = SecretInQuery, "key", "x"
+		}, Problem{"connection.secret.suffix", "invalid_format"}},
+		{"suffix too long", func(m *Manifest) { secret(m).Suffix = strings.Repeat("s", 33) }, Problem{"connection.secret.suffix", "too_long"}},
+		{"suffix with a control character", func(m *Manifest) { secret(m).Suffix = "\"\n" }, Problem{"connection.secret.suffix", "invalid_format"}},
+		{"suffix with a non-ASCII character", func(m *Manifest) { secret(m).Suffix = "»" }, Problem{"connection.secret.suffix", "invalid_format"}},
 		{"missing connection label", func(m *Manifest) { m.Connection.LabelKey = "nope" }, Problem{"connection.labelKey", "missing_label"}},
 		{"missing secret label", func(m *Manifest) { delete(m.I18n["es"], "s.label") }, Problem{"connection.secret.labelKey", "missing_label"}},
 		{"missing secret help", func(m *Manifest) { delete(m.I18n["es"], "s.help") }, Problem{"connection.secret.helpKey", "missing_label"}},
@@ -139,6 +145,10 @@ func TestConnectionSpecAccepted(t *testing.T) {
 		{"fixed http origin on IPv6 loopback", func(m *Manifest) { fixed(m, "http://[::1]:8080") }},
 		{"Authorization header with a prefix", func(m *Manifest) {
 			m.Connection.Secret.Name, m.Connection.Secret.Prefix = "Authorization", "Bearer "
+		}},
+		{"Authorization header with a prefix and a suffix", func(m *Manifest) {
+			s := m.Connection.Secret
+			s.Name, s.Prefix, s.Suffix = "Authorization", "MediaBrowser Token=\"", "\""
 		}},
 		{"query secret", func(m *Manifest) {
 			m.Connection.Secret.In, m.Connection.Secret.Name = SecretInQuery, "api_key"

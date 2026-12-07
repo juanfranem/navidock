@@ -55,6 +55,8 @@ export interface SecretSpec {
 	in: 'header' | 'query';
 	name: string;
 	prefix?: string;
+	/** Goes after the value, header only. */
+	suffix?: string;
 }
 
 /** The connection an integration's cards share (ADR 0023). */
@@ -122,6 +124,7 @@ function parseSecret(v: unknown): SecretSpec | null {
 	const s: SecretSpec = { labelKey: v.labelKey, in: v.in, name: v.name };
 	if (isString(v.helpKey)) s.helpKey = v.helpKey;
 	if (isString(v.prefix)) s.prefix = v.prefix;
+	if (isString(v.suffix)) s.suffix = v.suffix;
 	return s;
 }
 

@@ -13,8 +13,8 @@ import (
 const (
 	// maxConnectionFields bounds ConnectionSpec.Fields.
 	maxConnectionFields = 10
-	// maxSecretPrefix bounds SecretSpec.Prefix, in bytes.
-	maxSecretPrefix = 32
+	// maxSecretAffix bounds SecretSpec.Prefix and Suffix, in bytes.
+	maxSecretAffix = 32
 )
 
 var (
@@ -196,16 +196,27 @@ func checkSecret(s SecretSpec, label labelCheck) []issue {
 		if s.Prefix != "" {
 			add(newIssue(p+".prefix", codeInvalidFormat, "prefix is for header secrets only"))
 		}
+		if s.Suffix != "" {
+			add(newIssue(p+".suffix", codeInvalidFormat, "suffix is for header secrets only"))
+		}
 	default:
 		add(newIssue(p+".in", codeInvalidFormat, "in must be header or query"))
 	}
-	switch {
-	case len(s.Prefix) > maxSecretPrefix:
-		add(newIssue(p+".prefix", codeTooLong, "prefix longer than %d characters", maxSecretPrefix))
-	case strings.ContainsFunc(s.Prefix, func(r rune) bool { return r < 0x20 || r > 0x7e }):
-		add(newIssue(p+".prefix", codeInvalidFormat, "prefix must be printable ASCII"))
-	}
+	add(checkAffix(p+".prefix", "prefix", s.Prefix))
+	add(checkAffix(p+".suffix", "suffix", s.Suffix))
 	return out
+}
+
+// checkAffix checks a secret's constant prefix or suffix: at most
+// maxSecretAffix bytes of printable ASCII.
+func checkAffix(path, what, s string) *issue {
+	switch {
+	case len(s) > maxSecretAffix:
+		return newIssue(path, codeTooLong, "%s longer than %d characters", what, maxSecretAffix)
+	case strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r > 0x7e }):
+		return newIssue(path, codeInvalidFormat, "%s must be printable ASCII", what)
+	}
+	return nil
 }
 
 func deniedHeader(name string) bool {

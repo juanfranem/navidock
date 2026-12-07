@@ -32,7 +32,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M4d3 | Integrations: Connections dialog (UI) 🔒 | M4d2 | done |
 | M4e | Integrations: news (RSS/Atom) 🔒 | M4c | done |
 | M4f | Integrations: AEMET forecast 🔒 | M4d3 | done |
-| M5a | Media: Jellyfin connection & latest items | M4d3 | todo |
+| M5a | Media: Jellyfin connection & latest items | M4d3 | done |
 | M5b | Media: Jellyfin now playing, `progress` view & live cards | M5a | todo |
 | M5c | Media: Jellyfin libraries & `counts` view | M5a | todo |
 | M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | todo |

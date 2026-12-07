@@ -1,0 +1,75 @@
+{
+  "Items": [
+    {
+      "Name": "The Lantern Keeper",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "DateCreated": "2026-12-06T21:15:42.1234567Z",
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "MediaType": "Video",
+      "RunTimeTicks": 64800000000
+    },
+    {
+      "Name": "The Fog Bell",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "0123456789abcdef0123456789abcdef",
+      "DateCreated": "2026-12-06T20:00:00.0000000Z",
+      "IndexNumber": 5,
+      "ParentIndexNumber": 2,
+      "IsFolder": false,
+      "Type": "Episode",
+      "SeriesName": "Harbor Lights",
+      "SeriesId": "11111111111111111111111111111111",
+      "SeasonName": "Season 2",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Behind the Lights",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+      "DateCreated": "2026-12-05T10:30:00Z",
+      "IsFolder": false,
+      "Type": "Episode",
+      "SeriesName": "Harbor Lights",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Quiet Tides",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "DateCreated": "2026-12-04T08:00:00.5+01:00",
+      "ProductionYear": 2024,
+      "IsFolder": true,
+      "Type": "MusicAlbum",
+      "AlbumArtist": "The Paper Moons",
+      "AlbumArtists": [{ "Name": "The Paper Moons", "Id": "22222222222222222222222222222222" }]
+    },
+    {
+      "Name": "Lantern Collection",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "cccccccccccccccccccccccccccccccc",
+      "DateCreated": "sometime last week",
+      "IsFolder": true,
+      "Type": "BoxSet"
+    },
+    {
+      "Name": "",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "dddddddddddddddddddddddddddddddd",
+      "DateCreated": "2026-12-03T12:00:00.0000000Z",
+      "Type": "Movie"
+    },
+    {
+      "Name": "Paper Planets",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "../../evil?x=1",
+      "DateCreated": "2026-12-02T12:00:00.0000000Z",
+      "IsFolder": false,
+      "Type": "Movie"
+    }
+  ],
+  "TotalRecordCount": 7,
+  "StartIndex": 0
+}
