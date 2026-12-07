@@ -98,11 +98,13 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		log.Error("cannot load auth state", "data", *dataDir, "err", err)
 		return 1
 	}
-	integrations, err := integration.NewRegistry(builtin.All()...)
+	builtins, err := integration.NewRegistry(builtin.All()...)
 	if err != nil {
 		log.Error("bad built-in integration", "err", err)
 		return 1
 	}
+	// The catalog starts with the built-ins; plugins are swapped in later.
+	integrations := integration.NewCatalog(builtins)
 	store, err := config.Load(*dataDir, config.WithIntegrations(integrations))
 	if err != nil {
 		log.Error("cannot load config", "data", *dataDir, "err", err)

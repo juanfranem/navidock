@@ -98,7 +98,7 @@ func TestStoreWithIntegrations(t *testing.T) {
 	if _, err := Load(dir); err == nil {
 		t.Fatal("loaded an integration card without the registry")
 	}
-	s, err := Load(dir, WithIntegrations(integrationtest.Registry()))
+	s, err := Load(dir, WithIntegrations(integrationtest.Catalog()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestV6FileLoadsUnchangedExceptVersion(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, FileName), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := Load(dir, WithIntegrations(integrationtest.Registry()))
+	s, err := Load(dir, WithIntegrations(integrationtest.Catalog()))
 	if err != nil {
 		t.Fatal(err)
 	}

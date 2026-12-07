@@ -32,8 +32,8 @@ type Store struct {
 	// (e.g. the CSP) without parsing body.
 	settings Settings
 
-	// reg knows the integration card types; nil means none.
-	reg *integration.Registry
+	// cat knows the integration card types; nil means none.
+	cat *integration.Catalog
 
 	// writeFile is a seam so tests can inject write failures.
 	writeFile func(path string, data []byte) error
@@ -42,9 +42,10 @@ type Store struct {
 // Option configures Load.
 type Option func(*Store)
 
-// WithIntegrations lets the store accept and validate the card types of reg.
-func WithIntegrations(reg *integration.Registry) Option {
-	return func(s *Store) { s.reg = reg }
+// WithIntegrations lets the store accept and validate the card types of the
+// catalog's current registry, read on every validation.
+func WithIntegrations(cat *integration.Catalog) Option {
+	return func(s *Store) { s.cat = cat }
 }
 
 // Load opens (or, on first start, creates) dir/config.json. A file that
@@ -82,11 +83,11 @@ func Load(dir string, opts ...Option) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", s.path, err)
 	}
-	if problems := ValidateWith(doc, s.reg); len(problems) > 0 {
+	if problems := ValidateWith(doc, s.cat.Current()); len(problems) > 0 {
 		return nil, fmt.Errorf("%s: %w", s.path, &ValidationError{Problems: problems})
 	}
 	// Serve the canonical form (validated values only), not the raw file.
-	body, err := marshal(doc, s.reg)
+	body, err := marshal(doc, s.cat.Current())
 	if err != nil {
 		return nil, err
 	}
@@ -134,10 +135,10 @@ func (s *Store) Replace(ifMatch string, doc Document) (body []byte, etag string,
 	if ifMatch != s.etag {
 		return nil, "", ErrStale
 	}
-	if problems := ValidateWith(doc, s.reg); len(problems) > 0 {
+	if problems := ValidateWith(doc, s.cat.Current()); len(problems) > 0 {
 		return nil, "", &ValidationError{Problems: problems}
 	}
-	body, err = marshal(doc, s.reg)
+	body, err = marshal(doc, s.cat.Current())
 	if err != nil {
 		return nil, "", err
 	}

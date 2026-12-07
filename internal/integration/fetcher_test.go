@@ -60,7 +60,7 @@ func newTestFetcher(t *testing.T, f *fake) (*Fetcher, *clock) {
 		t.Fatal(err)
 	}
 	clk := &clock{t: time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
-	return NewFetcher(reg, FetcherOptions{UserAgent: "NaviDock/test", Now: clk.now}), clk
+	return NewFetcher(NewCatalog(reg), FetcherOptions{UserAgent: "NaviDock/test", Now: clk.now}), clk
 }
 
 var card = Card{Type: "fake.card", Options: json.RawMessage(`{}`)}

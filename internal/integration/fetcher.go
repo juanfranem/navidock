@@ -56,7 +56,7 @@ type FetcherOptions struct {
 // is served from memory for its TTL, then served stale while one refresh
 // runs; errors keep the last value and back off.
 type Fetcher struct {
-	reg       *Registry
+	cat       *Catalog
 	client    *http.Client
 	userAgent string
 	now       func() time.Time
@@ -87,9 +87,10 @@ type call struct {
 	result Result
 }
 
-// NewFetcher returns a Fetcher for the card types of reg. All integration
-// requests go through one client built with the outbound rules (ADR 0018).
-func NewFetcher(reg *Registry, o FetcherOptions) *Fetcher {
+// NewFetcher returns a Fetcher for the card types of the catalog's current
+// registry, read on every call. All integration requests go through one
+// client built with the outbound rules (ADR 0018).
+func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 	now := o.Now
 	if now == nil {
 		now = time.Now
@@ -120,7 +121,7 @@ func NewFetcher(reg *Registry, o FetcherOptions) *Fetcher {
 		return nil
 	}
 	return &Fetcher{
-		reg:       reg,
+		cat:       cat,
 		client:    client,
 		userAgent: o.UserAgent,
 		now:       now,
@@ -191,7 +192,7 @@ func (p Pending) Wait(ctx context.Context) (Result, bool) {
 // fetch to wait for when nothing is cached. It never blocks, and at most one
 // fetch per key runs at a time.
 func (f *Fetcher) Start(card Card) Pending {
-	spec, impl, ok := f.reg.Lookup(card.Type)
+	spec, impl, ok := f.cat.Current().Lookup(card.Type)
 	if !ok {
 		return done(Result{Error: &ErrorInfo{Code: CodeNotConfigured, At: f.now().UTC()}})
 	}

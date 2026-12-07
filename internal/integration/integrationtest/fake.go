@@ -58,3 +58,6 @@ func Registry() *integration.Registry {
 	}
 	return r
 }
+
+// Catalog returns a catalog serving Registry.
+func Catalog() *integration.Catalog { return integration.NewCatalog(Registry()) }

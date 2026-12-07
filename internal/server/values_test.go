@@ -16,7 +16,7 @@ import (
 // valuesServer has a fake card "f1", a link card "l1" and the fetcher.
 func valuesServer(t *testing.T) (http.Handler, *integration.Fetcher, *config.Store) {
 	t.Helper()
-	reg := integrationtest.Registry()
+	reg := integrationtest.Catalog()
 	store, err := config.Load(t.TempDir(), config.WithIntegrations(reg))
 	if err != nil {
 		t.Fatal(err)
@@ -81,10 +81,11 @@ func TestValuesLeavesOutSlowCards(t *testing.T) {
 	old := valuesDeadline
 	valuesDeadline = time.Millisecond
 	defer func() { valuesDeadline = old }()
-	reg, err := integration.NewRegistry(slow{})
+	slowReg, err := integration.NewRegistry(slow{})
 	if err != nil {
 		t.Fatal(err)
 	}
+	reg := integration.NewCatalog(slowReg)
 	store, err := config.Load(t.TempDir(), config.WithIntegrations(reg))
 	if err != nil {
 		t.Fatal(err)

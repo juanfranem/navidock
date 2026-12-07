@@ -21,8 +21,8 @@ var valuesDeadline = 10 * time.Second
 
 // valuesHandler serves GET /api/values?cards=<id>,<id>. Cards are looked up
 // in the stored config, so the server only fetches for cards the user saved.
-func valuesHandler(store *config.Store, reg *integration.Registry, fetcher *integration.Fetcher) http.HandlerFunc {
-	cards := cardIndex{store: store, reg: reg, fetcher: fetcher}
+func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integration.Fetcher) http.HandlerFunc {
+	cards := cardIndex{store: store, cat: cat, fetcher: fetcher}
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", "GET")
@@ -62,7 +62,7 @@ func valuesHandler(store *config.Store, reg *integration.Registry, fetcher *inte
 // cached values no card uses any more.
 type cardIndex struct {
 	store   *config.Store
-	reg     *integration.Registry
+	cat     *integration.Catalog
 	fetcher *integration.Fetcher
 	mu      sync.Mutex
 	etag    string
@@ -86,7 +86,7 @@ func (ci *cardIndex) get() map[string]integration.Card {
 		for _, b := range doc.Boards {
 			for _, s := range b.Sections {
 				for _, c := range s.Cards {
-					if _, _, ok := ci.reg.Lookup(c.Type); ok {
+					if _, _, ok := ci.cat.Current().Lookup(c.Type); ok {
 						card := integration.Card{Type: c.Type, Options: c.Options}
 						index[c.ID] = card
 						keep[integration.Key(card)] = true
