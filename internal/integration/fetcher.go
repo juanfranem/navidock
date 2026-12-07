@@ -1,12 +1,14 @@
 package integration
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -64,6 +66,9 @@ type Fetcher struct {
 	mu       sync.Mutex
 	cache    map[string]*cacheEntry // by Key
 	inflight map[string]*call       // by Key
+	// keep is the last set given to Retain (nil: keep everything), so a
+	// fetch that finishes after its card was removed is not cached.
+	keep map[string]bool
 }
 
 type cacheEntry struct {
@@ -89,8 +94,31 @@ func NewFetcher(reg *Registry, o FetcherOptions) *Fetcher {
 	if now == nil {
 		now = time.Now
 	}
+	// One client for every fetch. If the "no local address after a public
+	// one" rule is ever turned on (ADR 0019 Q3), the client must be built per
+	// fetch instead: that rule keeps its state per client (ADR 0018).
 	client := outbound.NewClient(outbound.Options{Timeout: phaseTimeout, MaxRedirects: maxRedirects})
 	client.Transport = userAgent{base: client.Transport, ua: o.UserAgent}
+	// A backstop for integrations that forget to use their context.
+	client.Timeout = fetchDeadline
+	follow := client.CheckRedirect
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if err := follow(req, via); err != nil {
+			return err
+		}
+		// Go drops only Authorization and cookies on a redirect to another
+		// host; an integration's own key headers (api_key, X-Api-Key…) would
+		// follow it. Send none of them to another host or over plain http.
+		first := via[0].URL
+		if req.URL.Host != first.Host || first.Scheme == "https" && req.URL.Scheme != "https" {
+			for name := range req.Header {
+				if !safeOnRedirect[http.CanonicalHeaderKey(name)] {
+					req.Header.Del(name)
+				}
+			}
+		}
+		return nil
+	}
 	return &Fetcher{
 		reg:       reg,
 		client:    client,
@@ -102,6 +130,10 @@ func NewFetcher(reg *Registry, o FetcherOptions) *Fetcher {
 		inflight:  map[string]*call{},
 	}
 }
+
+// safeOnRedirect are the request headers kept when a redirect leaves the
+// first host; every other header may carry a key.
+var safeOnRedirect = map[string]bool{"Accept": true, "Accept-Language": true, "User-Agent": true}
 
 // userAgent sets the NaviDock User-Agent on every request an integration
 // sends, so upstreams can tell who is calling.
@@ -116,10 +148,16 @@ func (u userAgent) RoundTrip(r *http.Request) (*http.Response, error) {
 	return u.base.RoundTrip(r)
 }
 
-// Key identifies a card's cache cacheEntry: its type and canonical options, so
-// identical cards share one cacheEntry and edited options are a new one.
+// Key identifies a card's cache entry: its type and canonical options, so
+// identical cards share one entry and edited options are a new one. Layout
+// does not matter: the stored config is indented.
 func Key(c Card) string {
-	sum := sha256.Sum256(append([]byte(c.Type+"\x00"), c.Options...))
+	var opts bytes.Buffer
+	if json.Compact(&opts, c.Options) != nil {
+		opts.Reset()
+		opts.Write(c.Options)
+	}
+	sum := sha256.Sum256(append([]byte(c.Type+"\x00"), opts.Bytes()...))
 	return hex.EncodeToString(sum[:])
 }
 
@@ -177,6 +215,14 @@ func (f *Fetcher) Start(card Card) Pending {
 	return Pending{cl}
 }
 
+// Cached reports whether key has a cache entry.
+func (f *Fetcher) Cached(key string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	_, ok := f.cache[key]
+	return ok
+}
+
 // peek returns the cached result without fetching (tests).
 func (f *Fetcher) peek(card Card) Result {
 	f.mu.Lock()
@@ -197,6 +243,7 @@ func (f *Fetcher) Retain(keep map[string]bool) {
 			delete(f.cache, k)
 		}
 	}
+	f.keep = keep
 }
 
 func (e *cacheEntry) result(now time.Time) Result {
@@ -220,7 +267,10 @@ func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, cl
 	e := f.cache[key]
 	if e == nil {
 		e = &cacheEntry{}
-		f.cache[key] = e
+		// A card removed while its fetch ran is not cached again.
+		if f.keep == nil || f.keep[key] {
+			f.cache[key] = e
+		}
 	}
 	e.ttl = spec.TTL
 	if err == nil {
@@ -263,12 +313,13 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card) (v Value, er
 func errorInfo(err error, at time.Time) *ErrorInfo {
 	info := &ErrorInfo{Code: CodeUpstreamUnreachable, At: at.UTC()}
 	var e *Error
+	var ne net.Error
 	switch {
 	case errors.As(err, &e):
 		info.Code, info.Status = e.Code, e.Status
 	case errors.Is(err, outbound.ErrBlocked):
 		info.Code = CodeBlockedAddress
-	case errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout():
 		info.Code = CodeUpstreamTimeout
 	}
 	return info

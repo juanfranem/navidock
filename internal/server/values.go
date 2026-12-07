@@ -70,9 +70,11 @@ type cardIndex struct {
 }
 
 func (ci *cardIndex) get() map[string]integration.Card {
-	body, etag := ci.store.Get()
 	ci.mu.Lock()
 	defer ci.mu.Unlock()
+	// Read under the lock, so a slower request cannot rebuild from an older
+	// document after a newer one.
+	body, etag := ci.store.Get()
 	if ci.index != nil && etag == ci.etag {
 		return ci.index
 	}

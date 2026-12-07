@@ -14,7 +14,7 @@ import (
 )
 
 // valuesServer has a fake card "f1", a link card "l1" and the fetcher.
-func valuesServer(t *testing.T) (http.Handler, *integration.Fetcher) {
+func valuesServer(t *testing.T) (http.Handler, *integration.Fetcher, *config.Store) {
 	t.Helper()
 	reg := integrationtest.Registry()
 	store, err := config.Load(t.TempDir(), config.WithIntegrations(reg))
@@ -32,11 +32,11 @@ func valuesServer(t *testing.T) (http.Handler, *integration.Fetcher) {
 		t.Fatal(err)
 	}
 	fetcher := integration.NewFetcher(reg, integration.FetcherOptions{UserAgent: "t"})
-	return New(Options{Version: "t", Static: builtUI, Config: store, Integrations: reg, Values: fetcher}), fetcher
+	return New(Options{Version: "t", Static: builtUI, Config: store, Integrations: reg, Values: fetcher}), fetcher, store
 }
 
 func TestValues(t *testing.T) {
-	h, _ := valuesServer(t)
+	h, _, _ := valuesServer(t)
 	res := do(t, h, http.MethodGet, "/api/values?cards=f1,l1,nope")
 	if res.Code != http.StatusOK || res.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("status %d, Cache-Control %q", res.Code, res.Header().Get("Cache-Control"))
@@ -60,7 +60,7 @@ func TestValues(t *testing.T) {
 }
 
 func TestValuesLimitsAndMethods(t *testing.T) {
-	h, _ := valuesServer(t)
+	h, _, _ := valuesServer(t)
 	ids := make([]string, 201)
 	for i := range ids {
 		ids[i] = "x"
@@ -118,4 +118,34 @@ func (slow) Fetch(ctx context.Context, _ integration.Card, _ integration.Env) (i
 	case <-ctx.Done():
 	}
 	return integration.Value{Data: json.RawMessage(`{"items":[]}`)}, nil
+}
+
+func TestValuesFollowConfigChanges(t *testing.T) {
+	h, fetcher, store := valuesServer(t)
+	if res := do(t, h, http.MethodGet, "/api/values?cards=f1"); !strings.Contains(res.Body.String(), `"f1"`) {
+		t.Fatalf("f1: %s", res.Body)
+	}
+	old := integration.Key(integration.Card{Type: "fake.counter", Options: json.RawMessage(`{"label":"A"}`)})
+	if !fetcher.Cached(old) {
+		t.Fatal("f1 not cached")
+	}
+
+	// Edit f1's options and add f2: the index is rebuilt and the old entry dropped.
+	_, etag := store.Get()
+	doc, err := config.Decode(strings.NewReader(`{"version":7,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[` +
+		`{"id":"f1","type":"fake.counter","w":1,"h":1,"options":{"label":"B"}},` +
+		`{"id":"f2","type":"fake.counter","w":1,"h":1,"options":{"label":"C"}}]}]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := store.Replace(etag, doc); err != nil {
+		t.Fatal(err)
+	}
+	res := do(t, h, http.MethodGet, "/api/values?cards=f1,f2")
+	if !strings.Contains(res.Body.String(), `"f1"`) || !strings.Contains(res.Body.String(), `"f2"`) {
+		t.Fatalf("after the edit: %s", res.Body)
+	}
+	if fetcher.Cached(old) {
+		t.Fatal("the old options are still cached")
+	}
 }

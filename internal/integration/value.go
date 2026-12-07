@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -110,7 +111,7 @@ func checkList(raw json.RawMessage) (json.RawMessage, error) {
 		}
 		it.Source = cleanText(it.Source, 100)
 		it.Summary = cleanText(it.Summary, 500)
-		if !IsWebURL(it.URL) || len(it.URL) > maxURLLength {
+		if !IsWebURL(it.URL) || len(it.URL) > maxURLLength || hasUserinfo(it.URL) {
 			it.URL = ""
 		}
 		it.Time = cleanTime(it.Time)
@@ -202,11 +203,11 @@ func checkStat(s Stat) *Stat {
 	return &s
 }
 
-// cleanText removes control characters other than newlines, trims, and cuts
-// to maxRunes.
+// cleanText removes control characters other than newlines and the
+// direction overrides that can disguise text, trims, and cuts to maxRunes.
 func cleanText(s string, maxRunes int) string {
 	s = strings.TrimSpace(strings.Map(func(r rune) rune {
-		if r != '\n' && unicode.IsControl(r) {
+		if r != '\n' && unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
 			return -1
 		}
 		return r
@@ -215,6 +216,13 @@ func cleanText(s string, maxRunes int) string {
 		s = strings.TrimSpace(string(r[:maxRunes]))
 	}
 	return s
+}
+
+// hasUserinfo reports a link like https://bank.example@evil.example, which
+// reads as one site and opens another.
+func hasUserinfo(s string) bool {
+	u, err := url.Parse(s)
+	return err != nil || u.User != nil
 }
 
 // cleanTime returns s as RFC 3339 in UTC, or "" if it is not RFC 3339.

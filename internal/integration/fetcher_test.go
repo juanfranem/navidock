@@ -221,6 +221,21 @@ func TestFetcherErrorsKeepLastValueAndBackOff(t *testing.T) {
 	if res.Value == nil {
 		t.Fatal("success did not clear the error")
 	}
+
+	// The success reset the count: the next error waits 5 min again.
+	fail.Store(true)
+	clk.add(time.Hour)
+	wait(t, fr.Start(card))
+	waitFor(t, fr, func(r Result) bool { return r.Error != nil })
+	before := calls.Load()
+	clk.add(5*time.Minute - time.Second)
+	wait(t, fr.Start(card))
+	if calls.Load() != before {
+		t.Fatal("retried before 5 min after a recovery")
+	}
+	clk.add(time.Second)
+	wait(t, fr.Start(card))
+	waitFor(t, fr, func(Result) bool { return calls.Load() == before+1 })
 }
 
 // waitFor polls the cached result until ok (background refreshes).
@@ -332,5 +347,113 @@ func TestFetcherUnknownType(t *testing.T) {
 	res := wait(t, fr.Start(Card{Type: "nope.card"}))
 	if res.Error == nil || res.Error.Code != CodeNotConfigured {
 		t.Fatalf("unknown type: %+v", res.Error)
+	}
+}
+
+func TestFetcherKeyHeadersDoNotFollowRedirectsToOtherHosts(t *testing.T) {
+	var gotOther, gotSame atomic.Value
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotOther.Store(r.Header.Get("X-Api-Key") + "|" + r.Header.Get("User-Agent"))
+		_, _ = w.Write([]byte(`ok`))
+	}))
+	defer other.Close()
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/away":
+			http.Redirect(w, r, other.URL+"/", http.StatusFound)
+		case "/here":
+			http.Redirect(w, r, srv.URL+"/final", http.StatusFound)
+		default:
+			gotSame.Store(r.Header.Get("X-Api-Key"))
+			_, _ = w.Write([]byte(`ok`))
+		}
+	}))
+	defer srv.Close()
+	f := &fake{fetch: func(ctx context.Context, c Card, env Env) (Value, error) {
+		var path string
+		_ = json.Unmarshal(c.Options, &struct{ Path *string }{&path})
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+path, nil)
+		req.Header.Set("X-Api-Key", "secret")
+		resp, err := env.HTTP.Do(req) //nolint:bodyclose // ReadBody closes it
+		if err != nil {
+			return Value{}, err
+		}
+		if _, err := ReadBody(resp, 10); err != nil {
+			return Value{}, err
+		}
+		return listValue("A"), nil
+	}}
+	fr, _ := newTestFetcher(t, f)
+	wait(t, fr.Start(Card{Type: "fake.card", Options: json.RawMessage(`{"path":"/away"}`)}))
+	if got := gotOther.Load(); got != "|NaviDock/test" {
+		t.Fatalf("other host got %q, want no key and the User-Agent", got)
+	}
+	wait(t, fr.Start(Card{Type: "fake.card", Options: json.RawMessage(`{"path":"/here"}`)}))
+	if got := gotSame.Load(); got != "secret" {
+		t.Fatalf("same host got %q, want the key", got)
+	}
+}
+
+func TestFetcherClientTimeoutIsABackstop(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		for range 100 { // one byte at a time
+			_, _ = w.Write([]byte("x"))
+			w.(http.Flusher).Flush()
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(20 * time.Millisecond):
+			}
+		}
+	}))
+	defer srv.Close()
+	// This integration ignores its context.
+	g := &fake{fetch: func(_ context.Context, _ Card, env Env) (Value, error) {
+		req, _ := http.NewRequest(http.MethodGet, srv.URL, nil) //nolint:noctx // the point of the test
+		resp, err := env.HTTP.Do(req)                           //nolint:bodyclose // ReadBody closes it
+		if err != nil {
+			return Value{}, err
+		}
+		if _, err := ReadBody(resp, 1<<10); err != nil {
+			return Value{}, err
+		}
+		return listValue("A"), nil
+	}}
+	fr, _ := newTestFetcher(t, g)
+	fr.client.Timeout = 100 * time.Millisecond
+	res := wait(t, fr.Start(card))
+	if res.Error == nil || res.Error.Code != CodeUpstreamTimeout {
+		t.Fatalf("slow body: %+v", res.Error)
+	}
+}
+
+func TestFetcherDoesNotCacheRemovedCards(t *testing.T) {
+	release := make(chan struct{})
+	f := &fake{fetch: func(context.Context, Card, Env) (Value, error) {
+		<-release
+		return listValue("A"), nil
+	}}
+	fr, _ := newTestFetcher(t, f)
+	p := fr.Start(card)
+	fr.Retain(map[string]bool{}) // the card was removed while it was fetched
+	close(release)
+	if res := wait(t, p); res.Value == nil {
+		t.Fatal("waiting callers lost the value")
+	}
+	fr.mu.Lock()
+	defer fr.mu.Unlock()
+	if len(fr.cache) != 0 {
+		t.Fatalf("removed card cached again (%d entries)", len(fr.cache))
+	}
+}
+
+func TestKeyIgnoresLayout(t *testing.T) {
+	a := Key(Card{Type: "fake.card", Options: json.RawMessage(`{"a":1}`)})
+	b := Key(Card{Type: "fake.card", Options: json.RawMessage("{\n  \"a\": 1\n}")})
+	c := Key(Card{Type: "fake.card", Options: json.RawMessage(`{"a":2}`)})
+	if a != b || a == c {
+		t.Fatalf("keys %s %s %s", a, b, c)
 	}
 }
