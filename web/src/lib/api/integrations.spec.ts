@@ -47,6 +47,7 @@ describe('getCatalog', () => {
 						contract: 1,
 						cards: [
 							card,
+							{ ...card, type: 'demo.live', view: 'progress', ttlSec: 30 },
 							{ ...card, type: 'demo.bad', view: 'chart' },
 							{ ...card, type: 'demo.bad2', fields: [{ key: 'x', type: 'color', labelKey: 'x' }] },
 							{ ...card, type: 'demo.bad3', fields: [{ key: 'x', type: 'select', labelKey: 'x' }] },
@@ -58,7 +59,8 @@ describe('getCatalog', () => {
 			})
 		);
 		expect(got).toHaveLength(1);
-		expect(got![0].cards.map((c) => c.type)).toEqual(['demo.news']);
+		expect(got![0].cards.map((c) => c.type)).toEqual(['demo.news', 'demo.live']);
+		expect(got![0].cards[1]).toMatchObject({ view: 'progress', ttlSec: 30 });
 		expect(got![0].i18n).toEqual({ en: { news: 'News' } });
 	});
 

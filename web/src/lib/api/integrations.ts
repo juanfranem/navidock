@@ -34,7 +34,9 @@ export interface Field {
 	default?: unknown;
 }
 
-export type View = 'list' | 'forecast';
+export type View = 'list' | 'forecast' | 'progress';
+
+const VIEWS: readonly string[] = ['list', 'forecast', 'progress'] satisfies View[];
 
 export interface CardSpec {
 	type: string;
@@ -150,7 +152,7 @@ function parseConnection(v: unknown): ConnectionSpec | null {
 
 function parseCard(v: unknown): CardSpec | null {
 	if (!isObject(v) || !isString(v.type) || !isString(v.labelKey)) return null;
-	if (v.view !== 'list' && v.view !== 'forecast') return null;
+	if (!isString(v.view) || !VIEWS.includes(v.view)) return null;
 	if (!Array.isArray(v.fields)) return null;
 	const fields = v.fields.map(parseField);
 	if (fields.some((f) => f === null)) return null;
@@ -159,7 +161,7 @@ function parseCard(v: unknown): CardSpec | null {
 		type: v.type,
 		labelKey: v.labelKey,
 		fields: fields as Field[],
-		view: v.view,
+		view: v.view as View,
 		stat: v.stat === true,
 		ttlSec: num(v.ttlSec, 600),
 		w: num(v.w, 1),
