@@ -39,3 +39,6 @@ Go table tests over package and response fixtures; `httptest` servers for reques
 
 ## Risks / open questions
 - The declarative format will not fit every API; the author guide (M9) must state its limits clearly.
+
+## Notes from M8b
+- `config.Load` reads the built-in ids from the catalog once, at load time; plugins swapped in later are treated as external. If M8c starts with installed plugins already in the catalog at load time, pass `config.Load` an explicit list of built-in ids so plugin cards are not taken for built-ins.
