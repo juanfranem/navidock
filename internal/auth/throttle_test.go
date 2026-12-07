@@ -245,6 +245,16 @@ func TestThrottleCountsGlobalIPv6PerPrefix(t *testing.T) {
 		{"link-local IPv6", "fe80::1", "fe80::2", false},
 		{"IPv4", "10.0.0.1", "10.0.0.2", false},
 		{"IPv4-mapped IPv6 is the IPv4 address", "::ffff:10.0.0.1", "10.0.0.1", true},
+		{"IPv4-mapped global IPv4", "::ffff:203.0.113.7", "203.0.113.8", false},
+		{"loopback IPv6", "::1", "::2", false},
+		{"zones do not make new keys", "fe80::1%eth0", "fe80::1%eth1", true},
+		{"zoned global IPv6 shares its /64", "2001:db8:1:2::1%x", "2001:db8:1:2::5", true},
+		{"NAT64 clients count per IPv4", "64:ff9b::203.0.113.7", "64:ff9b::203.0.113.8", false},
+		{"NAT64 client is its IPv4 address", "64:ff9b::203.0.113.7", "203.0.113.7", true},
+		{"local-use NAT64 clients count per IPv4", "64:ff9b:1::cb00:7107", "64:ff9b:1::cb00:7108", false},
+		{"6to4 clients count per IPv4", "2002:cb00:7107::1", "2002:cb00:7108::1", false},
+		{"6to4 client is its IPv4 address", "2002:cb00:7107:5::1", "203.0.113.7", true},
+		{"text that is not an address is its own key", "ip-1", "ip-2", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -256,5 +266,29 @@ func TestThrottleCountsGlobalIPv6PerPrefix(t *testing.T) {
 				t.Fatalf("%s blocked = %v after %s failed %d times, want %v", tt.other, blocked, tt.first, ipMaxFailures, tt.shared)
 			}
 		})
+	}
+}
+
+// The one-attempt-in-flight rule and the success reset use the same /64 key.
+func TestThrottleBeginUsesThePrefixKey(t *testing.T) {
+	th := newThrottle(newClock().Now)
+	done, err := th.begin("2001:db8:1:2::1", "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var blocked *BlockedError
+	if _, err := th.begin("2001:db8:1:2::2", "bob"); !errors.As(err, &blocked) {
+		t.Fatalf("second attempt in the same /64 = %v, want BlockedError", err)
+	}
+	done(attemptFailed)
+	for i := range ipMaxFailures - 2 {
+		th.fail("2001:db8:1:2::3", fmt.Sprintf("user%d", i))
+	}
+	th.success("2001:db8:1:2::4", "alice")
+	if _, b := th.blocked("2001:db8:1:2::1"); b {
+		t.Fatal("the /64 is blocked after a success, want its failures forgotten")
+	}
+	if got := len(th.ips); got != 0 {
+		t.Fatalf("ip entries = %d after success, want 0", got)
 	}
 }

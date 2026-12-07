@@ -228,17 +228,45 @@ func (t *throttle) entry(m map[string]*failures, key string, now time.Time) *fai
 
 // ipKey is the throttle key for a client address (#32, option C): IPv4
 // (also IPv4-mapped IPv6) and private or local IPv6 (ULA fc00::/7,
-// link-local, loopback) count per address, so LAN devices keep separate
-// budgets; any other IPv6 address counts for its /64. Text that is not an
-// address is its own key.
+// link-local, loopback) count per address, so devices reaching NaviDock
+// over those keep separate budgets; any other IPv6 address counts for its
+// /64 (LAN devices using global addresses share it). IPv6 that embeds an
+// IPv4 client (NAT64/SIIT, 6to4) counts as that IPv4 address, so a
+// translator in front of NaviDock does not put every IPv4 visitor in one
+// /64. Text that is not an address is its own key.
 func ipKey(ip string) string {
 	a, err := netip.ParseAddr(ip)
 	if err != nil {
 		return ip
 	}
-	a = a.Unmap()
-	if a.Is4() || a.IsPrivate() || a.IsLinkLocalUnicast() || a.IsLoopback() {
-		return a.WithZone("").String()
+	a = a.Unmap().WithZone("")
+	if v4, ok := embeddedIPv4(a); ok {
+		a = v4
 	}
-	return netip.PrefixFrom(a.WithZone(""), 64).Masked().String()
+	if a.Is4() || a.IsPrivate() || a.IsLinkLocalUnicast() || a.IsLoopback() {
+		return a.String()
+	}
+	return netip.PrefixFrom(a, 64).Masked().String()
+}
+
+// Prefixes of IPv6 addresses that carry an IPv4 client address.
+var (
+	nat64WellKnown = netip.MustParsePrefix("64:ff9b::/96")   // RFC 6052, last 32 bits
+	nat64Local     = netip.MustParsePrefix("64:ff9b:1::/48") // RFC 8215, last 32 bits
+	sixToFour      = netip.MustParsePrefix("2002::/16")      // RFC 3056, bits 16-47
+)
+
+// embeddedIPv4 returns the IPv4 address that a NAT64 or 6to4 address carries.
+func embeddedIPv4(a netip.Addr) (netip.Addr, bool) {
+	if !a.Is6() {
+		return netip.Addr{}, false
+	}
+	b := a.As16()
+	switch {
+	case nat64WellKnown.Contains(a), nat64Local.Contains(a):
+		return netip.AddrFrom4([4]byte{b[12], b[13], b[14], b[15]}), true
+	case sixToFour.Contains(a):
+		return netip.AddrFrom4([4]byte{b[2], b[3], b[4], b[5]}), true
+	}
+	return netip.Addr{}, false
 }
