@@ -38,6 +38,7 @@
 	"problem.too_large": "el panel sería demasiado grande para guardarlo",
 	"problem.unknown_type": "tipo de tarjeta desconocido",
 	"problem.unknown_connection": "elige una conexión de esta integración",
+	"problem.non_ascii_host": "escribe el host en su forma punycode (xn--…)",
 	"problem.unsupported_version": "el archivo es de otra versión de NaviDock",
 	"problem.invalid_json": "no es JSON válido",
 	"problem.invalid_config": "configuración no válida",

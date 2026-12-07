@@ -1334,5 +1334,158 @@
   "options": {},
   "problems": [],
   "canonical": {}
+ },
+ {
+  "name": "url: non-ASCII host must be typed in punycode",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "url": "https://bücher.de/x"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "non_ascii_host"
+   }
+  ]
+ },
+ {
+  "name": "url: dotted capital I host",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "url": "http://İnas.com"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "non_ascii_host"
+   }
+  ]
+ },
+ {
+  "name": "url: percent-encoded host",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "url": "https://b%C3%BCcher.de"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "non_ascii_host"
+   }
+  ]
+ },
+ {
+  "name": "url: percent-encoded ASCII host",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "url": "https://%41.lan"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "non_ascii_host"
+   }
+  ]
+ },
+ {
+  "name": "url: punycode host",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "url": "https://xn--bcher-kva.de"
+  },
+  "problems": [],
+  "canonical": {
+   "url": "https://xn--bcher-kva.de"
+  }
+ },
+ {
+  "name": "url: non-ASCII path and query are fine",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "url": "https://a.lan/ñ?q=ü#ö"
+  },
+  "problems": [],
+  "canonical": {
+   "url": "https://a.lan/ñ?q=ü#ö"
+  }
+ },
+ {
+  "name": "url list: non-ASCII host",
+  "fields": [
+   {
+    "key": "urls",
+    "type": "list",
+    "labelKey": "l",
+    "items": "url",
+    "maxItems": 3
+   }
+  ],
+  "options": {
+   "urls": [
+    "https://a.lan",
+    "https://ü.lan"
+   ]
+  },
+  "problems": [
+   {
+    "path": "options.urls[1]",
+    "code": "non_ascii_host"
+   }
+  ]
+ },
+ {
+  "name": "url: host outside the BMP",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l"
+   }
+  ],
+  "options": {
+   "url": "https://😀.lan"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "non_ascii_host"
+   }
+  ]
  }
 ]

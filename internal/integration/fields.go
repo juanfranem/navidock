@@ -38,6 +38,8 @@ const (
 	codeDuplicate     = "duplicate"
 	codeTooMany       = "too_many"
 	codeUnknownField  = "unknown_field"
+	// codeNonASCIIHost: a url's host must be typed in punycode (xn--...).
+	codeNonASCIIHost = "non_ascii_host"
 )
 
 const (
@@ -259,6 +261,8 @@ func checkString(f Field, kind, s string) string {
 		switch {
 		case len(s) > maxURLLength:
 			return codeTooLong
+		case !ASCIIHost(s):
+			return codeNonASCIIHost
 		case !IsWebURL(s):
 			return codeInvalidURL
 		}

@@ -31,12 +31,28 @@ var (
 )
 
 // Origin returns u's origin as connections and secrets compare it:
-// scheme://host[:port], scheme and host lower-cased, a trailing dot and the
-// default port (80 for http, 443 for https) removed, IP addresses in their
-// canonical form (ADR 0023).
-func Origin(u *url.URL) string {
-	scheme := strings.ToLower(u.Scheme)
-	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+// scheme://host[:port], scheme and host lower-cased (ASCII only), the
+// trailing dot of a multi-label host and the default port (80 for http, 443
+// for https) removed, IP addresses in their canonical form (ADR 0023).
+//
+// It fails closed (ok false) when the string could not name where the
+// transport connects: an empty host, a host with a byte >= 0x80 or a "%"
+// (the transport converts non-ASCII hosts through IDNA, so "İnas.com" would
+// look like "inas.com"; IPv6 zones), or a single-label host with a trailing
+// dot ("nas." skips the resolver's search domains, so it is not "nas").
+func Origin(u *url.URL) (origin string, ok bool) {
+	scheme := asciiLower(u.Scheme)
+	host := u.Hostname()
+	if host == "" || strings.ContainsFunc(host, func(r rune) bool { return r >= 0x80 || r == '%' }) {
+		return "", false
+	}
+	host = asciiLower(host)
+	if trimmed, dot := strings.CutSuffix(host, "."); dot {
+		if !strings.Contains(trimmed, ".") {
+			return "", false
+		}
+		host = trimmed
+	}
 	if ip := net.ParseIP(host); ip != nil {
 		host = ip.String()
 	}
@@ -45,12 +61,42 @@ func Origin(u *url.URL) string {
 		port = ""
 	}
 	if port != "" {
-		return scheme + "://" + net.JoinHostPort(host, port)
+		return scheme + "://" + net.JoinHostPort(host, port), true
 	}
 	if strings.Contains(host, ":") {
 		host = "[" + host + "]"
 	}
-	return scheme + "://" + host
+	return scheme + "://" + host, true
+}
+
+// asciiLower lower-cases A-Z only: Unicode case mapping is not what IDNA or
+// the resolver do.
+func asciiLower(s string) string {
+	return strings.Map(func(r rune) rune {
+		if 'A' <= r && r <= 'Z' {
+			return r + ('a' - 'A')
+		}
+		return r
+	}, s)
+}
+
+// ASCIIHost reports whether the host of a URL string, as written, is plain
+// ASCII without percent-escapes. Field values must name hosts in punycode
+// ("xn--..."): the origin secrets are bound to is then the host the
+// transport connects to. The authority is read from the raw string, as the
+// TypeScript validator does (its URL parser would convert the host itself).
+func ASCIIHost(s string) bool {
+	_, rest, ok := strings.Cut(s, "//")
+	if !ok {
+		return true
+	}
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		rest = rest[:i]
+	}
+	if i := strings.LastIndex(rest, "@"); i >= 0 {
+		rest = rest[i+1:]
+	}
+	return !strings.ContainsFunc(rest, func(r rune) bool { return r >= 0x80 || r == '%' })
 }
 
 // checkConnection checks a manifest's connection spec; paths start with
@@ -110,7 +156,10 @@ func hasRequiredURLField(fields []Field, key string) bool {
 func validFixedOrigin(s string) bool {
 	u, err := url.Parse(s)
 	if err != nil || u.Host == "" || u.User != nil || u.Opaque != "" || u.Path != "" ||
-		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(s, "#") || Origin(u) != s {
+		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(s, "#") {
+		return false
+	}
+	if o, ok := Origin(u); !ok || o != s {
 		return false
 	}
 	switch u.Scheme {
@@ -187,7 +236,10 @@ func ResolveConnection(spec *ConnectionSpec, id string, options json.RawMessage,
 		if err != nil {
 			return Connection{}, err
 		}
-		origin = Origin(u)
+		var ok bool
+		if origin, ok = Origin(u); !ok {
+			return Connection{}, fmt.Errorf("connection %s: no origin for %s", id, spec.URLField)
+		}
 	}
 	return Connection{ID: id, Options: opts, InsecureTLS: insecureTLS && spec.InsecureTLS, Origin: origin}, nil
 }

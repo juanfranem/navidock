@@ -28,12 +28,29 @@ const own = (o: Options, key: string): unknown => (Object.hasOwn(o, key) ? o[key
 const runes = (s: string) => [...s].length;
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
+/**
+ * Whether the host of a URL, as typed, is plain ASCII without escapes: hosts
+ * must be typed in punycode (xn--...), so the origin a secret is bound to is
+ * the host the server connects to. Read from the raw string, like the Go
+ * side: URL() would convert the host to punycode itself.
+ */
+function asciiHost(s: string): boolean {
+	const start = s.indexOf('//');
+	if (start < 0) return true;
+	let rest = s.slice(start + 2);
+	const end = rest.search(/[/?#]/);
+	if (end >= 0) rest = rest.slice(0, end);
+	rest = rest.slice(rest.lastIndexOf('@') + 1);
+	return !/[\u{80}-\u{10ffff}]|%/u.test(rest);
+}
+
 function checkString(f: Field, kind: string | undefined, s: string): string | undefined {
 	switch (kind) {
 		case 'text':
 			return runes(s) > (f.maxLength || DEFAULT_MAX_LENGTH) ? 'too_long' : undefined;
 		case 'url':
 			if (bytes(s) > MAX_URL_LENGTH) return 'too_long';
+			if (!asciiHost(s)) return 'non_ascii_host';
 			return isWebURL(s) ? undefined : 'invalid_url';
 		case 'select':
 			return f.choices?.some((c) => c.value === s) ? undefined : 'invalid_format';

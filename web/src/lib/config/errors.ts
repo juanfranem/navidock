@@ -12,6 +12,7 @@ export const SERVER_CODES = [
 	'unknown_field',
 	'unknown_type',
 	'unknown_connection',
+	'non_ascii_host',
 	'unsupported_version',
 	'invalid_json',
 	'invalid_config',

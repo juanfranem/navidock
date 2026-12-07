@@ -208,15 +208,38 @@ func TestOrigin(t *testing.T) {
 		{"http://[::1]:80/x", "http://[::1]"},
 		{"http://[0:0::1]:8080", "http://[::1]:8080"},
 		{"https://user:pw@a.example", "https://a.example"},
+		{"http://inas.com", "http://inas.com"},
+		{"http://xn--inas-qwc.com", "http://xn--inas-qwc.com"},
+		{"http://nas/x", "http://nas"},
+		// Fails closed (""): the transport would convert a non-ASCII host
+		// through IDNA, so the string would not name where it connects.
+		{"http://İnas.com", ""},
+		{"http://bücher.de", ""},
+		{"http://b%C3%BCcher.de", ""},
+		{"http://[fe80::1%25eth0]:80", ""},
+		// "nas." is not "nas": the resolver skips search domains for it.
+		{"http://nas.", ""},
+		{"http://nas.:80", ""},
+		{"http:///x", ""},
 	}
 	for _, tt := range tests {
 		u, err := url.Parse(tt.in)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := Origin(u); got != tt.want {
-			t.Errorf("Origin(%s) = %s, want %s", tt.in, got, tt.want)
+		got, ok := Origin(u)
+		if got != tt.want || ok != (tt.want != "") {
+			t.Errorf("Origin(%s) = %q, %v; want %q", tt.in, got, ok, tt.want)
 		}
+	}
+}
+
+func TestResolveConnectionRefusesNonASCIIHosts(t *testing.T) {
+	m := connManifest()
+	m.Connection.Fields[0].Required = true
+	// The field rule refuses it first; ResolveConnection fails closed too.
+	if _, err := ResolveConnection(m.Connection, "k1", json.RawMessage(`{"url":"http://İnas.com"}`), false); err == nil {
+		t.Fatal("non-ASCII host resolved")
 	}
 }
 

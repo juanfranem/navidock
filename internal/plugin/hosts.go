@@ -95,8 +95,9 @@ func checkPermissions(raw json.RawMessage, ps *problems) []hostPattern {
 }
 
 // origin is the origin connections and secrets use too (ADR 0023), so
-// "http://nas.lan" and "http://NAS.lan:80" are the same origin.
-func origin(u *url.URL) string { return integration.Origin(u) }
+// "http://nas.lan" and "http://NAS.lan:80" are the same origin; ok is false
+// for a URL that has none (integration.Origin fails closed).
+func origin(u *url.URL) (string, bool) { return integration.Origin(u) }
 
 func normalHost(h string) string {
 	h = strings.TrimSuffix(strings.ToLower(h), ".")
@@ -113,7 +114,10 @@ func permitted(u *url.URL, hosts []hostPattern, origins []string) bool {
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return false
 	}
-	o := origin(u)
+	o, ok := origin(u)
+	if !ok {
+		return false
+	}
 	for _, allowed := range origins {
 		if o == allowed {
 			return true
