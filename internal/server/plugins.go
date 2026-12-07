@@ -39,6 +39,9 @@ type pluginHandlers struct {
 	proxy   headerAuth
 	proxies TrustedProxies
 	busy    sync.Mutex // one change at a time
+	// previewing allows one preview at a time: each may download up to 30
+	// releases against GitHub's anonymous quota.
+	previewing sync.Mutex
 }
 
 func (t *routeTable) plugins(p *pluginHandlers) {
@@ -226,9 +229,15 @@ func (p *pluginHandlers) preview(w http.ResponseWriter, r *http.Request) {
 		Source  string `json:"source"`
 		Version string `json:"version"`
 	}
-	if _, _, ok := p.signedIn(w, r); !ok || !decodeAuthJSON(w, r, &body) {
+	caller, via, ok := p.signedIn(w, r)
+	if !ok || !decodeAuthJSON(w, r, &body) {
 		return
 	}
+	if !p.previewing.TryLock() {
+		writeError(w, http.StatusConflict, "busy", nil)
+		return
+	}
+	defer p.previewing.Unlock()
 	source, err := plugin.ParseSource(body.Source)
 	if err != nil {
 		writePluginError(w, err)
@@ -238,6 +247,7 @@ func (p *pluginHandlers) preview(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	cands, f, err := p.github.Preview(ctx, source, body.Version, p.store.Expect)
 	if err != nil {
+		p.logRefusal(r, err, "", source, versionDigest{Version: body.Version}, caller, via)
 		writePluginError(w, err)
 		return
 	}
@@ -278,7 +288,7 @@ func (p *pluginHandlers) fetchExact(ctx context.Context, source string, want ver
 	}
 	sum := sha256.Sum256(data)
 	if !strings.EqualFold(hex.EncodeToString(sum[:]), strings.TrimSpace(want.SHA256)) {
-		return plugin.Package{}, nil, errDigestChanged
+		return plugin.Package{}, nil, &digestChangedError{actual: hex.EncodeToString(sum[:])}
 	}
 	expect := p.store.Expect
 	expect.Source, expect.Version = source, want.Version
@@ -286,7 +296,25 @@ func (p *pluginHandlers) fetchExact(ctx context.Context, source string, want ver
 	return pkg, data, err
 }
 
-var errDigestChanged = errors.New("digest_changed")
+// digestChangedError is a download whose bytes are not the confirmed ones.
+type digestChangedError struct{ actual string }
+
+func (e *digestChangedError) Error() string { return "digest_changed: got " + e.actual }
+
+// logRefusal audits a refused download (digest_changed, digest_mismatch)
+// like logChange does for changes.
+func (p *pluginHandlers) logRefusal(r *http.Request, err error, id, source string, want versionDigest, caller, via string) {
+	attrs := []any{"id", id, "source", source, "version", want.Version, "confirmed", want.SHA256,
+		"by", caller, "via", via, "ip", p.proxies.clientIP(r)}
+	var dc *digestChangedError
+	var re *plugin.RemoteError
+	switch {
+	case errors.As(err, &dc):
+		slog.Warn("plugins: refused, digest_changed", append(attrs, "actual", dc.actual)...)
+	case errors.As(err, &re) && re.Code == plugin.CodeDigestMismatch:
+		slog.Warn("plugins: refused, digest_mismatch", append(attrs, "listed", re.Listed, "actual", re.Actual)...)
+	}
+}
 
 // install answers POST /api/plugins {source, version, sha256}.
 func (p *pluginHandlers) install(w http.ResponseWriter, r *http.Request) {
@@ -308,6 +336,7 @@ func (p *pluginHandlers) install(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	pkg, data, err := p.fetchExact(ctx, source, body.versionDigest)
 	if err != nil {
+		p.logRefusal(r, err, "", source, body.versionDigest, caller, via)
 		writePluginError(w, err)
 		return
 	}
@@ -366,6 +395,7 @@ func (p *pluginHandlers) update(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	pkg, data, err := p.fetchExact(ctx, e.Source, body)
 	if err != nil {
+		p.logRefusal(r, err, id, e.Source, body, caller, via)
 		writePluginError(w, err)
 		return
 	}
@@ -439,7 +469,7 @@ func writePluginError(w http.ResponseWriter, err error) {
 	var rerr *plugin.RemoteError
 	var perr *plugin.Error
 	switch {
-	case errors.Is(err, errDigestChanged):
+	case errors.As(err, new(*digestChangedError)):
 		writeError(w, http.StatusConflict, "digest_changed", nil)
 	case errors.As(err, &rerr):
 		switch rerr.Code {

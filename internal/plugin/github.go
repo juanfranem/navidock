@@ -43,11 +43,13 @@ const (
 )
 
 // RemoteError is a problem talking to GitHub, not with a package. Reset is
-// when a rate limit ends (zero when unknown).
+// when a rate limit ends (zero when unknown); for digest_mismatch, Listed
+// is the digest GitHub listed and Actual the downloaded bytes' one.
 type RemoteError struct {
-	Code  string
-	Reset time.Time
-	Err   error
+	Code           string
+	Reset          time.Time
+	Listed, Actual string
+	Err            error
 }
 
 func (e *RemoteError) Error() string {
@@ -173,8 +175,8 @@ func (g GitHub) Download(ctx context.Context, rel Release) ([]byte, error) {
 	}
 	if rel.Digest != "" {
 		sum := sha256.Sum256(data)
-		if hex.EncodeToString(sum[:]) != rel.Digest {
-			return nil, &RemoteError{Code: CodeDigestMismatch}
+		if actual := hex.EncodeToString(sum[:]); actual != rel.Digest {
+			return nil, &RemoteError{Code: CodeDigestMismatch, Listed: rel.Digest, Actual: actual}
 		}
 	}
 	return data, nil

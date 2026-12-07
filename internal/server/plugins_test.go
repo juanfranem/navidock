@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -47,7 +48,9 @@ type fakeReleases struct {
 	mu    sync.Mutex
 	repos map[string]map[string][]byte
 	hold  chan struct{} // when set, asset downloads wait for it
-	calls int
+	// digests are listed as the assets' "digest" by version, when set.
+	digests map[string]string
+	calls   int
 }
 
 func newFakeReleases(t *testing.T) *fakeReleases {
@@ -86,9 +89,13 @@ func (f *fakeReleases) serve(w http.ResponseWriter, r *http.Request) {
 		versions, found := f.repos[repo]
 		var list []map[string]any
 		for v := range versions {
+			asset := map[string]any{"name": plugin.AssetName, "browser_download_url": "https://github.com/" + repo + "/releases/download/v" + v + "/" + plugin.AssetName}
+			if d, ok := f.digests[v]; ok {
+				asset["digest"] = "sha256:" + d
+			}
 			list = append(list, map[string]any{
 				"tag_name": "v" + v, "draft": false, "prerelease": false, "published_at": "2026-12-01T00:00:00Z",
-				"assets": []map[string]any{{"name": plugin.AssetName, "browser_download_url": "https://github.com/" + repo + "/releases/download/v" + v + "/" + plugin.AssetName}},
+				"assets": []map[string]any{asset},
 			})
 		}
 		f.mu.Unlock()
@@ -449,4 +456,79 @@ func TestPluginChangesOneAtATime(t *testing.T) {
 	close(hold)
 	wantStatus(t, <-done, http.StatusCreated, "")
 	wantStatus(t, e.do(t, http.MethodPost, "/api/plugins/demo/rollback", ""), http.StatusConflict, "no_previous")
+}
+
+func TestPluginPreviewsOneAtATime(t *testing.T) {
+	e := newPluginEnv(t, Options{}, true)
+	e.gh.set("acme/demo", "1.0.0", demoPackage("demo", "1.0.0", "/v1"))
+	hold := make(chan struct{})
+	e.gh.mu.Lock()
+	e.gh.hold = hold
+	e.gh.mu.Unlock()
+	done := make(chan *httptest.ResponseRecorder)
+	go func() { done <- e.do(t, http.MethodPost, "/api/plugins/preview", `{"source":"acme/demo"}`) }()
+	for e.gh.requests() < 2 {
+		time.Sleep(time.Millisecond)
+	}
+	before := e.gh.requests()
+	wantStatus(t, e.do(t, http.MethodPost, "/api/plugins/preview", `{"source":"acme/demo"}`), http.StatusConflict, "busy")
+	if e.gh.requests() != before {
+		t.Fatal("a refused preview contacted GitHub")
+	}
+	close(hold)
+	wantStatus(t, <-done, http.StatusOK, "")
+	wantStatus(t, e.do(t, http.MethodPost, "/api/plugins/preview", `{"source":"acme/demo"}`), http.StatusOK, "")
+}
+
+// captureLog sends slog's default logger to a buffer for the test.
+func captureLog(t *testing.T) *syncBuffer {
+	t.Helper()
+	buf := &syncBuffer{}
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	return buf
+}
+
+type syncBuffer struct {
+	mu sync.Mutex
+	b  strings.Builder
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
+}
+
+func TestPluginDigestRefusalsAreLogged(t *testing.T) {
+	logs := captureLog(t)
+	e := newPluginEnv(t, Options{}, true)
+	data := demoPackage("demo", "1.0.0", "/v1")
+	e.gh.set("acme/demo", "1.0.0", data)
+	wrong := strings.Repeat("0", 64)
+	wantStatus(t, e.do(t, http.MethodPost, "/api/plugins", `{"source":"acme/demo","version":"1.0.0","sha256":"`+wrong+`"}`), http.StatusConflict, "digest_changed")
+	line := logs.String()
+	for _, want := range []string{"level=WARN", "digest_changed", "source=github.com/acme/demo", "version=1.0.0", "confirmed=" + wrong, "actual=" + digest(data), "by=admin", "via=session", "ip=10.0.0.1"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("log lacks %q: %s", want, line)
+		}
+	}
+
+	wantStatus(t, e.install(t, "acme/demo", "1.0.0"), http.StatusCreated, "")
+	e.gh.set("acme/demo", "1.1.0", demoPackage("demo", "1.1.0", "/v2"))
+	e.gh.digests = map[string]string{"1.1.0": wrong}
+	wantStatus(t, e.do(t, http.MethodPost, "/api/plugins/demo/update", `{"version":"1.1.0","sha256":"`+digest(demoPackage("demo", "1.1.0", "/v2"))+`"}`), http.StatusBadGateway, "digest_mismatch")
+	line = logs.String()
+	for _, want := range []string{"digest_mismatch", "id=demo", "version=1.1.0", "listed=" + wrong, "actual=" + digest(demoPackage("demo", "1.1.0", "/v2"))} {
+		if !strings.Contains(line, want) {
+			t.Errorf("log lacks %q: %s", want, line)
+		}
+	}
 }
