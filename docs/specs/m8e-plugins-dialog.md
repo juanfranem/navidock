@@ -33,6 +33,15 @@ Choices made during implementation:
 - **Errors**: every code in the M8d table has an `en`/`es` message (`plugins.error.*`); package problems, refused versions and load errors use `plugins.problem.*`, and a code the UI does not know is shown as it is. `github_rate_limited` with `resetAt` shows the local time to try again.
 - **AC5**: the board is not mounted while editing, so values switch from "not installed" to live when the user leaves edit mode (the board polls again on mount), with no page reload.
 
+- **Review fixes (PR #49)**:
+  - Rollback and Remove set a `pending` flag; while it is set Check, Roll back and Remove are `aria-disabled` (not `disabled`, so the pressed button keeps focus) and do nothing, since a second rollback would swap back. The rollback notice names the version the server's answer reports as current.
+  - Add and Update drop a preview answer that arrives after the field was edited or another version was chosen (a request counter).
+  - Sentences and quotes live in the messages (`plugins.fieldName` is “…” in `en`, «…» in `es`); field lists are joined with `Intl.ListFormat`.
+  - An update of a plugin with a load error marks no host as new, since its installed hosts are unknown.
+  - Host risks also mark names under local-only suffixes (`home.arpa`, `internal`, `local`, `lan`) as `private` and names under `localhost` as `loopback`; `*.` + a single label stays `wide_wildcard`. Under the host list a legend says unmarked hosts are not checked and may still point into the local network.
+  - Each previewed card carries `scheme` with its fixed host; the preview shows `http://host` and warns when fields travel over plain http. A card with neither a fixed host nor a url field says where it sends is unknown. `Targets` reuses the host and scheme that `compileURL` stores on the url template.
+  - The scrolling preview shows a shadow at an edge while more content is hidden there.
+
 ## Security considerations
 - No plugin-supplied markup, script, style or image is rendered (Q2 = A); the CSP does not change.
 - The preview makes the trust decision explicit (source, hosts, digest); installation always sends the digest the user saw.
