@@ -46,5 +46,5 @@ The server can turn login on with a first admin, sign users in and out with a se
 ## Risks / open questions
 - `-reset-auth` must run with the server stopped: a running server keeps its state in memory and would overwrite the reset on its next write. Documented in the README and the flag help; not enforced.
 - Behind a reverse proxy every client has the proxy's IP until M3d (trusted proxies), so 5 failures from anyone block logins through the proxy for 15 minutes.
-- IPv6 clients are counted per address; whether to group them by /64 is asked in a `needs-maintainer` issue (does not block this milestone).
+- IPv6 clients: the maintainer chose C in [#32](https://github.com/juanfranem/navidock/issues/32): global IPv6 addresses are counted per /64 (one attacker usually owns a whole /64), while private and local IPv6 (ULA `fc00::/7`, link-local `fe80::/10`) and IPv4 are counted per address, so LAN devices keep separate budgets.
 - Argon2id with 7 MiB per hash and one hash at a time keeps RAM inside the 50 MB budget; idle RAM is measured in the PR.
