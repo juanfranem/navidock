@@ -28,6 +28,14 @@
 	let reviewing = $state(false);
 	let preview = $state<Preview | null>(null);
 	let error = $state<PluginError | null>(null);
+	/** Counts previews and edits: an answer for an older source is dropped. */
+	let edits = 0;
+
+	function edited() {
+		edits++;
+		preview = null;
+		reviewing = false;
+	}
 
 	async function apply(): Promise<boolean> {
 		error = null;
@@ -36,7 +44,9 @@
 			invalid = source === null;
 			if (!source) return false;
 			reviewing = true;
+			const mine = ++edits;
 			const res = await previewPlugin(source);
+			if (mine !== edits) return false;
 			reviewing = false;
 			if (res.ok) preview = res.value;
 			else error = res.error;
@@ -66,7 +76,7 @@
 		{$t('plugins.repo')}
 		<input
 			bind:value={repo}
-			oninput={() => (preview = null)}
+			oninput={edited}
 			autocapitalize="none"
 			autocomplete="off"
 			spellcheck="false"

@@ -30,6 +30,12 @@
 	let notice = $state<Message | null>(null);
 	let form = $state<{ kind: 'add' } | { kind: 'update'; plugin: InstalledPlugin } | null>(null);
 	let addButton = $state<HTMLButtonElement>();
+	/**
+	 * A rollback or removal is running: the plugin buttons do nothing until it
+	 * ends (a second rollback would swap back). aria-disabled rather than
+	 * disabled, so the pressed button keeps focus.
+	 */
+	let pending = $state(false);
 
 	async function load() {
 		const res = await listPlugins();
@@ -50,28 +56,42 @@
 	}
 
 	async function rollback(p: InstalledPlugin) {
+		if (pending) return;
+		pending = true;
 		notice = error = null;
-		const res = await rollbackPlugin(p.id);
-		if (!res.ok) {
-			error = res.error;
-			return;
+		try {
+			const res = await rollbackPlugin(p.id);
+			if (!res.ok) {
+				error = res.error;
+				return;
+			}
+			// The version the server says is current now, not what the list showed.
+			const version = res.value.plugins.find((x) => x.id === p.id)?.version ?? '';
+			await changed(res.value, {
+				key: 'plugins.rolledBack',
+				params: { name: nameOf(p), version }
+			});
+		} finally {
+			pending = false;
 		}
-		await changed(res.value, {
-			key: 'plugins.rolledBack',
-			params: { name: nameOf(p), version: p.previousVersion ?? '' }
-		});
 	}
 
 	async function remove(p: InstalledPlugin) {
+		if (pending) return;
 		const name = nameOf(p);
 		if (!confirm($t('plugins.removeConfirm', { name }))) return;
+		pending = true;
 		notice = error = null;
-		const res = await removePlugin(p.id);
-		if (!res.ok) {
-			error = res.error;
-			return;
+		try {
+			const res = await removePlugin(p.id);
+			if (!res.ok) {
+				error = res.error;
+				return;
+			}
+			await changed(null, { key: 'plugins.removed', params: { name } });
+		} finally {
+			pending = false;
 		}
-		await changed(null, { key: 'plugins.removed', params: { name } });
 		// The pressed button is gone: keep focus in the dialog.
 		await tick();
 		addButton?.focus();
@@ -108,7 +128,10 @@
 							<button
 								type="button"
 								aria-label={$t('plugins.checkUpdatesFor', { name })}
-								onclick={() => (form = { kind: 'update', plugin: p })}
+								aria-disabled={pending}
+								onclick={() => {
+									if (!pending) form = { kind: 'update', plugin: p };
+								}}
 							>
 								{$t('plugins.checkUpdates')}
 							</button>
@@ -116,6 +139,7 @@
 								<button
 									type="button"
 									aria-label={$t('plugins.rollbackFor', { name, version: p.previousVersion })}
+									aria-disabled={pending}
 									onclick={() => rollback(p)}
 								>
 									{$t('plugins.rollback', { version: p.previousVersion })}
@@ -125,6 +149,7 @@
 								type="button"
 								class="danger"
 								aria-label={$t('plugins.removeFor', { name })}
+								aria-disabled={pending}
 								onclick={() => remove(p)}
 							>
 								{$t('plugins.remove')}
@@ -207,6 +232,10 @@
 		font: inherit;
 		font-size: 0.875rem;
 		cursor: pointer;
+	}
+	button[aria-disabled='true'] {
+		opacity: 0.6;
+		cursor: progress;
 	}
 	.danger {
 		border-color: var(--danger);

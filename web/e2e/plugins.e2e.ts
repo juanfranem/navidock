@@ -89,7 +89,17 @@ function preview(
 					urlField: { key: 'url', labelKey: 'f.url' },
 					fields: [{ key: 'token', labelKey: 'f.token' }]
 				},
-				{ type: 'rss.top', labelKey: 'card2', host: 'feeds.example.org', fields: [] }
+				{
+					type: 'rss.top',
+					labelKey: 'card2',
+					host: 'feeds.example.org',
+					scheme: 'http',
+					fields: [
+						{ key: 'token', labelKey: 'f.token' },
+						{ key: 'city', labelKey: 'f.city' }
+					]
+				},
+				{ type: 'rss.odd', labelKey: 'card3', fields: [] }
 			],
 			i18n: {
 				en: {
@@ -98,7 +108,9 @@ function preview(
 					card: 'RSS feed',
 					card2: 'Top stories',
 					'f.url': 'Feed address',
-					'f.token': 'Access token'
+					'f.token': 'Access token',
+					'f.city': 'City',
+					card3: 'Odd card'
 				}
 			}
 		}
@@ -125,7 +137,7 @@ interface State {
 	list: unknown;
 	calls: { method: string; path: string; body: unknown }[];
 	/** Answers plugin calls by "METHOD path"; default answers below. */
-	answers: Record<string, { status: number; json?: unknown }>;
+	answers: Record<string, { status: number; json?: unknown; gate?: Promise<void> }>;
 }
 
 async function mock(page: Page, init: Partial<State> = {}): Promise<State> {
@@ -163,6 +175,7 @@ async function mock(page: Page, init: Partial<State> = {}): Promise<State> {
 		const key = `${req.method()} ${path}`;
 		const a = s.answers[key];
 		if (a) {
+			await a.gate;
 			if (a.status < 300 && key !== 'POST /api/plugins/preview' && !key.endsWith('/check')) {
 				s.installed = req.method() !== 'DELETE';
 			}
@@ -312,22 +325,27 @@ test.describe('plugins dialog', () => {
 		await expect(pv.getByTestId('plugin-version')).toHaveText('1.0.0, released Nov 20, 2026');
 		await expect(pv.getByTestId('plugin-cards').locator('li')).toHaveText([
 			'RSS feed (rss.feed)',
-			'Top stories (rss.top)'
+			'Top stories (rss.top)',
+			'Odd card (rss.odd)'
 		]);
 		const hosts = pv.getByTestId('plugin-hosts').locator('li');
 		await expect(hosts).toHaveText([
 			'feeds.example.org',
 			'*.lan ⚠ every host of a whole domain',
-			'192.168.1.10 ⚠ private network address'
+			'192.168.1.10 ⚠ local network'
 		]);
 		await expect(pv.getByTestId('plugin-third-party')).toContainText('made by third parties');
 		await expect(pv.getByTestId('plugin-plain-text')).toHaveText(
 			'The text fields of this plugin’s cards are stored in plain text in config.json and in its export: do not type API keys or passwords into them.'
 		);
 		await expect(pv.getByTestId('plugin-sends').locator('li')).toHaveText([
-			'RSS feed: Requests go to the address in “Feed address”. Fields sent: “Access token”',
-			'Top stories: Requests go to feeds.example.org. No other fields are sent.'
+			'RSS feed: Requests go to the address in “Feed address”. Fields sent: “Access token”.',
+			'Top stories: Requests go to http://feeds.example.org. Fields sent: “Access token” and “City”. They travel unencrypted, over plain http.',
+			'Odd card: Where this card sends its fields is unknown.'
 		]);
+		await expect(pv.getByTestId('plugin-hosts-legend')).toContainText(
+			'Unmarked hosts are not checked'
+		);
 		await expect(pv.getByTestId('plugin-refused')).toHaveText('9.0.0: needs a newer NaviDock');
 		const digest = pv.getByTestId('plugin-digest');
 		await expect(digest).toHaveValue('a1b2c3d4e5f6…');
@@ -477,6 +495,80 @@ test.describe('plugins dialog', () => {
 		await expect(dlg.getByTestId('plugins-notice')).toHaveText('RSS reader is back to 1.0.0.');
 		expect(s.calls.at(-1)?.path).toBe('/api/plugins/rss/rollback');
 		await expect(dlg.getByRole('button', { name: 'Roll back RSS reader to 1.2.0' })).toBeVisible();
+	});
+
+	test('a rollback runs once however often it is clicked; the notice says what the server did', async ({
+		page
+	}) => {
+		const s = await mock(page, { installed: true, list: installed('1.2.0', '1.0.0') });
+		let release!: () => void;
+		// The server says which version is current: not necessarily the listed previous one.
+		s.answers['POST /api/plugins/rss/rollback'] = {
+			status: 200,
+			json: installed('1.1.0', '1.2.0'),
+			gate: new Promise<void>((r) => (release = r))
+		};
+		const dlg = await openPlugins(page);
+		const button = dlg.getByRole('button', { name: 'Roll back RSS reader to 1.0.0' });
+		await button.click();
+		await expect(button).toHaveAttribute('aria-disabled', 'true');
+		await expect(dlg.getByRole('button', { name: 'Remove RSS reader' })).toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
+		// Playwright waits for aria-disabled buttons to be enabled: force the clicks.
+		await button.click({ force: true });
+		await dlg
+			.getByRole('button', { name: 'Check for updates of RSS reader' })
+			.click({ force: true });
+		await expect(page.getByRole('dialog', { name: 'Update RSS reader' })).toHaveCount(0);
+		release();
+		await expect(dlg.getByTestId('plugins-notice')).toHaveText('RSS reader is back to 1.1.0.');
+		expect(s.calls.filter((c) => c.path.endsWith('/rollback'))).toHaveLength(1);
+		await expect(dlg.getByRole('button', { name: 'Remove RSS reader' })).not.toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
+	});
+
+	test('a late preview for a source that was changed meanwhile is dropped', async ({ page }) => {
+		const s = await mock(page);
+		let release!: () => void;
+		s.answers['POST /api/plugins/preview'] = {
+			status: 200,
+			json: preview(),
+			gate: new Promise<void>((r) => (release = r))
+		};
+		await openPlugins(page);
+		await page.getByRole('button', { name: /Add plugin/ }).click();
+		const add = page.getByRole('dialog', { name: 'Add plugin' });
+		const repo = add.getByLabel('GitHub repository');
+		await repo.fill('acme/navidock-rss');
+		await add.getByRole('button', { name: 'Review' }).click();
+		await expect(add.getByRole('status')).toHaveText('Getting the plugin from GitHub…');
+		await repo.fill('acme/other');
+		release();
+		await expect.poll(() => s.calls.filter((c) => c.path.endsWith('/preview')).length).toBe(1);
+		await expect(add.getByRole('button', { name: 'Review' })).toBeEnabled();
+		await expect(add.getByTestId('plugin-preview')).toHaveCount(0);
+		await expect(add.getByRole('button', { name: 'Install' })).toHaveCount(0);
+	});
+
+	test('a broken plugin marks no host as new when updating', async ({ page }) => {
+		const list = installed();
+		list.plugins[0] = { ...list.plugins[0], hosts: [], error: 'checksum_mismatch' } as never;
+		const s = await mock(page, { installed: true, list });
+		s.answers['POST /api/plugins/rss/check'] = {
+			status: 200,
+			json: { id: 'rss', version: '1.0.0', versions: [{ version: '1.2.0' }] }
+		};
+		s.answers['POST /api/plugins/preview'] = { status: 200, json: preview('1.2.0', SHA2) };
+		const dlg = await openPlugins(page);
+		await dlg.getByRole('button', { name: 'Check for updates of RSS reader' }).click();
+		const upd = page.getByRole('dialog', { name: 'Update RSS reader' });
+		await upd.getByRole('button', { name: 'Review 1.2.0' }).click();
+		await expect(upd.getByTestId('plugin-hosts').locator('li')).toHaveCount(3);
+		await expect(upd.getByTestId('plugin-hosts').locator('mark')).toHaveCount(0);
 	});
 
 	test('up to date', async ({ page }) => {

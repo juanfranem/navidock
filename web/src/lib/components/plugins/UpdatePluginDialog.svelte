@@ -36,6 +36,8 @@
 	let preview = $state<Preview | null>(null);
 	let error = $state<PluginError | null>(null);
 	let busy = $state(false);
+	/** Counts review requests: only the answer to the latest one is shown. */
+	let reviews = 0;
 
 	async function check() {
 		const res = await checkUpdates(plugin.id);
@@ -48,7 +50,9 @@
 		error = null;
 		preview = null;
 		busy = true;
+		const mine = ++reviews;
 		const res = await previewPlugin(plugin.source, version);
+		if (mine !== reviews) return;
 		busy = false;
 		if (res.ok) preview = res.value;
 		else error = res.error;
@@ -102,7 +106,8 @@
 		</ul>
 	{/if}
 	{#if error}<PluginErrorView {error} />{/if}
-	{#if preview}<PluginPreview {preview} installedHosts={plugin.hosts} />{/if}
+	{#if preview}<!-- A broken plugin's hosts are unknown: mark nothing as new. -->
+		<PluginPreview {preview} installedHosts={plugin.error ? undefined : plugin.hosts} />{/if}
 </FormDialog>
 
 <style>
