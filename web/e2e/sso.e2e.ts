@@ -36,6 +36,7 @@ for (const [code, text] of [
 	['already_linked', 'That account is already linked to another NaviDock user.'],
 	['login_disabled', 'Sign-in is turned off.'],
 	['unavailable', 'The sign-in provider cannot be reached.'],
+	['too_many_attempts', 'Too many sign-in attempts from this address.'],
 	['something-new', 'Single sign-on failed. Try again or sign in with your password.']
 ]) {
 	test(`a failed single sign-on shows why: ${code}`, async ({ page }) => {

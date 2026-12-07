@@ -243,5 +243,10 @@
 	"auth.ssoUnlink": "Desvincular inicio de sesión único",
 	"auth.ssoUnlinkConfirm": "¿Dejar de entrar con {name}? Podrás seguir entrando con tu contraseña.",
 	"auth.ssoLinked": "Tu cuenta está vinculada. La próxima vez puedes entrar con el inicio de sesión único.",
-	"auth.ssoDismiss": "Cerrar"
+	"auth.ssoDismiss": "Cerrar",
+	"auth.ssoLinkedBadge": "inicio de sesión único vinculado",
+	"auth.ssoUnlinkFor": "Desvincular inicio de sesión único de {name}",
+	"auth.ssoUnlinkUserConfirm": "¿Quitar el vínculo de inicio de sesión único de {name}? Se cerrarán todas sus sesiones y podrá volver a entrar con su contraseña.",
+	"auth.ssoUnlinkedUser": "Inicio de sesión único desvinculado de {name}.",
+	"auth.ssoTooMany": "Demasiados intentos de inicio de sesión desde esta dirección. Espera un minuto y vuelve a intentarlo."
 }

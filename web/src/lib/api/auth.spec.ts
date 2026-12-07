@@ -8,6 +8,7 @@ import {
 	logout,
 	linkSSO,
 	listUsers,
+	unlinkUserSSO,
 	putAuthSettings,
 	resetPassword,
 	safeReturnPath,
@@ -138,8 +139,14 @@ describe('safeReturnPath', () => {
 
 describe('users', () => {
 	it('lists users', async () => {
-		const f = reply(200, '{"users":[{"name":"admin"},{"name":"bob"},{"x":1}]}');
-		expect(await listUsers(f)).toEqual({ ok: true, value: ['admin', 'bob'] });
+		const f = reply(200, '{"users":[{"name":"admin","linked":true},{"name":"bob"},{"x":1}]}');
+		expect(await listUsers(f)).toEqual({
+			ok: true,
+			value: [
+				{ name: 'admin', linked: true },
+				{ name: 'bob', linked: false }
+			]
+		});
 		expect(f).toHaveBeenCalledWith('/api/auth/users', expect.objectContaining({ method: 'GET' }));
 		expect(await listUsers(reply(200, 'nope'))).toEqual({
 			ok: false,
@@ -148,6 +155,19 @@ describe('users', () => {
 		expect(await listUsers(reply(409, '{"error":"login_disabled"}'))).toEqual({
 			ok: false,
 			error: { kind: 'login_disabled' }
+		});
+	});
+
+	it("removes another user's single sign-on link", async () => {
+		const f = reply(204, '');
+		expect(await unlinkUserSSO('Bob Two', f)).toEqual({ ok: true });
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/users/Bob%20Two/oidc',
+			expect.objectContaining({ method: 'DELETE' })
+		);
+		expect(await unlinkUserSSO('x', reply(404, '{"error":"unknown_user"}'))).toEqual({
+			ok: false,
+			error: { kind: 'unknown_user' }
 		});
 	});
 

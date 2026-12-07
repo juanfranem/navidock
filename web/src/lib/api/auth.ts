@@ -146,16 +146,21 @@ function userPath(name: string): string {
 	return `/api/auth/users/${encodeURIComponent(name)}`;
 }
 
-/** GET /api/auth/users: the user names, in file order (M3c). */
+/** A user in "Users & login"; linked: has a single sign-on link (M3e). */
+export type UserEntry = { name: string; linked: boolean };
+
+/** GET /api/auth/users: the users, in file order (M3c). */
 export async function listUsers(
 	fetcher: typeof fetch = fetch
-): Promise<{ ok: true; value: string[] } | { ok: false; error: AuthError }> {
+): Promise<{ ok: true; value: UserEntry[] } | { ok: false; error: AuthError }> {
 	const r = await call(fetcher, '/api/auth/users', 'GET');
 	if (!r.ok) return r;
 	try {
-		const b = (await r.res.json()) as { users?: { name?: unknown }[] };
-		const names = (b.users ?? []).flatMap((u) => (typeof u.name === 'string' ? [u.name] : []));
-		return { ok: true, value: names };
+		const b = (await r.res.json()) as { users?: { name?: unknown; linked?: unknown }[] };
+		const users = (b.users ?? []).flatMap((u) =>
+			typeof u.name === 'string' ? [{ name: u.name, linked: u.linked === true }] : []
+		);
+		return { ok: true, value: users };
 	} catch {
 		return { ok: false, error: { kind: 'http', status: r.res.status } };
 	}
@@ -180,6 +185,11 @@ export async function addUser(
 /** DELETE /api/auth/users/{name}; ends that user's sessions. */
 export function deleteUser(name: string, fetcher: typeof fetch = fetch) {
 	return noContent(call(fetcher, userPath(name), 'DELETE'));
+}
+
+/** DELETE /api/auth/users/{name}/oidc: removes a user's single sign-on link. */
+export function unlinkUserSSO(name: string, fetcher: typeof fetch = fetch) {
+	return noContent(call(fetcher, `${userPath(name)}/oidc`, 'DELETE'));
 }
 
 /** PUT /api/auth/users/{name}/password for another user: no current password. */

@@ -35,7 +35,8 @@ const ssoErrors: Record<string, MessageKey> = {
 	not_linked: 'auth.ssoNotLinked',
 	already_linked: 'auth.ssoAlreadyLinked',
 	login_disabled: 'auth.ssoLoginDisabled',
-	unavailable: 'auth.ssoUnavailable'
+	unavailable: 'auth.ssoUnavailable',
+	too_many_attempts: 'auth.ssoTooMany'
 };
 
 /** The message for a `sso_error` code from the sign-on callback (M3e). */

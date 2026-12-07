@@ -243,5 +243,10 @@
 	"auth.ssoUnlink": "Unlink single sign-on",
 	"auth.ssoUnlinkConfirm": "Stop signing in with {name}? You can still sign in with your password.",
 	"auth.ssoLinked": "Your account is linked. Next time you can sign in with single sign-on.",
-	"auth.ssoDismiss": "Dismiss"
+	"auth.ssoDismiss": "Dismiss",
+	"auth.ssoLinkedBadge": "single sign-on linked",
+	"auth.ssoUnlinkFor": "Unlink single sign-on for {name}",
+	"auth.ssoUnlinkUserConfirm": "Remove the single sign-on link of {name}? They are signed out everywhere and can sign in again with their password.",
+	"auth.ssoUnlinkedUser": "Single sign-on unlinked for {name}.",
+	"auth.ssoTooMany": "Too many sign-in attempts from this address. Wait a minute and try again."
 }

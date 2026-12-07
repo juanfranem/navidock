@@ -306,3 +306,49 @@ test('removing your own user signs you out', async ({ page, browser }) => {
 	await expect(bob).toHaveURL(/\/login/);
 	await ctx.close();
 });
+
+test('the users list shows single sign-on links and removes them', async ({ page }) => {
+	await loginOn(page, false);
+	await freshBob(page);
+	// Linking needs a provider, which e2e has none of: the list is mocked.
+	let bobLinked = true;
+	await page.route('/api/auth/users', (route) =>
+		route.request().method() === 'GET'
+			? route.fulfill({
+					json: {
+						users: [
+							{ name: USER, linked: true },
+							{ name: 'bob', linked: bobLinked }
+						]
+					}
+				})
+			: route.fallback()
+	);
+	let deleted = 0;
+	await page.route('/api/auth/users/bob/oidc', (route) => {
+		deleted++;
+		bobLinked = false;
+		return route.fulfill({ status: 204 });
+	});
+	const dlg = await openUsers(page);
+	const bob = dlg.getByRole('listitem').nth(1);
+	await expect(bob).toContainText('single sign-on linked');
+	await expect(dlg.getByRole('listitem').first()).toContainText('single sign-on linked');
+	// Your own link is removed from the account menu.
+	await expect(dlg.getByRole('button', { name: `Unlink single sign-on for ${USER}` })).toHaveCount(
+		0
+	);
+
+	page.once('dialog', (d) => void d.dismiss());
+	await dlg.getByRole('button', { name: 'Unlink single sign-on for bob' }).click();
+	expect(deleted).toBe(0);
+	page.once('dialog', (d) => {
+		expect(d.message()).toContain('signed out everywhere');
+		void d.accept();
+	});
+	await dlg.getByRole('button', { name: 'Unlink single sign-on for bob' }).click();
+	await expect(dlg.getByRole('status')).toHaveText('Single sign-on unlinked for bob.');
+	expect(deleted).toBe(1);
+	await expect(bob).not.toContainText('single sign-on linked');
+	await page.request.delete('/api/auth/users/bob');
+});
