@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -79,7 +80,7 @@ func link(base *url.URL, it item) string {
 
 // toListItem maps one item; ok is false for an item without a name.
 func toListItem(it item, base *url.URL) (li listItem, ok bool) {
-	if it.Name == "" {
+	if strings.TrimSpace(it.Name) == "" {
 		return listItem{}, false
 	}
 	li.Title = it.Name

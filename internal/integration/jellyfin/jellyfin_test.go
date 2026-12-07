@@ -407,6 +407,7 @@ func TestItemMapping(t *testing.T) {
 		{"album", item{Type: "MusicAlbum", Name: "Low Tide", AlbumArtist: "Sand Choir"}, listItem{Title: "Low Tide", Source: "Sand Choir"}, true},
 		{"other type", item{Type: "Audio", Name: "Track One", AlbumArtist: "Sand Choir", ProductionYear: &year}, listItem{Title: "Track One"}, true},
 		{"no name", item{Type: "Movie", ProductionYear: &year}, listItem{}, false},
+		{"blank name", item{Type: "Movie", Name: "  "}, listItem{}, false},
 		{"7-digit fraction", item{Type: "Movie", Name: "A", DateCreated: "2026-01-02T03:04:05.1234567Z"}, listItem{Title: "A", Time: "2026-01-02T03:04:05Z"}, true},
 		{"no zone", item{Type: "Movie", Name: "A", DateCreated: "2026-01-02T03:04:05.1234567"}, listItem{Title: "A", Time: "2026-01-02T03:04:05Z"}, true},
 		{"bad date", item{Type: "Movie", Name: "A", DateCreated: "yesterday"}, listItem{Title: "A"}, true},
