@@ -2,6 +2,7 @@
 	import { t } from '#lib/i18n/index.js';
 	import type { Section } from '#lib/config/types.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import { pluginId } from '#lib/integrations/views.js';
 	import IntegrationCard from './cards/IntegrationCard.svelte';
 	import { cardComponents } from './cards/registry.js';
 
@@ -32,10 +33,11 @@
 			>
 				{#if Card}
 					<Card id={card.id} options={card.options} />
-				{:else if catalogState.lookup(card.type)}
+				{:else if catalogState.lookup(card.type) || pluginId(card.type)}
 					<IntegrationCard {card} layout={section.layout ?? 'grid'} />
 				{:else}
-					<div class="unsupported">{$t('card.unsupported', { type: card.type })}</div>
+					{@const text = $t('card.unsupported', { type: card.type })}
+					<div class="unsupported" title={text}>{text}</div>
 				{/if}
 			</div>
 		{/each}
@@ -65,9 +67,16 @@
 		/* Lets cards adapt to their own width (narrow cells stack). */
 		container-type: inline-size;
 	}
+	/* Clamped to whole lines, the full text as a tooltip (1×1 cells are short). */
 	.unsupported {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		box-sizing: border-box;
 		height: 100%;
 		overflow: hidden;
+		line-height: 1.2;
 		overflow-wrap: anywhere;
 		padding: 0.75rem;
 		border: 1px dashed var(--muted);

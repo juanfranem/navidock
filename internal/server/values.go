@@ -21,8 +21,8 @@ var valuesDeadline = 10 * time.Second
 
 // valuesHandler serves GET /api/values?cards=<id>,<id>. Cards are looked up
 // in the stored config, so the server only fetches for cards the user saved.
-func valuesHandler(store *config.Store, reg *integration.Registry, fetcher *integration.Fetcher) http.HandlerFunc {
-	cards := cardIndex{store: store, reg: reg, fetcher: fetcher}
+func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integration.Fetcher) http.HandlerFunc {
+	cards := cardIndex{store: store, cat: cat, fetcher: fetcher}
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", "GET")
@@ -37,16 +37,27 @@ func valuesHandler(store *config.Store, reg *integration.Registry, fetcher *inte
 			writeError(w, http.StatusBadRequest, config.CodeTooMany, nil)
 			return
 		}
-		index := cards.get()
+		index, reg := cards.get()
 		pending := map[string]integration.Pending{}
+		results := map[string]integration.Result{}
 		for _, id := range ids {
-			if c, ok := index[id]; ok {
-				pending[id] = fetcher.Start(c)
+			c, ok := index[id]
+			switch {
+			case !ok:
+			case c.code != "":
+				// Never fetched: the plugin is absent, broken, or
+				// refuses the stored options (ADR 0021).
+				results[id] = integration.Result{Error: &integration.ErrorInfo{Code: c.code, At: time.Now().UTC()}}
+			default:
+				// Skipped if the catalog swapped since the index was
+				// built; the card shows up on a later poll.
+				if p, ok := fetcher.StartIn(reg, c.card); ok {
+					pending[id] = p
+				}
 			}
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), valuesDeadline)
 		defer cancel()
-		results := map[string]integration.Result{}
 		for id, p := range pending {
 			if res, ok := p.Wait(ctx); ok {
 				results[id] = res
@@ -57,28 +68,39 @@ func valuesHandler(store *config.Store, reg *integration.Registry, fetcher *inte
 	}
 }
 
+// indexedCard is an integration card to fetch, or the error code it shows
+// without being fetched.
+type indexedCard struct {
+	card integration.Card
+	code string
+}
+
 // cardIndex maps the ids of integration cards to what to fetch, rebuilt
-// only when the stored document changes (by ETag); a rebuild also drops
-// cached values no card uses any more.
+// only when the stored document (by ETag) or the catalog (by generation)
+// changes; a rebuild also drops cached values no card uses any more.
 type cardIndex struct {
 	store   *config.Store
-	reg     *integration.Registry
+	cat     *integration.Catalog
 	fetcher *integration.Fetcher
 	mu      sync.Mutex
 	etag    string
-	index   map[string]integration.Card
+	gen     uint64
+	reg     *integration.Registry
+	index   map[string]indexedCard
 }
 
-func (ci *cardIndex) get() map[string]integration.Card {
+// get returns the index and the registry it was built from.
+func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 	ci.mu.Lock()
 	defer ci.mu.Unlock()
 	// Read under the lock, so a slower request cannot rebuild from an older
 	// document after a newer one.
 	body, etag := ci.store.Get()
-	if ci.index != nil && etag == ci.etag {
-		return ci.index
+	reg, gen := ci.cat.Snapshot()
+	if ci.index != nil && etag == ci.etag && gen == ci.gen {
+		return ci.index, ci.reg
 	}
-	index := map[string]integration.Card{}
+	index := map[string]indexedCard{}
 	keep := map[string]bool{}
 	var doc config.Document
 	// The stored body is canonical and validated; on error nothing is fetched.
@@ -86,16 +108,41 @@ func (ci *cardIndex) get() map[string]integration.Card {
 		for _, b := range doc.Boards {
 			for _, s := range b.Sections {
 				for _, c := range s.Cards {
-					if _, _, ok := ci.reg.Lookup(c.Type); ok {
-						card := integration.Card{Type: c.Type, Options: c.Options}
-						index[c.ID] = card
-						keep[integration.Key(card)] = true
+					id, _, ok := integration.SplitType(c.Type)
+					if !ok {
+						continue // a link card
 					}
+					ic := ci.indexCard(reg, id, c)
+					if ic.code == "" {
+						keep[integration.Key(ic.card, reg.Version(c.Type))] = true
+					}
+					index[c.ID] = ic
 				}
 			}
 		}
 	}
-	ci.etag, ci.index = etag, index
+	ci.etag, ci.gen, ci.reg, ci.index = etag, gen, reg, index
 	ci.fetcher.Retain(keep)
-	return index
+	return index, reg
+}
+
+// indexCard decides how a stored integration card is served. Built-in
+// cards passed these checks on save; cards of external plugins are checked
+// here, against the schema of the plugin installed now.
+func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Card) indexedCard {
+	spec, impl, ok := reg.Lookup(c.Type)
+	if !ok {
+		if _, broken := ci.cat.Broken(id); broken {
+			return indexedCard{code: integration.CodePluginError}
+		}
+		return indexedCard{code: integration.CodeNotInstalled}
+	}
+	if len(integration.CheckCardOptions(spec, impl, c.Options, "options")) > 0 {
+		return indexedCard{code: integration.CodeInvalidOptions}
+	}
+	opts, err := integration.CanonicalOptions(spec.Fields, c.Options)
+	if err != nil {
+		return indexedCard{code: integration.CodeInvalidOptions}
+	}
+	return indexedCard{card: integration.Card{Type: c.Type, Options: opts}}
 }

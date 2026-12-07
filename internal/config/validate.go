@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +21,12 @@ const (
 	MaxCards    = 200
 	// MaxCustomCSS is the size limit of settings.customCss in bytes (ADR 0011).
 	MaxCustomCSS = 64 << 10
+	// MaxExternalOptions is the size limit of an external plugin card's
+	// canonical options in bytes (ADR 0021).
+	MaxExternalOptions = 8 << 10
+	// MaxExternalDepth is how deep those options may nest, counting objects
+	// and arrays (the options object is level 1).
+	MaxExternalDepth = 16
 )
 
 var (
@@ -60,12 +67,40 @@ var cardTypes = map[string]cardType{
 }
 
 // Validate returns every rule the document breaks (ADR 0004); nil means
-// valid. Only built-in card types are known; see ValidateWith.
+// valid. No integration is built in; see ValidateWith.
 func Validate(doc Document) []Problem { return ValidateWith(doc, nil) }
 
-// ValidateWith is Validate that also knows the integration card types of reg
-// (which may be nil).
+// ValidateWith is Validate with reg (which may be nil) as the built-in
+// integrations: their card types are checked strictly, cards of any other
+// "<id>.<name>" type are external plugin cards (ADR 0021).
 func ValidateWith(doc Document, reg *integration.Registry) []Problem {
+	return validate(doc, integrationTypes{reg: reg, builtin: builtinIDs(reg)})
+}
+
+// integrationTypes is what validation knows about integration card types:
+// the registry in use and which integration ids are built in.
+type integrationTypes struct {
+	reg     *integration.Registry
+	builtin map[string]bool
+}
+
+// builtinIDs returns the integration ids of reg.
+func builtinIDs(reg *integration.Registry) map[string]bool {
+	ids := map[string]bool{}
+	for _, m := range reg.Manifests() {
+		ids[m.ID] = true
+	}
+	return ids
+}
+
+// external reports whether cardType is a card of an external plugin,
+// installed or not: "<id>.<name>" whose id is not built in.
+func (it integrationTypes) external(cardType string) bool {
+	id, _, ok := integration.SplitType(cardType)
+	return ok && !it.builtin[id]
+}
+
+func validate(doc Document, types integrationTypes) []Problem {
 	v := validator{ids: map[string]bool{}}
 	if doc.Version != CurrentVersion {
 		v.add("version", CodeUnsupportedVersion)
@@ -106,7 +141,7 @@ func ValidateWith(doc Document, reg *integration.Registry) []Problem {
 				v.id(cp, c.ID)
 				v.rangeInt(cp+".w", c.W)
 				v.rangeInt(cp+".h", c.H)
-				v.card(cp, c, reg)
+				v.card(cp, c, types)
 			}
 		}
 	}
@@ -114,13 +149,25 @@ func ValidateWith(doc Document, reg *integration.Registry) []Problem {
 }
 
 // card checks a card's variant and options by its type.
-func (v *validator) card(cp string, c Card, reg *integration.Registry) {
+func (v *validator) card(cp string, c Card, types integrationTypes) {
 	if ct, ok := cardTypes[c.Type]; ok {
 		v.oneOf(cp+".variant", c.Variant, "compact", "tile")
 		v.problems = append(v.problems, ct.validate(c.Options, cp+".options")...)
 		return
 	}
-	spec, impl, ok := reg.Lookup(c.Type)
+	if types.external(c.Type) {
+		// Inert data until its plugin is installed: no option-level checks,
+		// whether or not it is installed (ADR 0021).
+		v.oneOf(cp+".variant", c.Variant, "compact", "stat")
+		switch opts, err := canonicalExternal(c.Options); {
+		case err != nil:
+			v.add(cp+".options", CodeInvalidFormat)
+		case len(opts) > MaxExternalOptions:
+			v.add(cp+".options", CodeTooLong)
+		}
+		return
+	}
+	spec, impl, ok := types.reg.Lookup(c.Type)
 	if !ok {
 		v.oneOf(cp+".variant", c.Variant, "compact", "tile")
 		v.add(cp+".type", CodeUnknownType)
@@ -131,11 +178,7 @@ func (v *validator) card(cp string, c Card, reg *integration.Registry) {
 	} else {
 		v.oneOf(cp+".variant", c.Variant, "compact")
 	}
-	problems := integration.ValidateOptions(spec.Fields, c.Options, cp+".options")
-	if ov, ok := impl.(integration.OptionsValidator); ok && len(problems) == 0 {
-		problems = ov.ValidateOptions(c.Type, c.Options, cp+".options")
-	}
-	for _, p := range problems {
+	for _, p := range integration.CheckCardOptions(spec, impl, c.Options, cp+".options") {
 		v.add(p.Path, p.Code)
 	}
 }
@@ -257,9 +300,62 @@ func hasScheme(s string) bool {
 // isWebURL is the one URL rule shared with integration options.
 func isWebURL(s string) bool { return integration.IsWebURL(s) }
 
+// canonicalExternal re-encodes the options of an external plugin card: a
+// JSON object at most MaxExternalDepth levels deep, compact, keys sorted,
+// numbers as written.
+func canonicalExternal(raw json.RawMessage) (json.RawMessage, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || trimmed[0] != '{' {
+		return nil, errors.New("options are not an object")
+	}
+	// Bounded before decoding: every level costs a line and its indentation
+	// in the stored file, so 8 KiB of deep nesting would grow to megabytes.
+	if jsonDepth(trimmed) > MaxExternalDepth {
+		return nil, fmt.Errorf("options nested more than %d levels", MaxExternalDepth)
+	}
+	dec := json.NewDecoder(bytes.NewReader(trimmed))
+	dec.UseNumber()
+	var v map[string]any
+	if err := dec.Decode(&v); err != nil {
+		return nil, err
+	}
+	if dec.More() {
+		return nil, errors.New("unexpected data after the options")
+	}
+	return json.Marshal(v)
+}
+
 // oneOf checks an optional enum: empty (the default) or one of allowed.
 func (v *validator) oneOf(path, s string, allowed ...string) {
 	if s != "" && !slices.Contains(allowed, s) {
 		v.add(path, CodeInvalidFormat)
 	}
+}
+
+// jsonDepth returns the deepest nesting of objects and arrays in data,
+// ignoring brackets inside strings. data need not be valid JSON.
+func jsonDepth(data []byte) int {
+	depth, deepest := 0, 0
+	inString, escaped := false, false
+	for _, b := range data {
+		switch {
+		case inString:
+			switch {
+			case escaped:
+				escaped = false
+			case b == '\\':
+				escaped = true
+			case b == '"':
+				inString = false
+			}
+		case b == '"':
+			inString = true
+		case b == '{' || b == '[':
+			depth++
+			deepest = max(deepest, depth)
+		case b == '}' || b == ']':
+			depth--
+		}
+	}
+	return deepest
 }

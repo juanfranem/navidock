@@ -56,7 +56,7 @@ type FetcherOptions struct {
 // is served from memory for its TTL, then served stale while one refresh
 // runs; errors keep the last value and back off.
 type Fetcher struct {
-	reg       *Registry
+	cat       *Catalog
 	client    *http.Client
 	userAgent string
 	now       func() time.Time
@@ -87,9 +87,10 @@ type call struct {
 	result Result
 }
 
-// NewFetcher returns a Fetcher for the card types of reg. All integration
-// requests go through one client built with the outbound rules (ADR 0018).
-func NewFetcher(reg *Registry, o FetcherOptions) *Fetcher {
+// NewFetcher returns a Fetcher for the card types of the catalog's current
+// registry, read on every call. All integration requests go through one
+// client built with the outbound rules (ADR 0018).
+func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 	now := o.Now
 	if now == nil {
 		now = time.Now
@@ -120,7 +121,7 @@ func NewFetcher(reg *Registry, o FetcherOptions) *Fetcher {
 		return nil
 	}
 	return &Fetcher{
-		reg:       reg,
+		cat:       cat,
 		client:    client,
 		userAgent: o.UserAgent,
 		now:       now,
@@ -148,16 +149,17 @@ func (u userAgent) RoundTrip(r *http.Request) (*http.Response, error) {
 	return u.base.RoundTrip(r)
 }
 
-// Key identifies a card's cache entry: its type and canonical options, so
-// identical cards share one entry and edited options are a new one. Layout
-// does not matter: the stored config is indented.
-func Key(c Card) string {
+// Key identifies a card's cache entry: its type, canonical options and the
+// version of the integration fetching it, so identical cards share one
+// entry, while edited options or an updated integration are a new one.
+// Layout does not matter: the stored config is indented.
+func Key(c Card, version string) string {
 	var opts bytes.Buffer
 	if json.Compact(&opts, c.Options) != nil {
 		opts.Reset()
 		opts.Write(c.Options)
 	}
-	sum := sha256.Sum256(append([]byte(c.Type+"\x00"), opts.Bytes()...))
+	sum := sha256.Sum256(append([]byte(c.Type+"\x00"+version+"\x00"), opts.Bytes()...))
 	return hex.EncodeToString(sum[:])
 }
 
@@ -191,11 +193,28 @@ func (p Pending) Wait(ctx context.Context) (Result, bool) {
 // fetch to wait for when nothing is cached. It never blocks, and at most one
 // fetch per key runs at a time.
 func (f *Fetcher) Start(card Card) Pending {
-	spec, impl, ok := f.reg.Lookup(card.Type)
+	p, _ := f.StartIn(f.cat.Current(), card)
+	return p
+}
+
+// StartIn is Start for a card checked against reg (its options were
+// validated by the integration reg holds). If the catalog swapped since,
+// nothing is fetched and ok is false: the caller checks the card again
+// against the new registry, so a card is never fetched by an integration
+// version that did not validate its options.
+func (f *Fetcher) StartIn(reg *Registry, card Card) (p Pending, ok bool) {
+	if reg != f.cat.Current() {
+		return Pending{}, false
+	}
+	return f.start(reg, card), true
+}
+
+func (f *Fetcher) start(reg *Registry, card Card) Pending {
+	spec, impl, ok := reg.Lookup(card.Type)
 	if !ok {
 		return done(Result{Error: &ErrorInfo{Code: CodeNotConfigured, At: f.now().UTC()}})
 	}
-	key := Key(card)
+	key := Key(card, reg.Version(card.Type))
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	now := f.now()
@@ -225,9 +244,10 @@ func (f *Fetcher) Cached(key string) bool {
 
 // peek returns the cached result without fetching (tests).
 func (f *Fetcher) peek(card Card) Result {
+	key := Key(card, f.cat.Current().Version(card.Type))
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if e := f.cache[Key(card)]; e != nil {
+	if e := f.cache[key]; e != nil {
 		return e.result(f.now())
 	}
 	return Result{}

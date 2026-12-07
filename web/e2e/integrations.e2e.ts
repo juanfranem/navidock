@@ -105,7 +105,7 @@ function makeDoc() {
 							{ id: 'cNews', type: 'demo.news', w: 2, h: 2, options: news },
 							{ id: 'cWeather', type: 'demo.weather', w: 2, h: 2, options: { place: 'Madrid' } },
 							{ id: 'cStat', type: 'demo.news', w: 1, h: 1, variant: 'stat', options: news },
-							{ id: 'cGone', type: 'gone.card', w: 1, h: 1, options: {} }
+							{ id: 'cGone', type: 'gone', w: 1, h: 1, options: {} }
 						]
 					},
 					{
@@ -249,7 +249,7 @@ test.describe('views', () => {
 		await expect(row).toContainText('7');
 		await expect(row).toContainText('Tech');
 
-		await expect(page.getByText('Unsupported card type: gone.card')).toBeVisible();
+		await expect(page.getByText('Unsupported card type: gone')).toBeVisible();
 		expect(m.valueCalls.length).toBeGreaterThan(0);
 	});
 
@@ -425,7 +425,7 @@ test.describe('editing', () => {
 		await weather.getByRole('button', { name: 'Cancel' }).click();
 
 		const faces = page.getByTestId('integration-face');
-		await expect(faces).toHaveText(['News', 'Weather', 'News', 'News']);
+		await expect(faces).toHaveText(['News', 'Weather', 'News', 'gone', 'News']);
 		await faces.first().click();
 		const edit = page.getByRole('dialog', { name: 'Edit card: News' });
 		await expect(edit.getByLabel('Title')).toHaveValue('Tech');
@@ -465,4 +465,196 @@ test('a failing values request shows an error instead of loading forever', async
 		'Something went wrong getting the data'
 	);
 	await expect(page.locator('.section[data-layout="list"]')).toContainText('News');
+});
+
+test.describe('plugin cards', () => {
+	// Cards of plugins that are not installed, failed to load, or refuse their
+	// options (ADR 0021): the server answers why it shows no value.
+	const absentOptions = { url: 'https://a.lan', n: Array.from({ length: 30 }, (_, i) => i) };
+	function pluginDoc() {
+		const doc: { boards: { sections: { cards: unknown[] }[] }[] } = makeDoc();
+		doc.boards[0].sections[0].cards = [
+			{ id: 'cAbsent', type: 'rss.feed', w: 1, h: 1, options: absentOptions },
+			{ id: 'cBroken', type: 'broken.card', w: 1, h: 1, options: {} },
+			{ id: 'cBad', type: 'demo.news', w: 1, h: 1, options: news }
+		];
+		return doc;
+	}
+	const fail = (code: string) => ({
+		value: null,
+		fetchedAt: null,
+		stale: false,
+		error: { code, at }
+	});
+	const pluginValues = {
+		cAbsent: fail('not_installed'),
+		cBroken: fail('plugin_error'),
+		cBad: fail('invalid_options'),
+		cRow: listValue([{ title: 'First story' }])
+	};
+
+	test('show why they have no value, in both languages', async ({ browser }) => {
+		for (const [locale, texts] of [
+			[
+				'en-US',
+				[
+					'Plugin “rss” is not installed',
+					'Plugin “broken” failed to load',
+					'The plugin does not accept these options. Edit this card'
+				]
+			],
+			[
+				'es-ES',
+				[
+					'El plugin «rss» no está instalado',
+					'El plugin «broken» no se pudo cargar',
+					'El plugin no acepta estas opciones. Edita esta tarjeta'
+				]
+			]
+		] as const) {
+			const context = await browser.newContext({ locale });
+			const page = await context.newPage();
+			const m = await mock(page, { doc: pluginDoc(), values: pluginValues });
+			await page.goto('/');
+			const grid = page.locator('.section[data-layout="grid"]');
+			await expect(grid.getByTestId('integration-error')).toHaveText([...texts]);
+			await expect(grid.getByTestId('integration').nth(0)).toContainText('rss.feed');
+			await expect(grid.getByTestId('integration').nth(1)).toContainText('broken.card');
+			const url = new URL(m.valueCalls[0]);
+			expect(url.searchParams.get('cards')?.split(',').sort()).toEqual([
+				'cAbsent',
+				'cBad',
+				'cBroken',
+				'cRow'
+			]);
+			await context.close();
+		}
+	});
+
+	test('until the catalog loads, plugin cards wait instead of saying "not installed"', async ({
+		page
+	}) => {
+		const m = await mock(page, { doc: pluginDoc(), values: pluginValues });
+		let release!: () => void;
+		const gate = new Promise<void>((r) => (release = r));
+		// Registered last, so it wins over the mock's catalog route.
+		await page.route('**/api/integrations', async (route) => {
+			await gate;
+			await route.fulfill({ json: catalog });
+		});
+		await page.goto('/');
+		const absent = page.locator('.cell[data-type="rss.feed"]');
+		await expect(absent.getByTestId('integration-loading')).toBeVisible();
+		await page.waitForTimeout(300);
+		expect(m.valueCalls).toHaveLength(0);
+		release();
+		await expect(absent.getByTestId('integration-error')).toHaveText(
+			'Plugin “rss” is not installed'
+		);
+	});
+
+	for (const width of [1440, 375]) {
+		test(`a 1×1 card fits its message, and its edit face its type (${width}px)`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			const doc = pluginDoc();
+			doc.boards[0].sections[0].cards[0] = {
+				id: 'cAbsent',
+				type: 'acme-long-plugin-name.some-card',
+				w: 1,
+				h: 1,
+				options: {}
+			};
+			doc.boards[0].sections[0].cards.push({
+				id: 'cOdd',
+				type: 'some_unknown_type_with_a_long_name',
+				w: 1,
+				h: 1,
+				options: {}
+			});
+			await mock(page, { doc, values: pluginValues });
+			await page.goto('/');
+			const cell = page.locator('.cell[data-type="acme-long-plugin-name.some-card"]');
+			const error = cell.getByTestId('integration-error');
+			const full = 'Plugin “acme-long-plugin-name” is not installed';
+			await expect(error).toHaveText(full);
+			await expect(error).toHaveAttribute('title', full);
+			const inside = async (inner: typeof error, outer: typeof error) => {
+				const a = (await inner.boundingBox())!;
+				const b = (await outer.boundingBox())!;
+				expect(a.y + a.height).toBeLessThanOrEqual(b.y + b.height + 0.5);
+				expect(a.x + a.width).toBeLessThanOrEqual(b.x + b.width + 0.5);
+			};
+			await inside(error, cell);
+			// The text is clipped by lines, not cut in the middle of one.
+			const clipped = await error.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+			if (clipped) await expect(error).toHaveCSS('-webkit-line-clamp', /\d/);
+			const odd = page.locator('.cell[data-type="some_unknown_type_with_a_long_name"]');
+			const unsupported = odd.locator('.unsupported');
+			await expect(unsupported).toHaveAttribute(
+				'title',
+				'Unsupported card type: some_unknown_type_with_a_long_name'
+			);
+			await expect(unsupported).toHaveCSS('-webkit-line-clamp', /\d/);
+			await inside(unsupported, odd);
+
+			await page.getByRole('button', { name: 'Edit', exact: true }).click();
+			const face = page
+				.locator('[data-type="acme-long-plugin-name.some-card"]')
+				.getByTestId('integration-face');
+			await expect(face).toHaveCSS('text-overflow', 'ellipsis');
+			await expect(face).toHaveAttribute('title', 'acme-long-plugin-name.some-card');
+			const handle = page.getByRole('button', { name: 'Move cAbsent' });
+			const f = (await face.boundingBox())!;
+			const h = (await handle.boundingBox())!;
+			expect(f.x).toBeGreaterThanOrEqual(h.x + h.width - 0.5);
+			await inside(face, page.locator('[data-type="acme-long-plugin-name.some-card"] .face'));
+		});
+	}
+
+	test('a card without its plugin shows its options read-only, moves and deletes', async ({
+		page
+	}) => {
+		const m = await mock(page, { doc: pluginDoc(), values: pluginValues });
+		await startEditing(page);
+		const faces = page.getByTestId('integration-face');
+		await expect(faces).toHaveText(['rss.feed', 'broken.card', 'News', 'News']);
+
+		await faces.first().click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card: rss.feed' });
+		await expect(dlg.getByTestId('plugin-missing')).toHaveText(
+			'This card’s type “rss.feed” is not available. Its options are kept and shown below; you can move or delete the card.'
+		);
+		const json = dlg.getByLabel('Options');
+		await expect(json).toHaveJSProperty('readOnly', true);
+		expect(JSON.parse(await json.inputValue())).toEqual(absentOptions);
+		// Long options start at the top, caret included.
+		await json.focus();
+		await expect(json).toHaveJSProperty('scrollTop', 0);
+		await expect(json).toHaveJSProperty('selectionStart', 0);
+		await expect(dlg.getByRole('textbox')).toHaveCount(1);
+		// Read-only: nothing to apply.
+		await expect(dlg.getByRole('button', { name: 'Apply' })).toHaveCount(0);
+		await dlg.getByRole('button', { name: 'Close' }).click();
+		await expect(dlg).toHaveCount(0);
+
+		// Move it after the broken card with the keyboard.
+		await page.getByRole('button', { name: 'Move cAbsent' }).focus();
+		await page.keyboard.press('Space');
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('Space');
+		await expect(faces).toHaveText(['broken.card', 'rss.feed', 'News', 'News']);
+
+		page.once('dialog', (d) => void d.accept());
+		await faces.nth(1).click();
+		await page
+			.getByRole('dialog', { name: 'Edit card: rss.feed' })
+			.getByRole('button', { name: 'Delete card' })
+			.click();
+		await expect(faces).toHaveText(['broken.card', 'News', 'News']);
+		await save(page);
+		const saved = m.puts.at(-1) as SavedDoc;
+		expect(saved.boards[0].sections[0].cards.map((c) => c.id)).toEqual(['cBroken', 'cBad']);
+	});
 });

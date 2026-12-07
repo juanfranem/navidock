@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "runtime": "declarative",
+  "nameKey": "plugin.name",
+  "descriptionKey": "plugin.description",
+  "permissions": {"hosts": ["api.weather.example"]},
+  "manifest": {
+    "id": "skycast",
+    "version": "2.1.0",
+    "contract": 1,
+    "cards": [
+      {
+        "type": "skycast.week",
+        "labelKey": "card.week",
+        "fields": [
+          {"key": "lat", "type": "text", "labelKey": "f.lat", "required": true, "maxLength": 12},
+          {"key": "lon", "type": "text", "labelKey": "f.lon", "required": true, "maxLength": 12},
+          {"key": "units", "type": "select", "labelKey": "f.units", "choices": [{"value": "metric", "labelKey": "u.metric"}, {"value": "imperial", "labelKey": "u.imperial"}]}
+        ],
+        "view": "forecast",
+        "stat": false,
+        "ttlSec": 3600,
+        "w": 4,
+        "h": 2,
+        "fetch": {
+          "url": "https://api.weather.example/v1/forecast",
+          "query": {"lat": "{{options.lat}}", "lon": "{{options.lon}}", "units": "{{options.units}}"},
+          "data": {
+            "place": "/location/name",
+            "issuedAt": {"path": "/generated", "type": "time", "unit": "s"},
+            "days": {
+              "each": "/daily",
+              "date": "/date",
+              "condition": {"path": "/code", "map": {"0": "clear", "1": "partly-cloudy", "3": "overcast", "45": "fog", "61": "rain", "95": "thunderstorm"}, "default": "unknown"},
+              "min": "/temp/min",
+              "max": "/temp/max",
+              "precipProb": {"path": "/pop", "type": "int"}
+            }
+          }
+        }
+      }
+    ],
+    "i18n": {
+      "en": {
+        "plugin.name": "Skycast",
+        "plugin.description": "A week of weather from a Skycast-like API.",
+        "card.week": "Weekly forecast",
+        "f.lat": "Latitude",
+        "f.lon": "Longitude",
+        "f.units": "Units",
+        "u.metric": "Metric",
+        "u.imperial": "Imperial"
+      }
+    }
+  }
+}

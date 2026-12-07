@@ -8,10 +8,12 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 	"time"
 
@@ -19,6 +21,7 @@ import (
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/builtin"
+	"github.com/juanfranem/navidock/internal/plugin"
 	"github.com/juanfranem/navidock/internal/server"
 	"github.com/juanfranem/navidock/web"
 )
@@ -57,6 +60,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		"comma-separated IPs/CIDRs of reverse proxies whose X-Forwarded-* and auth header are believed (env NAVIDOCK_TRUSTED_PROXIES)")
 	secureCookies := fs.Bool("secure-cookies", getenv("NAVIDOCK_SECURE_COOKIES") == "true",
 		"mark the session cookie Secure even over plain http, e.g. behind a TLS proxy (env NAVIDOCK_SECURE_COOKIES=true)")
+	noPlugins := fs.Bool("no-plugins", getenv("NAVIDOCK_NO_PLUGINS") == "1",
+		"start without loading installed plugins, to recover from a bad one (env NAVIDOCK_NO_PLUGINS=1)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -98,12 +103,12 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		log.Error("cannot load auth state", "data", *dataDir, "err", err)
 		return 1
 	}
-	integrations, err := integration.NewRegistry(builtin.All()...)
+	integrations, plugins, err := loadIntegrations(*dataDir, *noPlugins, *authHeader, log)
 	if err != nil {
 		log.Error("bad built-in integration", "err", err)
 		return 1
 	}
-	store, err := config.Load(*dataDir, config.WithIntegrations(integrations))
+	store, err := config.Load(*dataDir, config.WithIntegrations(integrations), config.WithBuiltinIDs(plugins.Expect.BuiltinIDs))
 	if err != nil {
 		log.Error("cannot load config", "data", *dataDir, "err", err)
 		return 1
@@ -118,6 +123,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		AuthHeader:     *authHeader,
 		TrustedProxies: proxies,
 		Integrations:   integrations,
+		Plugins:        &server.PluginOptions{Store: plugins, GitHub: plugin.GitHub{UserAgent: "NaviDock/" + version}},
 		Values:         integration.NewFetcher(integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + version}),
 	}
 	if err := serve(ctx, *addr, server.New(opts), log); err != nil {
@@ -125,6 +131,56 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		return 1
 	}
 	return 0
+}
+
+// loadIntegrations builds the catalog: the built-ins plus, unless
+// noPlugins, the installed plugins (ADR 0021 Decision 3). A plugin that
+// fails to load is logged and reported in the catalog (its cards show
+// plugin_error), never fatal; nothing in the plugins dir is written. It
+// also returns the plugin store, which installs and removes plugins later
+// with the same built-ins and runtimes. The error is for a bad built-in.
+// authHeader, the header this host trusts from its proxy, is one a plugin
+// may not set.
+func loadIntegrations(dataDir string, noPlugins bool, authHeader string, log *slog.Logger) (*integration.Catalog, *plugin.Store, error) {
+	builtins := builtin.All()
+	reg, err := integration.NewRegistry(builtins...)
+	if err != nil {
+		return nil, nil, err
+	}
+	ids := make([]string, 0, len(builtins))
+	for _, m := range reg.Manifests() {
+		ids = append(ids, m.ID)
+	}
+	store := &plugin.Store{
+		DataDir: dataDir,
+		Expect: plugin.Expect{
+			HostVersion: version,
+			BuiltinIDs:  ids,
+			Runtimes:    map[string]plugin.Runtime{plugin.RuntimeDeclarative: plugin.Declarative{DeniedHeaders: nonEmpty(authHeader)}},
+		},
+		Builtins: builtins,
+		NoLoad:   noPlugins,
+	}
+	cat := integration.NewCatalog(reg)
+	if noPlugins {
+		log.Info("installed plugins not loaded (-no-plugins)")
+		return cat, store, nil
+	}
+	plugins, broken, err := plugin.LoadInstalled(dataDir, store.Expect)
+	if err != nil {
+		log.Error("cannot read the installed plugins; starting without them", "err", err)
+		return cat, store, nil
+	}
+	for _, id := range slices.Sorted(maps.Keys(broken)) {
+		log.Warn("plugin not loaded", "id", id, "code", broken[id])
+	}
+	withPlugins, err := integration.NewRegistryWithPlugins(builtins, plugins)
+	if err != nil {
+		log.Error("cannot add the installed plugins; starting without them", "err", err)
+		return cat, store, nil
+	}
+	cat.SwapBroken(withPlugins, broken)
+	return cat, store, nil
 }
 
 func serve(ctx context.Context, addr string, handler http.Handler, log *slog.Logger) error {
@@ -158,4 +214,12 @@ func serve(ctx context.Context, addr string, handler http.Handler, log *slog.Log
 		return err
 	}
 	return nil
+}
+
+// nonEmpty is s as a one-item list, or nil when it is empty.
+func nonEmpty(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return []string{s}
 }

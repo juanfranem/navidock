@@ -1,0 +1,11 @@
+{
+  "a/b": {"m~n": "escaped"},
+  "items": [
+    {"name": "One", "link": "javascript:alert(1)", "n": 41.6, "when": "2026-12-07T11:00:00+01:00", "ok": true, "tags": [1, 2, 3], "state": "up"},
+    {"name": "Two", "link": "https://two.example/x", "n": "7", "when": "2026-12-08", "ok": false, "tags": [], "state": "weird"},
+    {"link": "https://none.example"},
+    {"name": "Four", "n": 1, "ms": 1796637600000, "state": "down"},
+    {"name": "Five"}
+  ],
+  "total": 3
+}

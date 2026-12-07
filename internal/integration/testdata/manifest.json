@@ -1,0 +1,36 @@
+{
+  "id": "demo",
+  "version": "1.0.0",
+  "contract": 1,
+  "cards": [
+    {
+      "type": "demo.card",
+      "labelKey": "card",
+      "fields": [
+        {"key": "label", "type": "text", "labelKey": "f.label", "helpKey": "f.help", "required": true, "default": "x"},
+        {"key": "count", "type": "number", "labelKey": "f.label", "min": 1, "max": 10, "default": 3},
+        {"key": "mode", "type": "select", "labelKey": "f.label", "choices": [{"value": "a", "labelKey": "c.a"}, {"value": "b", "labelKey": "c.b"}]},
+        {"key": "urls", "type": "list", "labelKey": "f.label", "items": "url", "maxItems": 3}
+      ],
+      "view": "list",
+      "stat": true,
+      "ttlSec": 3600,
+      "w": 2,
+      "h": 1
+    },
+    {
+      "type": "demo.week",
+      "labelKey": "card",
+      "fields": [],
+      "view": "forecast",
+      "stat": false,
+      "ttlSec": 300,
+      "w": 4,
+      "h": 2
+    }
+  ],
+  "i18n": {
+    "en": {"c.a": "A", "c.b": "B", "card": "Card", "f.help": "Help", "f.label": "Label"},
+    "es": {"c.a": "A", "c.b": "B", "card": "Tarjeta", "f.help": "Ayuda", "f.label": "Etiqueta"}
+  }
+}

@@ -7,6 +7,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"net/http"
 	"time"
 )
@@ -63,6 +64,26 @@ func (c CardSpec) MarshalJSON() ([]byte, error) {
 		W      int   `json:"w"`
 		H      int   `json:"h"`
 	}{plain(c), int64(c.TTL / time.Second), c.W, c.H})
+}
+
+// UnmarshalJSON is the inverse of MarshalJSON: "ttlSec", "w" and "h" fill
+// TTL, W and H. A ttlSec too large for a time.Duration saturates.
+func (c *CardSpec) UnmarshalJSON(data []byte) error {
+	type plain CardSpec // without this method
+	var aux struct {
+		plain
+		TTLSec int64 `json:"ttlSec"`
+		W      int   `json:"w"`
+		H      int   `json:"h"`
+	}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	*c = CardSpec(aux.plain)
+	const maxSec = int64(math.MaxInt64 / time.Second)
+	c.TTL = time.Duration(min(max(aux.TTLSec, -maxSec), maxSec)) * time.Second
+	c.W, c.H = aux.W, aux.H
+	return nil
 }
 
 // Card is what Fetch receives: the card type and its canonical options,

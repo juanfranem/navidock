@@ -25,6 +25,11 @@ const (
 	CodeInvalidResponse      = "invalid_response"
 	CodeBlockedAddress       = "blocked_address"
 	CodeInvalidValue         = "invalid_value"
+	// Cards of external plugins, never fetched (ADR 0021): the plugin is
+	// not installed, failed to load, or refuses the stored options.
+	CodeNotInstalled   = "not_installed"
+	CodePluginError    = "plugin_error"
+	CodeInvalidOptions = "invalid_options"
 )
 
 // Conditions is the weather vocabulary the UI translates and draws

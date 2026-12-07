@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "runtime": "declarative",
+  "minHost": "0.1.0",
+  "nameKey": "plugin.name",
+  "descriptionKey": "plugin.description",
+  "manifest": {
+    "id": "pihole",
+    "version": "1.0.0",
+    "contract": 1,
+    "cards": [
+      {
+        "type": "pihole.summary",
+        "labelKey": "card.summary",
+        "fields": [
+          {"key": "server", "type": "url", "labelKey": "f.server", "helpKey": "f.server.help", "required": true},
+          {"key": "limit", "type": "number", "labelKey": "f.limit", "min": 1, "max": 10, "default": 5}
+        ],
+        "view": "list",
+        "stat": true,
+        "ttlSec": 300,
+        "w": 2,
+        "h": 2,
+        "fetch": {
+          "url": "{{options.server}}/admin/api.php",
+          "query": {"summaryRaw": "", "topItems": "{{options.limit}}"},
+          "headers": {"Accept": "application/json"},
+          "maxBytes": 262144,
+          "data": {
+            "items": {
+              "each": "/top_queries",
+              "max": 10,
+              "title": "/domain",
+              "summary": {"concat": [{"path": "/count", "type": "text"}, {"const": " queries"}]}
+            }
+          },
+          "stat": {
+            "value": "/dns_queries_today",
+            "unit": {"const": "q"},
+            "label": {"const": "Pi-hole"}
+          }
+        }
+      }
+    ],
+    "i18n": {
+      "en": {
+        "plugin.name": "Pi-hole",
+        "plugin.description": "Queries today and the top domains of a Pi-hole.",
+        "card.summary": "Pi-hole summary",
+        "f.server": "Pi-hole address",
+        "f.server.help": "For example http://pi.hole",
+        "f.limit": "Top domains"
+      },
+      "es": {
+        "card.summary": "Resumen de Pi-hole",
+        "f.server": "Dirección de Pi-hole",
+        "f.limit": "Dominios principales"
+      }
+    }
+  }
+}

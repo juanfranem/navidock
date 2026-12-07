@@ -9,6 +9,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	"github.com/juanfranem/navidock/internal/plugin"
 )
 
 // fakeGate denies the listed access classes and records every call.
@@ -51,8 +53,15 @@ func TestRouteAccessClasses(t *testing.T) {
 		"/api/auth/users/{name}":          "write",
 		"/api/auth/users/{name}/password": "write",
 		"/api/auth/oidc/link":             "write",
+		"/api/plugins":                    "write",
+		"/api/plugins/preview":            "write",
+		"/api/plugins/{id}":               "write",
+		"/api/plugins/{id}/check":         "write",
+		"/api/plugins/{id}/update":        "write",
+		"/api/plugins/{id}/rollback":      "write",
 	}
-	_, got := apiRoutes(Options{Version: "t", Static: builtUI, Config: testStore(t), Auth: testAuth(t)})
+	_, got := apiRoutes(Options{Version: "t", Static: builtUI, Config: testStore(t), Auth: testAuth(t),
+		Plugins: &PluginOptions{Store: &plugin.Store{DataDir: t.TempDir()}}})
 	if len(got) != len(want) {
 		t.Errorf("registered %d routes, table lists %d: %v", len(got), len(want), got)
 	}

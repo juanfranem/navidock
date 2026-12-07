@@ -1,0 +1,333 @@
+// Package plugin parses and checks external plugin packages
+// (navidock-plugin.json, ADR 0021): their GitHub source, their version and
+// the manifest inside. It never fetches or runs anything.
+package plugin
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/juanfranem/navidock/internal/integration"
+)
+
+// Package format limits (ADR 0021 Decision 2).
+const (
+	MaxSize = 256 << 10 // bytes of navidock-plugin.json
+	Format  = 1
+	maxName = 60  // characters of the plugin name, in every locale
+	maxText = 500 // characters of any other i18n text (the description too)
+)
+
+// Problem codes of a package; manifest problems use integration's codes.
+const (
+	CodeTooLarge            = "too_large"
+	CodeInvalidJSON         = "invalid_json"
+	CodeUnsupportedFormat   = "unsupported_format"
+	CodeUnknownField        = "unknown_field"
+	CodeRequired            = "required"
+	CodeInvalidFormat       = "invalid_format"
+	CodeVersionMismatch     = "version_mismatch"
+	CodeUnsupportedContract = integration.CodeUnsupportedContract
+	CodeHostTooOld          = "host_too_old"
+	CodeUnsupportedRuntime  = "unsupported_runtime"
+	CodeIDTaken             = "id_taken"
+	CodeTooLong             = "too_long"
+	CodeInvalidText         = "invalid_text"
+	CodeInvalidKey          = "invalid_key"
+)
+
+// Locale and key names of a plugin's i18n.
+var (
+	localePattern  = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
+	i18nKeyPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,100}$`)
+)
+
+// Problem is one thing wrong with a package: a JSON path and a stable code.
+type Problem = integration.Problem
+
+// Error lists every problem found; its first problem's code is the main one.
+type Error struct {
+	Problems []Problem
+}
+
+func fail(path, code string) *Error {
+	return &Error{Problems: []Problem{{Path: path, Code: code}}}
+}
+
+func (e *Error) Error() string {
+	parts := make([]string, len(e.Problems))
+	for i, p := range e.Problems {
+		parts[i] = p.Code
+		if p.Path != "" {
+			parts[i] = p.Path + ": " + p.Code
+		}
+	}
+	return "plugin: " + strings.Join(parts, "; ")
+}
+
+// Code is the code of the first problem.
+func (e *Error) Code() string {
+	if len(e.Problems) == 0 {
+		return ""
+	}
+	return e.Problems[0].Code
+}
+
+// Expect is what the caller knows about a package before parsing it.
+type Expect struct {
+	Source      string // the GitHub repository, any form ParseSource accepts
+	Version     string // the release version or tag ("v" prefix allowed)
+	HostVersion string // this NaviDock's version; not semver for a dev build
+	BuiltinIDs  []string
+	Runtimes    map[string]Runtime // by Runtime.Name
+}
+
+// Package is a parsed and fully checked navidock-plugin.json.
+type Package struct {
+	Source         string // canonical github.com/<owner>/<repo>
+	Version        string // without a leading "v"
+	SHA256         string // hex digest of the exact package bytes
+	NameKey        string
+	DescriptionKey string
+	Runtime        string
+	Permissions    json.RawMessage // as written; nil when absent or null
+	// Manifest has each card's TTL clamped like the registry does.
+	Manifest integration.Manifest
+	// Fetch maps each card type to its raw "fetch" block (nil when absent or null).
+	Fetch map[string]json.RawMessage
+}
+
+var topLevelKeys = []string{"format", "runtime", "minHost", "nameKey", "descriptionKey", "permissions", "manifest"}
+
+// envelope is format 1 of navidock-plugin.json.
+type envelope struct {
+	Runtime        string          `json:"runtime"`
+	MinHost        *string         `json:"minHost"`
+	NameKey        string          `json:"nameKey"`
+	DescriptionKey string          `json:"descriptionKey"`
+	Permissions    json.RawMessage `json:"permissions"`
+	Manifest       json.RawMessage `json:"manifest"`
+}
+
+// Parse checks a package's bytes against expect and returns it. Every
+// failure is an *Error whose problems carry package paths
+// ("manifest.cards[0].view") and stable codes.
+func Parse(data []byte, expect Expect) (Package, error) {
+	if len(data) > MaxSize {
+		return Package{}, fail("", CodeTooLarge)
+	}
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(data, &top); err != nil || top == nil {
+		return Package{}, fail("", CodeInvalidJSON)
+	}
+	var format int
+	if err := json.Unmarshal(top["format"], &format); err != nil || format != Format {
+		return Package{}, fail("format", CodeUnsupportedFormat)
+	}
+	var env envelope
+	if err := json.Unmarshal(data, &env); err != nil {
+		return Package{}, fail(typeErrorPath("", err), CodeInvalidJSON)
+	}
+	env.Permissions = nilIfNull(env.Permissions)
+	if nilIfNull(env.Manifest) == nil {
+		return Package{}, fail("manifest", CodeRequired)
+	}
+	m, rawCards, perr := decodeManifest(env.Manifest)
+	if perr != nil {
+		return Package{}, perr
+	}
+	if m.Contract != integration.ContractVersion {
+		// Another contract may mean another manifest shape: check nothing else.
+		return Package{}, fail("manifest.contract", CodeUnsupportedContract)
+	}
+
+	var ps []Problem
+	add := func(path, code string) { ps = append(ps, Problem{Path: path, Code: code}) }
+	keys := make([]string, 0, len(top))
+	for k := range top {
+		if !slices.Contains(topLevelKeys, k) {
+			keys = append(keys, k)
+		}
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		add(k, CodeUnknownField)
+	}
+	source, err := ParseSource(expect.Source)
+	if err != nil {
+		add("source", CodeInvalidSource)
+	}
+	if v, err := ParseVersion(expect.Version); err != nil || m.Version != v.String() {
+		add("manifest.version", CodeVersionMismatch)
+	}
+	if env.MinHost != nil {
+		minHost, err := ParseVersion(*env.MinHost)
+		if err != nil {
+			add("minHost", CodeInvalidFormat)
+		} else if host, err := ParseVersion(expect.HostVersion); err == nil && Compare(minHost, host) > 0 {
+			add("minHost", CodeHostTooOld)
+		}
+	}
+	rt := expect.Runtimes[env.Runtime]
+	if rt == nil {
+		add("runtime", CodeUnsupportedRuntime)
+	}
+	for _, p := range integration.CheckManifest(m, integration.CheckOptions{
+		RequireLocales: []string{"en"},
+		Views:          integration.Views(),
+	}) {
+		add("manifest."+p.Path, p.Code)
+	}
+	if slices.Contains(expect.BuiltinIDs, m.ID) {
+		add("manifest.id", CodeIDTaken)
+	}
+	for _, k := range []struct{ path, key string }{{"nameKey", env.NameKey}, {"descriptionKey", env.DescriptionKey}} {
+		if _, ok := m.I18n["en"][k.key]; k.key == "" || !ok {
+			add(k.path, integration.CodeMissingLabel)
+		}
+	}
+	ps = append(ps, checkTexts(m.I18n, env.NameKey)...)
+	if len(ps) > 0 {
+		return Package{}, &Error{Problems: ps}
+	}
+	fetch := fetchBlocks(rawCards)
+	if ps := rt.Check(env.Permissions, fetch, m); len(ps) > 0 {
+		return Package{}, &Error{Problems: ps}
+	}
+	for i, c := range m.Cards {
+		m.Cards[i].TTL = min(max(c.TTL, integration.MinTTL), integration.MaxTTL)
+	}
+	sum := sha256.Sum256(data)
+	return Package{
+		Source:         source,
+		Version:        m.Version,
+		SHA256:         hex.EncodeToString(sum[:]),
+		NameKey:        env.NameKey,
+		DescriptionKey: env.DescriptionKey,
+		Runtime:        env.Runtime,
+		Permissions:    env.Permissions,
+		Manifest:       m,
+		Fetch:          fetch,
+	}, nil
+}
+
+// decodeManifest decodes the manifest card by card, so a type error inside a
+// card (CardSpec has its own UnmarshalJSON) gets its full path.
+func decodeManifest(raw json.RawMessage) (integration.Manifest, []json.RawMessage, *Error) {
+	var shape struct {
+		Cards []json.RawMessage `json:"cards"`
+	}
+	if err := json.Unmarshal(raw, &shape); err != nil {
+		return integration.Manifest{}, nil, fail(typeErrorPath("manifest", err), CodeInvalidJSON)
+	}
+	for i, c := range shape.Cards {
+		var spec integration.CardSpec
+		if err := json.Unmarshal(c, &spec); err != nil {
+			return integration.Manifest{}, nil, fail(typeErrorPath(fmt.Sprintf("manifest.cards[%d]", i), err), CodeInvalidJSON)
+		}
+	}
+	var m integration.Manifest
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return integration.Manifest{}, nil, fail(typeErrorPath("manifest", err), CodeInvalidJSON)
+	}
+	return m, shape.Cards, nil
+}
+
+// fetchBlocks maps each card type to its raw "fetch" block (nil if absent).
+// The cards were already decoded, so errors cannot happen here.
+func fetchBlocks(cards []json.RawMessage) map[string]json.RawMessage {
+	out := make(map[string]json.RawMessage, len(cards))
+	for _, raw := range cards {
+		var c struct {
+			Type  string          `json:"type"`
+			Fetch json.RawMessage `json:"fetch"`
+		}
+		_ = json.Unmarshal(raw, &c)
+		out[c.Type] = nilIfNull(c.Fetch)
+	}
+	return out
+}
+
+// nilIfNull treats a JSON null like an absent value.
+func nilIfNull(raw json.RawMessage) json.RawMessage {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil
+	}
+	return raw
+}
+
+// checkTexts checks the plugin's i18n: locale and key names follow fixed
+// patterns (so paths built from them stay bounded; a bad name is reported at
+// its parent), texts carry no control or format characters (bidi overrides,
+// zero-width) and are at most maxText characters, the name at most maxName.
+func checkTexts(i18n map[string]map[string]string, nameKey string) []Problem {
+	var ps []Problem
+	for _, loc := range slices.Sorted(maps.Keys(i18n)) {
+		if !localePattern.MatchString(loc) {
+			ps = append(ps, Problem{Path: "manifest.i18n", Code: CodeInvalidKey})
+			continue
+		}
+		texts := i18n[loc]
+		for _, key := range slices.Sorted(maps.Keys(texts)) {
+			if !i18nKeyPattern.MatchString(key) {
+				ps = append(ps, Problem{Path: "manifest.i18n." + loc, Code: CodeInvalidKey})
+				continue
+			}
+			path := "manifest.i18n." + loc + "." + key
+			limit := maxText
+			if key == nameKey {
+				limit = maxName
+			}
+			switch text := texts[key]; {
+			case strings.ContainsFunc(text, isHidden):
+				ps = append(ps, Problem{Path: path, Code: CodeInvalidText})
+			case utf8.RuneCountInString(text) > limit:
+				ps = append(ps, Problem{Path: path, Code: CodeTooLong})
+			}
+		}
+	}
+	return ps
+}
+
+// isHidden reports control (Cc) and format (Cf) characters.
+// isHidden reports control and format characters (bidi overrides,
+// zero-width spaces), which could disguise a plugin's name. The zero-width
+// joiner and non-joiner stay allowed: emoji sequences and scripts such as
+// Persian need them.
+func isHidden(r rune) bool {
+	if r == '‌' || r == '‍' {
+		return false
+	}
+	return unicode.In(r, unicode.Cc, unicode.Cf)
+}
+
+// typeErrorPath is the JSON path of a type mismatch below base, or base.
+// encoding/json writes array indexes as segments ("fields.1.min"); they
+// become "fields[1].min".
+func typeErrorPath(base string, err error) string {
+	var te *json.UnmarshalTypeError
+	if !errors.As(err, &te) || te.Field == "" {
+		return base
+	}
+	path := base
+	for _, seg := range strings.Split(te.Field, ".") {
+		switch {
+		case allDigits(seg):
+			path += "[" + seg + "]"
+		case path == "":
+			path = seg
+		default:
+			path += "." + seg
+		}
+	}
+	return path
+}

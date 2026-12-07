@@ -44,11 +44,15 @@ type Options struct {
 	// OIDC is the single sign-on provider (M3e1, ADR 0020); nil when not
 	// configured.
 	OIDC *auth.OIDC
-	// Integrations is the integration catalog; nil serves an empty one.
-	Integrations *integration.Registry
+	// Integrations is the integration catalog, read per request; nil serves
+	// an empty one.
+	Integrations *integration.Catalog
 	// Values fetches integration card values; nil means a default fetcher
 	// for Integrations.
 	Values *integration.Fetcher
+	// Plugins installs and removes plugins (M8d); nil leaves the
+	// /api/plugins routes out.
+	Plugins *PluginOptions
 	// Gate guards protected API routes; nil with no Auth allows everything
 	// (ADR 0012). Tests set it to a fake.
 	Gate Gate
@@ -95,6 +99,12 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version})
 	}
 	t.protected("/api/values", valuesHandler(opts.Config, opts.Integrations, values))
+	if opts.Plugins != nil {
+		t.plugins(&pluginHandlers{
+			store: opts.Plugins.Store, github: opts.Plugins.GitHub, catalog: opts.Integrations,
+			svc: opts.Auth, proxy: proxy, proxies: opts.TrustedProxies,
+		})
+	}
 	t.public("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", nil)
 	})

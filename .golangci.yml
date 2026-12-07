@@ -37,11 +37,15 @@ linters:
       # Tests read files from t.TempDir(); file-inclusion checks don't apply.
       - path: _test\.go
         linters: [gosec, forbidigo]
-      # The network rule applies to integration code only; the contract and
-      # the host's fetcher are where the client is declared and built.
-      - path-except: ^internal/integration/
+      # The network rule applies to integration and plugin code only; the
+      # contract and the host's fetcher are where the client is declared and
+      # built. The plugin runtime sends requests only through env.HTTP.
+      - path-except: ^internal/(integration|plugin)/
         linters: [forbidigo]
       - path: ^internal/integration/(integration|fetcher)\.go$
+        linters: [forbidigo]
+      # The plugin runtime wraps the host's client with its destination guard.
+      - path: ^internal/plugin/guard\.go$
         linters: [forbidigo]
 
 formatters:

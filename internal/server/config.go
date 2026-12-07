@@ -11,9 +11,6 @@ import (
 	"github.com/juanfranem/navidock/internal/config"
 )
 
-// maxConfigBody caps PUT /api/config bodies (ADR 0004).
-const maxConfigBody = 1 << 20
-
 // configHandler serves GET/HEAD/PUT /api/config (ADR 0005).
 func configHandler(store *config.Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -44,11 +41,11 @@ func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store) {
 		return
 	}
 
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxConfigBody))
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, config.MaxDocumentBytes))
 	if err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
-			writeError(w, http.StatusRequestEntityTooLarge, "too_large", nil)
+			writeError(w, http.StatusRequestEntityTooLarge, config.CodeTooLarge, nil)
 			return
 		}
 		writeError(w, http.StatusBadRequest, "bad_request", nil)
@@ -74,6 +71,9 @@ func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store) {
 	switch {
 	case errors.Is(err, config.ErrStale):
 		writeError(w, http.StatusPreconditionFailed, "stale", nil)
+	case errors.Is(err, config.ErrTooLarge):
+		// Small enough to send, too large once stored indented.
+		writeError(w, http.StatusRequestEntityTooLarge, config.CodeTooLarge, nil)
 	case errors.As(err, &invalid):
 		writeError(w, http.StatusUnprocessableEntity, "invalid_config", invalid.Problems)
 	case err != nil:
