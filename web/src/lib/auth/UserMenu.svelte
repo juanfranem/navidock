@@ -17,6 +17,21 @@
 		await sessionState.load();
 	}
 
+	// Escape closes the menu and gives focus back to its button.
+	function onkeydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && menu.open) {
+			menu.open = false;
+			menu.querySelector('summary')?.focus();
+		}
+	}
+
+	// The confirmation goes away after a few seconds.
+	$effect(() => {
+		if (!changed) return;
+		const id = setTimeout(() => (changed = false), 5000);
+		return () => clearTimeout(id);
+	});
+
 	function openChange() {
 		menu.open = false;
 		changed = false;
@@ -24,8 +39,12 @@
 	}
 </script>
 
+<svelte:window {onkeydown} />
+
 <details class="user" bind:this={menu}>
-	<summary aria-label={$t('auth.userMenu', { name })}>{name}</summary>
+	<summary aria-label={$t('auth.userMenu', { name })}>
+		{name} <span aria-hidden="true">▾</span>
+	</summary>
 	<div class="items">
 		<button type="button" onclick={openChange}>{$t('auth.changePassword')}</button>
 		<button type="button" onclick={signOut}>{$t('auth.signOut')}</button>
@@ -41,8 +60,11 @@
 {/if}
 
 <style>
+	/* Always at the end of its header line, so the right-aligned menu
+	   never runs off the left edge when the header wraps. */
 	.user {
 		position: relative;
+		margin-left: auto;
 	}
 	summary {
 		padding: 0.375rem 0.75rem;
@@ -57,9 +79,10 @@
 	.items {
 		position: absolute;
 		right: 0;
-		z-index: 10;
+		z-index: 20; /* above the sticky edit toolbar (10) */
 		display: grid;
 		min-width: 12rem;
+		max-width: calc(100vw - 2rem);
 		margin-top: 0.25rem;
 		padding: 0.25rem;
 		border: 1px solid var(--border);

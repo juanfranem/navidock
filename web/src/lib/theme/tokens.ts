@@ -47,7 +47,9 @@ export const DEFAULTS: Record<Scheme, Record<Token, string>> = {
 		cardBg: '#1c2026',
 		cardBgHover: '#262b33',
 		iconBg: '#2a3038',
-		...ACCENTS
+		...ACCENTS,
+		// Lighter red: #c62828 on dark cards is under WCAG AA (4.5:1).
+		danger: '#ff7b72'
 	}
 };
 

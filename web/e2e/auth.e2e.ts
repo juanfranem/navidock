@@ -197,6 +197,6 @@ test('turning login off and on again from the dialog keeps the users', async ({ 
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await expect(dlg).toBeHidden();
 	await expect(page.getByLabel(`Account menu for ${USER}`)).toBeVisible();
-	const session = await (await page.request.get('/api/auth/session')).json();
+	const session: unknown = await (await page.request.get('/api/auth/session')).json();
 	expect(session).toMatchObject({ enabled: true, guestView: true, user: { name: USER } });
 });

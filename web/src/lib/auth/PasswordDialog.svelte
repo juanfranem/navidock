@@ -45,9 +45,10 @@
 			autocomplete="current-password"
 			bind:value={current}
 			aria-invalid={currentError ? 'true' : undefined}
+			aria-describedby={currentError ? 'pw-current-error' : undefined}
 		/>
 	</label>
-	{#if currentError}<span class="error">{$t(currentError)}</span>{/if}
+	{#if currentError}<span class="error" id="pw-current-error">{$t(currentError)}</span>{/if}
 	<label>
 		{$t('auth.newPassword')}
 		<input
@@ -55,9 +56,10 @@
 			autocomplete="new-password"
 			bind:value={next}
 			aria-invalid={nextError ? 'true' : undefined}
+			aria-describedby={nextError ? 'pw-new-error' : undefined}
 		/>
 	</label>
-	{#if nextError}<span class="error">{$t(nextError)}</span>{/if}
+	{#if nextError}<span class="error" id="pw-new-error">{$t(nextError)}</span>{/if}
 	<label>
 		{$t('auth.repeatPassword')}
 		<input
@@ -65,8 +67,9 @@
 			autocomplete="new-password"
 			bind:value={repeat}
 			aria-invalid={repeatError ? 'true' : undefined}
+			aria-describedby={repeatError ? 'pw-repeat-error' : undefined}
 		/>
 	</label>
-	{#if repeatError}<span class="error">{$t(repeatError)}</span>{/if}
+	{#if repeatError}<span class="error" id="pw-repeat-error">{$t(repeatError)}</span>{/if}
 	{#if message}<p class="error" role="alert">{$t(message.key, message.params)}</p>{/if}
 </FormDialog>

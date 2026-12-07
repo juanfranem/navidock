@@ -93,9 +93,12 @@
 					spellcheck="false"
 					bind:value={username}
 					aria-invalid={fieldErrors.username ? 'true' : undefined}
+					aria-describedby={fieldErrors.username ? 'login-username-error' : undefined}
 				/>
 			</label>
-			{#if fieldErrors.username}<span class="error">{$t(fieldErrors.username)}</span>{/if}
+			{#if fieldErrors.username}<span class="error" id="login-username-error">
+					{$t(fieldErrors.username)}
+				</span>{/if}
 			<label>
 				{$t('auth.password')}
 				<input
@@ -103,9 +106,12 @@
 					autocomplete={loaded.hasUsers ? 'current-password' : 'new-password'}
 					bind:value={password}
 					aria-invalid={fieldErrors.password ? 'true' : undefined}
+					aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
 				/>
 			</label>
-			{#if fieldErrors.password}<span class="error">{$t(fieldErrors.password)}</span>{/if}
+			{#if fieldErrors.password}<span class="error" id="login-password-error">
+					{$t(fieldErrors.password)}
+				</span>{/if}
 			{#if !loaded.hasUsers}
 				<label>
 					{$t('auth.repeatPassword')}
@@ -114,11 +120,21 @@
 						autocomplete="new-password"
 						bind:value={repeat}
 						aria-invalid={fieldErrors.repeat ? 'true' : undefined}
+						aria-describedby={fieldErrors.repeat ? 'login-repeat-error' : undefined}
 					/>
 				</label>
-				{#if fieldErrors.repeat}<span class="error">{$t(fieldErrors.repeat)}</span>{/if}
+				{#if fieldErrors.repeat}<span class="error" id="login-repeat-error">
+						{$t(fieldErrors.repeat)}
+					</span>{/if}
 			{/if}
 		{/if}
 	{/if}
 	{#if message}<p class="error" role="alert">{$t(message.key, message.params)}</p>{/if}
 </FormDialog>
+
+<style>
+	.hint {
+		display: block;
+		margin: -0.5rem 0 0.75rem;
+	}
+</style>

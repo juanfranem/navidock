@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { login, safeReturnPath } from '#lib/api/auth.js';
@@ -9,6 +10,8 @@
 	let username = $state('');
 	let password = $state('');
 	let busy = $state(false);
+	let usernameInput: HTMLInputElement;
+	onMount(() => usernameInput.focus());
 	let message = $state<Message | null>(null);
 
 	const next = $derived(safeReturnPath(page.url.searchParams.get('next')));
@@ -46,6 +49,7 @@
 		{$t('auth.username')}
 		<input
 			name="username"
+			bind:this={usernameInput}
 			autocomplete="username"
 			autocapitalize="none"
 			spellcheck="false"
