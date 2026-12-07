@@ -258,6 +258,7 @@
 			else newCard(sectionId, 'link');
 			return;
 		}
+		if (!editable(card.type)) return;
 		form = {
 			kind: 'card',
 			section: sectionId,
@@ -271,6 +272,10 @@
 			}
 		};
 	}
+
+	/** Links, known types, and (once the catalog has loaded) types known to be missing. */
+	const editable = (type: string) =>
+		type === 'link' || !!catalogState.lookup(type) || catalogState.missing(type);
 
 	function newCard(sectionId: string, type: string) {
 		const spec = catalogState.lookup(type)?.spec;
@@ -636,6 +641,7 @@
 							<button
 								type="button"
 								class="face card-face"
+								disabled={!editable(card.type)}
 								onclick={() => openCard(section.id, card)}
 							>
 								{#if card.type === 'link'}
@@ -705,7 +711,7 @@
 			onclose={() => (form = null)}
 			ondelete={f.id ? () => deleteCard(f.id!, typeLabel(f.value.type)) : undefined}
 		/>
-	{:else if f.value.type !== 'link'}
+	{:else if catalogState.missing(f.value.type)}
 		<MissingPluginDialog
 			type={f.value.type}
 			options={f.value.options}

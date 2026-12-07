@@ -530,6 +530,28 @@ test.describe('plugin cards', () => {
 		}
 	});
 
+	test('until the catalog loads, plugin cards wait instead of saying "not installed"', async ({
+		page
+	}) => {
+		const m = await mock(page, { doc: pluginDoc(), values: pluginValues });
+		let release!: () => void;
+		const gate = new Promise<void>((r) => (release = r));
+		// Registered last, so it wins over the mock's catalog route.
+		await page.route('**/api/integrations', async (route) => {
+			await gate;
+			await route.fulfill({ json: catalog });
+		});
+		await page.goto('/');
+		const absent = page.locator('.cell[data-type="rss.feed"]');
+		await expect(absent.getByTestId('integration-loading')).toBeVisible();
+		await page.waitForTimeout(300);
+		expect(m.valueCalls).toHaveLength(0);
+		release();
+		await expect(absent.getByTestId('integration-error')).toHaveText(
+			'Plugin “rss” is not installed'
+		);
+	});
+
 	test('a card without its plugin shows its options read-only, moves and deletes', async ({
 		page
 	}) => {
