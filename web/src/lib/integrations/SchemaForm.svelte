@@ -2,6 +2,7 @@
 	import type { Field, Manifest } from '#lib/api/integrations.js';
 	import { problemKey } from '#lib/config/errors.js';
 	import type { Problem } from '#lib/config/types.js';
+	import { tick } from 'svelte';
 	import { locale, t } from '#lib/i18n/index.js';
 	import { integrationText } from './text.js';
 
@@ -32,11 +33,22 @@
 		const v = values[key];
 		return Array.isArray(v) ? (v as string[]) : [];
 	}
+	let form: HTMLElement;
+
+	/** Focuses row `i` of a list field, or its Add button when there is no such row. */
+	async function focusRow(key: string, i: number) {
+		await tick();
+		const group = form.querySelector(`[data-list="${CSS.escape(key)}"]`);
+		const inputs = group?.querySelectorAll<HTMLInputElement>('.list-row input');
+		(inputs?.[i] ?? group?.querySelector<HTMLElement>('.add-row'))?.focus();
+	}
 	function addRow(key: string) {
 		values[key] = [...rows(key), ''];
+		void focusRow(key, rows(key).length - 1);
 	}
 	function removeRow(key: string, i: number) {
 		values[key] = rows(key).filter((_, j) => j !== i);
+		void focusRow(key, i > 0 ? i - 1 : 0);
 	}
 </script>
 
@@ -47,110 +59,114 @@
 	{/if}
 {/snippet}
 
-{#each fields as f (f.key)}
-	{@const path = `options.${f.key}`}
-	{@const id = `${uid}-${f.key}`}
-	{@const invalid = touched && !!codeAt(path)}
-	{@const describedBy = `${id}-err${f.helpKey ? ` ${id}-help` : ''}`}
-	{#if f.type === 'boolean'}
-		<label class="check">
-			<input
-				type="checkbox"
-				checked={values[f.key] === true}
-				onchange={(e) => (values[f.key] = e.currentTarget.checked)}
-				aria-describedby={f.helpKey ? `${id}-help` : undefined}
-			/>
-			{text(f.labelKey)}
-		</label>
-		{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
-	{:else if f.type === 'list'}
-		<fieldset class="list" aria-describedby={describedBy}>
-			<legend>{text(f.labelKey)}</legend>
+<div class="schema-form" bind:this={form}>
+	{#each fields as f (f.key)}
+		{@const path = `options.${f.key}`}
+		{@const id = `${uid}-${f.key}`}
+		{@const invalid = touched && !!codeAt(path)}
+		{@const describedBy = `${id}-err${f.helpKey ? ` ${id}-help` : ''}`}
+		{#if f.type === 'boolean'}
+			<label class="check">
+				<input
+					type="checkbox"
+					checked={values[f.key] === true}
+					onchange={(e) => (values[f.key] = e.currentTarget.checked)}
+					aria-invalid={invalid}
+					aria-describedby={describedBy}
+				/>
+				{text(f.labelKey)}
+			</label>
 			{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
-			{#each rows(f.key) as row, i (i)}
-				{@const rowPath = `${path}[${i}]`}
-				<div class="list-row">
-					<input
-						value={row}
-						oninput={(e) => {
-							const next = [...rows(f.key)];
-							next[i] = e.currentTarget.value;
-							values[f.key] = next;
-						}}
-						type={f.items === 'url' ? 'url' : 'text'}
-						inputmode={f.items === 'url' ? 'url' : undefined}
-						placeholder={f.items === 'url' ? 'https://' : undefined}
-						maxlength={f.items === 'text' ? (f.maxLength ?? 200) : undefined}
-						aria-label={$t('form.item', { n: i + 1 })}
-						aria-invalid={touched && !!codeAt(rowPath)}
-						aria-describedby="{id}-err{i}"
-					/>
-					<button
-						type="button"
-						class="remove"
-						aria-label={$t('form.removeItem', { n: i + 1 })}
-						onclick={() => removeRow(f.key, i)}
-					>
-						×
-					</button>
-				</div>
-				{@render error(rowPath, `${id}-err${i}`)}
-			{/each}
-			<button
-				type="button"
-				class="add-row"
-				disabled={rows(f.key).length >= (f.maxItems ?? 0)}
-				onclick={() => addRow(f.key)}
-			>
-				+ {$t('form.addItem')}
-			</button>
-		</fieldset>
-		{@render error(path, `${id}-err`)}
-	{:else}
-		<label>
-			{text(f.labelKey)}
-			{#if f.type === 'select'}
-				<select
-					value={values[f.key] ?? ''}
-					onchange={(e) => (values[f.key] = e.currentTarget.value)}
-					aria-invalid={invalid}
-					aria-describedby={describedBy}
+			{@render error(path, `${id}-err`)}
+		{:else if f.type === 'list'}
+			<fieldset class="list" aria-describedby={describedBy} data-list={f.key}>
+				<legend>{text(f.labelKey)}</legend>
+				{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
+				{#each rows(f.key) as row, i (i)}
+					{@const rowPath = `${path}[${i}]`}
+					<div class="list-row">
+						<input
+							value={row}
+							oninput={(e) => {
+								const next = [...rows(f.key)];
+								next[i] = e.currentTarget.value;
+								values[f.key] = next;
+							}}
+							type={f.items === 'url' ? 'url' : 'text'}
+							inputmode={f.items === 'url' ? 'url' : undefined}
+							placeholder={f.items === 'url' ? 'https://' : undefined}
+							maxlength={f.items === 'text' ? (f.maxLength ?? 200) : undefined}
+							aria-label={$t('form.item', { n: i + 1 })}
+							aria-invalid={touched && !!codeAt(rowPath)}
+							aria-describedby="{id}-err{i}"
+						/>
+						<button
+							type="button"
+							class="remove"
+							aria-label={$t('form.removeItem', { n: i + 1 })}
+							onclick={() => removeRow(f.key, i)}
+						>
+							×
+						</button>
+					</div>
+					{@render error(rowPath, `${id}-err${i}`)}
+				{/each}
+				<button
+					type="button"
+					class="add-row"
+					disabled={rows(f.key).length >= (f.maxItems ?? 0)}
+					onclick={() => addRow(f.key)}
 				>
-					{#if !f.required || values[f.key] === undefined}<option value=""></option>{/if}
-					{#each f.choices ?? [] as c (c.value)}
-						<option value={c.value}>{text(c.labelKey)}</option>
-					{/each}
-				</select>
-			{:else if f.type === 'number'}
-				<input
-					type="number"
-					step="1"
-					min={f.min}
-					max={f.max}
-					value={values[f.key] ?? ''}
-					oninput={(e) =>
-						(values[f.key] =
-							e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber)}
-					aria-invalid={invalid}
-					aria-describedby={describedBy}
-				/>
-			{:else}
-				<input
-					type={f.type === 'url' ? 'url' : 'text'}
-					inputmode={f.type === 'url' ? 'url' : undefined}
-					placeholder={f.type === 'url' ? 'https://' : undefined}
-					maxlength={f.type === 'text' ? (f.maxLength ?? 200) : undefined}
-					value={values[f.key] ?? ''}
-					oninput={(e) => (values[f.key] = e.currentTarget.value)}
-					aria-invalid={invalid}
-					aria-describedby={describedBy}
-				/>
-			{/if}
-		</label>
-		{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
-		{@render error(path, `${id}-err`)}
-	{/if}
-{/each}
+					+ {$t('form.addItem')}
+				</button>
+			</fieldset>
+			{@render error(path, `${id}-err`)}
+		{:else}
+			<label>
+				{text(f.labelKey)}
+				{#if f.type === 'select'}
+					<select
+						value={values[f.key] ?? ''}
+						onchange={(e) => (values[f.key] = e.currentTarget.value)}
+						aria-invalid={invalid}
+						aria-describedby={describedBy}
+					>
+						{#if !f.required || values[f.key] === undefined}<option value=""></option>{/if}
+						{#each f.choices ?? [] as c (c.value)}
+							<option value={c.value}>{text(c.labelKey)}</option>
+						{/each}
+					</select>
+				{:else if f.type === 'number'}
+					<input
+						type="number"
+						step="1"
+						min={f.min}
+						max={f.max}
+						value={values[f.key] ?? ''}
+						oninput={(e) =>
+							(values[f.key] =
+								e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber)}
+						aria-invalid={invalid}
+						aria-describedby={describedBy}
+					/>
+				{:else}
+					<input
+						type={f.type === 'url' ? 'url' : 'text'}
+						inputmode={f.type === 'url' ? 'url' : undefined}
+						placeholder={f.type === 'url' ? 'https://' : undefined}
+						maxlength={f.type === 'text' ? (f.maxLength ?? 200) : undefined}
+						value={values[f.key] ?? ''}
+						oninput={(e) => (values[f.key] = e.currentTarget.value)}
+						aria-invalid={invalid}
+						aria-describedby={describedBy}
+					/>
+				{/if}
+			</label>
+			{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
+			{@render error(path, `${id}-err`)}
+		{/if}
+	{/each}
+</div>
 
 <style>
 	fieldset {

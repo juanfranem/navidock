@@ -26,15 +26,23 @@
 	}
 	.figure {
 		display: flex;
+		max-width: 100%;
+		min-width: 0;
+		overflow: hidden;
 		align-items: center;
 		gap: 0.375rem;
 	}
 	.value {
-		font-size: 1.75rem;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: clamp(1rem, 22cqi, 1.75rem);
 		font-weight: 700;
 		line-height: 1;
 	}
 	.unit {
+		flex-shrink: 0;
 		color: var(--muted);
 		font-size: 0.875rem;
 	}

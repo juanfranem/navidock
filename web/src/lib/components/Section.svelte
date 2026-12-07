@@ -67,10 +67,12 @@
 	}
 	.unsupported {
 		height: 100%;
+		overflow: hidden;
+		overflow-wrap: anywhere;
 		padding: 0.75rem;
 		border: 1px dashed var(--muted);
 		border-radius: 0.75rem;
 		color: var(--muted);
-		font-size: 0.875rem;
+		font-size: 0.75rem;
 	}
 </style>

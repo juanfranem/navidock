@@ -20,6 +20,9 @@ function decode(raw: unknown): Options | null {
 	return isObject(raw) ? raw : null;
 }
 
+/** A key's own value: field keys must never read inherited names like toString. */
+const own = (o: Options, key: string): unknown => (Object.hasOwn(o, key) ? o[key] : undefined);
+
 const runes = (s: string) => [...s].length;
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
@@ -88,7 +91,7 @@ export function validateOptions(fields: Field[], raw: unknown, path: string): Pr
 	if (!values) return [{ path, code: 'invalid_format' }];
 	const known = new Set(fields.map((f) => f.key));
 	if (Object.keys(values).some((k) => !known.has(k))) return [{ path, code: 'unknown_field' }];
-	return fields.flatMap((f) => checkField(f, values[f.key], `${path}.${f.key}`).problems);
+	return fields.flatMap((f) => checkField(f, own(values, f.key), `${path}.${f.key}`).problems);
 }
 
 /**
@@ -100,7 +103,7 @@ export function canonicalOptions(fields: Field[], raw: unknown): Options {
 	if (!values) throw new Error('options are not an object');
 	const out: Options = {};
 	for (const f of fields) {
-		const { value, problems } = checkField(f, values[f.key], f.key);
+		const { value, problems } = checkField(f, own(values, f.key), f.key);
 		if (problems.length) throw new Error(`option ${problems[0].path}: ${problems[0].code}`);
 		if (value !== undefined) out[f.key] = value;
 	}

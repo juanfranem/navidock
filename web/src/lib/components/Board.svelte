@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { getValues } from '#lib/api/integrations.js';
 	import { getStatus } from '#lib/api/status.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import { integrationIds, pollValues } from '#lib/integrations/poll.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
 	import { boardColumns } from '#lib/config/layout.js';
 	import { startPolling } from '#lib/status/poller.js';
@@ -43,23 +43,14 @@
 	});
 
 	// Integration cards of this board: one request for all of them, ids only (ADR 0016).
-	const integrationIds = $derived(
-		board.sections
-			.flatMap((s) => s.cards)
-			.filter((c) => catalogState.lookup(c.type))
-			.map((c) => c.id)
-	);
 	// A string, so the poll restarts only when the set of ids really changes.
-	const integrationKey = $derived(integrationIds.join(','));
+	const integrationKey = $derived(
+		integrationIds(board, (type) => !!catalogState.lookup(type)).join(',')
+	);
 
 	$effect(() => {
 		if (integrationKey === '') return;
-		const ids = integrationKey.split(',');
-		return startPolling(() =>
-			getValues(ids).then((results) => {
-				if (results) valuesState.results = { ...valuesState.results, ...results };
-			})
-		);
+		return pollValues(integrationKey.split(','), valuesState);
 	});
 </script>
 

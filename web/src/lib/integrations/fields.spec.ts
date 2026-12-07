@@ -53,3 +53,11 @@ describe('defaultOptions', () => {
 		expect(got.l).not.toBe(list);
 	});
 });
+
+describe('inherited names', () => {
+	it('never reads them as option values', () => {
+		const fields: Field[] = [{ key: 'toString', type: 'text', labelKey: 't' }];
+		expect(validateOptions(fields, {}, 'options')).toEqual([]);
+		expect(canonicalOptions(fields, {})).toEqual({});
+	});
+});

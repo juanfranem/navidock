@@ -104,3 +104,22 @@ describe('getValues', () => {
 		expect(await getValues(['a'], vi.fn().mockRejectedValue(new Error('offline')))).toBeNull();
 	});
 });
+
+describe('getValues with reserved ids', () => {
+	it('keeps ids such as __proto__ and constructor as own entries', async () => {
+		const r = { value: null, fetchedAt: null, stale: false, error: { code: 'x', at: 'a' } };
+		const got = await getValues(
+			['__proto__', 'constructor'],
+			vi
+				.fn()
+				.mockResolvedValue(
+					new Response(
+						'{"__proto__":' + JSON.stringify(r) + ',"constructor":' + JSON.stringify(r) + '}'
+					)
+				)
+		);
+		expect(Object.hasOwn(got!, '__proto__')).toBe(true);
+		expect(Object.getPrototypeOf(got)).toBe(Object.prototype);
+		expect(got!.constructor).toEqual(r);
+	});
+});

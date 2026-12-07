@@ -21,7 +21,10 @@
 	const title = $derived(
 		entry ? integrationText(entry.manifest, entry.spec.labelKey, $locale) : card.type
 	);
-	const result = $derived(valuesState.results[card.id]);
+	// Own properties only: ids such as "constructor" are valid card ids.
+	const result = $derived(
+		Object.hasOwn(valuesState.results, card.id) ? valuesState.results[card.id] : undefined
+	);
 	const value = $derived(result?.value ?? null);
 	const list = $derived(entry?.spec.view === 'list' && value ? readList(value.data) : null);
 	const forecast = $derived(
@@ -31,13 +34,20 @@
 	const readable = $derived(list !== null || forecast !== null);
 	// Relative times are counted from when this value arrived.
 	const now = $derived(result ? Date.now() : 0);
+	// No value yet because /api/values itself fails: say so instead of loading forever.
+	const unreachable = $derived(!result && valuesState.failed);
 	const errorText = $derived(
-		result?.error
-			? $t(errorKey(result.error.code), { status: result.error.status ?? '' })
-			: value && !readable
-				? $t('integration.error.invalid_value')
-				: ''
+		unreachable
+			? $t('integration.error.unknown')
+			: result?.error
+				? $t(errorKey(result.error.code), { status: result.error.status ?? '' })
+				: value && !readable
+					? $t('integration.error.invalid_value')
+					: ''
 	);
+	// One row: in list sections, and in grid cells one row tall, where the full
+	// view has no room (the stat variant fits on its own).
+	const oneRow = $derived(layout === 'list' || (card.h === 1 && card.variant !== 'stat'));
 	const empty = $derived(
 		(list !== null && list.length === 0) || (forecast !== null && forecast.days.length === 0)
 	);
@@ -45,20 +55,20 @@
 
 <div
 	class="card card-face integration"
-	class:row={layout === 'list'}
+	class:row={oneRow}
 	data-view={entry?.spec.view}
-	aria-busy={!result}
+	aria-busy={!result && !unreachable}
 	data-testid="integration"
 >
-	{#if !result}
+	{#if !result && !unreachable}
 		<div class="skeleton" data-testid="integration-loading">
 			<span class="sr-only">{$t('integration.loading')}</span>
 			<span class="bar"></span><span class="bar short"></span><span class="bar"></span>
 		</div>
 	{:else}
 		{#if value && readable}
-			<div class="body" class:dimmed={!!result.error} data-testid="integration-value">
-				{#if layout === 'list'}
+			<div class="body" class:dimmed={!!result?.error} data-testid="integration-value">
+				{#if oneRow}
 					{#if stat}
 						<StatView {stat} row />
 					{:else}
@@ -85,7 +95,9 @@
 					{/if}
 				{/if}
 			</div>
-		{:else if layout !== 'list'}
+		{:else if oneRow}
+			<span class="row-title">{title}</span>
+		{:else}
 			<h3 class="title">{title}</h3>
 		{/if}
 		{#if errorText}
@@ -112,10 +124,12 @@
 		gap: 0.5rem;
 		min-height: 0;
 	}
+	/* An old value under an error: faded, but still readable (WCAG AA). */
 	.dimmed {
-		opacity: 0.5;
+		opacity: 0.75;
 	}
 	.title {
+		flex-shrink: 0;
 		margin: 0;
 		overflow: hidden;
 		font-size: 0.875rem;
@@ -134,7 +148,9 @@
 		font-size: 0.875rem;
 	}
 	.error {
+		flex-shrink: 0;
 		margin: 0;
+		overflow-wrap: anywhere;
 		color: var(--danger);
 		font-size: 0.8125rem;
 	}
@@ -142,6 +158,12 @@
 		flex-direction: row;
 		align-items: center;
 		justify-content: space-between;
+	}
+	.row-title {
+		flex: 1;
+	}
+	.row-text {
+		flex-shrink: 0;
 	}
 	.row-title,
 	.row-text {

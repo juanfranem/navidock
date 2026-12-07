@@ -1050,5 +1050,45 @@
     "code": "out_of_range"
    }
   ]
+ },
+ {
+  "name": "url with a bad escape",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": "https://a.lan/%zz"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "invalid_url"
+   }
+  ]
+ },
+ {
+  "name": "url with a control character",
+  "fields": [
+   {
+    "key": "url",
+    "type": "url",
+    "labelKey": "l",
+    "required": true
+   }
+  ],
+  "options": {
+   "url": "https://a.lan/a\tb"
+  },
+  "problems": [
+   {
+    "path": "options.url",
+    "code": "invalid_url"
+   }
+  ]
  }
 ]

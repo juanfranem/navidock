@@ -32,12 +32,10 @@
 	// svelte-ignore state_referenced_locally
 	let values = $state<Record<string, unknown>>(
 		Object.fromEntries(
-			entry.spec.fields.map((f) => [
-				f.key,
-				f.type === 'list' && !Array.isArray(value.options[f.key])
-					? []
-					: $state.snapshot(value.options[f.key])
-			])
+			entry.spec.fields.map((f) => {
+				const v = Object.hasOwn(value.options, f.key) ? value.options[f.key] : undefined;
+				return [f.key, f.type === 'list' && !Array.isArray(v) ? [] : $state.snapshot(v)];
+			})
 		)
 	);
 	// svelte-ignore state_referenced_locally

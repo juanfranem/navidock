@@ -196,12 +196,13 @@ export async function getValues(
 		if (!res.ok) return null;
 		const body: unknown = await res.json();
 		if (!isObject(body)) return null;
-		const out: ValueMap = {};
-		for (const [id, raw] of Object.entries(body)) {
-			const r = parseResult(raw);
-			if (r) out[id] = r;
-		}
-		return out;
+		// fromEntries makes every id an own property, "__proto__" included.
+		return Object.fromEntries(
+			Object.entries(body).flatMap(([id, raw]): [string, ValueResult][] => {
+				const r = parseResult(raw);
+				return r ? [[id, r]] : [];
+			})
+		);
 	} catch {
 		return null;
 	}

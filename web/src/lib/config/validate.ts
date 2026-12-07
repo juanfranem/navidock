@@ -19,7 +19,13 @@ function text(s: string, required: boolean, max: number): string | undefined {
 	return undefined;
 }
 
+// Go's url.Parse refuses these; the browser's URL parser would quietly fix them.
+// eslint-disable-next-line no-control-regex -- control characters are the point
+const NOT_PARSED_BY_GO = /[\x00-\x1f\x7f]|%(?![0-9a-fA-F]{2})/;
+
+/** Same rule as Go's IsWebURL: absolute http/https with a host. */
 export function isWebURL(s: string): boolean {
+	if (NOT_PARSED_BY_GO.test(s)) return false;
 	try {
 		const u = new URL(s);
 		return (u.protocol === 'http:' || u.protocol === 'https:') && u.host !== '';

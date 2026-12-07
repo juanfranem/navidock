@@ -54,7 +54,7 @@ const catalog = {
 					stat: false,
 					ttlSec: 1800,
 					w: 2,
-					h: 1,
+					h: 2,
 					fields: [{ key: 'place', type: 'text', labelKey: 'f.place', required: true }]
 				}
 			],
@@ -103,7 +103,7 @@ function makeDoc() {
 								options: { label: 'Router', url: 'http://192.168.1.1' }
 							},
 							{ id: 'cNews', type: 'demo.news', w: 2, h: 2, options: news },
-							{ id: 'cWeather', type: 'demo.weather', w: 2, h: 1, options: { place: 'Madrid' } },
+							{ id: 'cWeather', type: 'demo.weather', w: 2, h: 2, options: { place: 'Madrid' } },
 							{ id: 'cStat', type: 'demo.news', w: 1, h: 1, variant: 'stat', options: news },
 							{ id: 'cGone', type: 'gone.card', w: 1, h: 1, options: {} }
 						]
@@ -315,7 +315,7 @@ test.describe('states', () => {
 		await expect(stale.getByTestId('integration-error')).toHaveCount(0);
 
 		const row = page.locator('.section[data-layout="list"] [data-testid="integration"]');
-		await expect(row.getByTestId('integration-value')).toHaveCSS('opacity', '0.5');
+		await expect(row.getByTestId('integration-value')).toHaveCSS('opacity', '0.75');
 		await expect(row.getByTestId('integration-error')).toHaveText(
 			'The service took too long to answer'
 		);
@@ -452,4 +452,17 @@ test('card labels follow the locale with an English fallback', async ({ browser 
 		page.locator('[data-view="forecast"]').getByRole('img', { name: 'Lluvia' })
 	).toBeVisible();
 	await context.close();
+});
+
+test('a failing values request shows an error instead of loading forever', async ({ page }) => {
+	await mock(page);
+	// Registered last, so it wins over the mock's values route.
+	await page.route('**/api/values*', (route) => route.fulfill({ status: 500, body: '' }));
+	await page.goto('/');
+	await expect(page.getByTestId('integration-error')).toHaveCount(4);
+	await expect(page.getByTestId('integration-loading')).toHaveCount(0);
+	await expect(page.getByTestId('integration-error').first()).toHaveText(
+		'Something went wrong getting the data'
+	);
+	await expect(page.locator('.section[data-layout="list"]')).toContainText('News');
 });
