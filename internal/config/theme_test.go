@@ -37,10 +37,8 @@ func TestSharedThemeCases(t *testing.T) {
 			case err != nil:
 				t.Fatal(err)
 			default:
-				v := validator{}
-				v.theme("t", th)
-				for _, p := range v.problems {
-					got[strings.TrimPrefix(p.Path, "t.")] = p.Code
+				for _, p := range ValidateTheme(th) {
+					got[p.Path] = p.Code
 				}
 			}
 			if !reflect.DeepEqual(got, c.Problems) {

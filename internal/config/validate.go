@@ -63,7 +63,7 @@ func Validate(doc Document) []Problem {
 	if doc.Version != CurrentVersion {
 		v.add("version", CodeUnsupportedVersion)
 	}
-	v.theme("settings.theme", doc.Settings.Theme)
+	v.theme("settings.theme.", doc.Settings.Theme)
 	if len(doc.Settings.CustomCSS) > MaxCustomCSS {
 		v.add("settings.customCss", CodeTooLong)
 	}
