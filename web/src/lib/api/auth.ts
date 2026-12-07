@@ -10,7 +10,8 @@ export type AuthError =
 	| { kind: 'not_configured' }
 	| { kind: 'unauthenticated' }
 	| { kind: 'forbidden' }
-	| { kind: 'busy' }
+	/** 503; sso: the sign-in provider, not NaviDock, cannot answer. */
+	| { kind: 'busy'; sso?: true }
 	| { kind: 'invalid'; details: Problem[] }
 	| { kind: 'network' }
 	| { kind: 'http'; status: number };
@@ -54,7 +55,7 @@ async function toError(res: Response): Promise<AuthError> {
 				retryAfter: Number(res.headers.get('Retry-After')) || 60
 			};
 		case 503:
-			return { kind: 'busy' };
+			return body.error === 'sso_unavailable' ? { kind: 'busy', sso: true } : { kind: 'busy' };
 	}
 	return { kind: 'http', status: res.status };
 }
@@ -205,11 +206,15 @@ export function ssoLoginURL(next: string | null | undefined): string {
 	return `/api/auth/oidc/login?next=${encodeURIComponent(safeReturnPath(next))}`;
 }
 
-/** POST /api/auth/oidc/link: the provider URL to send the browser to. */
+/**
+ * POST /api/auth/oidc/link with the current password (#51): the provider URL
+ * to send the browser to.
+ */
 export async function linkSSO(
+	password: string,
 	fetcher: typeof fetch = fetch
 ): Promise<{ ok: true; value: string } | { ok: false; error: AuthError }> {
-	const r = await call(fetcher, '/api/auth/oidc/link', 'POST', {});
+	const r = await call(fetcher, '/api/auth/oidc/link', 'POST', { password });
 	if (!r.ok) return r;
 	try {
 		const b = (await r.res.json()) as { url?: unknown };

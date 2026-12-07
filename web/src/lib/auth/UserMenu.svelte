@@ -18,6 +18,7 @@
 
 	let menu = $state<HTMLDetailsElement>();
 	let changing = $state(false);
+	let linking = $state(false);
 	let changed = $state(false);
 
 	// The layout reacts to the new session: sign-in page or guest dashboard.
@@ -43,11 +44,12 @@
 		return () => clearTimeout(id);
 	});
 
-	// Linking goes through the provider; its code loads on first use.
-	async function link() {
+	// Linking asks for the password first (#51), then goes through the
+	// provider; its code loads on first use.
+	function link() {
 		if (menu) menu.open = false;
 		ssoError = null;
-		ssoError = await (await import('./sso.js')).startLink();
+		linking = true;
 	}
 
 	async function unlink() {
@@ -91,6 +93,18 @@
 {/if}
 {#if ssoError}
 	<p class="error" role="alert">{$t(ssoError.key, ssoError.params)}</p>
+{/if}
+{#if linking && sso}
+	{#await import('./LinkDialog.svelte') then { default: LinkDialog }}
+		<LinkDialog
+			{name}
+			provider={sso.name}
+			onerror={(m: Message) => {
+				ssoError = m;
+			}}
+			onclose={() => (linking = false)}
+		/>
+	{/await}
 {/if}
 {#if changing}
 	{#await import('./PasswordDialog.svelte') then { default: PasswordDialog }}

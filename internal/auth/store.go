@@ -455,6 +455,14 @@ func (s *Service) Logout(token string) {
 	}
 }
 
+// VerifyPassword checks name's current password with the login throttle,
+// for actions that need proof beyond the session (linking single sign-on,
+// #51 = A). It returns ErrInvalidCredentials or a *BlockedError like a login.
+func (s *Service) VerifyPassword(ip, name, password string) error {
+	_, err := s.checkCredentials(ip, name, password)
+	return err
+}
+
 // ChangePassword sets a user's new password after checking the current one,
 // and ends that user's sessions other than keepToken.
 func (s *Service) ChangePassword(ip, name, current, next, keepToken string) error {

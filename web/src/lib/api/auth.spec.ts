@@ -231,20 +231,27 @@ describe('single sign-on', () => {
 
 	it('starts linking and returns the provider URL', async () => {
 		const f = reply(200, '{"url":"https://idp.example/authorize?x=1"}');
-		expect(await linkSSO(f)).toEqual({ ok: true, value: 'https://idp.example/authorize?x=1' });
+		expect(await linkSSO('pw-1', f)).toEqual({
+			ok: true,
+			value: 'https://idp.example/authorize?x=1'
+		});
 		expect(f).toHaveBeenCalledWith(
 			'/api/auth/oidc/link',
-			expect.objectContaining({ method: 'POST', body: '{}' })
+			expect.objectContaining({ method: 'POST', body: '{"password":"pw-1"}' })
 		);
-		expect(await linkSSO(reply(200, '{}'))).toEqual({
+		expect(await linkSSO('pw-1', reply(401, '{"error":"invalid_credentials"}'))).toEqual({
+			ok: false,
+			error: { kind: 'invalid_credentials' }
+		});
+		expect(await linkSSO('pw-1', reply(200, '{}'))).toEqual({
 			ok: false,
 			error: { kind: 'http', status: 200 }
 		});
-		expect(await linkSSO(reply(401, '{"error":"unauthenticated"}'))).toEqual({
+		expect(await linkSSO('pw-1', reply(401, '{"error":"unauthenticated"}'))).toEqual({
 			ok: false,
 			error: { kind: 'unauthenticated' }
 		});
-		expect(await linkSSO(reply(404, '{"error":"sso_not_configured"}'))).toEqual({
+		expect(await linkSSO('pw-1', reply(404, '{"error":"sso_not_configured"}'))).toEqual({
 			ok: false,
 			error: { kind: 'not_configured' }
 		});
