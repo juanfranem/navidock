@@ -155,11 +155,12 @@ func scanTag(b []byte) (attrs, end int, selfClosing bool) {
 	return attrs, -1, false
 }
 
-// errInternalSubset refuses a declaration with an internal subset
-// (<!DOCTYPE x [ … ]>). Feeds have no use for one, DTDs are never expanded,
-// and where it ends is read differently by encoding/xml (first '>') and by
-// XML itself (after ']'), which would let a body hide from checkShape.
-var errInternalSubset = errors.New("a declaration with an internal subset")
+// errInternalSubset refuses a declaration with an internal subset or nested
+// markup (<!DOCTYPE x [ … ]>, <!DOCTYPE x <!-- … -->>). Feeds have no use
+// for either, DTDs are never expanded, and where such a declaration ends is
+// read differently by encoding/xml and by a simple scan, which would let a
+// body hide from checkShape.
+var errInternalSubset = errors.New("a declaration with an internal subset or nested markup")
 
 // declEnd returns the index just past a <!…> declaration, ending it at the
 // first '>' outside quotes as encoding/xml does, or -1. A '[' in it is
@@ -174,7 +175,10 @@ func declEnd(b []byte) (int, error) {
 			}
 		case c == '"' || c == '\'':
 			quote = c
-		case c == '[':
+		case c == '[', c == '<':
+			// Without '[' or a nested '<' (comments, markup) a declaration is
+			// text and quoted strings, so it ends at the first '>' outside
+			// quotes both here and in encoding/xml.
 			return 0, errInternalSubset
 		case c == '>':
 			return j + 1, nil

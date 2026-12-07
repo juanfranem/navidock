@@ -463,6 +463,9 @@ func TestParseMemoryIsBounded(t *testing.T) {
 		{"deep xhtml", pad(xhtml, `<a>`, ``), true},
 		{"deep nesting behind an unclosed DOCTYPE bracket", pad(`<!DOCTYPE x [>`+rss, `<a>`, `]>`), true},
 		{"many attributes behind an unclosed DOCTYPE bracket", pad(`<!DOCTYPE x [>`+rss+`<a`, ` b=">"`, `/></item></channel></rss>`), true},
+		{"deep nesting behind a comment in a DOCTYPE", pad(`<!DOCTYPE x <!-- ' -->>`+rss, `<a>`, `'>`), true},
+		{"many attributes behind a comment in a DOCTYPE", pad(`<!DOCTYPE x <!-- ' -->>`+rss+`<a`, ` b="1"`, `/><b>'></b></item></channel></rss>`), true},
+		{"markup in a DOCTYPE", pad(`<!DOCTYPE x <y> >`+rss, `<a/>`, `</item></channel></rss>`), true},
 		{"plain DOCTYPE", pad(`<!DOCTYPE rss SYSTEM "x">`+rss, `<a/>`, `</item></channel></rss>`), false},
 	}
 	for _, c := range cases {
