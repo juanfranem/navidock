@@ -18,7 +18,7 @@ A user creates a "Jellyfin" connection (server URL + API key), adds a "Jellyfin:
 - [x] AC6: link: `{base}/web/#/details?id={Id}&serverId={ServerId}` (ServerId query-escaped, `&serverId=` omitted when empty), only when `Id` is 32 hex digits or a hyphenated UUID; otherwise the item has no `url`. With a sub-path base the link keeps it.
 - [x] AC7: `TestConnection` sends `GET {base}/System/Info`; 2xx with a JSON object → success; errors as AC4. Through the `Fetcher` without a saved secret the card shows `missing_secret` and the test server receives no request; with a secret saved for another origin, likewise.
 - [x] AC8: no request leaves the bound origin: a redirect from `{base}/Items` to another host is followed under the outbound rules but carries no `Authorization` header (host injector test with a second `httptest` server).
-- [ ] AC9: Playwright flow against the real server, upstream served by a local HTTP server started in the test file (as `web/e2e/news.e2e.ts`): open Connections, add a Jellyfin connection with the local URL and a key, save, add a "Jellyfin: recently added" card, see the fixture titles; the local server asserts the `Authorization` header.
+- [x] AC9: Playwright flow against the real server, upstream served by a local HTTP server started in the test file (as `web/e2e/news.e2e.ts`): open Connections, add a Jellyfin connection with the local URL and a key, save, add a "Jellyfin: recently added" card, see the fixture titles; the local server asserts the `Authorization` header.
 - [ ] AC10: `go test -race ./...`, `make lint` and the frontend unit tests pass; README lists the card; initial JS size reported in the PR (no new chunk expected: no new view).
 
 ## Design notes
