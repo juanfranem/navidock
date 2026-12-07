@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/secrets"
 )
 
 func noEnv(string) string { return "" }
@@ -369,4 +370,42 @@ func TestStartupMigratesV6Config(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatal("config.json was not migrated")
+}
+
+func TestCorruptSecretsFileStopsStartup(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, secrets.FileName), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if code := run(t.Context(), []string{"-addr", freeAddr(t), "-data", dir}, noEnv, &out); code != 1 {
+		t.Fatalf("exit %d, want 1; output %s", code, out.String())
+	}
+}
+
+// At start-up, secrets of connections the document does not have are dropped.
+func TestOpenSecretsDropsUnknownConnections(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, secrets.FileName)
+	old, err := secrets.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := old.Set("gone", "fake", "https://a.example", false, "v"); err != nil {
+		t.Fatal(err)
+	}
+	store, err := config.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := openSecrets(dir, store); err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := secrets.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := reloaded.Secret("gone"); ok {
+		t.Fatal("secret of an unknown connection kept")
+	}
 }

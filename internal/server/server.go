@@ -11,10 +11,12 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/secrets"
 	"github.com/juanfranem/navidock/internal/status"
 )
 
@@ -48,8 +50,11 @@ type Options struct {
 	// an empty one.
 	Integrations *integration.Catalog
 	// Values fetches integration card values; nil means a default fetcher
-	// for Integrations.
+	// for Integrations and Secrets.
 	Values *integration.Fetcher
+	// Secrets holds the connections' secrets (ADR 0023); nil keeps them in
+	// memory only.
+	Secrets *secrets.Store
 	// Plugins installs and removes plugins (M8d); nil leaves the
 	// /api/plugins routes out.
 	Plugins *PluginOptions
@@ -89,7 +94,12 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 			t.writeOnly("/api/auth/oidc/link", o.link)
 		}
 	}
-	t.protected("/api/config", configHandler(opts.Config))
+	sec := opts.Secrets
+	if sec == nil {
+		sec = secrets.NewMemory()
+	}
+	writes := &sync.Mutex{}
+	t.protected("/api/config", configHandler(opts.Config, sec, writes))
 	checker := opts.Status
 	if checker == nil {
 		checker = status.New("NaviDock/" + opts.Version)
@@ -100,9 +110,12 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t.protected("/api/integrations", integrationsHandler(opts.Integrations))
 	values := opts.Values
 	if values == nil {
-		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version})
+		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: sec})
 	}
-	t.protected("/api/values", valuesHandler(opts.Config, opts.Integrations, values))
+	t.protected("/api/values", valuesHandler(opts.Config, opts.Integrations, values, sec))
+	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes}
+	t.writeOnly("/api/connections/{id}/secret", conns.secret)
+	t.writeOnly("/api/connections/{id}/test", conns.test)
 	if opts.Plugins != nil {
 		t.plugins(&pluginHandlers{
 			store: opts.Plugins.Store, github: opts.Plugins.GitHub, catalog: opts.Integrations,

@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"slices"
 	"syscall"
 	"time"
@@ -22,6 +24,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/builtin"
 	"github.com/juanfranem/navidock/internal/plugin"
+	"github.com/juanfranem/navidock/internal/secrets"
 	"github.com/juanfranem/navidock/internal/server"
 	"github.com/juanfranem/navidock/web"
 )
@@ -119,6 +122,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		log.Error("cannot load config", "data", *dataDir, "err", err)
 		return 1
 	}
+	secretStore, err := openSecrets(*dataDir, store)
+	if err != nil {
+		log.Error("cannot load connection secrets", "data", *dataDir, "err", err)
+		return 1
+	}
 	opts := server.Options{
 		Version:        version,
 		Static:         web.FS(),
@@ -131,13 +139,33 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		OIDC:           newOIDC(oidcCfg),
 		Integrations:   integrations,
 		Plugins:        &server.PluginOptions{Store: plugins, GitHub: plugin.GitHub{UserAgent: "NaviDock/" + version}},
-		Values:         integration.NewFetcher(integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + version}),
+		Values:         integration.NewFetcher(integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + version, Secrets: secretStore}),
+		Secrets:        secretStore,
 	}
 	if err := serve(ctx, *addr, server.New(opts), log); err != nil {
 		log.Error("server stopped", "err", err)
 		return 1
 	}
 	return 0
+}
+
+// openSecrets loads the connection secrets and drops those of connections
+// the stored document no longer has (ADR 0023 Decision 3).
+func openSecrets(dataDir string, store *config.Store) (*secrets.Store, error) {
+	s, err := secrets.Open(filepath.Join(dataDir, secrets.FileName))
+	if err != nil {
+		return nil, err
+	}
+	body, _ := store.Get()
+	var doc config.Document
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return nil, err
+	}
+	keep := make(map[string]bool, len(doc.Connections))
+	for _, c := range doc.Connections {
+		keep[c.ID] = true
+	}
+	return s, s.Retain(keep)
 }
 
 // loadIntegrations builds the catalog: the built-ins plus, unless

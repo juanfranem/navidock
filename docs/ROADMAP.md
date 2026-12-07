@@ -28,7 +28,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M4b | Integrations: fetching, cache & values API (server) | M4a | done |
 | M4c | Integrations: card forms, views & stat variant (UI) | M4b | done |
 | M4d1 | Integrations: connections, contract & config (server) | M4c | done |
-| M4d2 | Integrations: secrets store, API & injection (server) 🔒 | M4d1 | todo |
+| M4d2 | Integrations: secrets store, API & injection (server) 🔒 | M4d1 | done |
 | M4d3 | Integrations: Connections dialog (UI) 🔒 | M4d2 | todo |
 | M4e | Integrations: news (RSS/Atom) 🔒 | M4c | done |
 | M4f | Integrations: AEMET forecast 🔒 | M4d3 | todo |

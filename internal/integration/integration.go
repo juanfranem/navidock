@@ -157,6 +157,26 @@ type Connection struct {
 	SecretRev string
 }
 
+// Secret is a connection's stored secret as the host injects it (ADR 0023):
+// bound to the integration and origin it was saved for. Integrations never
+// receive it; only the fetcher's transport does.
+type Secret struct {
+	// InsecureTLS records that the secret was saved for a connection that
+	// skips certificate checks; one saved with checks on is never sent
+	// without them.
+	InsecureTLS bool
+	Integration string
+	Origin      string
+	Value       string
+	// Rev changes on every save; it takes part in the cache key.
+	Rev string
+}
+
+// SecretSource looks up the secret saved for a connection id.
+type SecretSource interface {
+	Secret(connID string) (Secret, bool)
+}
+
 // Env is what the host gives an integration to fetch with.
 type Env struct {
 	// HTTP is built by the host with the outbound rules (ADR 0018).
@@ -205,4 +225,11 @@ func (e *Error) Unwrap() error { return e.Err }
 type Problem struct {
 	Path string `json:"path"`
 	Code string `json:"code"`
+}
+
+// BoundTo reports whether the secret may be sent for conn of integration
+// id: saved for that integration and origin, and not saved with certificate
+// checks on for a connection that now skips them (ADR 0023).
+func (s Secret) BoundTo(id string, conn Connection) bool {
+	return s.Integration == id && s.Origin == conn.Origin && (s.InsecureTLS || !conn.InsecureTLS)
 }

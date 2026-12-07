@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -51,6 +52,9 @@ type FetcherOptions struct {
 	UserAgent string
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// Secrets holds the connections' secrets (ADR 0023); nil means none are
+	// saved, so cards whose connection needs one show missing_secret.
+	Secrets SecretSource
 }
 
 // Fetcher fetches card values on demand and caches them (ADR 0016): a value
@@ -58,6 +62,7 @@ type FetcherOptions struct {
 // runs; errors keep the last value and back off.
 type Fetcher struct {
 	cat       *Catalog
+	secrets   SecretSource
 	userAgent string
 	// clientTimeout bounds a whole fetch's requests, a backstop for
 	// integrations that forget to use their context.
@@ -100,6 +105,7 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 	}
 	return &Fetcher{
 		cat:           cat,
+		secrets:       o.Secrets,
 		clientTimeout: fetchDeadline,
 		userAgent:     o.UserAgent,
 		now:           now,
@@ -114,7 +120,7 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 // address after a public one" rule keeps its state per client (ADR 0019
 // Q3 = B), and skipping certificate checks only when the card's connection
 // opted in (Q6 = A).
-func (f *Fetcher) clientFor(conn *Connection) *http.Client {
+func (f *Fetcher) clientFor(conn *Connection, sec *boundSecret) *http.Client {
 	opts := outbound.Options{
 		Timeout:            phaseTimeout,
 		MaxRedirects:       maxRedirects,
@@ -130,7 +136,11 @@ func (f *Fetcher) clientFor(conn *Connection) *http.Client {
 		}
 	}
 	client := outbound.NewClient(opts)
-	client.Transport = userAgent{base: client.Transport, ua: f.userAgent}
+	base := client.Transport
+	if sec != nil {
+		base = secretTransport{base: base, secret: *sec}
+	}
+	client.Transport = userAgent{base: base, ua: f.userAgent}
 	client.Timeout = f.clientTimeout
 	follow := client.CheckRedirect
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
@@ -266,7 +276,7 @@ func (f *Fetcher) start(reg *Registry, card Card) Pending {
 	if !running {
 		cl = &call{done: make(chan struct{})}
 		f.inflight[key] = cl
-		go f.run(key, spec, impl, card, cl)
+		go f.run(key, spec, impl, card, secretSpecOf(reg, card.Type), cl)
 	}
 	if e != nil && e.value != nil {
 		return done(e.result(now))
@@ -316,9 +326,9 @@ func (e *cacheEntry) result(now time.Time) Result {
 	return r
 }
 
-func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, cl *call) {
+func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, sspec *SecretSpec, cl *call) {
 	f.sem <- struct{}{}
-	value, err := f.fetch(spec, impl, card)
+	value, err := f.fetch(spec, impl, card, sspec)
 	<-f.sem
 
 	f.mu.Lock()
@@ -346,8 +356,16 @@ func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, cl
 	close(cl.done)
 }
 
-// fetch runs one Fetch under the deadline and checks what it returns.
-func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card) (v Value, err error) {
+// fetch runs one Fetch under the deadline and checks what it returns. A
+// card whose connection needs a secret that is not saved, or was saved for
+// another integration or origin, fails with missing_secret before any
+// request is sent.
+func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec *SecretSpec) (v Value, err error) {
+	integrationID, _, _ := SplitType(card.Type)
+	sec, err := f.bind(integrationID, sspec, card.Connection)
+	if err != nil {
+		return Value{}, err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), f.deadline)
 	defer cancel()
 	defer func() {
@@ -355,23 +373,8 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card) (v Value, er
 			v, err = Value{}, invalidValue("fetch panicked: %v", p)
 		}
 	}()
-	clients := []*http.Client{f.clientFor(card.Connection)}
-	var mu sync.Mutex
-	defer func() {
-		mu.Lock()
-		defer mu.Unlock()
-		for _, c := range clients {
-			c.CloseIdleConnections()
-		}
-	}()
-	newHTTP := func() *http.Client {
-		c := f.clientFor(card.Connection)
-		mu.Lock()
-		defer mu.Unlock()
-		clients = append(clients, c)
-		return c
-	}
-	env := Env{HTTP: clients[0], NewHTTP: newHTTP, UserAgent: f.userAgent, Now: f.now}
+	env, closeAll := f.env(card.Connection, sec)
+	defer closeAll()
 	v, err = impl.Fetch(ctx, card, env)
 	if err != nil {
 		return Value{}, err
@@ -383,6 +386,113 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card) (v Value, er
 		return Value{}, invalidValue("value larger than %d bytes", maxValueBytes)
 	}
 	return v, nil
+}
+
+// env builds what one fetch or test gets: a client for conn with sec
+// injected, NewHTTP making more of the same, and a func closing them all.
+func (f *Fetcher) env(conn *Connection, sec *boundSecret) (Env, func()) {
+	clients := []*http.Client{f.clientFor(conn, sec)}
+	var mu sync.Mutex
+	newHTTP := func() *http.Client {
+		c := f.clientFor(conn, sec)
+		mu.Lock()
+		defer mu.Unlock()
+		clients = append(clients, c)
+		return c
+	}
+	closeAll := func() {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, c := range clients {
+			c.CloseIdleConnections()
+		}
+	}
+	return Env{HTTP: clients[0], NewHTTP: newHTTP, UserAgent: f.userAgent, Now: f.now}, closeAll
+}
+
+// secretSpecOf returns the secret spec of the integration of cardType, or
+// nil when its connections take none.
+func secretSpecOf(reg *Registry, cardType string) *SecretSpec {
+	id, _, _ := SplitType(cardType)
+	if m, _, ok := reg.Integration(id); ok && m.Connection != nil {
+		return m.Connection.Secret
+	}
+	return nil
+}
+
+// boundSecret is a secret and where it goes.
+type boundSecret struct {
+	spec   SecretSpec
+	secret Secret
+}
+
+// bind returns the secret conn's requests carry: nil when the integration
+// takes none, missing_secret when none is saved for conn or the saved one is
+// bound to another integration or origin (ADR 0019 Q4 = A).
+func (f *Fetcher) bind(integrationID string, sspec *SecretSpec, conn *Connection) (*boundSecret, error) {
+	if sspec == nil || conn == nil {
+		return nil, nil
+	}
+	missing := &Error{Code: CodeMissingSecret}
+	if f.secrets == nil {
+		return nil, missing
+	}
+	s, ok := f.secrets.Secret(conn.ID)
+	if !ok || !s.BoundTo(integrationID, *conn) {
+		return nil, missing
+	}
+	return &boundSecret{spec: *sspec, secret: s}, nil
+}
+
+// secretTransport adds a secret to every request, and every redirect hop,
+// whose origin is the one the secret is bound to; other requests go out
+// without it (ADR 0023 Decision 2). The caller's request is never changed.
+type secretTransport struct {
+	base   http.RoundTripper
+	secret boundSecret
+}
+
+func (t secretTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if o, ok := Origin(r.URL); !ok || o != t.secret.secret.Origin {
+		return t.base.RoundTrip(r)
+	}
+	sent := r.Clone(r.Context())
+	name, value := t.secret.spec.Name, t.secret.secret.Value
+	switch t.secret.spec.In {
+	case SecretInHeader:
+		sent.Header.Set(name, t.secret.spec.Prefix+value)
+	case SecretInQuery:
+		sent.URL.RawQuery = withQueryParam(sent.URL.RawQuery, name, value)
+	}
+	resp, err := t.base.RoundTrip(sent)
+	if resp != nil {
+		// The response points at the request the integration made, so the
+		// secret never reaches its code through resp.Request.
+		resp.Request = r
+	}
+	return resp, err
+}
+
+// withQueryParam sets name=value in rawQuery, dropping any pair already
+// named name and leaving every other pair exactly as the integration wrote
+// it (order, encoding, bare keys).
+func withQueryParam(rawQuery, name, value string) string {
+	var kept []string
+	for pair := range strings.SplitSeq(rawQuery, "&") {
+		key, _, _ := strings.Cut(pair, "=")
+		if k, err := url.QueryUnescape(key); pair == "" || err == nil && k == name {
+			continue
+		}
+		kept = append(kept, pair)
+	}
+	return strings.Join(append(kept, url.QueryEscape(name)+"="+url.QueryEscape(value)), "&")
+}
+
+// CloseIdleConnections passes http.Client.CloseIdleConnections through.
+func (t secretTransport) CloseIdleConnections() {
+	if c, ok := t.base.(interface{ CloseIdleConnections() }); ok {
+		c.CloseIdleConnections()
+	}
 }
 
 // errorInfo turns a fetch error into its stable code.
@@ -414,4 +524,39 @@ func backOff(n int, ttl time.Duration) time.Duration {
 // String helps debugging.
 func (r Result) String() string {
 	return fmt.Sprintf("value=%v stale=%v err=%+v", r.Value != nil, r.Stale, r.Error)
+}
+
+// TestConnection runs tester's check of conn with the rules of a fetch: the
+// same semaphore, deadline and outbound client, and secret injection when
+// the integration takes a secret (ADR 0023 Decision 4). secret is the one to
+// send, already checked by the caller to belong to conn; nil with a sspec
+// is missing_secret. ctx is the caller's (the HTTP request's): a caller that
+// goes away stops waiting. It returns nil when the check passes.
+func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, conn Connection, sspec *SecretSpec, secret *Secret) (info *ErrorInfo) {
+	select {
+	case f.sem <- struct{}{}:
+	case <-ctx.Done():
+		return errorInfo(ctx.Err(), f.now())
+	}
+	defer func() { <-f.sem }()
+	ctx, cancel := context.WithTimeout(ctx, f.deadline)
+	defer cancel()
+	var bound *boundSecret
+	if sspec != nil {
+		if secret == nil {
+			return errorInfo(&Error{Code: CodeMissingSecret}, f.now())
+		}
+		bound = &boundSecret{spec: *sspec, secret: *secret}
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			info = errorInfo(invalidValue("test panicked: %v", p), f.now())
+		}
+	}()
+	env, closeAll := f.env(&conn, bound)
+	defer closeAll()
+	if err := tester.TestConnection(ctx, conn, env); err != nil {
+		return errorInfo(err, f.now())
+	}
+	return nil
 }
