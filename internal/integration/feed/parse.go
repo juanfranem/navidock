@@ -1,4 +1,7 @@
-package news
+// Package feed reads RSS 2.0 and Atom 1.0 documents for the integrations that
+// show feeds (news, youtube), keeping only what a card shows as plain text
+// with http/https links (M4e, ADR 0040).
+package feed
 
 import (
 	"bytes"
@@ -28,30 +31,32 @@ const (
 	maxDepth = 64
 )
 
-// feed is one parsed source.
-type feed struct {
-	title string
-	items []item
+// Feed is one parsed document.
+type Feed struct {
+	Title string
+	Items []Item
 }
 
-// item is one entry; time is zero when the feed gives none that parses.
-type item struct {
-	title, url, summary, source string
-	time                        time.Time
+// Item is one entry. Published is RSS pubDate or Atom published, Updated is
+// Atom updated; each is zero when the feed gives none that parses. URL is an
+// absolute http/https URL or empty.
+type Item struct {
+	Title, URL, Summary string
+	Published, Updated  time.Time
 }
 
 var errNotFeed = errors.New("not an RSS 2.0 or Atom 1.0 feed")
 
-// parse reads an RSS 2.0 or Atom 1.0 document. base is the URL the body came
+// Parse reads an RSS 2.0 or Atom 1.0 document. base is the URL the body came
 // from, for relative links. The document is read as a stream and only the
 // elements a card shows are kept, so a hostile body cannot make the parser
 // hold much more than the body itself. DTDs are never expanded (encoding/xml
 // does not), HTML named entities are accepted and only the encodings textenc
 // knows are.
-func parse(body []byte, base *url.URL) (feed, error) {
+func Parse(body []byte, base *url.URL) (Feed, error) {
 	body = bytes.TrimPrefix(body, []byte("\xef\xbb\xbf"))
 	if err := checkShape(body); err != nil {
-		return feed{}, err
+		return Feed{}, err
 	}
 	dec := xml.NewDecoder(bytes.NewReader(body))
 	dec.Strict = true
@@ -60,7 +65,7 @@ func parse(body []byte, base *url.URL) (feed, error) {
 	for {
 		tok, err := dec.Token()
 		if err != nil {
-			return feed{}, err
+			return Feed{}, err
 		}
 		start, ok := tok.(xml.StartElement)
 		if !ok {
@@ -72,7 +77,7 @@ func parse(body []byte, base *url.URL) (feed, error) {
 		case start.Name.Space == atomNS && start.Name.Local == "feed":
 			return parseAtom(dec, base)
 		}
-		return feed{}, errNotFeed
+		return Feed{}, errNotFeed
 	}
 }
 
@@ -280,11 +285,11 @@ func attr(el xml.StartElement, name string) string {
 	return ""
 }
 
-func parseRSS(dec *xml.Decoder, start xml.StartElement, base *url.URL) (feed, error) {
+func parseRSS(dec *xml.Decoder, start xml.StartElement, base *url.URL) (Feed, error) {
 	if v := attr(start, "version"); !strings.HasPrefix(v, "2.") {
-		return feed{}, fmt.Errorf("RSS version %q: %w", v, errNotFeed)
+		return Feed{}, fmt.Errorf("RSS version %q: %w", v, errNotFeed)
 	}
-	var f feed
+	var f Feed
 	haveTitle := false
 	err := children(dec, func(el xml.StartElement) error {
 		if el.Name.Space != "" || el.Name.Local != "channel" {
@@ -295,11 +300,11 @@ func parseRSS(dec *xml.Decoder, start xml.StartElement, base *url.URL) (feed, er
 			case el.Name.Space != "":
 			case el.Name.Local == "title" && !haveTitle:
 				s, err := readText(dec)
-				f.title, haveTitle = htmlToText(s), true
+				f.Title, haveTitle = htmlToText(s), true
 				return err
-			case el.Name.Local == "item" && len(f.items) < maxItemsPerFeed:
+			case el.Name.Local == "item" && len(f.Items) < maxItemsPerFeed:
 				it, err := rssItem(dec, base)
-				f.items = append(f.items, it)
+				f.Items = append(f.Items, it)
 				return err
 			}
 			return dec.Skip()
@@ -308,8 +313,8 @@ func parseRSS(dec *xml.Decoder, start xml.StartElement, base *url.URL) (feed, er
 	return f, err
 }
 
-func rssItem(dec *xml.Decoder, base *url.URL) (item, error) {
-	var it item
+func rssItem(dec *xml.Decoder, base *url.URL) (Item, error) {
+	var it Item
 	var link, guid string
 	permaLink := true
 	seen := map[string]bool{}
@@ -325,38 +330,38 @@ func rssItem(dec *xml.Decoder, base *url.URL) (item, error) {
 		s, err := readText(dec)
 		switch local {
 		case "title":
-			it.title = htmlToText(s)
+			it.Title = htmlToText(s)
 		case "link":
 			link = s
 		case "guid":
 			guid, permaLink = s, attr(el, "isPermaLink") != "false"
 		case "pubDate":
-			it.time, _ = parseRSSDate(s)
+			it.Published, _ = parseRSSDate(s)
 		case "description":
-			it.summary = htmlToText(s)
+			it.Summary = htmlToText(s)
 		}
 		return err
 	})
-	it.url = resolve(base, link)
-	if it.url == "" && permaLink {
-		it.url = absoluteWeb(guid)
+	it.URL = resolve(base, link)
+	if it.URL == "" && permaLink {
+		it.URL = absoluteWeb(guid)
 	}
 	return it, err
 }
 
-func parseAtom(dec *xml.Decoder, base *url.URL) (feed, error) {
-	var f feed
+func parseAtom(dec *xml.Decoder, base *url.URL) (Feed, error) {
+	var f Feed
 	haveTitle := false
 	err := children(dec, func(el xml.StartElement) error {
 		switch {
 		case el.Name.Space != atomNS:
 		case el.Name.Local == "title" && !haveTitle:
 			s, err := atomText(dec, el)
-			f.title, haveTitle = s, true
+			f.Title, haveTitle = s, true
 			return err
-		case el.Name.Local == "entry" && len(f.items) < maxItemsPerFeed:
+		case el.Name.Local == "entry" && len(f.Items) < maxItemsPerFeed:
 			it, err := atomEntry(dec, base)
-			f.items = append(f.items, it)
+			f.Items = append(f.Items, it)
 			return err
 		}
 		return dec.Skip()
@@ -364,8 +369,8 @@ func parseAtom(dec *xml.Decoder, base *url.URL) (feed, error) {
 	return f, err
 }
 
-func atomEntry(dec *xml.Decoder, base *url.URL) (item, error) {
-	var it item
+func atomEntry(dec *xml.Decoder, base *url.URL) (Item, error) {
+	var it Item
 	var updated, published, summary, content string
 	seen := map[string]bool{}
 	err := children(dec, func(el xml.StartElement) error {
@@ -374,8 +379,8 @@ func atomEntry(dec *xml.Decoder, base *url.URL) (item, error) {
 			return dec.Skip()
 		}
 		if local == "link" {
-			if rel := attr(el, "rel"); it.url == "" && (rel == "" || rel == "alternate") {
-				it.url = resolve(base, attr(el, "href"))
+			if rel := attr(el, "rel"); it.URL == "" && (rel == "" || rel == "alternate") {
+				it.URL = resolve(base, attr(el, "href"))
 			}
 			return dec.Skip()
 		}
@@ -395,7 +400,7 @@ func atomEntry(dec *xml.Decoder, base *url.URL) (item, error) {
 		}
 		switch local {
 		case "title":
-			it.title = s
+			it.Title = s
 		case "summary":
 			summary = s
 		case "content":
@@ -407,17 +412,22 @@ func atomEntry(dec *xml.Decoder, base *url.URL) (item, error) {
 		}
 		return err
 	})
-	for _, s := range []string{updated, published} {
-		if t, err := time.Parse(time.RFC3339, strings.TrimSpace(s)); err == nil {
-			it.time = t
-			break
-		}
-	}
-	it.summary = summary
-	if it.summary == "" {
-		it.summary = content
+	it.Updated = atomDate(updated)
+	it.Published = atomDate(published)
+	it.Summary = summary
+	if it.Summary == "" {
+		it.Summary = content
 	}
 	return it, err
+}
+
+// atomDate reads an RFC 3339 date (Atom date construct), or zero.
+func atomDate(s string) time.Time {
+	t, err := time.Parse(time.RFC3339, strings.TrimSpace(s))
+	if err != nil {
+		return time.Time{}
+	}
+	return t
 }
 
 // atomText reads an Atom text construct (RFC 4287 §3.1): "text" is plain,

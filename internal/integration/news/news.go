@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/feed"
 )
 
 const (
@@ -34,6 +35,13 @@ const (
 	maxSummary = 500
 	maxSource  = 100
 )
+
+// item is one entry of the merged list; time is the entry's updated time,
+// else its published time, zero when the feed gives neither.
+type item struct {
+	title, url, summary, source string
+	time                        time.Time
+}
 
 // News implements integration.Integration.
 type News struct{}
@@ -90,7 +98,7 @@ func (News) Fetch(ctx context.Context, card integration.Card, env integration.En
 	if o.Limit <= 0 {
 		o.Limit = defaultLimit
 	}
-	feeds := make([]feed, len(o.Sources))
+	feeds := make([]feed.Feed, len(o.Sources))
 	errs := make([]error, len(o.Sources))
 	sem := make(chan struct{}, parallelSources)
 	var wg sync.WaitGroup
@@ -105,7 +113,7 @@ func (News) Fetch(ctx context.Context, card integration.Card, env integration.En
 	}
 	wg.Wait()
 
-	var ok []feed
+	var ok []feed.Feed
 	for i, f := range feeds {
 		if errs[i] == nil {
 			ok = append(ok, f)
@@ -117,7 +125,7 @@ func (News) Fetch(ctx context.Context, card integration.Card, env integration.En
 	items := merge(ok)
 	stat := &integration.Stat{Value: strconv.Itoa(countRecent(items, env.Now()))}
 	if len(o.Sources) == 1 {
-		stat.Label = cut(ok[0].title, maxSource)
+		stat.Label = cut(ok[0].Title, maxSource)
 	}
 	data, err := listData(items[:min(len(items), o.Limit)])
 	if err != nil {
@@ -130,10 +138,10 @@ func (News) Fetch(ctx context.Context, card integration.Card, env integration.En
 // sources are unrelated URLs the user typed, so a public one must not stop a
 // LAN one in the same card; each still cannot redirect from a public address
 // to a local one (ADR 0019 Q3 = B).
-func fetchFeed(ctx context.Context, env integration.Env, src string) (feed, error) {
+func fetchFeed(ctx context.Context, env integration.Env, src string) (feed.Feed, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
-		return feed{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+		return feed.Feed{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
 	}
 	req.Header.Set("Accept", "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.1")
 	client := env.HTTP
@@ -142,19 +150,19 @@ func fetchFeed(ctx context.Context, env integration.Env, src string) (feed, erro
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return feed{}, err
+		return feed.Feed{}, err
 	}
 	if err := integration.StatusError(resp.StatusCode); err != nil {
 		_ = resp.Body.Close()
-		return feed{}, err
+		return feed.Feed{}, err
 	}
 	body, err := integration.ReadBody(resp, maxBodyBytes)
 	if err != nil {
-		return feed{}, err
+		return feed.Feed{}, err
 	}
-	f, err := parse(body, resp.Request.URL)
+	f, err := feed.Parse(body, resp.Request.URL)
 	if err != nil {
-		return feed{}, &integration.Error{Code: integration.CodeInvalidResponse, Err: err}
+		return feed.Feed{}, &integration.Error{Code: integration.CodeInvalidResponse, Err: err}
 	}
 	return f, nil
 }
@@ -162,17 +170,19 @@ func fetchFeed(ctx context.Context, env integration.Env, src string) (feed, erro
 // merge joins the feeds in source order: items without a title are skipped,
 // duplicates (same link, else same title and source) keep their first copy,
 // then dated items come newest first and undated ones after, in feed order.
-func merge(feeds []feed) []item {
+func merge(feeds []feed.Feed) []item {
 	seen := map[string]bool{}
 	var items []item
 	for _, f := range feeds {
-		source := cut(f.title, maxSource)
-		for _, it := range f.items {
-			it.title = cut(it.title, maxTitle)
+		source := cut(f.Title, maxSource)
+		for _, fi := range f.Items {
+			it := item{title: cut(fi.Title, maxTitle), url: fi.URL, summary: fi.Summary, source: source, time: fi.Updated}
+			if it.time.IsZero() {
+				it.time = fi.Published
+			}
 			if it.title == "" {
 				continue
 			}
-			it.source = source
 			key := "u\x00" + it.url
 			if it.url == "" {
 				key = "t\x00" + it.title + "\x00" + it.source

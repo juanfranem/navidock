@@ -25,6 +25,7 @@ The contract is in ADR 0014–0018 and 0023; `internal/integration/news` (M4e) i
 - Map statuses with `integration.StatusError(resp.StatusCode)`; read bodies with `integration.ReadBody(resp, limit)` (pick a limit for the service, close on every path).
 - Anything unparseable is `&integration.Error{Code: integration.CodeInvalidResponse, Err: err}`. Leave transport errors as they are: the fetcher turns them into `upstream_unreachable`, `upstream_timeout` or `blocked_address`.
 - Return plain text and http/https links only; `integration.CheckValue` cleans and cuts again, and a value over 64 KiB fails, so trim long lists yourself (see `news.listData`).
+- RSS/Atom feeds: parse with `internal/integration/feed` (`feed.Parse`, hardened, keeps `Published` and `Updated`); never a parser of your own. `internal/integration/youtube` (M7a) is the example with a fixed origin.
 - XML: `Strict = true`, `CharsetReader = textenc.Reader`, `Entity = xml.HTMLEntity` only if the format allows HTML entities; `encoding/xml` never expands DTDs. JSON: decode into small structs.
 - Concurrency inside one fetch is bounded (news: 2 at a time) and stops with `ctx`.
 
