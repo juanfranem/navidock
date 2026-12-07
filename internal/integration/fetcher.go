@@ -460,7 +460,7 @@ func (t secretTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	name, value := t.secret.spec.Name, t.secret.secret.Value
 	switch t.secret.spec.In {
 	case SecretInHeader:
-		sent.Header.Set(name, t.secret.spec.Prefix+value)
+		sent.Header.Set(name, t.secret.spec.Prefix+value+t.secret.spec.Suffix)
 	case SecretInQuery:
 		sent.URL.RawQuery = withQueryParam(sent.URL.RawQuery, name, value)
 	}

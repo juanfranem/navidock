@@ -123,6 +123,14 @@ func TestSecretGoesOnlyToItsOrigin(t *testing.T) {
 			func(r *http.Request) string { return r.Header.Get("Authorization") }, "Bearer k-1",
 		},
 		{
+			"header without prefix or suffix", SecretSpec{In: SecretInHeader, Name: "X-Api-Key"},
+			func(r *http.Request) string { return r.Header.Get("X-Api-Key") }, "k-1",
+		},
+		{
+			"header with prefix and suffix", SecretSpec{In: SecretInHeader, Name: "Authorization", Prefix: "MediaBrowser Token=\"", Suffix: "\""},
+			func(r *http.Request) string { return r.Header.Get("Authorization") }, "MediaBrowser Token=\"k-1\"",
+		},
+		{
 			"query", SecretSpec{In: SecretInQuery, Name: "api_key"},
 			func(r *http.Request) string { return r.URL.Query().Get("api_key") }, "k-1",
 		},
