@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -134,11 +135,51 @@ func TestV6FileLoadsUnchangedExceptVersion(t *testing.T) {
 	var before, after map[string]any
 	_ = json.Unmarshal(raw, &before)
 	_ = json.Unmarshal(body, &after)
-	if after["version"] != float64(7) {
+	if after["version"] != float64(CurrentVersion) {
 		t.Fatalf("version %v", after["version"])
 	}
-	before["version"] = float64(7)
+	before["version"] = float64(CurrentVersion)
 	if !reflect.DeepEqual(before, after) {
 		t.Fatalf("content changed:\n%s\nfrom\n%s", body, raw)
+	}
+}
+
+func TestV7FileLoadsAndSavesAsCurrentVersion(t *testing.T) {
+	raw, err := os.ReadFile("testdata/v7.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, FileName), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Load(dir, WithIntegrations(integrationtest.Catalog()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, etag := s.Get()
+	var before, after map[string]any
+	_ = json.Unmarshal(raw, &before)
+	_ = json.Unmarshal(body, &after)
+	if CurrentVersion != 8 || after["version"] != float64(CurrentVersion) {
+		t.Fatalf("CurrentVersion %d, served version %v", CurrentVersion, after["version"])
+	}
+	before["version"] = float64(CurrentVersion)
+	if !reflect.DeepEqual(before, after) {
+		t.Fatalf("content changed:\n%s\nfrom\n%s", body, raw)
+	}
+	doc, err := Decode(strings.NewReader(string(body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, _, err := s.Replace(etag, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(saved), fmt.Sprintf(`"version": %d`, CurrentVersion)) {
+		t.Fatalf("saved as %s", saved)
+	}
+	if bak, err := os.ReadFile(filepath.Join(dir, "config.v7.bak")); err != nil || string(bak) != string(raw) {
+		t.Fatalf("v7 backup = %s, %v", bak, err)
 	}
 }

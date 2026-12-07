@@ -16,7 +16,7 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 7
+const CurrentVersion = 8
 
 // migrations[v] upgrades a decoded version-v document to version v+1.
 var migrations = map[int]func(*Document){
@@ -34,6 +34,9 @@ var migrations = map[int]func(*Document){
 	// v7 only adds integration card types and the "stat" variant (M4a,
 	// ADR 0014/0017); every v6 document is a valid v7 document.
 	6: func(*Document) {},
+	// v8 accepts cards of external plugins ("<id>.<name>"), installed or not
+	// (M8b, ADR 0021); every v7 document is a valid v8 document.
+	7: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
