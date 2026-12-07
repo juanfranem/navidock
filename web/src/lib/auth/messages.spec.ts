@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { authMessage, fieldMessage } from './messages';
+
+describe('authMessage', () => {
+	it.each([
+		[{ kind: 'invalid_credentials' }, { key: 'auth.invalidCredentials' }],
+		[
+			{ kind: 'too_many_attempts', retryAfter: 900 },
+			{ key: 'auth.tooMany', params: { minutes: 15 } }
+		],
+		[
+			{ kind: 'too_many_attempts', retryAfter: 1 },
+			{ key: 'auth.tooMany', params: { minutes: 1 } }
+		],
+		[{ kind: 'busy' }, { key: 'auth.busy' }],
+		[{ kind: 'network' }, { key: 'auth.failed' }],
+		[{ kind: 'http', status: 500 }, { key: 'auth.failed' }],
+		[{ kind: 'unauthenticated' }, { key: 'errors.unauthenticated' }]
+	] as const)('%o', (error, want) => {
+		expect(authMessage(error)).toEqual(want);
+	});
+});
+
+describe('fieldMessage', () => {
+	it('maps server field codes', () => {
+		expect(fieldMessage('invalid_username')).toBe('auth.invalidUsername');
+		expect(fieldMessage('password_too_short')).toBe('auth.passwordTooShort');
+		expect(fieldMessage('password_too_long')).toBe('auth.passwordTooLong');
+		expect(fieldMessage('other')).toBe('auth.failed');
+	});
+});

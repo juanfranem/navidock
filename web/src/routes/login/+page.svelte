@@ -1,0 +1,118 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { login, safeReturnPath } from '#lib/api/auth.js';
+	import { authMessage, type Message } from '#lib/auth/messages.js';
+	import { sessionState } from '#lib/auth/session.svelte.js';
+	import { t } from '#lib/i18n/index.js';
+
+	let username = $state('');
+	let password = $state('');
+	let busy = $state(false);
+	let message = $state<Message | null>(null);
+
+	const next = $derived(safeReturnPath(page.url.searchParams.get('next')));
+
+	// Nothing to sign in to while login is off, or when already signed in.
+	$effect(() => {
+		const s = sessionState.current;
+		if (sessionState.loaded && (!s.enabled || s.user))
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- next is a same-site path checked by safeReturnPath
+			void goto(next, { replaceState: true });
+	});
+
+	async function submit(e: SubmitEvent) {
+		e.preventDefault();
+		if (busy) return;
+		busy = true;
+		message = null;
+		const res = await login(username, password);
+		password = '';
+		if (res.ok || res.error.kind === 'login_disabled') {
+			// The session change redirects to `next` (effect above) and the
+			// layout reloads the dashboard for the signed-in user.
+			await sessionState.load();
+			busy = false;
+			return;
+		}
+		busy = false;
+		message = authMessage(res.error);
+	}
+</script>
+
+<form class="login" onsubmit={submit}>
+	<h1>{$t('auth.loginTitle')}</h1>
+	<label>
+		{$t('auth.username')}
+		<input
+			name="username"
+			autocomplete="username"
+			autocapitalize="none"
+			spellcheck="false"
+			required
+			bind:value={username}
+		/>
+	</label>
+	<label>
+		{$t('auth.password')}
+		<input
+			name="password"
+			type="password"
+			autocomplete="current-password"
+			required
+			bind:value={password}
+		/>
+	</label>
+	{#if message}
+		<p class="error" role="alert">{$t(message.key, message.params)}</p>
+	{/if}
+	<button type="submit" disabled={busy}>{$t('auth.signIn')}</button>
+</form>
+
+<style>
+	.login {
+		display: grid;
+		gap: 0.75rem;
+		width: min(22rem, calc(100vw - 2rem));
+		margin: 15vh auto 0;
+		padding: 1.5rem;
+		border: 1px solid var(--border);
+		border-radius: 0.75rem;
+		background: var(--card-bg);
+	}
+	h1 {
+		margin: 0 0 0.5rem;
+		font-size: 1.25rem;
+	}
+	label {
+		display: grid;
+		gap: 0.25rem;
+		font-size: 0.875rem;
+	}
+	input {
+		padding: 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: 0.375rem;
+		background: var(--bg);
+		color: inherit;
+		font: inherit;
+	}
+	.error {
+		margin: 0;
+		color: var(--danger);
+		font-size: 0.875rem;
+	}
+	button {
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--accent);
+		border-radius: 0.5rem;
+		background: var(--accent);
+		color: var(--accent-fg);
+		font: inherit;
+		cursor: pointer;
+	}
+	button:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+</style>

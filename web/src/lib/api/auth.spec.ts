@@ -107,7 +107,7 @@ describe('safeReturnPath', () => {
 		['/b/home', '/b/home'],
 		['/b/home?x=1#y', '/b/home?x=1#y'],
 		['//evil.example', '/'],
-		['/\evil.example', '/'],
+		['/\\evil.example', '/'],
 		['https://evil.example', '/'],
 		['javascript:alert(1)', '/'],
 		['b/home', '/'],

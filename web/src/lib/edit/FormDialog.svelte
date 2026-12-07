@@ -15,7 +15,8 @@
 		children
 	}: {
 		title: string;
-		onapply: () => boolean;
+		/** May be async (e.g. a server call); the form is disabled meanwhile. */
+		onapply: () => boolean | Promise<boolean>;
 		onclose: () => void;
 		/** Shows a Delete button when set (existing items only). */
 		ondelete?: () => void;
@@ -36,9 +37,19 @@
 		};
 	});
 
+	let busy = $state(false);
+
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
-		if (onapply()) {
+		if (busy) return;
+		busy = true;
+		let ok: boolean;
+		try {
+			ok = await onapply();
+		} finally {
+			busy = false;
+		}
+		if (ok) {
 			onclose();
 			return;
 		}
@@ -56,7 +67,7 @@
 				<button type="button" class="danger" onclick={ondelete}>{deleteLabel}</button>
 			{/if}
 			<button type="button" class="cancel" onclick={onclose}>{$t('form.cancel')}</button>
-			<button type="submit" class="primary">{$t('form.apply')}</button>
+			<button type="submit" class="primary" disabled={busy}>{$t('form.apply')}</button>
 		</div>
 	</form>
 </dialog>

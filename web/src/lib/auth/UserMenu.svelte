@@ -1,0 +1,91 @@
+<script lang="ts">
+	import { logout } from '#lib/api/auth.js';
+	import { sessionState } from '#lib/auth/session.svelte.js';
+	import { t } from '#lib/i18n/index.js';
+
+	let { name }: { name: string } = $props();
+
+	let menu: HTMLDetailsElement;
+	let changing = $state(false);
+	let notice = $state('');
+
+	// The layout reacts to the new session: sign-in page or guest dashboard.
+	async function signOut() {
+		menu.open = false;
+		await logout();
+		await sessionState.load();
+	}
+
+	function openChange() {
+		menu.open = false;
+		notice = '';
+		changing = true;
+	}
+</script>
+
+<details class="user" bind:this={menu}>
+	<summary aria-label={$t('auth.userMenu', { name })}>{name}</summary>
+	<div class="items">
+		<button type="button" onclick={openChange}>{$t('auth.changePassword')}</button>
+		<button type="button" onclick={signOut}>{$t('auth.signOut')}</button>
+	</div>
+</details>
+{#if notice}
+	<p class="notice" role="status">{notice}</p>
+{/if}
+{#if changing}
+	{#await import('./PasswordDialog.svelte') then { default: PasswordDialog }}
+		<PasswordDialog
+			{name}
+			onchanged={() => (notice = $t('auth.passwordChanged'))}
+			onclose={() => (changing = false)}
+		/>
+	{/await}
+{/if}
+
+<style>
+	.user {
+		position: relative;
+	}
+	summary {
+		padding: 0.375rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		cursor: pointer;
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	.items {
+		position: absolute;
+		right: 0;
+		z-index: 10;
+		display: grid;
+		min-width: 12rem;
+		margin-top: 0.25rem;
+		padding: 0.25rem;
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		background: var(--bg);
+	}
+	.items button {
+		padding: 0.5rem 0.75rem;
+		border: 0;
+		border-radius: 0.375rem;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.items button:hover,
+	.items button:focus-visible {
+		background: var(--card-bg);
+	}
+	.notice {
+		margin: 0;
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+</style>
