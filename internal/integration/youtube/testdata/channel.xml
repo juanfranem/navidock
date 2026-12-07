@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="https://www.youtube.com/feeds/videos.xml?channel_id=UCnavidockTestChannelA01"/>
+ <id>yt:channel:navidockTestChannelA01</id>
+ <yt:channelId>UCnavidockTestChannelA01</yt:channelId>
+ <title>Fictional Workshop</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCnavidockTestChannelA01"/>
+ <author>
+  <name>Fictional Workshop</name>
+  <uri>https://www.youtube.com/channel/UCnavidockTestChannelA01</uri>
+ </author>
+ <published>2019-03-01T08:00:00+00:00</published>
+ <entry>
+  <id>yt:video:vidA0000001</id>
+  <yt:videoId>vidA0000001</yt:videoId>
+  <yt:channelId>UCnavidockTestChannelA01</yt:channelId>
+  <title>Building a tiny homelab</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=vidA0000001"/>
+  <author>
+   <name>Fictional Workshop</name>
+   <uri>https://www.youtube.com/channel/UCnavidockTestChannelA01</uri>
+  </author>
+  <published>2026-12-07T10:00:00+00:00</published>
+  <updated>2026-12-07T10:05:12.123456789+00:00</updated>
+  <media:group>
+   <media:title>Building a tiny homelab (media title, ignored)</media:title>
+   <media:content url="https://www.youtube.com/v/vidA0000001?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/vidA0000001/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A description the card does not show.</media:description>
+   <media:community>
+    <media:starRating count="12" average="5.00" min="1" max="5"/>
+    <media:statistics views="345"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:vidA0000002</id>
+  <yt:videoId>vidA0000002</yt:videoId>
+  <yt:channelId>UCnavidockTestChannelA01</yt:channelId>
+  <title>Quick tip: label your cables</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/vidA0000002"/>
+  <author>
+   <name>Fictional Workshop</name>
+   <uri>https://www.youtube.com/channel/UCnavidockTestChannelA01</uri>
+  </author>
+  <published>2026-12-07T08:00:00+00:00</published>
+  <updated>2026-12-07T08:01:00.5+00:00</updated>
+  <media:group>
+   <media:title>Quick tip: label your cables (media title, ignored)</media:title>
+   <media:content url="https://www.youtube.com/v/vidA0000002?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/vidA0000002/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A description the card does not show.</media:description>
+   <media:community>
+    <media:starRating count="12" average="5.00" min="1" max="5"/>
+    <media:statistics views="345"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:vidA0000003</id>
+  <yt:videoId>vidA0000003</yt:videoId>
+  <yt:channelId>UCnavidockTestChannelA01</yt:channelId>
+  <title>Rack rebuild, part 2</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=vidA0000003"/>
+  <author>
+   <name>Fictional Workshop</name>
+   <uri>https://www.youtube.com/channel/UCnavidockTestChannelA01</uri>
+  </author>
+  <published>2026-12-05T12:00:00+00:00</published>
+  <updated>2026-12-07T12:00:00.987654321+00:00</updated>
+  <media:group>
+   <media:title>Rack rebuild, part 2 (media title, ignored)</media:title>
+   <media:content url="https://www.youtube.com/v/vidA0000003?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/vidA0000003/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A description the card does not show.</media:description>
+   <media:community>
+    <media:starRating count="12" average="5.00" min="1" max="5"/>
+    <media:statistics views="345"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:vidA0000004</id>
+  <yt:videoId>vidA0000004</yt:videoId>
+  <yt:channelId>UCnavidockTestChannelA01</yt:channelId>
+  <title>Is this fan too loud?</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/vidA0000004"/>
+  <author>
+   <name>Fictional Workshop</name>
+   <uri>https://www.youtube.com/channel/UCnavidockTestChannelA01</uri>
+  </author>
+  <published>2026-12-04T09:00:00+00:00</published>
+  <updated>2026-12-04T09:00:01+00:00</updated>
+  <media:group>
+   <media:title>Is this fan too loud? (media title, ignored)</media:title>
+   <media:content url="https://www.youtube.com/v/vidA0000004?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/vidA0000004/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A description the card does not show.</media:description>
+   <media:community>
+    <media:starRating count="12" average="5.00" min="1" max="5"/>
+    <media:statistics views="345"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:vidA0000005</id>
+  <yt:videoId>vidA0000005</yt:videoId>
+  <yt:channelId>UCnavidockTestChannelA01</yt:channelId>
+  <title>Rack rebuild, part 1</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=vidA0000005"/>
+  <author>
+   <name>Fictional Workshop</name>
+   <uri>https://www.youtube.com/channel/UCnavidockTestChannelA01</uri>
+  </author>
+  <published>2026-11-20T12:00:00+00:00</published>
+  <updated>2026-11-21T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>Rack rebuild, part 1 (media title, ignored)</media:title>
+   <media:content url="https://www.youtube.com/v/vidA0000005?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/vidA0000005/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A description the card does not show.</media:description>
+   <media:community>
+    <media:starRating count="12" average="5.00" min="1" max="5"/>
+    <media:statistics views="345"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

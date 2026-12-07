@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="https://www.youtube.com/feeds/videos.xml?channel_id=UCnavidockTestChannelB02"/>
+ <id>yt:channel:navidockTestChannelB02</id>
+ <yt:channelId>UCnavidockTestChannelB02</yt:channelId>
+ <title>Imaginary Garden Lab</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCnavidockTestChannelB02"/>
+ <author>
+  <name>Imaginary Garden Lab</name>
+  <uri>https://www.youtube.com/channel/UCnavidockTestChannelB02</uri>
+ </author>
+ <published>2021-05-10T08:00:00+00:00</published>
+ <entry>
+  <id>yt:video:vidB0000001</id>
+  <yt:videoId>vidB0000001</yt:videoId>
+  <yt:channelId>UCnavidockTestChannelB02</yt:channelId>
+  <title>Seed trays for winter</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=vidB0000001"/>
+  <author>
+   <name>Imaginary Garden Lab</name>
+   <uri>https://www.youtube.com/channel/UCnavidockTestChannelB02</uri>
+  </author>
+  <published>2026-12-06T09:00:00+00:00</published>
+  <updated>2026-12-06T09:30:00.25+00:00</updated>
+  <media:group>
+   <media:title>Seed trays for winter (media title, ignored)</media:title>
+   <media:content url="https://www.youtube.com/v/vidB0000001?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/vidB0000001/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A description the card does not show.</media:description>
+   <media:community>
+    <media:starRating count="12" average="5.00" min="1" max="5"/>
+    <media:statistics views="345"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:vidA0000005</id>
+  <yt:videoId>vidA0000005</yt:videoId>
+  <yt:channelId>UCnavidockTestChannelB02</yt:channelId>
+  <title>Guest spot: rack rebuild</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=vidA0000005"/>
+  <author>
+   <name>Imaginary Garden Lab</name>
+   <uri>https://www.youtube.com/channel/UCnavidockTestChannelB02</uri>
+  </author>
+  <published>2026-11-20T12:00:00+00:00</published>
+  <updated>2026-11-21T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>Guest spot: rack rebuild (media title, ignored)</media:title>
+   <media:content url="https://www.youtube.com/v/vidA0000005?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/vidA0000005/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A description the card does not show.</media:description>
+   <media:community>
+    <media:starRating count="12" average="5.00" min="1" max="5"/>
+    <media:statistics views="345"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:vidB0000002</id>
+  <yt:videoId>vidB0000002</yt:videoId>
+  <yt:channelId>UCnavidockTestChannelB02</yt:channelId>
+  <title>Compost update</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=vidB0000002"/>
+  <author>
+   <name>Imaginary Garden Lab</name>
+   <uri>https://www.youtube.com/channel/UCnavidockTestChannelB02</uri>
+  </author>
+  <published>2026-11-01T07:00:00+00:00</published>
+  <updated>2026-11-02T07:00:00+00:00</updated>
+  <media:group>
+   <media:title>Compost update (media title, ignored)</media:title>
+   <media:content url="https://www.youtube.com/v/vidB0000002?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/vidB0000002/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A description the card does not show.</media:description>
+   <media:community>
+    <media:starRating count="12" average="5.00" min="1" max="5"/>
+    <media:statistics views="345"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

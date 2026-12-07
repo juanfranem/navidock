@@ -5,10 +5,11 @@ import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/news"
+	"github.com/juanfranem/navidock/internal/integration/youtube"
 )
 
 // All returns every built-in integration. Adding one is a package under
 // internal/integration plus an entry here (ADR 0014).
 func All() []integration.Integration {
-	return []integration.Integration{news.New(), aemet.New()}
+	return []integration.Integration{news.New(), aemet.New(), youtube.New()}
 }
