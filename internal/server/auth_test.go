@@ -264,3 +264,22 @@ func TestAuthSettingsGet(t *testing.T) {
 		t.Fatalf("Cache-Control = %q", res.Header().Get("Cache-Control"))
 	}
 }
+
+func TestChangePasswordNameIsCaseInsensitive(t *testing.T) {
+	h, cookie := enabledServer(t, Options{}, enableBody)
+	res := send(t, h, authReq{method: http.MethodPut, path: "/api/auth/users/ADMIN/password", body: `{"current":"password1","new":"password2"}`, cookie: cookie})
+	wantStatus(t, res, http.StatusNoContent, "")
+}
+
+func TestOldCookieAfterLoginOffAndOn(t *testing.T) {
+	h, cookie := enabledServer(t, Options{}, enableBody)
+	wantStatus(t, send(t, h, authReq{method: http.MethodPut, path: "/api/auth/settings", body: `{"enabled":false,"guestView":false}`, cookie: cookie}), http.StatusOK, "")
+	res := send(t, h, authReq{method: http.MethodGet, path: "/api/auth/session", cookie: cookie})
+	if strings.Contains(res.Body.String(), "admin") {
+		t.Fatalf("session while off shows a user: %s", res.Body)
+	}
+	// Keeping login on while it is off is a conflict, not a 500.
+	wantStatus(t, send(t, h, authReq{method: http.MethodPut, path: "/api/auth/settings", body: `{"enabled":false,"guestView":true}`}), http.StatusOK, "")
+	wantStatus(t, send(t, h, authReq{method: http.MethodPut, path: "/api/auth/settings", body: enableBody, ip: "10.0.0.5"}), http.StatusOK, "")
+	wantStatus(t, send(t, h, authReq{method: http.MethodGet, path: "/api/config", cookie: cookie}), http.StatusUnauthorized, "unauthenticated")
+}

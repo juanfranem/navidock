@@ -8,12 +8,17 @@ import (
 // Login throttling (ADR 0013 Q4): 5 failures in 15 minutes from one IP block
 // that IP for 15 minutes; failures for one username only slow its logins
 // down, so nobody can lock the owner out by guessing their name.
+//
+// An attempt counts as a failure from the moment it starts (and is forgiven
+// on success), and one IP may have only one attempt in progress, so parallel
+// requests cannot get more than 5 password checks past the block.
 const (
 	throttleWindow     = 15 * time.Minute
 	ipMaxFailures      = 5
 	userBaseDelay      = 250 * time.Millisecond
 	userMaxDelay       = 4 * time.Second
 	maxThrottleEntries = 10000
+	busyRetry          = time.Second
 )
 
 type failures struct {
@@ -33,29 +38,59 @@ func (f *failures) prune(now time.Time) bool {
 }
 
 type throttle struct {
-	now   func() time.Time
-	mu    sync.Mutex
-	ips   map[string]*failures
-	users map[string]*failures
+	now      func() time.Time
+	mu       sync.Mutex
+	ips      map[string]*failures
+	users    map[string]*failures
+	inFlight map[string]bool // IPs with an attempt in progress
 }
 
 func newThrottle(now func() time.Time) *throttle {
-	return &throttle{now: now, ips: map[string]*failures{}, users: map[string]*failures{}}
+	return &throttle{
+		now: now, ips: map[string]*failures{}, users: map[string]*failures{},
+		inFlight: map[string]bool{},
+	}
 }
 
 // blocked reports whether ip may not try to log in, and for how long.
 func (t *throttle) blocked(ip string) (time.Duration, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	f := t.ips[ip]
-	if f == nil {
-		return 0, false
-	}
-	now := t.now()
-	if now.Before(f.blockedUntil) {
+	return t.blockedLocked(ip, t.now())
+}
+
+func (t *throttle) blockedLocked(ip string, now time.Time) (time.Duration, bool) {
+	if f := t.ips[ip]; f != nil && now.Before(f.blockedUntil) {
 		return f.blockedUntil.Sub(now), true
 	}
 	return 0, false
+}
+
+// begin starts a login attempt from ip for user ("" when the name is not a
+// valid username, so junk names never fill the user table). The attempt is
+// recorded as a failure right away; done(true) forgets the failures after a
+// correct password, done(false) keeps it. It fails with a BlockedError while
+// ip is blocked or already has an attempt in progress.
+func (t *throttle) begin(ip, user string) (done func(ok bool), err error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	now := t.now()
+	if retry, blocked := t.blockedLocked(ip, now); blocked {
+		return nil, &BlockedError{RetryAfter: retry}
+	}
+	if t.inFlight[ip] {
+		return nil, &BlockedError{RetryAfter: busyRetry}
+	}
+	t.failLocked(ip, user, now)
+	t.inFlight[ip] = true
+	return func(ok bool) {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		delete(t.inFlight, ip)
+		if ok {
+			t.successLocked(ip, user)
+		}
+	}, nil
 }
 
 // delay is how long a login for user waits before checking the password:
@@ -79,22 +114,30 @@ func (t *throttle) delay(user string) time.Duration {
 	return min(d, userMaxDelay)
 }
 
-// fail records a failed login.
+// fail records a failed login (tests; logins use begin).
 func (t *throttle) fail(ip, user string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	now := t.now()
-	f := t.entry(t.ips, ip, now)
-	f.prune(now)
-	f.times = append(f.times, now)
-	if len(f.times) >= ipMaxFailures {
-		f.blockedUntil = now.Add(throttleWindow)
+	t.failLocked(ip, user, t.now())
+}
+
+func (t *throttle) failLocked(ip, user string, now time.Time) {
+	if f := t.entry(t.ips, ip, now); f != nil {
+		f.prune(now)
+		f.times = append(f.times, now)
+		if len(f.times) >= ipMaxFailures {
+			f.blockedUntil = now.Add(throttleWindow)
+		}
 	}
-	u := t.entry(t.users, user, now)
-	u.prune(now)
-	u.times = append(u.times, now)
-	if len(u.times) > ipMaxFailures*10 { // enough to keep the delay at its cap
-		u.times = u.times[1:]
+	if user == "" {
+		return
+	}
+	if u := t.entry(t.users, user, now); u != nil {
+		u.prune(now)
+		u.times = append(u.times, now)
+		if len(u.times) > ipMaxFailures*10 { // enough to keep the delay at its cap
+			u.times = u.times[1:]
+		}
 	}
 }
 
@@ -102,15 +145,20 @@ func (t *throttle) fail(ip, user string) {
 func (t *throttle) success(ip, user string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	t.successLocked(ip, user)
+}
+
+func (t *throttle) successLocked(ip, user string) {
 	delete(t.users, user)
 	if f := t.ips[ip]; f != nil && !t.now().Before(f.blockedUntil) {
 		delete(t.ips, ip)
 	}
 }
 
-// entry returns the record for key, making room when the table is full:
-// first by dropping stale records, then an arbitrary one, so memory stays
-// bounded whatever an attacker sends.
+// entry returns the record for key, making room when the table is full by
+// dropping stale records, then unblocked ones; a blocked IP is never
+// forgotten early. If every record is a live block it returns nil and the
+// failure is not recorded, so memory stays bounded whatever an attacker sends.
 func (t *throttle) entry(m map[string]*failures, key string, now time.Time) *failures {
 	if f := m[key]; f != nil {
 		return f
@@ -121,11 +169,16 @@ func (t *throttle) entry(m map[string]*failures, key string, now time.Time) *fai
 				delete(m, k)
 			}
 		}
-		for k := range m {
+		for k, f := range m {
 			if len(m) < maxThrottleEntries {
 				break
 			}
-			delete(m, k)
+			if !now.Before(f.blockedUntil) {
+				delete(m, k)
+			}
+		}
+		if len(m) >= maxThrottleEntries {
+			return nil
 		}
 	}
 	f := &failures{}

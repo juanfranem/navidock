@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -182,15 +183,7 @@ func (s *Service) loadSessions() {
 	}
 }
 
-// saveAuth and saveSessions are called with mu held.
-func (s *Service) saveAuth() error {
-	data, err := json.MarshalIndent(s.doc, "", "  ")
-	if err != nil {
-		return err
-	}
-	return atomicfile.WriteFile(filepath.Join(s.dir, authFile), data)
-}
-
+// saveSessions is called with mu held.
 func (s *Service) saveSessions() error {
 	now := s.now()
 	doc := sessionsDoc{Version: fileVersion, Sessions: []*session{}}
@@ -248,25 +241,33 @@ func (s *Service) userIndex(name string) int {
 // checkCredentials verifies name/password with throttling and returns the
 // normalized name. It never holds mu while hashing.
 func (s *Service) checkCredentials(ip, name, password string) (string, error) {
-	if retry, blocked := s.throttle.blocked(ip); blocked {
-		return "", &BlockedError{RetryAfter: retry}
-	}
 	name = strings.ToLower(name)
-	if d := s.throttle.delay(name); d > 0 {
+	key := name // throttle key; invalid names share no per-user entry
+	if !usernameRE.MatchString(name) {
+		key = ""
+	}
+	if d := s.throttle.delay(key); d > 0 && key != "" {
 		s.sleep(d)
 	}
+	done, err := s.throttle.begin(ip, key)
+	if err != nil {
+		return "", err
+	}
 	s.mu.Lock()
-	hash := dummyHash()
-	known := false
+	hash, known := dummyHash, false
 	if i := s.userIndex(name); i >= 0 {
 		hash, known = s.doc.Users[i].Hash, true
 	}
 	s.mu.Unlock()
-	if !verifyPassword(password, hash) || !known {
-		s.throttle.fail(ip, name)
+	ok, err := verifyPassword(password, hash)
+	ok = ok && known
+	done(ok)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
 		return "", ErrInvalidCredentials
 	}
-	s.throttle.success(ip, name)
 	return name, nil
 }
 
@@ -279,6 +280,7 @@ func (s *Service) Enable(ip, name, password string, guestView bool) (string, err
 	hasUsers := len(s.doc.Users) > 0
 	s.mu.Unlock()
 
+	var newUser *user
 	if hasUsers {
 		var err error
 		if name, err = s.checkCredentials(ip, name, password); err != nil {
@@ -296,39 +298,74 @@ func (s *Service) Enable(ip, name, password string, guestView bool) (string, err
 		if err != nil {
 			return "", err
 		}
-		s.mu.Lock()
-		if len(s.doc.Users) > 0 { // someone else created the first user meanwhile
-			s.mu.Unlock()
-			return "", ErrInvalidCredentials
-		}
-		s.doc.Users = append(s.doc.Users, user{Name: name, Hash: hash})
-		s.mu.Unlock()
+		newUser = &user{Name: name, Hash: hash}
 	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.userIndex(name) < 0 {
+	next := s.copyDoc()
+	if newUser != nil {
+		if len(next.Users) > 0 { // someone else created the first user meanwhile
+			return "", ErrInvalidCredentials
+		}
+		next.Users = append(next.Users, *newUser)
+	} else if s.userIndex(name) < 0 {
 		return "", ErrInvalidCredentials
 	}
-	s.doc.Enabled = true
-	s.doc.GuestView = guestView
-	if err := s.saveAuth(); err != nil {
+	next.Enabled = true
+	next.GuestView = guestView
+	if err := s.commitAuth(next); err != nil {
 		return "", err
 	}
 	return s.newSession(name)
 }
 
-// SetSettings changes the on/off switch and guest view. Turning login on
-// needs Enable (a user and password); this only turns it off or keeps it on.
+// ErrNotEnabled is returned by SetSettings when asked to keep login on while
+// it is off: turning it on needs Enable (a user and password).
+var ErrNotEnabled = errors.New("auth: login is off; turning it on needs a user")
+
+// SetSettings changes the on/off switch and guest view while login is on, or
+// keeps it off. Turning login off ends every session, so an old browser
+// cannot come back signed in when login is turned on again.
 func (s *Service) SetSettings(enabled, guestView bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if enabled && !s.doc.Enabled {
-		return errors.New("auth: use Enable to turn login on")
+		return ErrNotEnabled
 	}
-	s.doc.Enabled = enabled
-	s.doc.GuestView = guestView
-	return s.saveAuth()
+	next := s.copyDoc()
+	next.Enabled = enabled
+	next.GuestView = guestView
+	if err := s.commitAuth(next); err != nil {
+		return err
+	}
+	if !enabled && len(s.sessions) > 0 {
+		clear(s.sessions)
+		return s.saveSessions()
+	}
+	return nil
+}
+
+// copyDoc returns a copy of the auth document safe to change before
+// commitAuth; called with mu held.
+func (s *Service) copyDoc() authDoc {
+	next := s.doc
+	next.Users = slices.Clone(s.doc.Users)
+	return next
+}
+
+// commitAuth writes next and only then makes it the current state, so a
+// failed write leaves memory and disk the same; called with mu held.
+func (s *Service) commitAuth(next authDoc) error {
+	data, err := json.MarshalIndent(next, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := atomicfile.WriteFile(filepath.Join(s.dir, authFile), data); err != nil {
+		return err
+	}
+	s.doc = next
+	return nil
 }
 
 // Login checks credentials and returns a new session token.
@@ -434,8 +471,9 @@ func (s *Service) ChangePassword(ip, name, current, next, keepToken string) erro
 	if i < 0 {
 		return ErrUnknownUser
 	}
-	s.doc.Users[i].Hash = hash
-	if err := s.saveAuth(); err != nil {
+	doc := s.copyDoc()
+	doc.Users[i].Hash = hash
+	if err := s.commitAuth(doc); err != nil {
 		return err
 	}
 	keep := tokenID(keepToken)

@@ -290,3 +290,56 @@ func TestResetAuth(t *testing.T) {
 		t.Fatal("session survived reset")
 	}
 }
+
+func TestTurningLoginOffEndsSessions(t *testing.T) {
+	dir := t.TempDir()
+	clock := newClock()
+	s, tok := enabled(t, dir, clock)
+	if err := s.SetSettings(false, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Enable("10.0.0.1", "admin", "password1", false); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := s.SessionUser(tok); ok {
+		t.Fatal("a session from before login was turned off came back")
+	}
+	if err := s.SetSettings(true, false); err != nil {
+		t.Fatalf("keeping login on: %v", err)
+	}
+	if err := s.SetSettings(false, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetSettings(true, false); !errors.Is(err, ErrNotEnabled) {
+		t.Fatalf("SetSettings(on) while off: err = %v, want ErrNotEnabled", err)
+	}
+}
+
+func TestFailedWriteKeepsState(t *testing.T) {
+	dir := t.TempDir()
+	s := load(t, dir, newClock())
+	s.dir = filepath.Join(dir, "missing") // every write now fails
+	if _, err := s.Enable("10.0.0.1", "admin", "password1", false); err == nil {
+		t.Fatal("Enable succeeded without writing auth.json")
+	}
+	if st := s.Settings(); st.Enabled || st.HasUsers {
+		t.Fatalf("settings after a failed write = %+v, want unchanged", st)
+	}
+}
+
+func TestSessionEndsWhenUserIsGone(t *testing.T) {
+	dir := t.TempDir()
+	clock := newClock()
+	_, tok := enabled(t, dir, clock)
+	data, err := os.ReadFile(filepath.Join(dir, "auth.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	renamed := strings.Replace(string(data), `"name": "admin"`, `"name": "other"`, 1)
+	if err := os.WriteFile(filepath.Join(dir, "auth.json"), []byte(renamed), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := load(t, dir, clock).SessionUser(tok); ok {
+		t.Fatal("session of a user who no longer exists is still valid")
+	}
+}

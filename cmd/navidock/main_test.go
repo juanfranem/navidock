@@ -244,3 +244,37 @@ func TestCorruptAuthFileStopsStartup(t *testing.T) {
 		t.Fatalf("exit %d, want 1; output %s", code, out.String())
 	}
 }
+
+func TestSecureCookiesFromEnv(t *testing.T) {
+	addr := freeAddr(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	env := func(k string) string {
+		if k == "NAVIDOCK_SECURE_COOKIES" {
+			return "true"
+		}
+		return ""
+	}
+	go func() { done <- run(ctx, []string{"-addr", addr, "-data", t.TempDir()}, env, io.Discard) }()
+	defer func() { cancel(); <-done }()
+
+	body := `{"enabled":true,"guestView":false,"admin":{"username":"admin","password":"password1"}}`
+	var res *http.Response
+	var err error
+	for range 50 {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPut, "http://"+addr+"/api/auth/settings", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		res, err = http.DefaultClient.Do(req)
+		if err == nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err != nil {
+		t.Fatalf("server never answered: %v", err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK || len(res.Cookies()) != 1 || !res.Cookies()[0].Secure {
+		t.Fatalf("status %d cookies %v, want a Secure session cookie over http", res.StatusCode, res.Cookies())
+	}
+}

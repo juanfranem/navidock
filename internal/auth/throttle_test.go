@@ -3,6 +3,9 @@ package auth
 import (
 	"errors"
 	"fmt"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -107,5 +110,79 @@ func TestLoginThroughThrottle(t *testing.T) {
 	}
 	if len(slept) == 0 {
 		t.Fatal("username failures never slowed a login")
+	}
+}
+
+func TestParallelLoginsCannotPassTheBlock(t *testing.T) {
+	var hashes atomic.Int32
+	hashHook = func() func() {
+		hashes.Add(1)
+		time.Sleep(2 * time.Millisecond)
+		return func() {}
+	}
+	t.Cleanup(func() { hashHook = nil })
+	s, err := Load(t.TempDir(), Options{Sleep: func(time.Duration) {}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Enable("10.0.0.9", "admin", "password1", false); err != nil {
+		t.Fatal(err)
+	}
+	hashes.Store(0)
+	var wg sync.WaitGroup
+	for range 200 {
+		wg.Go(func() { _, _ = s.Login("10.0.0.1", "admin", "wrong-password") })
+	}
+	wg.Wait()
+	// Sequential retries after the burst are blocked too.
+	for range 20 {
+		_, _ = s.Login("10.0.0.1", "admin", "wrong-password")
+	}
+	if n := hashes.Load(); n > ipMaxFailures {
+		t.Fatalf("%d password checks from one IP, want at most %d", n, ipMaxFailures)
+	}
+}
+
+func TestInvalidUsernamesAreNotTracked(t *testing.T) {
+	s, err := Load(t.TempDir(), Options{Sleep: func(time.Duration) {}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Enable("10.0.0.9", "admin", "password1", false); err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Repeat("x", 3000)
+	if _, err := s.Login("10.0.0.1", long, "password1"); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("err = %v", err)
+	}
+	if len(s.throttle.users) != 0 {
+		t.Fatalf("user table holds %d entries for an invalid name", len(s.throttle.users))
+	}
+	if _, blocked := s.throttle.ips["10.0.0.1"]; !blocked {
+		t.Fatal("failure with an invalid name not counted for the IP")
+	}
+}
+
+func TestEvictionKeepsBlockedIPs(t *testing.T) {
+	clock := newClock()
+	th := newThrottle(clock.Now)
+	for range ipMaxFailures {
+		th.fail("attacker", "")
+	}
+	for i := range maxThrottleEntries + 100 {
+		th.fail(fmt.Sprintf("ip-%d", i), "")
+	}
+	if _, blocked := th.blocked("attacker"); !blocked {
+		t.Fatal("a blocked IP was evicted by flooding the table")
+	}
+}
+
+func TestBusyHashSlot(t *testing.T) {
+	old := hashWait
+	hashWait = 10 * time.Millisecond
+	hashSlot <- struct{}{} // occupy the only slot
+	t.Cleanup(func() { <-hashSlot; hashWait = old })
+	if _, err := verifyPassword("x", dummyHash); !errors.Is(err, ErrBusy) {
+		t.Fatalf("err = %v, want ErrBusy", err)
 	}
 }

@@ -38,8 +38,8 @@ func TestHashAndVerify(t *testing.T) {
 		{"garbage", "correct horse", "nonsense", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := verifyPassword(tc.password, tc.hash); got != tc.want {
-				t.Errorf("verify = %v, want %v", got, tc.want)
+			if got, err := verifyPassword(tc.password, tc.hash); got != tc.want || err != nil {
+				t.Errorf("verify = %v (%v), want %v", got, err, tc.want)
 			}
 		})
 	}

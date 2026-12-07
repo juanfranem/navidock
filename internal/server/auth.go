@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/juanfranem/navidock/internal/auth"
@@ -80,8 +81,10 @@ func sessionHandler(svc *auth.Service) http.HandlerFunc {
 		if svc != nil {
 			st := svc.Settings()
 			body.Enabled, body.GuestView = st.Enabled, st.GuestView
-			if name, ok := requestUser(svc, r); ok && st.Enabled {
-				body.User = &userJSON{Name: name}
+			if st.Enabled { // while off, a stale cookie is neither shown nor refreshed
+				if name, ok := requestUser(svc, r); ok {
+					body.User = &userJSON{Name: name}
+				}
 			}
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -160,8 +163,11 @@ func writeAuthError(w http.ResponseWriter, err error, invalid, prefix string) {
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		w.Header().Set("WWW-Authenticate", "Session")
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", nil)
-	case errors.Is(err, auth.ErrLoginDisabled):
+	case errors.Is(err, auth.ErrLoginDisabled), errors.Is(err, auth.ErrNotEnabled):
 		writeError(w, http.StatusConflict, "login_disabled", nil)
+	case errors.Is(err, auth.ErrBusy):
+		w.Header().Set("Retry-After", "5")
+		writeError(w, http.StatusServiceUnavailable, "busy", nil)
 	default:
 		slog.Error("auth", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal", nil)
@@ -267,7 +273,7 @@ func (a authHandlers) password(w http.ResponseWriter, r *http.Request) {
 		writeUnauthenticated(w)
 		return
 	}
-	if r.PathValue("name") != user {
+	if strings.ToLower(r.PathValue("name")) != user {
 		writeError(w, http.StatusForbidden, "forbidden", nil)
 		return
 	}
