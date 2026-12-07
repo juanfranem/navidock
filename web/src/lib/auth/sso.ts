@@ -18,8 +18,11 @@ export async function startLink(
 		return null;
 	}
 	if (r.error.kind === 'invalid_credentials') return 'wrong_password';
-	// 503: the provider cannot be reached.
-	return r.error.kind === 'busy' ? { key: 'auth.ssoUnavailable' } : authMessage(r.error);
+	// The provider cannot be reached; a plain "busy" is NaviDock checking
+	// other passwords and reads like it does at sign-in.
+	return r.error.kind === 'busy' && r.error.sso
+		? { key: 'auth.ssoUnavailable' }
+		: authMessage(r.error);
 }
 
 /** Unlinks the signed-in account; the message to show if that failed. */

@@ -31,6 +31,7 @@ describe('startLink', () => {
 
 	it.each([
 		[503, { error: 'sso_unavailable' }, 'auth.ssoUnavailable'],
+		[503, { error: 'busy' }, 'auth.busy'],
 		[401, { error: 'unauthenticated' }, 'errors.unauthenticated'],
 		[500, { error: 'internal' }, 'auth.error']
 	])('%i explains why', async (status, body, key) => {

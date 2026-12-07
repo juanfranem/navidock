@@ -156,3 +156,16 @@ func TestLinkNeedsThePassword(t *testing.T) {
 		t.Fatal("the right password did not start linking")
 	}
 }
+
+// Guessing the password through the link route hits the login throttle.
+func TestLinkPasswordIsThrottled(t *testing.T) {
+	e := ssoServer(t)
+	for range 5 {
+		e.do(t, http.MethodPost, "/api/auth/oidc/link", `{"password":"wrong-one"}`, e.admin)
+	}
+	res := e.do(t, http.MethodPost, "/api/auth/oidc/link", `{"password":"password1"}`, e.admin)
+	wantStatus(t, res, http.StatusTooManyRequests, "too_many_attempts")
+	if res.Header().Get("Retry-After") == "" || cookieNamed(res, "navidock_oidc") != nil {
+		t.Fatalf("blocked link: Retry-After %q, flow cookie %v", res.Header().Get("Retry-After"), cookieNamed(res, "navidock_oidc"))
+	}
+}

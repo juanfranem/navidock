@@ -128,7 +128,7 @@ func (h oidcHandlers) link(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.svc.VerifyPassword(h.proxies.clientIP(r), name, body.Password); err != nil {
-		writeAuthError(w, err, "invalid_password", "")
+		writeAuthError(w, err, "bad_request", "") // never an input error
 		return
 	}
 	target, state, err := h.o.Start(r.Context(), auth.Flow{
