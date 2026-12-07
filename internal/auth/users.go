@@ -74,7 +74,7 @@ func (s *Service) DeleteUser(name string) error {
 	if len(s.doc.Users) == 1 {
 		return ErrLastUser
 	}
-	if err := s.endSessionsOf(name); err != nil {
+	if err := s.endSessionsOf(name, ""); err != nil {
 		return err
 	}
 	next := s.copyDoc()
@@ -83,7 +83,9 @@ func (s *Service) DeleteUser(name string) error {
 }
 
 // SetPassword sets another user's password without the current one (any
-// signed-in user may, ADR 0013 Q1) and ends all of that user's sessions.
+// signed-in user may, ADR 0013 Q1), ends all of that user's sessions and
+// removes their single sign-on link: a reset is account recovery, and a
+// link left behind would still let its provider account in.
 func (s *Service) SetPassword(name, password string) error {
 	if !s.Settings().Enabled {
 		return ErrLoginDisabled
@@ -105,23 +107,29 @@ func (s *Service) SetPassword(name, password string) error {
 	if i < 0 {
 		return ErrUnknownUser
 	}
-	if err := s.endSessionsOf(name); err != nil {
+	if err := s.endSessionsOf(name, ""); err != nil {
 		return err
 	}
 	next := s.copyDoc()
 	next.Users[i].Hash = hash
+	next.Users[i].OIDC = nil
 	return s.commitAuth(next)
 }
 
-// endSessionsOf removes every session of name and saves the rest; called
+// endSessionsOf removes every session of name but the one with the token
+// keep (none when empty) and saves the rest; called
 // with mu held, before the user change is written, so a restart can never
 // bring back a session the change ended. A failed write keeps the sessions
 // (nothing changed); if the user change then fails, those sessions stay
 // ended, which only signs that user out.
-func (s *Service) endSessionsOf(name string) error {
+func (s *Service) endSessionsOf(name, keep string) error {
+	keepID := ""
+	if keep != "" {
+		keepID = tokenID(keep)
+	}
 	removed := map[string]*session{}
 	for id, se := range s.sessions {
-		if se.User == name {
+		if se.User == name && id != keepID {
 			removed[id] = se
 			delete(s.sessions, id)
 		}

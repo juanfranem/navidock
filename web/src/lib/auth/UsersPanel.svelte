@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { deleteUser, listUsers } from '#lib/api/auth.js';
+	import { deleteUser, listUsers, unlinkUserSSO, type UserEntry } from '#lib/api/auth.js';
 	import { t, type MessageKey } from '#lib/i18n/index.js';
 	import AddUserDialog from './AddUserDialog.svelte';
 	import { authMessage, type Message } from './messages.js';
@@ -13,7 +13,7 @@
 	 */
 	let { self, onremovedself }: { self: string | null; onremovedself: () => void } = $props();
 
-	let users = $state<string[] | null>(null);
+	let users = $state<UserEntry[] | null>(null);
 	let message = $state<Message | null>(null);
 	let notice = $state<{ key: MessageKey; name: string } | null>(null);
 	let form = $state<{ kind: 'add' } | { kind: 'reset'; name: string } | null>(null);
@@ -47,6 +47,19 @@
 		addButton?.focus();
 	}
 
+	// Removing someone's single sign-on link also signs them out (M3e).
+	async function unlinkSSO(name: string) {
+		if (!confirm($t('auth.ssoUnlinkUserConfirm', { name }))) return;
+		message = notice = null;
+		const res = await unlinkUserSSO(name);
+		if (!res.ok) {
+			message = authMessage(res.error);
+			if (res.error.kind === 'unknown_user') await load();
+			return;
+		}
+		done('auth.ssoUnlinkedUser', name);
+	}
+
 	function done(key: MessageKey, name: string) {
 		message = null;
 		notice = { key, name };
@@ -58,11 +71,21 @@
 	<h3 id="users-heading">{$t('auth.users')}</h3>
 	{#if users}
 		<ul>
-			{#each users as name (name)}
+			{#each users as { name, linked } (name)}
 				<li>
 					<span class="name">
 						{name}{#if name === self}<span class="you">{` (${$t('auth.you')})`}</span>{/if}
+						{#if linked}<span class="linked">{$t('auth.ssoLinkedBadge')}</span>{/if}
 					</span>
+					{#if linked && name !== self}
+						<button
+							type="button"
+							aria-label={$t('auth.ssoUnlinkFor', { name })}
+							onclick={() => unlinkSSO(name)}
+						>
+							{$t('auth.ssoUnlink')}
+						</button>
+					{/if}
 					{#if name !== self}
 						<button
 							type="button"
@@ -141,6 +164,17 @@
 	}
 	.you {
 		color: var(--muted);
+	}
+	.linked {
+		margin-left: 0.5rem;
+		padding: 0 0.375rem;
+		border: 1px solid var(--border);
+		border-radius: 0.375rem;
+		color: var(--muted);
+		font-size: 0.75rem;
+		/* Kept whole: a long translation moves to the next line instead of splitting its border. */
+		display: inline-block;
+		white-space: nowrap;
 	}
 	button {
 		padding: 0.25rem 0.625rem;

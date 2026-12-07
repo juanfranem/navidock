@@ -62,6 +62,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		"mark the session cookie Secure even over plain http, e.g. behind a TLS proxy (env NAVIDOCK_SECURE_COOKIES=true)")
 	noPlugins := fs.Bool("no-plugins", getenv("NAVIDOCK_NO_PLUGINS") == "1",
 		"start without loading installed plugins, to recover from a bad one (env NAVIDOCK_NO_PLUGINS=1)")
+	oidcF := addOIDCFlags(fs, getenv)
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -72,6 +73,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	}
 	if *authHeader != "" && len(proxies) == 0 {
 		_, _ = fmt.Fprintln(stderr, "-auth-header needs -trusted-proxies: the header must only be believed from your reverse proxy")
+		return 2
+	}
+	oidcCfg, err := oidcConfig(oidcF, getenv)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
 		return 2
 	}
 
@@ -122,6 +128,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		SecureCookies:  *secureCookies,
 		AuthHeader:     *authHeader,
 		TrustedProxies: proxies,
+		OIDC:           newOIDC(oidcCfg),
 		Integrations:   integrations,
 		Plugins:        &server.PluginOptions{Store: plugins, GitHub: plugin.GitHub{UserAgent: "NaviDock/" + version}},
 		Values:         integration.NewFetcher(integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + version}),

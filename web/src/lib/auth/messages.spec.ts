@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authMessage, fieldMessage } from './messages';
+import { authMessage, fieldMessage, ssoErrorMessage } from './messages';
 
 describe('authMessage', () => {
 	it.each([
@@ -31,5 +31,21 @@ describe('fieldMessage', () => {
 		expect(fieldMessage('password_too_long')).toBe('auth.passwordTooLong');
 		expect(fieldMessage('username_taken')).toBe('auth.usernameTaken');
 		expect(fieldMessage('other')).toBe('auth.error');
+	});
+});
+
+describe('ssoErrorMessage', () => {
+	it.each([
+		['expired', 'auth.ssoExpired'],
+		['denied', 'auth.ssoDenied'],
+		['failed', 'auth.ssoFailed'],
+		['not_linked', 'auth.ssoNotLinked'],
+		['already_linked', 'auth.ssoAlreadyLinked'],
+		['login_disabled', 'auth.ssoLoginDisabled'],
+		['unavailable', 'auth.ssoUnavailable'],
+		['something-else', 'auth.ssoFailed'],
+		['toString', 'auth.ssoFailed']
+	])('%s → %s', (code, key) => {
+		expect(ssoErrorMessage(code)).toBe(key);
 	});
 });

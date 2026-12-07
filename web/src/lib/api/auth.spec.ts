@@ -6,10 +6,14 @@ import {
 	getAuthSettings,
 	login,
 	logout,
+	linkSSO,
 	listUsers,
+	unlinkUserSSO,
 	putAuthSettings,
 	resetPassword,
-	safeReturnPath
+	safeReturnPath,
+	ssoLoginURL,
+	unlinkSSO
 } from './auth';
 
 function reply(status: number, body = '', headers: Record<string, string> = {}) {
@@ -135,8 +139,14 @@ describe('safeReturnPath', () => {
 
 describe('users', () => {
 	it('lists users', async () => {
-		const f = reply(200, '{"users":[{"name":"admin"},{"name":"bob"},{"x":1}]}');
-		expect(await listUsers(f)).toEqual({ ok: true, value: ['admin', 'bob'] });
+		const f = reply(200, '{"users":[{"name":"admin","linked":true},{"name":"bob"},{"x":1}]}');
+		expect(await listUsers(f)).toEqual({
+			ok: true,
+			value: [
+				{ name: 'admin', linked: true },
+				{ name: 'bob', linked: false }
+			]
+		});
 		expect(f).toHaveBeenCalledWith('/api/auth/users', expect.objectContaining({ method: 'GET' }));
 		expect(await listUsers(reply(200, 'nope'))).toEqual({
 			ok: false,
@@ -145,6 +155,19 @@ describe('users', () => {
 		expect(await listUsers(reply(409, '{"error":"login_disabled"}'))).toEqual({
 			ok: false,
 			error: { kind: 'login_disabled' }
+		});
+	});
+
+	it("removes another user's single sign-on link", async () => {
+		const f = reply(204, '');
+		expect(await unlinkUserSSO('Bob Two', f)).toEqual({ ok: true });
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/users/Bob%20Two/oidc',
+			expect.objectContaining({ method: 'DELETE' })
+		);
+		expect(await unlinkUserSSO('x', reply(404, '{"error":"unknown_user"}'))).toEqual({
+			ok: false,
+			error: { kind: 'unknown_user' }
 		});
 	});
 
@@ -196,5 +219,51 @@ describe('users', () => {
 			'/api/auth/users/bob/password',
 			expect.objectContaining({ method: 'PUT', body: '{"new":"password3"}' })
 		);
+	});
+});
+
+describe('single sign-on', () => {
+	it('builds the sign-in link from a safe return path', () => {
+		expect(ssoLoginURL('/b/lab?x=1')).toBe('/api/auth/oidc/login?next=%2Fb%2Flab%3Fx%3D1');
+		expect(ssoLoginURL('//evil.example')).toBe('/api/auth/oidc/login?next=%2F');
+		expect(ssoLoginURL(null)).toBe('/api/auth/oidc/login?next=%2F');
+	});
+
+	it('starts linking and returns the provider URL', async () => {
+		const f = reply(200, '{"url":"https://idp.example/authorize?x=1"}');
+		expect(await linkSSO(f)).toEqual({ ok: true, value: 'https://idp.example/authorize?x=1' });
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/oidc/link',
+			expect.objectContaining({ method: 'POST', body: '{}' })
+		);
+		expect(await linkSSO(reply(200, '{}'))).toEqual({
+			ok: false,
+			error: { kind: 'http', status: 200 }
+		});
+		expect(await linkSSO(reply(401, '{"error":"unauthenticated"}'))).toEqual({
+			ok: false,
+			error: { kind: 'unauthenticated' }
+		});
+		expect(await linkSSO(reply(404, '{"error":"sso_not_configured"}'))).toEqual({
+			ok: false,
+			error: { kind: 'not_configured' }
+		});
+	});
+
+	it('unlinks', async () => {
+		const f = reply(204);
+		expect(await unlinkSSO(f)).toEqual({ ok: true });
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/oidc/link',
+			expect.objectContaining({ method: 'DELETE' })
+		);
+		expect(await unlinkSSO(reply(401, '{"error":"unauthenticated"}'))).toEqual({
+			ok: false,
+			error: { kind: 'unauthenticated' }
+		});
+		expect(await unlinkSSO(reply(404, '{"error":"sso_not_configured"}'))).toEqual({
+			ok: false,
+			error: { kind: 'not_configured' }
+		});
 	});
 });

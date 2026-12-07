@@ -78,6 +78,9 @@ type Options struct {
 type user struct {
 	Name string `json:"name"`
 	Hash string `json:"hash"`
+	// OIDC is the provider identity linked to this user (M3e, ADR 0020).
+	// Never changed in place: copyDoc shares it, so a change sets a new one.
+	OIDC *Identity `json:"oidc,omitempty"`
 }
 
 type authDoc struct {
