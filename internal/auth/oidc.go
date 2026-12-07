@@ -47,8 +47,8 @@ type OIDCConfig struct {
 // Identity is a verified provider identity: only iss+sub is stable and
 // unique (OIDC Core §5.7).
 type Identity struct {
-	Iss string
-	Sub string
+	Iss string `json:"iss"`
+	Sub string `json:"sub"`
 }
 
 // OIDC talks to one provider. Discovery runs on the first sign-in attempt,
