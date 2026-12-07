@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/url"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -218,4 +220,64 @@ func child(path, key string) string {
 		return path
 	}
 	return path + "." + key
+}
+
+// CardTarget is where a card's request goes and which of its fields travel
+// with it, for the install preview (M8c security review): a fixed host, or
+// the address the user types in the card's url field.
+type CardTarget struct {
+	Host     string   // the fixed host (with its port, if any), lower case
+	URLField string   // or the key of the url field the request starts with
+	Fields   []string // other fields sent in the path, query or headers, in manifest order
+}
+
+// Targets maps each card type of a declarative package to its target; an
+// empty map for other runtimes. pkg has been checked by Parse.
+func Targets(pkg Package) map[string]CardTarget {
+	out := map[string]CardTarget{}
+	if pkg.Runtime != RuntimeDeclarative {
+		return out
+	}
+	d, _ := compile(pkg.Permissions, pkg.Fetch, pkg.Manifest, func(string) bool { return false })
+	for _, spec := range pkg.Manifest.Cards {
+		c, ok := d.cards[spec.Type]
+		if !ok {
+			continue
+		}
+		var t CardTarget
+		sent := map[string]bool{}
+		mark := func(tm template) {
+			for _, p := range tm.parts {
+				if p.key != "" {
+					sent[p.key] = true
+				}
+			}
+		}
+		if c.url.urlStart {
+			t.URLField = c.url.parts[0].key
+		} else {
+			sample := ""
+			for _, p := range c.url.parts {
+				sample += p.lit
+				if p.key != "" {
+					sample += "x"
+				}
+			}
+			if u, err := url.Parse(sample); err == nil {
+				t.Host = strings.ToLower(u.Host)
+			}
+		}
+		mark(c.url)
+		for _, n := range append(slices.Clone(c.query), c.headers...) {
+			mark(n.t)
+		}
+		t.Fields = []string{}
+		for _, f := range spec.Fields {
+			if sent[f.Key] && f.Key != t.URLField {
+				t.Fields = append(t.Fields, f.Key)
+			}
+		}
+		out[spec.Type] = t
+	}
+	return out
 }

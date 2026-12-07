@@ -123,6 +123,9 @@ type pluginJSON struct {
 	InstalledAt     string `json:"installedAt"`
 	NameKey         string `json:"nameKey,omitempty"`
 	Error           string `json:"error,omitempty"`
+	// Hosts are the installed version's permissions.hosts, so the UI can
+	// mark the hosts an update adds (M8e AC6).
+	Hosts []string `json:"hosts,omitempty"`
 }
 
 // codeNotLoaded marks an installed plugin the catalog does not serve
@@ -151,6 +154,7 @@ func (p *pluginHandlers) writeList(w http.ResponseWriter, status int) {
 		}
 		if pkg, ok := loaded.Packages[e.ID]; ok {
 			item.NameKey = pkg.NameKey
+			item.Hosts = plugin.Hosts(pkg)
 			names[e.ID] = textsOf(pkg.Manifest.I18n, pkg.NameKey)
 		}
 		switch code, broken := p.catalog.Broken(e.ID); {
@@ -191,26 +195,52 @@ type previewJSON struct {
 	NameKey        string                       `json:"nameKey"`
 	DescriptionKey string                       `json:"descriptionKey"`
 	Hosts          []string                     `json:"hosts"`
+	HostRisks      map[string]string            `json:"hostRisks"`
 	Cards          []previewCard                `json:"cards"`
 	I18n           map[string]map[string]string `json:"i18n"`
 }
 
+// previewCard is a card type and where its requests go (M8c review): a
+// fixed host or the card's url field, with the other fields sent there.
 type previewCard struct {
-	Type     string `json:"type"`
+	Type     string         `json:"type"`
+	LabelKey string         `json:"labelKey"`
+	Host     string         `json:"host,omitempty"`
+	URLField *previewField  `json:"urlField,omitempty"`
+	Fields   []previewField `json:"fields"`
+}
+
+type previewField struct {
+	Key      string `json:"key"`
 	LabelKey string `json:"labelKey"`
 }
 
 func describe(f *plugin.Fetched) previewJSON {
 	pkg := f.Package
 	keys := []string{pkg.NameKey, pkg.DescriptionKey}
+	targets := plugin.Targets(pkg)
 	cards := make([]previewCard, len(pkg.Manifest.Cards))
 	for i, c := range pkg.Manifest.Cards {
-		cards[i] = previewCard{Type: c.Type, LabelKey: c.LabelKey}
+		t := targets[c.Type]
+		labels := map[string]string{}
+		for _, f := range c.Fields {
+			labels[f.Key] = f.LabelKey
+		}
+		cards[i] = previewCard{Type: c.Type, LabelKey: c.LabelKey, Host: t.Host, Fields: []previewField{}}
 		keys = append(keys, c.LabelKey)
+		if t.URLField != "" {
+			cards[i].URLField = &previewField{Key: t.URLField, LabelKey: labels[t.URLField]}
+			keys = append(keys, labels[t.URLField])
+		}
+		for _, k := range t.Fields {
+			cards[i].Fields = append(cards[i].Fields, previewField{Key: k, LabelKey: labels[k]})
+			keys = append(keys, labels[k])
+		}
 	}
+	hosts := plugin.Hosts(pkg)
 	return previewJSON{
 		ID: pkg.Manifest.ID, Version: pkg.Version, PublishedAt: f.Release.PublishedAt, SHA256: pkg.SHA256,
-		NameKey: pkg.NameKey, DescriptionKey: pkg.DescriptionKey, Hosts: plugin.Hosts(pkg),
+		NameKey: pkg.NameKey, DescriptionKey: pkg.DescriptionKey, Hosts: hosts, HostRisks: plugin.HostRisks(hosts),
 		Cards: cards, I18n: textsOf(pkg.Manifest.I18n, keys...),
 	}
 }

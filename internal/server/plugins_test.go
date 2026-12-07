@@ -532,3 +532,54 @@ func TestPluginDigestRefusalsAreLogged(t *testing.T) {
 		}
 	}
 }
+
+func TestPluginPreviewMarksHostsAndTargets(t *testing.T) {
+	e := newPluginEnv(t, Options{}, true)
+	pkg := strings.Replace(string(demoPackage("demo", "1.0.0", "/v1")), `"hosts":["api.example.org"]`, `"hosts":["api.example.org","*.lan","192.168.1.1"]`, 1)
+	// A second card with a fixed host that sends its "key" field in a header.
+	pkg = strings.Replace(pkg, `}],
+"i18n"`, `},{"type":"demo.fixed","labelKey":"card2","fields":[{"key":"key","type":"text","labelKey":"f.key"}],"view":"list","stat":false,"ttlSec":300,"w":1,"h":1,
+"fetch":{"url":"https://api.example.org/x","headers":{"X-Key":"{{options.key}}"},"data":{"items":{"each":"/items","title":"/t"}}}}],
+"i18n"`, 1)
+	pkg = strings.Replace(pkg, `"f.server":"Server"`, `"f.server":"Server","card2":"Fixed","f.key":"API key"`, 1)
+	e.gh.set("acme/demo", "1.0.0", []byte(pkg))
+
+	res := e.do(t, http.MethodPost, "/api/plugins/preview", `{"source":"acme/demo"}`)
+	wantStatus(t, res, http.StatusOK, "")
+	var body struct {
+		Plugin struct {
+			HostRisks map[string]string `json:"hostRisks"`
+			Cards     []struct {
+				Type     string         `json:"type"`
+				Host     string         `json:"host"`
+				URLField *previewField  `json:"urlField"`
+				Fields   []previewField `json:"fields"`
+			} `json:"cards"`
+			I18n map[string]map[string]string `json:"i18n"`
+		} `json:"plugin"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	p := body.Plugin
+	if len(p.HostRisks) != 2 || p.HostRisks["*.lan"] != plugin.RiskWildcard || p.HostRisks["192.168.1.1"] != plugin.RiskPrivate {
+		t.Fatalf("hostRisks = %v", p.HostRisks)
+	}
+	if len(p.Cards) != 2 || p.Cards[0].URLField == nil || *p.Cards[0].URLField != (previewField{Key: "server", LabelKey: "f.server"}) || p.Cards[1].URLField != nil || p.Cards[0].Host != "" || p.Cards[0].Fields == nil || len(p.Cards[0].Fields) != 0 ||
+		p.Cards[1].Host != "api.example.org" || len(p.Cards[1].Fields) != 1 || p.Cards[1].Fields[0].Key != "key" || p.Cards[1].Fields[0].LabelKey != "f.key" {
+		t.Fatalf("cards = %s", res.Body)
+	}
+	if p.I18n["en"]["f.key"] != "API key" || p.I18n["en"]["f.server"] != "Server" {
+		t.Fatalf("i18n = %v", p.I18n)
+	}
+}
+
+func TestPluginListHasHosts(t *testing.T) {
+	e := newPluginEnv(t, Options{}, true)
+	e.gh.set("acme/demo", "1.0.0", demoPackage("demo", "1.0.0", "/v1"))
+	wantStatus(t, e.install(t, "acme/demo", "1.0.0"), http.StatusCreated, "")
+	res := e.do(t, http.MethodGet, "/api/plugins", "")
+	if !strings.Contains(res.Body.String(), `"hosts":["api.example.org"]`) {
+		t.Fatalf("list = %s", res.Body)
+	}
+}

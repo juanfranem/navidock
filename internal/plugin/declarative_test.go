@@ -146,3 +146,45 @@ func TestCheckRefusesTheHostAuthHeader(t *testing.T) {
 		t.Fatalf("with -auth-header: %v, want %v", ps, want)
 	}
 }
+
+func TestTargets(t *testing.T) {
+	if got, want := Targets(examplePackage(t, "pihole.json")), map[string]CardTarget{
+		"pihole.summary": {URLField: "server", Fields: []string{"limit"}},
+	}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("pihole: %+v, want %+v", got, want)
+	}
+	if got, want := Targets(examplePackage(t, "weather.json")), map[string]CardTarget{
+		"skycast.week": {Host: "api.weather.example", Fields: []string{"lat", "lon", "units"}},
+	}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("weather: %+v, want %+v", got, want)
+	}
+
+	// Path and header placeholders count too, in the manifest's field order.
+	var d doc
+	if err := json.Unmarshal(readPackage(t, "weather.json"), &d); err != nil {
+		t.Fatal(err)
+	}
+	fetch := d.card(0)["fetch"].(map[string]any)
+	fetch["url"] = "https://API.weather.example/v1/{{options.units}}"
+	fetch["query"] = map[string]any{"lat": "{{options.lat}}"}
+	fetch["headers"] = map[string]any{"X-Key": "{{options.lon}}", "Accept": "application/json"}
+	pkg, err := Parse(d.bytes(t), declarativeExpect("acme/navidock-weather", "2.1.0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := Targets(pkg)["skycast.week"], (CardTarget{Host: "api.weather.example", Fields: []string{"lat", "lon", "units"}}); !reflect.DeepEqual(got, want) {
+		t.Fatalf("placeholders: %+v, want %+v", got, want)
+	}
+
+	// A card that sends no field still lists none, not null.
+	fetch["url"] = "https://api.weather.example/v1/forecast"
+	delete(fetch, "query")
+	delete(fetch, "headers")
+	pkg, err = Parse(d.bytes(t), declarativeExpect("acme/navidock-weather", "2.1.0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := Targets(pkg)["skycast.week"].Fields; got == nil || len(got) != 0 {
+		t.Fatalf("no fields: %#v", got)
+	}
+}

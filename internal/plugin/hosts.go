@@ -150,3 +150,53 @@ func Hosts(pkg Package) []string {
 	}
 	return perms.Hosts
 }
+
+// Risks of a permissions.hosts entry, marked in the install preview (M8c
+// security review): the plugin may reach such hosts on ports 80 and 443.
+const (
+	RiskLoopback = "loopback"      // this machine: localhost, 127.0.0.0/8, ::1
+	RiskPrivate  = "private"       // a private, link-local, shared or unspecified address
+	RiskWildcard = "wide_wildcard" // "*." + a single label: every host of a TLD ("*.lan", "*.com")
+)
+
+// sharedSpace is RFC 6598 shared address space (carrier-grade NAT, and the
+// addresses of overlay networks such as Tailscale).
+var sharedSpace = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
+
+// HostRisk is the risk of one permissions.hosts entry, or "" for none.
+func HostRisk(entry string) string {
+	p, ok := parseHostPattern(entry)
+	switch {
+	case !ok:
+		return ""
+	case p.suffix:
+		if !strings.Contains(p.name, ".") {
+			return RiskWildcard
+		}
+		return ""
+	}
+	if ip := net.ParseIP(p.name); ip != nil {
+		switch {
+		case ip.IsLoopback():
+			return RiskLoopback
+		case ip.IsPrivate(), ip.IsLinkLocalUnicast(), ip.IsUnspecified(), sharedSpace.Contains(ip):
+			return RiskPrivate
+		}
+		return ""
+	}
+	if p.name == "localhost" || strings.HasSuffix(p.name, ".localhost") {
+		return RiskLoopback
+	}
+	return ""
+}
+
+// HostRisks maps each risky entry of hosts to its risk; never nil.
+func HostRisks(hosts []string) map[string]string {
+	out := map[string]string{}
+	for _, h := range hosts {
+		if r := HostRisk(h); r != "" {
+			out[h] = r
+		}
+	}
+	return out
+}
