@@ -38,6 +38,15 @@ An operator points NaviDock at an OpenID Connect provider (Authentik, Keycloak, 
   - `-oidc-name` alone (without the four required settings) leaves single sign-on off. There is no flag for the raw secret (it would show in the process list); only `NAVIDOCK_OIDC_CLIENT_SECRET` or the secret file. A redirect URL with a query is refused.
   - The Go `safeReturnPath` shares the UI's cases; Go's URL resolver turns `/x/..//evil.example` into the same-site `/evil.example` where the browser refuses it as `//evil.example`: both stay on this site.
 
+- PR review fixes (#50):
+  - `GET /api/auth/users` reports `"linked"` per user (a link to any issuer, so one left from an earlier provider can be seen and removed), and `DELETE /api/auth/users/{name}/oidc` (fixed write, any signed-in user including proxy users, audited as "single sign-on unlinked") removes it: `204` also when there was none, `404 unknown_user`.
+  - Unlinking ends the user's sessions before the change is written (restored if the write fails, as for `SetPassword`); the caller's own current session stays when they unlink themselves. A password reset by another user (`SetPassword`) also removes the link; changing your own password does not.
+  - `/api/auth/oidc/login` and `POST /link` share a per-address token bucket (the password throttle's address key: IPv4 or IPv6 /64): 10 starts at once, then one per 6 s. Over it: `303 /login?sso_error=too_many_attempts`, or `429 too_many_attempts` with `Retry-After: 6` for `/link`. At most 1000 addresses are tracked; past that, addresses with a full bucket are forgotten, and new ones are refused while none can be. Each address holds at most 10 pending flows (its oldest goes first) before the global cap of 100 evicts anyone's.
+  - The provider's `error` value is logged cut to 64 bytes. The flow cookie is `Secure` also when the redirect URL is https. A capped provider answer whose probe read returns nothing and no error fails instead of reading on.
+  - Discovery runs without the request's cancellation (only the 10 s deadline), so a visitor who leaves cannot record a failure that pauses SSO for 30 s. The 10 s limit is a package variable so a test with a stalling mock can check it.
+  - `login_disabled` (at start or callback) goes to `/?sso_error=login_disabled`: the sign-in page would redirect away while login is off.
+  - No password re-check before linking (asked of the maintainer separately).
+
 ## Security considerations
 - Every security choice is listed below as Q1–Q8, with the maintainer's answers recorded in ADR 0020.
 - Link CSRF: linking is started only by a cross-origin-protected `POST` from a local session, and the callback links to the user stored in the pending flow, never to whoever is signed in at callback time.
@@ -94,7 +103,7 @@ In every option: exactly one configured issuer, discovery issuer must match exac
 - **Recommendation: A** (homelab IdPs are normally served through the same TLS proxy as everything else).
 
 **Q7 — Session after an OIDC login, and sign-out**
-- **A. A normal NaviDock session** (7 days idle / 30 days max, ADR 0013 Q4); all IdP tokens discarded after the check; "Sign out" ends only the NaviDock session. Disabling someone at the IdP takes effect at their next sign-in, or at once by unlinking/deleting them in NaviDock.
+- **A. A normal NaviDock session** (7 days idle / 30 days max, ADR 0013 Q4); all IdP tokens discarded after the check; "Sign out" ends only the NaviDock session. Disabling someone at the IdP takes effect at their next sign-in, or at once by unlinking them (which ends their sessions), resetting their password or deleting them in NaviDock.
 - **B. A + RP-initiated logout:** "Sign out" also redirects to the IdP's `end_session_endpoint`.
 - **C. Keep the refresh token** (encrypted at rest) and end the session when the IdP refuses a refresh. Closest to the IdP's view, but stores long-lived IdP credentials.
 - **Recommendation: A.**
