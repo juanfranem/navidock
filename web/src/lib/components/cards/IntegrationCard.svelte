@@ -4,7 +4,7 @@
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { integrationText } from '#lib/integrations/text.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
-	import { errorKey, readForecast, readList } from '#lib/integrations/views.js';
+	import { errorKey, errorParams, readForecast, readList } from '#lib/integrations/views.js';
 	import ConditionIcon from './ConditionIcon.svelte';
 	import ForecastView from './ForecastView.svelte';
 	import ListView from './ListView.svelte';
@@ -13,7 +13,8 @@
 	/**
 	 * An integration card (ADR 0017): the card type's view, or its stat summary
 	 * with the `stat` variant and in list sections. Values come from the board's
-	 * poll; until the first one arrives the card shows a skeleton.
+	 * poll; until the first one arrives the card shows a skeleton. A card whose
+	 * plugin is not installed shows why the server cannot fetch it (ADR 0021).
 	 */
 	let { card, layout }: { card: Card; layout: SectionLayout } = $props();
 
@@ -40,7 +41,7 @@
 		unreachable
 			? $t('integration.error.unknown')
 			: result?.error
-				? $t(errorKey(result.error.code), { status: result.error.status ?? '' })
+				? $t(errorKey(result.error.code), errorParams(result.error, card.type))
 				: value && !readable
 					? $t('integration.error.invalid_value')
 					: ''

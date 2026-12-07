@@ -2,6 +2,7 @@
 	import { getStatus } from '#lib/api/status.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { integrationIds, pollValues } from '#lib/integrations/poll.js';
+	import { pluginId } from '#lib/integrations/views.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
 	import { boardColumns } from '#lib/config/layout.js';
 	import { startPolling } from '#lib/status/poller.js';
@@ -43,9 +44,12 @@
 	});
 
 	// Integration cards of this board: one request for all of them, ids only (ADR 0016).
+	// Cards of plugins that are not installed too: the server says why (ADR 0021).
 	// A string, so the poll restarts only when the set of ids really changes.
 	const integrationKey = $derived(
-		integrationIds(board, (type) => !!catalogState.lookup(type)).join(',')
+		integrationIds(board, (type) => !!catalogState.lookup(type) || pluginId(type) !== null).join(
+			','
+		)
 	);
 
 	$effect(() => {

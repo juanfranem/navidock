@@ -6,6 +6,8 @@ import {
 	condition,
 	conditionKey,
 	errorKey,
+	errorParams,
+	pluginId,
 	readForecast,
 	readList,
 	relativeTime,
@@ -77,6 +79,31 @@ describe('conditions and errors', () => {
 		expect(condition(undefined)).toBe('unknown');
 		expect(errorKey('nope')).toBe('integration.error.unknown');
 		expect(errorKey('upstream_status')).toBe('integration.error.upstream_status');
+	});
+
+	it('translates the states of plugin cards', () => {
+		expect(errorKey('not_installed')).toBe('integration.error.not_installed');
+		expect(errorKey('plugin_error')).toBe('integration.error.plugin_error');
+		expect(errorKey('invalid_options')).toBe('integration.error.invalid_options');
+		expect(en['integration.error.not_installed']).toContain('{id}');
+		expect(en['integration.error.invalid_options']).toContain('Edit this card');
+		expect(errorParams({ code: 'not_installed', at: '' }, 'news.feed')).toEqual({
+			status: '',
+			id: 'news'
+		});
+		expect(errorParams({ code: 'upstream_status', status: 502, at: '' }, 'x')).toEqual({
+			status: 502,
+			id: 'x'
+		});
+	});
+});
+
+describe('pluginId', () => {
+	it('reads the id of "<id>.<name>" card types (ADR 0014 patterns)', () => {
+		expect(pluginId('news.feed')).toBe('news');
+		expect(pluginId('my-plugin.card-2')).toBe('my-plugin');
+		for (const t of ['link', 'News.feed', 'n.feed', 'news.', 'news.feed.x', '.feed', 'news.Feed'])
+			expect(pluginId(t), t).toBeNull();
 	});
 });
 

@@ -16,6 +16,7 @@
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { defaultOptions } from '#lib/integrations/fields.js';
 	import IntegrationDialog from '#lib/integrations/IntegrationDialog.svelte';
+	import MissingPluginDialog from '#lib/integrations/MissingPluginDialog.svelte';
 	import { integrationText } from '#lib/integrations/text.js';
 	import TypePicker from '#lib/integrations/TypePicker.svelte';
 	import BoardDialog from './BoardDialog.svelte';
@@ -257,7 +258,6 @@
 			else newCard(sectionId, 'link');
 			return;
 		}
-		if (card.type !== 'link' && !catalogState.lookup(card.type)) return;
 		form = {
 			kind: 'card',
 			section: sectionId,
@@ -636,17 +636,14 @@
 							<button
 								type="button"
 								class="face card-face"
-								disabled={card.type !== 'link' && !catalogState.lookup(card.type)}
 								onclick={() => openCard(section.id, card)}
 							>
 								{#if card.type === 'link'}
 									<LinkFace options={card.options as LinkOptions} />
-								{:else if catalogState.lookup(card.type)}
+								{:else}
 									<span class="type-face" data-testid="integration-face">
 										{typeLabel(card.type)}
 									</span>
-								{:else}
-									{$t('card.unsupported', { type: card.type })}
 								{/if}
 							</button>
 						</div>
@@ -707,6 +704,13 @@
 			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
 			onclose={() => (form = null)}
 			ondelete={f.id ? () => deleteCard(f.id!, typeLabel(f.value.type)) : undefined}
+		/>
+	{:else if f.value.type !== 'link'}
+		<MissingPluginDialog
+			type={f.value.type}
+			options={f.value.options}
+			onclose={() => (form = null)}
+			ondelete={f.id ? () => deleteCard(f.id!, f.value.type) : undefined}
 		/>
 	{:else}
 		<CardDialog
