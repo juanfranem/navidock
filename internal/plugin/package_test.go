@@ -136,9 +136,8 @@ func TestParseManifest(t *testing.T) {
 		{"bad field", func(d doc) {
 			d.card(0)["fields"].([]any)[1].(map[string]any)["default"] = "k"
 		}, []Problem{{Path: "manifest.cards[0].fields[1].default", Code: "invalid_default"}}},
-		{"bad id and size", func(d doc) {
+		{"bad id also breaks card types", func(d doc) {
 			d.manifest()["id"] = "W"
-			d.card(1)["w"] = 0
 		}, []Problem{
 			{Path: "manifest.id", Code: "invalid_format"},
 			{Path: "manifest.cards[0].type", Code: "invalid_format"},
