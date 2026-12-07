@@ -160,7 +160,11 @@ describe('users', () => {
 		);
 		const details = [{ path: 'username', code: 'username_taken' }];
 		expect(
-			await addUser('bob', 'password2', reply(422, JSON.stringify({ error: 'invalid_user', details })))
+			await addUser(
+				'bob',
+				'password2',
+				reply(422, JSON.stringify({ error: 'invalid_user', details }))
+			)
 		).toEqual({ ok: false, error: { kind: 'invalid', details } });
 	});
 
