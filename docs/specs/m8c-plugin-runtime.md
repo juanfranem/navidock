@@ -1,6 +1,6 @@
 # M8c — Plugins: runtime (declarative) & loading installed plugins (server)
 
-Design: [ADR 0022](../adr/0022-declarative-plugin-runtime.md) (proposed; valid only if **Q1 = A**), [ADR 0021](../adr/0021-external-plugins-architecture.md) Decision 3 (storage and start-up loading). Depends on M8a, M8b. Maintainer answers ([#43](https://github.com/juanfranem/navidock/issues/43)): **Q1 = A, Q2 = A, Q5 = A, Q6 = B** (no secrets until M4d is merged).
+Design: [ADR 0022](../adr/0022-declarative-plugin-runtime.md) (accepted, Q1 = A), [ADR 0021](../adr/0021-external-plugins-architecture.md) Decision 3 (storage and start-up loading). Depends on M8a, M8b. Maintainer answers ([#43](https://github.com/juanfranem/navidock/issues/43)): **Q1 = A, Q2 = A, Q5 = A, Q6 = B** (no secrets until M4d is merged).
 
 
 ## Goal
@@ -25,6 +25,18 @@ Plugins present in the data dir are loaded at start-up, appear in the card catal
 - Expressions are parsed once at load into a small tree (`ptr`, `const`, `conv`, `count`, `enum`, `concat`, `each`), so a fetch does no re-parsing.
 - Per-card TTL comes from `ttlSec` with the usual clamp [5 min, 24 h] (ADR 0016).
 - Example fixtures (also the M9 author guide's examples): a Pi-hole-like summary (`list` + `stat`) and a weather-like API (`forecast` with `map` onto the condition vocabulary).
+
+Choices made while implementing (closest to ADR 0022):
+- Files are flat in `internal/plugin`: `declarative.go` (runtime, fetch-block check), `template.go`, `expr.go`, `mapping.go`, `hosts.go`, `fetch.go`, `guard.go`, `load.go`. Only `guard.go` touches a client's transport (it copies `Env.HTTP` and wraps its transport); the lint rule exempts that file alone.
+- `Runtime` gained `New(Package) (integration.Integration, error)`; the runtime name is `declarative`. `integration.NewRegistryWithPlugins(builtins, plugins)` builds the registry, requiring only `en` labels for plugins.
+- `state.json` is `{"plugins": [{id, source, version, sha256, installedAt?, previous?}]}`. A state file that cannot be read (bad JSON, an id that is not a manifest id, a version that is not plain semver, a duplicate id) is logged and NaviDock starts with built-ins only. Per-plugin codes besides `Parse`'s: `missing_package`, `checksum_mismatch`, `id_mismatch` (the state id differs from the manifest id).
+- Problem paths use a key only when it is a plain name (`[A-Za-z0-9_-]{1,40}`); otherwise the parent path, so paths stay bounded. Codes: `required`, `unknown_field`, `invalid_format`, `too_large`, `too_many`, `out_of_range`, `invalid_host`, `host_not_permitted` (a fixed URL host not in `permissions.hosts`), `invalid_url`, `invalid_template`, `unknown_option`, `invalid_option_type`, `invalid_placement`, `denied_header`, `invalid_expression`, `each_not_allowed` (each where the view has no array, which also covers nesting), `stat_not_allowed`.
+- URL templates: placeholders are `{{options.<key>}}` exactly. A `url` field placeholder must be first and be followed by `/`, `?` or nothing (a trailing `/` of the value is dropped before a `/`). Other placeholders only in the path: after the host and before any `?` or `#` (query values go in `query`, which is query-escaped). The denied header list adds `User-Agent`, `Content-Length`, `Forwarded`, `X-Real-IP` and `X-Forwarded-*` to ADR 0022's.
+- `each`: a number `max` is the item limit; any other `max` is an item field (forecast days have a `max` temperature, whose limit then defaults to the view's 7).
+- A `concat` with an absent part is absent. `count` of a missing array is absent. Numbers keep their written form as text (`41.6`); `int` rounds. A `forecast` day `date` taken from an RFC 3339 time keeps its calendar day.
+- Q5 guard: a request is allowed when its origin (scheme, host, port) equals the origin of one of the card's `url` options, or when its host matches a `permissions.hosts` entry (exact, or `*.suffix` for subdomains only, case-insensitive) and the port is 80, 443 or the scheme default. Hosts entries are host names, `*.` + host name, or IP literals without brackets; no ports. A refused hop fails with `outbound.ErrBlocked` before connecting, so it shows as `blocked_address`.
+- The values handler takes the registry and generation together (`Catalog.Snapshot`) and fetches with `Fetcher.StartIn(reg, card)`, which skips the fetch when the catalog swapped since; the card shows on the next poll.
+- `config.WithBuiltinIDs` names the built-ins; `cmd/navidock` passes it, so plugin cards are external even though the plugins are in the catalog at load time.
 
 ## Security considerations
 - No third-party code runs; the host interprets data with bounded work: response ≤ 2 MiB, ≤ 50 output items, expression depth ≤ 2, concat ≤ 8.
