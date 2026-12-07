@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -269,6 +271,29 @@ func TestParsePackage(t *testing.T) {
 	_, err = Parse(data, e)
 	if got := problemsOf(t, err); !slices.Equal(got, []Problem{{Path: "source", Code: "invalid_source"}}) {
 		t.Fatalf("bad source: %v", got)
+	}
+}
+
+// stub serves a manifest as a built-in would.
+type stub struct{ m integration.Manifest }
+
+func (s stub) Manifest() integration.Manifest { return s.m }
+func (stub) Fetch(context.Context, integration.Card, integration.Env) (integration.Value, error) {
+	return integration.Value{}, nil
+}
+
+// Built-ins still need en and es; plugins need only en.
+func TestEnglishOnlyIsPluginOnly(t *testing.T) {
+	pkg, err := Parse(readPackage(t, "valid.json"), expectFor(&fakeRuntime{}))
+	if err != nil {
+		t.Fatalf("plugin.Parse refused an en-only package: %v", err)
+	}
+	if _, ok := pkg.Manifest.I18n["es"]; ok {
+		t.Fatal("fixture is not en-only")
+	}
+	_, err = integration.NewRegistry(stub{pkg.Manifest})
+	if err == nil || !strings.Contains(err.Error(), `missing in "es"`) {
+		t.Fatalf("NewRegistry accepted an en-only manifest: %v", err)
 	}
 }
 
