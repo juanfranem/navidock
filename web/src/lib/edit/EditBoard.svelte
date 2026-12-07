@@ -647,7 +647,11 @@
 								{#if card.type === 'link'}
 									<LinkFace options={card.options as LinkOptions} />
 								{:else}
-									<span class="type-face" data-testid="integration-face">
+									<span
+										class="type-face"
+										title={typeLabel(card.type)}
+										data-testid="integration-face"
+									>
 										{typeLabel(card.type)}
 									</span>
 								{/if}
@@ -880,6 +884,14 @@
 			gap: 0.25rem;
 			padding: 0.375rem 0.375rem 0.375rem 1.5rem;
 		}
+	}
+	/* Long type names end in an ellipsis instead of running under the handle. */
+	.type-face {
+		min-width: 0;
+		max-width: 100%;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 	.handle {
 		touch-action: none;

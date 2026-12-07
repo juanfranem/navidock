@@ -553,6 +553,66 @@ test.describe('plugin cards', () => {
 		);
 	});
 
+	for (const width of [1440, 375]) {
+		test(`a 1×1 card fits its message, and its edit face its type (${width}px)`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			const doc = pluginDoc();
+			doc.boards[0].sections[0].cards[0] = {
+				id: 'cAbsent',
+				type: 'acme-long-plugin-name.some-card',
+				w: 1,
+				h: 1,
+				options: {}
+			};
+			doc.boards[0].sections[0].cards.push({
+				id: 'cOdd',
+				type: 'some_unknown_type_with_a_long_name',
+				w: 1,
+				h: 1,
+				options: {}
+			});
+			await mock(page, { doc, values: pluginValues });
+			await page.goto('/');
+			const cell = page.locator('.cell[data-type="acme-long-plugin-name.some-card"]');
+			const error = cell.getByTestId('integration-error');
+			const full = 'Plugin “acme-long-plugin-name” is not installed';
+			await expect(error).toHaveText(full);
+			await expect(error).toHaveAttribute('title', full);
+			const inside = async (inner: typeof error, outer: typeof error) => {
+				const a = (await inner.boundingBox())!;
+				const b = (await outer.boundingBox())!;
+				expect(a.y + a.height).toBeLessThanOrEqual(b.y + b.height + 0.5);
+				expect(a.x + a.width).toBeLessThanOrEqual(b.x + b.width + 0.5);
+			};
+			await inside(error, cell);
+			// The text is clipped by lines, not cut in the middle of one.
+			const clipped = await error.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+			if (clipped) await expect(error).toHaveCSS('-webkit-line-clamp', /\d/);
+			const odd = page.locator('.cell[data-type="some_unknown_type_with_a_long_name"]');
+			const unsupported = odd.locator('.unsupported');
+			await expect(unsupported).toHaveAttribute(
+				'title',
+				'Unsupported card type: some_unknown_type_with_a_long_name'
+			);
+			await expect(unsupported).toHaveCSS('-webkit-line-clamp', /\d/);
+			await inside(unsupported, odd);
+
+			await page.getByRole('button', { name: 'Edit', exact: true }).click();
+			const face = page
+				.locator('[data-type="acme-long-plugin-name.some-card"]')
+				.getByTestId('integration-face');
+			await expect(face).toHaveCSS('text-overflow', 'ellipsis');
+			await expect(face).toHaveAttribute('title', 'acme-long-plugin-name.some-card');
+			const handle = page.getByRole('button', { name: 'Move cAbsent' });
+			const f = (await face.boundingBox())!;
+			const h = (await handle.boundingBox())!;
+			expect(f.x).toBeGreaterThanOrEqual(h.x + h.width - 0.5);
+			await inside(face, page.locator('[data-type="acme-long-plugin-name.some-card"] .face'));
+		});
+	}
+
 	test('a card without its plugin shows its options read-only, moves and deletes', async ({
 		page
 	}) => {

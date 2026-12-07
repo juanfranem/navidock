@@ -57,6 +57,8 @@
 <div
 	class="card card-face integration"
 	class:row={oneRow}
+	class:list={layout === 'list'}
+	class:erred={!!errorText}
 	data-view={entry?.spec.view}
 	aria-busy={!result && !unreachable}
 	data-testid="integration"
@@ -102,7 +104,9 @@
 			<h3 class="title">{title}</h3>
 		{/if}
 		{#if errorText}
-			<p class="error" role="status" data-testid="integration-error">{errorText}</p>
+			<p class="error" role="status" title={errorText} data-testid="integration-error">
+				{errorText}
+			</p>
 		{/if}
 	{/if}
 </div>
@@ -154,6 +158,25 @@
 		overflow-wrap: anywhere;
 		color: var(--danger);
 		font-size: 0.8125rem;
+	}
+	/* One-row cells are short: the error gets two smaller lines (one in list
+	   sections), clamped, with the whole text as a tooltip. */
+	.row.erred {
+		gap: 0.125rem;
+		padding-block: 0.5rem;
+	}
+	.row .error {
+		display: -webkit-box;
+		overflow: hidden;
+		font-size: 0.75rem;
+		line-height: 1.2;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+	.row.list .error {
+		-webkit-line-clamp: 1;
+		line-clamp: 1;
 	}
 	.row .body {
 		flex-direction: row;
