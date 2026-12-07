@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"strings"
+	"sync"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -76,10 +77,11 @@ func verifyPassword(password, hash string) bool {
 
 // dummyHash is verified against when a username does not exist, so unknown
 // users cost the same time as wrong passwords.
-var dummyHash = func() string {
+// It is computed on first use so starting the server costs no hash.
+var dummyHash = sync.OnceValue(func() string {
 	h, err := hashPassword("navidock-dummy-password")
 	if err != nil {
-		panic(err)
+		panic(err) // crypto/rand never fails on supported platforms
 	}
 	return h
-}()
+})
