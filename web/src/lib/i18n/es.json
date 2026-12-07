@@ -131,6 +131,7 @@
 	"theme.import.error.fetch_failed": "No se pudo descargar el tema. Revisa la dirección y que NaviDock pueda llegar a ella.",
 	"theme.import.error.too_large": "Ese archivo es demasiado grande para ser un tema.",
 	"theme.import.error.invalid_theme": "Esa dirección no contiene un tema de NaviDock válido.",
+	"theme.import.error.unauthenticated": "Inicia sesión para importar temas.",
 	"form.variant": "Estilo",
 	"form.variant.compact": "Compacta",
 	"form.variant.tile": "Mosaico",
@@ -140,5 +141,6 @@
 	"edit.customCss": "CSS personalizado",
 	"form.css": "CSS",
 	"form.cssHint": "Se aplica al guardar. Si rompe la página, ábrela con ?⁠safe al final de la dirección para desactivarlo un momento.",
-	"safe.notice": "Modo seguro: tu CSS personalizado está desactivado. Recarga la página sin ?safe para volver a usarlo."
+	"safe.notice": "Modo seguro: tu CSS personalizado está desactivado. Recarga la página sin ?safe para volver a usarlo.",
+	"errors.unauthenticated": "Inicia sesión para guardar los cambios."
 }

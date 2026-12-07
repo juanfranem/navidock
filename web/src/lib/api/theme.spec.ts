@@ -19,6 +19,7 @@ describe('importTheme', () => {
 		['fetch_failed', 502, 'fetch_failed'],
 		['too_large', 502, 'too_large'],
 		['invalid_theme', 422, 'invalid_theme'],
+		['unauthenticated', 401, 'unauthenticated'],
 		['something new', 500, 'fetch_failed']
 	])('maps %s', async (code, status, want) => {
 		const fetcher = vi.fn().mockResolvedValue(json({ error: code }, status));

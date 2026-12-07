@@ -10,7 +10,12 @@
 	/** File waiting for the user's confirmation. */
 	let pending = $state<{ name: string; doc: ConfigDocument } | null>(null);
 	let message = $state<{
-		key: 'import.notJson' | 'import.stale' | 'import.failed' | 'import.done';
+		key:
+			| 'import.notJson'
+			| 'import.stale'
+			| 'import.failed'
+			| 'import.done'
+			| 'errors.unauthenticated';
 		params?: Record<string, string | number>;
 	} | null>(null);
 	let problems = $state<{ code: string; details: Problem[] } | null>(null);
@@ -70,6 +75,7 @@
 		pending = null;
 		dialog.close();
 		if (error.kind === 'invalid') problems = { code: error.code, details: error.details };
+		else if (error.kind === 'unauthenticated') message = { key: 'errors.unauthenticated' };
 		else message = { key: 'import.failed', params: { status: error.status } };
 	}
 

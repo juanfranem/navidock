@@ -4,6 +4,8 @@ import type { ConfigDocument, Problem } from '#lib/config/types.js';
 
 export type SaveFailure =
 	| { kind: 'stale' }
+	/** Login is on and this browser is not signed in (or no longer). */
+	| { kind: 'unauthenticated' }
 	/** `sent` is the document the problem paths refer to (the draft may change after). */
 	| { kind: 'invalid'; problems: Problem[]; sent: ConfigDocument }
 	| { kind: 'http'; status: number };
@@ -46,7 +48,7 @@ export class Editor {
 			return true;
 		}
 		const e = res.error;
-		if (e.kind === 'stale') this.failure = { kind: 'stale' };
+		if (e.kind === 'stale' || e.kind === 'unauthenticated') this.failure = { kind: e.kind };
 		else if (e.kind === 'invalid')
 			this.failure = {
 				kind: 'invalid',
@@ -61,7 +63,11 @@ export class Editor {
 	async overwrite(): Promise<boolean> {
 		const res = await getConfig();
 		if (!res.ok) {
-			this.failure = { kind: 'http', status: res.error.kind === 'http' ? res.error.status : 0 };
+			const e = res.error;
+			this.failure =
+				e.kind === 'unauthenticated'
+					? e
+					: { kind: 'http', status: e.kind === 'http' ? e.status : 0 };
 			return false;
 		}
 		this.#etag = res.etag;

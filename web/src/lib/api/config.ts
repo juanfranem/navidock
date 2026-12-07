@@ -2,6 +2,7 @@ import type { ConfigDocument, Problem } from '#lib/config/types.js';
 
 export type ApiError =
 	| { kind: 'stale' }
+	| { kind: 'unauthenticated' }
 	| { kind: 'invalid'; code: string; details: Problem[] }
 	| { kind: 'http'; status: number };
 
@@ -19,6 +20,7 @@ async function toResult(res: Response): Promise<ConfigResult> {
 			etag: res.headers.get('ETag') ?? ''
 		};
 	}
+	if (res.status === 401) return { ok: false, error: { kind: 'unauthenticated' } };
 	if (res.status === 412) return { ok: false, error: { kind: 'stale' } };
 	if (res.status === 422) {
 		const body = (await res.json()) as { error?: string; details?: Problem[] };

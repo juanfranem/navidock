@@ -1,11 +1,18 @@
 import type { Theme } from '#lib/theme/tokens.js';
 
 /** Why an import failed; each has a translated message (theme.import.error.*). */
-export type ImportError = 'invalid_url' | 'fetch_failed' | 'too_large' | 'invalid_theme';
+export type ImportError =
+	'invalid_url' | 'fetch_failed' | 'too_large' | 'invalid_theme' | 'unauthenticated';
 
 export type ImportResult = { ok: true; theme: Theme } | { ok: false; error: ImportError };
 
-const KNOWN: readonly string[] = ['invalid_url', 'fetch_failed', 'too_large', 'invalid_theme'];
+const KNOWN: readonly string[] = [
+	'invalid_url',
+	'fetch_failed',
+	'too_large',
+	'invalid_theme',
+	'unauthenticated'
+];
 
 /**
  * POST /api/theme/import: the server downloads the theme file once and

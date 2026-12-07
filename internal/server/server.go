@@ -27,26 +27,36 @@ type Options struct {
 	AllowedHosts []string
 	// Status runs link status checks; nil means a default checker.
 	Status *status.Checker
+	// Gate guards protected API routes; nil allows everything (ADR 0012).
+	Gate Gate
 }
 
-// New returns the root HTTP handler.
-func New(opts Options) http.Handler {
-	api := http.NewServeMux()
-	api.HandleFunc("/api/health", health(opts.Version))
-	api.HandleFunc("/api/config", configHandler(opts.Config))
+// apiRoutes builds the API mux. Every route is registered as public or
+// protected; the returned list lets tests check that none is missing.
+func apiRoutes(opts Options) (*http.ServeMux, []route) {
+	t := &routeTable{mux: http.NewServeMux(), gate: opts.Gate}
+	t.public("/api/health", health(opts.Version))
+	t.public("/api/auth/session", sessionHandler())
+	t.protected("/api/config", configHandler(opts.Config))
 	checker := opts.Status
 	if checker == nil {
 		checker = status.New("NaviDock/" + opts.Version)
 	}
-	api.HandleFunc("/api/status", statusHandler(opts.Config, checker))
-	api.HandleFunc("/api/custom.css", customCSSHandler(opts.Config))
-	api.HandleFunc("/api/theme/import", themeImportHandler("NaviDock/"+opts.Version))
-	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
+	t.protected("/api/status", statusHandler(opts.Config, checker))
+	t.protected("/api/custom.css", customCSSHandler(opts.Config))
+	t.protected("/api/theme/import", themeImportHandler("NaviDock/"+opts.Version))
+	t.public("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", nil)
 	})
+	return t.mux, t.routes
+}
 
-	// Until auth exists (M3), block writes coming from other sites' pages
-	// (CSRF): Sec-Fetch-Site, falling back to Origin vs Host (ADR 0005).
+// New returns the root HTTP handler.
+func New(opts Options) http.Handler {
+	api, _ := apiRoutes(opts)
+
+	// Block writes coming from other sites' pages (CSRF): Sec-Fetch-Site,
+	// falling back to Origin vs Host (ADR 0005). It runs before the gate.
 	csrf := http.NewCrossOriginProtection()
 	csrf.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusForbidden, "cross_origin", nil)

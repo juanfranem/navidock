@@ -145,6 +145,28 @@ test.describe('export and import', () => {
 		await expect(page.getByTestId('import-notice')).toContainText('Dashboard imported.');
 	});
 
+	test('an import refused for login says to sign in', async ({ page, request }) => {
+		await page.goto('/');
+		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await page.route('/api/config', (route) =>
+			route.request().method() === 'PUT'
+				? route.fulfill({ status: 401, json: { error: 'unauthenticated' } })
+				: route.fallback()
+		);
+		await page.getByTestId('import-file').setInputFiles({
+			name: 'empty.json',
+			mimeType: 'application/json',
+			buffer: Buffer.from(JSON.stringify({ version: 1, boards: [] }))
+		});
+		const dialog = page.getByRole('dialog', { name: 'Replace the whole dashboard?' });
+		await dialog.getByRole('button', { name: 'Replace dashboard' }).click();
+		await expect(page.getByTestId('import-notice')).toContainText('Sign in to save changes.');
+		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		expect(
+			((await (await request.get('/api/config')).json()) as { boards: unknown[] }).boards.length
+		).toBeGreaterThan(0);
+	});
+
 	test('a save from elsewhere during import asks to confirm again', async ({ page, request }) => {
 		await page.goto('/');
 		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();

@@ -1,0 +1,25 @@
+/** The login state from GET /api/auth/session (ADR 0012). */
+export type Session = { enabled: boolean; user: { name: string } | null };
+
+const loginOff: Session = { enabled: false, user: null };
+
+/**
+ * Asks whether login is on and who is signed in. Never throws: on any
+ * failure it reports login off, so the dashboard still loads; protected
+ * calls then answer 401 if login really is on.
+ */
+export async function getSession(fetcher: typeof fetch = fetch): Promise<Session> {
+	try {
+		const res = await fetcher('/api/auth/session', { cache: 'no-store' });
+		if (!res.ok) return loginOff;
+		const body = (await res.json()) as { enabled?: unknown; user?: unknown };
+		if (typeof body.enabled !== 'boolean') return loginOff;
+		const user = body.user as { name?: unknown } | null | undefined;
+		return {
+			enabled: body.enabled,
+			user: user && typeof user.name === 'string' ? { name: user.name } : null
+		};
+	} catch {
+		return loginOff;
+	}
+}
