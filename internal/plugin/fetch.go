@@ -5,13 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 
 	"github.com/juanfranem/navidock/internal/integration"
-	"github.com/juanfranem/navidock/internal/outbound"
 )
 
 // Manifest implements integration.Integration.
@@ -34,11 +32,10 @@ func (d *declarative) Fetch(ctx context.Context, card integration.Card, env inte
 	if err != nil {
 		return integration.Value{}, err
 	}
-	if env.HTTP == nil || env.HTTP.Transport == nil {
-		return integration.Value{}, errors.New("plugin: no host HTTP client")
+	client, err := guarded(env.HTTP, d.hosts, c.origins(opts))
+	if err != nil {
+		return integration.Value{}, err
 	}
-	client := *env.HTTP
-	client.Transport = guard{base: env.HTTP.Transport, hosts: d.hosts, origins: c.origins(opts)}
 	resp, err := client.Do(req)
 	if err != nil {
 		return integration.Value{}, err
@@ -128,23 +125,4 @@ func decodeJSON(body []byte) (any, error) {
 		return nil, &integration.Error{Code: integration.CodeInvalidResponse, Err: errors.New("data after the JSON value")}
 	}
 	return doc, nil
-}
-
-// guard wraps the host's transport: every request, the first and each
-// redirect hop, must go to a permitted destination (ADR 0021 Q5 = A), or it
-// fails as blocked before any connection is made.
-type guard struct {
-	base    http.RoundTripper
-	hosts   []hostPattern
-	origins []string
-}
-
-func (g guard) RoundTrip(r *http.Request) (*http.Response, error) {
-	if !permitted(r.URL, g.hosts, g.origins) {
-		if r.Body != nil {
-			_ = r.Body.Close()
-		}
-		return nil, fmt.Errorf("plugin request to %s: %w", r.URL.Host, outbound.ErrBlocked)
-	}
-	return g.base.RoundTrip(r)
 }

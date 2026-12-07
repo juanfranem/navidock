@@ -59,7 +59,7 @@ type Previous struct {
 // Ids and versions are checked, as they name files.
 func ReadState(dataDir string) (State, error) {
 	var st State
-	data, err := os.ReadFile(filepath.Join(dataDir, Dir, StateFile))
+	data, err := os.ReadFile(filepath.Join(dataDir, Dir, StateFile)) //nolint:gosec // a fixed name in the data dir
 	if errors.Is(err, fs.ErrNotExist) {
 		return st, nil
 	}
