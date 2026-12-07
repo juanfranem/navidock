@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/integrationtest"
 )
 
@@ -40,6 +41,18 @@ func TestIntegrationsCatalogEmpty(t *testing.T) {
 	res := do(t, h, http.MethodGet, "/api/integrations")
 	if got := strings.TrimSpace(res.Body.String()); res.Code != http.StatusOK || got != `{"contract":1,"integrations":[]}` {
 		t.Fatalf("%d %s", res.Code, got)
+	}
+}
+
+func TestIntegrationsCatalogFollowsSwaps(t *testing.T) {
+	cat := integration.NewCatalog(nil)
+	h := New(Options{Version: "t", Static: builtUI, Config: testStore(t), Integrations: cat})
+	if res := do(t, h, http.MethodGet, "/api/integrations"); strings.Contains(res.Body.String(), `"fake"`) {
+		t.Fatalf("before the swap: %s", res.Body)
+	}
+	cat.Swap(integrationtest.Registry())
+	if res := do(t, h, http.MethodGet, "/api/integrations"); !strings.Contains(res.Body.String(), `"id":"fake"`) {
+		t.Fatalf("after the swap: %s", res.Body)
 	}
 }
 
