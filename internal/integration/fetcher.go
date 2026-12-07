@@ -170,9 +170,9 @@ func Key(c Card, version string) string {
 	h.Write([]byte(c.Type + "\x00" + version + "\x00"))
 	h.Write(compact(c.Options))
 	if conn := c.Connection; conn != nil {
-		fmt.Fprintf(h, "\x00%s\x00", conn.ID)
+		_, _ = fmt.Fprintf(h, "\x00%s\x00", conn.ID)
 		h.Write(compact(conn.Options))
-		fmt.Fprintf(h, "\x00%t\x00%s", conn.InsecureTLS, conn.SecretRev)
+		_, _ = fmt.Fprintf(h, "\x00%t\x00%s", conn.InsecureTLS, conn.SecretRev)
 	}
 	return hex.EncodeToString(h.Sum(nil))
 }
