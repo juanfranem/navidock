@@ -53,4 +53,4 @@ Already fixed elsewhere and not reopened: secrets never live in `config.json` or
 - **M4f — AEMET forecast:** Q1, Q2 (through M4d). AEMET's host is fixed, so Q3 does not apply.
 
 ## Decisions
-_Pending the maintainer's answer (one line like `1A 2A 3B 4A(a) 5A 6A`)._
+_Pending the maintainer's answer in #35 (one line like `1A 2A 3B 4A(a) 5A 6A`)._

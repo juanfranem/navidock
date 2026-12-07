@@ -26,9 +26,9 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M4a | Integrations: contract, field schema & catalog (server) | M1c | todo |
 | M4b | Integrations: fetching, cache & values API (server) | M4a | todo |
 | M4c | Integrations: card forms, views & stat variant (UI) | M4b | todo |
-| M4d | Integrations: connections & secrets 🔒 | M4c | todo |
-| M4e | Integrations: news (RSS/Atom) 🔒 | M4c | todo |
-| M4f | Integrations: AEMET forecast 🔒 | M4d | todo |
+| M4d | Integrations: connections & secrets 🔒 | M4c | blocked (needs maintainer) #35 |
+| M4e | Integrations: news (RSS/Atom) 🔒 | M4c | blocked (needs maintainer) #35 |
+| M4f | Integrations: AEMET forecast 🔒 | M4d | blocked (needs maintainer) #35 |
 | M5 | Media: Jellyfin & *arr | M4d | todo |
 | M6 | Home: Home Assistant & Frigate 🔒 | M4d | todo |
 | M7 | Unraid & YouTube | M4d | todo |
