@@ -33,6 +33,7 @@ Through the API, an authorised user can preview a plugin from a GitHub repositor
 
 ## Design notes
 - Files: `internal/plugin/github.go` (client, release selection), `internal/plugin/store.go` (`state.json`, files, `Install/Update/Rollback/Remove` returning the new plugin set), `internal/server/plugins.go` (handlers; calls `Catalog.Swap` with built-ins + plugins).
+- Sources are compared case-insensitively (GitHub owner and repository names are case-insensitive): `plugin.ParseSource` keeps the case as typed, so matching an installed plugin, a second install from "another source" (AC6) and update checks compare canonical sources with `strings.EqualFold`; `state.json` stores the source as first installed.
 - The GitHub client never sends credentials (unauthenticated, 60 requests/hour is ample for on-demand use); no GitHub token setting in M8.
 - Release JSON fields used: `tag_name`, `draft`, `prerelease`, `published_at`, `assets[].name`, `assets[].browser_download_url`, `assets[].size`, `assets[].digest` (optional).
 - Error responses use the existing `{"error": code}` shape (ADR 0005); package problems return `422 {"error":"invalid_plugin","problems":[{path,code}]}` so the author can see what failed.

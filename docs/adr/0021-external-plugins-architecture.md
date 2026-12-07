@@ -14,6 +14,8 @@ Prior art:
 - **Go `plugin`** needs cgo and the identical toolchain, so native in-process plugins are not possible for a static binary (ADR 0014).
 
 ## Decision 1 — Source and versions: one GitHub repository = one plugin, versions are GitHub releases
+Status of this decision: GitHub releases as the only source is **pending Q8 ([#43](https://github.com/juanfranem/navidock/issues/43)), recommended A**. The source and version formats below are needed whatever the answer and are implemented in M8a.
+
 Options:
 1. **HACS model**: the user pastes a repository URL; each published (non-draft) release whose tag is a semantic version and that carries the asset `navidock-plugin.json` is an installable version. *Chosen.*
 2. **Jellyfin model**: the user adds an index URL (any https host) listing many plugins and their download URLs. One URL gives many plugins, but authors must maintain a second file, and fetching from arbitrary hosts widens the outbound surface (that is Q8 B).
