@@ -120,7 +120,10 @@ describe('safeReturnPath', () => {
 		['/\r\\evil.example', '/'],
 		[decodeURIComponent('%2F%09%2Fevil.example'), '/'],
 		['/%2F/evil.example', '/%2F/evil.example'],
-		['/./b/home', '/b/home']
+		['/./b/home', '/b/home'],
+		['/.//evil.example', '/'],
+		['/x/..//evil.example', '/'],
+		['/b/..//evil.example?x#y', '/']
 	])('%s → %s', (input, want) => {
 		expect(safeReturnPath(input)).toBe(want);
 	});

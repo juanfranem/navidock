@@ -155,5 +155,8 @@ export function safeReturnPath(next: string | null | undefined): string {
 	}
 	if (url.origin !== base) return '/';
 	if (url.pathname === '/login' || url.pathname.startsWith('/login/')) return '/';
-	return url.pathname + url.search + url.hash;
+	// Dot segments can collapse into `//host` (`/.//x`), which the browser
+	// would read as another site.
+	const path = url.pathname + url.search + url.hash;
+	return path.startsWith('//') ? '/' : path;
 }
