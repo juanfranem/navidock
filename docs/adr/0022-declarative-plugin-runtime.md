@@ -1,6 +1,6 @@
 # 0022 — Declarative plugin runtime (HTTP request + JSON mapping)
 
-Status: **proposed** — applies only if the maintainer answers M8 Q1 = A (declarative plugins; see [spec M8a](../specs/m8a-plugin-package.md#open-questions-for-the-maintainer)). If Q1 = B (WebAssembly), this ADR is superseded by a WASM runtime ADR written when M8c starts; ADR 0021 is unaffected either way. Which hosts a plugin may reach (Q5) and whether it may use secrets (Q6) plug into the mechanism below.
+Status: accepted — the maintainer answered M8 Q1 = A in [#43](https://github.com/juanfranem/navidock/issues/43) (2026-12-07). Q5 = A (declared hosts plus the card's `url` origin) and Q6 = B (secrets only through M4d connections, none before M4d) plug into the mechanism below; see [ADR 0021](0021-external-plugins-architecture.md).
 
 ## Context
 With Q1 = A no third-party code runs: the host interprets a plugin's per-card `fetch` block (ADR 0021 package). It must cover the common homelab case "call a JSON API, show some fields" (Pi-hole, Uptime Kuma status pages, Gitea, Immich stats, a weather API), produce the ADR 0017 view shapes (`list`, `forecast`, `stat`; later views as M5–M7 add them), and stay small enough to implement, test and secure in one milestone.

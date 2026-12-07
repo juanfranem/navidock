@@ -1,0 +1,269 @@
+package plugin
+
+import (
+	"encoding/json"
+	"time"
+
+	"github.com/juanfranem/navidock/internal/integration"
+)
+
+// fieldKind is how an output field's value is converted.
+type fieldKind int
+
+const (
+	kText fieldKind = iota // text, links and times (CheckValue validates them)
+	kDate                  // YYYY-MM-DD
+	kInt
+)
+
+type outField struct {
+	name     string
+	kind     fieldKind
+	required bool
+}
+
+type arraySpec struct {
+	name   string
+	max    int
+	fields []outField
+}
+
+type viewShape struct {
+	fields []outField
+	arrays []arraySpec
+}
+
+// shapes are the view data shapes (ADR 0017) with their array limits.
+var shapes = map[string]viewShape{
+	"list": {arrays: []arraySpec{{name: "items", max: 50, fields: []outField{
+		{name: "title", required: true}, {name: "url"}, {name: "source"}, {name: "time"}, {name: "summary"},
+	}}}},
+	"forecast": {
+		fields: []outField{{name: "place"}, {name: "issuedAt"}},
+		arrays: []arraySpec{{name: "days", max: 7, fields: []outField{
+			{name: "date", kind: kDate, required: true}, {name: "condition", required: true},
+			{name: "min", kind: kInt, required: true}, {name: "max", kind: kInt, required: true},
+			{name: "precipProb", kind: kInt},
+		}}},
+	},
+}
+
+// statShape is integration.Stat.
+var statShape = []outField{{name: "value", required: true}, {name: "unit"}, {name: "label"}, {name: "condition"}}
+
+type fieldMap struct {
+	out outField
+	e   *expr
+}
+
+type arrayMap struct {
+	name   string
+	each   []string
+	max    int
+	fields []fieldMap
+}
+
+// objMap maps a response onto an object of the view (or the stat).
+type objMap struct {
+	fields []fieldMap
+	arrays []arrayMap
+}
+
+// compileObject checks a "data" or "stat" mapping against its shape.
+func compileObject(raw json.RawMessage, shape viewShape, path string, ps *problems) objMap {
+	var m objMap
+	obj, ok := object(raw)
+	if !ok {
+		ps.add(path, CodeInvalidFormat)
+		return m
+	}
+	for _, k := range sortedKeys(obj) {
+		if f, ok := findField(shape.fields, k); ok {
+			if e, ok := compileExpr(obj[k], child(path, k), ps); ok {
+				m.fields = append(m.fields, fieldMap{f, e})
+			}
+			continue
+		}
+		if a, ok := findArray(shape.arrays, k); ok {
+			if am, ok := compileEach(obj[k], a, child(path, k), ps); ok {
+				m.arrays = append(m.arrays, am)
+			}
+			continue
+		}
+		ps.add(child(path, k), CodeUnknownField)
+	}
+	for _, f := range shape.fields {
+		if f.required && !has(obj, f.name) {
+			ps.add(path+"."+f.name, CodeRequired)
+		}
+	}
+	for _, a := range shape.arrays {
+		if !has(obj, a.name) {
+			ps.add(path+"."+a.name, CodeRequired)
+		}
+	}
+	return m
+}
+
+// compileExpr parses one output field's expression; "each" is refused
+// where the view has no array (also inside an array: nesting depth ≤ 2).
+func compileExpr(raw json.RawMessage, path string, ps *problems) (*expr, bool) {
+	if obj, ok := object(raw); ok && has(obj, "each") {
+		ps.add(path, CodeEachNotAllowed)
+		return nil, false
+	}
+	e, ok := parseExpr(raw, false)
+	if !ok {
+		ps.add(path, CodeInvalidExpression)
+	}
+	return e, ok
+}
+
+// compileEach checks {"each": "/p", "max": N, <item fields>}.
+func compileEach(raw json.RawMessage, a arraySpec, path string, ps *problems) (arrayMap, bool) {
+	am := arrayMap{name: a.name, max: a.max}
+	obj, ok := object(raw)
+	if !ok || !has(obj, "each") {
+		ps.add(path, CodeInvalidExpression)
+		return am, false
+	}
+	var p string
+	if json.Unmarshal(obj["each"], &p) != nil {
+		ps.add(path+".each", CodeInvalidExpression)
+		return am, false
+	}
+	if am.each, ok = parsePointer(p); !ok {
+		ps.add(path+".each", CodeInvalidExpression)
+		return am, false
+	}
+	// A number "max" is the item limit; anything else is an item field
+	// (forecast days have a "max" temperature).
+	var limit any
+	_ = json.Unmarshal(obj["max"], &limit)
+	_, maxIsLimit := limit.(float64)
+	if maxIsLimit {
+		var n int
+		if err := json.Unmarshal(obj["max"], &n); err != nil || n < 1 || n > a.max {
+			ps.add(path+".max", CodeOutOfRange)
+			return am, false
+		}
+		am.max = n
+	}
+	before := len(*ps)
+	for _, k := range sortedKeys(obj) {
+		if k == "each" || k == "max" && maxIsLimit {
+			continue
+		}
+		f, ok := findField(a.fields, k)
+		if !ok {
+			ps.add(child(path, k), CodeUnknownField)
+			continue
+		}
+		if e, ok := compileExpr(obj[k], child(path, k), ps); ok {
+			am.fields = append(am.fields, fieldMap{f, e})
+		}
+	}
+	for _, f := range a.fields {
+		if f.required && (!has(obj, f.name) || f.name == "max" && maxIsLimit) {
+			ps.add(path+"."+f.name, CodeRequired)
+		}
+	}
+	return am, len(*ps) == before
+}
+
+func findField(fs []outField, name string) (outField, bool) {
+	for _, f := range fs {
+		if f.name == name {
+			return f, true
+		}
+	}
+	return outField{}, false
+}
+
+func findArray(as []arraySpec, name string) (arraySpec, bool) {
+	for _, a := range as {
+		if a.name == name {
+			return a, true
+		}
+	}
+	return arraySpec{}, false
+}
+
+// build maps doc onto the object. Absent optional fields are left out;
+// array items lacking a required field are skipped.
+func (m objMap) build(doc any) map[string]any {
+	out := make(map[string]any, len(m.fields)+len(m.arrays))
+	for _, f := range m.fields {
+		if v, ok := f.value(doc); ok {
+			out[f.out.name] = v
+		}
+	}
+	for _, a := range m.arrays {
+		elems, _ := resolve(doc, a.each)
+		list, _ := elems.([]any)
+		items := make([]map[string]any, 0, min(len(list), a.max))
+		for _, el := range list {
+			if len(items) == a.max {
+				break
+			}
+			if item, ok := buildItem(a.fields, el); ok {
+				items = append(items, item)
+			}
+		}
+		out[a.name] = items
+	}
+	return out
+}
+
+func buildItem(fields []fieldMap, el any) (map[string]any, bool) {
+	item := make(map[string]any, len(fields))
+	for _, f := range fields {
+		v, ok := f.value(el)
+		if !ok {
+			if f.out.required {
+				return nil, false
+			}
+			continue
+		}
+		item[f.out.name] = v
+	}
+	return item, true
+}
+
+// value evaluates the expression and converts it to the field's kind.
+func (f fieldMap) value(ctx any) (any, bool) {
+	v, ok := f.e.eval(ctx)
+	if !ok {
+		return nil, false
+	}
+	switch f.out.kind {
+	case kInt:
+		return intOf(v)
+	case kDate:
+		s, ok := textOf(v)
+		if t, err := time.Parse(time.RFC3339, s); err == nil {
+			s = t.Format(time.DateOnly)
+		}
+		return s, ok
+	}
+	return textOf(v)
+}
+
+// mapValue builds the card's value from a decoded response.
+func (c *cardFetch) mapValue(doc any) (integration.Value, error) {
+	data, err := json.Marshal(c.data.build(doc))
+	if err != nil {
+		return integration.Value{}, err
+	}
+	v := integration.Value{Data: data}
+	if c.stat != nil {
+		s := c.stat.build(doc)
+		if value, ok := s["value"].(string); ok {
+			v.Stat = &integration.Stat{Value: value}
+			v.Stat.Unit, _ = s["unit"].(string)
+			v.Stat.Label, _ = s["label"].(string)
+			v.Stat.Condition, _ = s["condition"].(string)
+		}
+	}
+	return v, nil
+}

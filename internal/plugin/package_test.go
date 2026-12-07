@@ -25,9 +25,17 @@ type fakeRuntime struct {
 	perms    json.RawMessage
 	cards    map[string]json.RawMessage
 	manifest integration.Manifest
+	newErr   error // returned by New
 }
 
 func (*fakeRuntime) Name() string { return "fake" }
+
+func (f *fakeRuntime) New(pkg Package) (integration.Integration, error) {
+	if f.newErr != nil {
+		return nil, f.newErr
+	}
+	return installed{pkg}, nil
+}
 
 func (f *fakeRuntime) Check(perms json.RawMessage, cards map[string]json.RawMessage, m integration.Manifest) []Problem {
 	f.calls++

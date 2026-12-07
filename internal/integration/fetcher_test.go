@@ -486,3 +486,37 @@ func TestFetcherRefetchesAfterVersionChange(t *testing.T) {
 		t.Fatalf("after the swap: %s, want a fetch by version 2", res.Value.Data)
 	}
 }
+
+func TestFetcherStartInSkipsAStaleRegistry(t *testing.T) {
+	var fetches atomic.Int32
+	f := &fake{ttl: time.Hour, fetch: func(context.Context, Card, Env) (Value, error) {
+		fetches.Add(1)
+		return listValue("one"), nil
+	}}
+	regOne, err := NewRegistry(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat := NewCatalog(regOne)
+	fr := NewFetcher(cat, FetcherOptions{})
+	reg, _ := cat.Snapshot()
+	cat.Swap(nil) // the plugin is removed after the card index was built
+	if _, ok := fr.StartIn(reg, card); ok {
+		t.Fatal("StartIn fetched with a registry that is no longer current")
+	}
+	if n := fetches.Load(); n != 0 {
+		t.Fatalf("%d fetches, want none", n)
+	}
+	cat.Swap(regOne)
+	reg, gen := cat.Snapshot()
+	if gen != cat.Generation() || reg != regOne {
+		t.Fatalf("snapshot = %p/%d", reg, gen)
+	}
+	p, ok := fr.StartIn(reg, card)
+	if !ok {
+		t.Fatal("StartIn refused the current registry")
+	}
+	if res := wait(t, p); res.Value == nil {
+		t.Fatalf("result = %v", res)
+	}
+}

@@ -37,7 +37,7 @@ func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integ
 			writeError(w, http.StatusBadRequest, config.CodeTooMany, nil)
 			return
 		}
-		index := cards.get()
+		index, reg := cards.get()
 		pending := map[string]integration.Pending{}
 		results := map[string]integration.Result{}
 		for _, id := range ids {
@@ -49,7 +49,11 @@ func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integ
 				// refuses the stored options (ADR 0021).
 				results[id] = integration.Result{Error: &integration.ErrorInfo{Code: c.code, At: time.Now().UTC()}}
 			default:
-				pending[id] = fetcher.Start(c.card)
+				// Skipped if the catalog swapped since the index was
+				// built; the card shows up on a later poll.
+				if p, ok := fetcher.StartIn(reg, c.card); ok {
+					pending[id] = p
+				}
 			}
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), valuesDeadline)
@@ -81,20 +85,21 @@ type cardIndex struct {
 	mu      sync.Mutex
 	etag    string
 	gen     uint64
+	reg     *integration.Registry
 	index   map[string]indexedCard
 }
 
-func (ci *cardIndex) get() map[string]indexedCard {
+// get returns the index and the registry it was built from.
+func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 	ci.mu.Lock()
 	defer ci.mu.Unlock()
 	// Read under the lock, so a slower request cannot rebuild from an older
 	// document after a newer one.
 	body, etag := ci.store.Get()
-	gen := ci.cat.Generation()
+	reg, gen := ci.cat.Snapshot()
 	if ci.index != nil && etag == ci.etag && gen == ci.gen {
-		return ci.index
+		return ci.index, ci.reg
 	}
-	reg := ci.cat.Current()
 	index := map[string]indexedCard{}
 	keep := map[string]bool{}
 	var doc config.Document
@@ -116,9 +121,9 @@ func (ci *cardIndex) get() map[string]indexedCard {
 			}
 		}
 	}
-	ci.etag, ci.gen, ci.index = etag, gen, index
+	ci.etag, ci.gen, ci.reg, ci.index = etag, gen, reg, index
 	ci.fetcher.Retain(keep)
-	return index
+	return index, reg
 }
 
 // indexCard decides how a stored integration card is served. Built-in

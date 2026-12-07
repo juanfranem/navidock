@@ -1,0 +1,10 @@
+{
+  "dns_queries_today": 12345,
+  "ads_blocked_today": 678,
+  "top_queries": [
+    {"domain": "example.com", "count": 120},
+    {"domain": "<b>x</b>", "count": 3},
+    {"count": 2},
+    {"domain": "nas.lan", "count": 1}
+  ]
+}

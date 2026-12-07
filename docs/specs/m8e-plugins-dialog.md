@@ -1,6 +1,6 @@
 # M8e — Plugins: Plugins dialog (UI)
 
-Design: [ADR 0021](../adr/0021-external-plugins-architecture.md). Depends on M8d (API). Waits for the maintainer: **Q2** (nothing from plugins runs in the browser, assumed A), **Q3** (who sees the dialog), **Q4** (what the preview shows), **Q7** (update/rollback flow). Questions: [M8a](m8a-plugin-package.md#open-questions-for-the-maintainer).
+Design: [ADR 0021](../adr/0021-external-plugins-architecture.md). Depends on M8d (API). Maintainer answers ([#43](https://github.com/juanfranem/navidock/issues/43)): **Q2 = A, Q3 = B, Q4 = A, Q7 = A**, and Q6 = B: until M4d exists the install and update previews warn that a plugin's text fields are stored in plain text in `config.json` and its export, so API keys should not be typed into them.
 
 ## Goal
 From the control panel, the owner pastes a GitHub repository URL, reviews what the plugin is and where it will connect, installs it, then adds its cards like any other card; later checks for updates, updates, rolls back or removes it.
@@ -34,3 +34,7 @@ Vitest for the API client and the source validator (shared cases); Playwright fo
 
 ## Risks / open questions
 - Long host lists or descriptions need truncation with "show all"; descriptions are plain text ≤ 500 characters (checked by `plugin.Parse`).
+
+## Notes from M8c
+- From the M8c security review: the preview marks declared hosts that are loopback, private addresses or wide wildcards (`*.lan`, `*.com`), since a plugin may reach them on ports 80/443 (Q5 = A lets the user approve them).
+- The preview shows, per card, which fields are sent to which host (fixed hosts or the card's `url`), so a user sees where a text field typed into a card goes; together with the Q6 plain-text warning.

@@ -193,7 +193,23 @@ func (p Pending) Wait(ctx context.Context) (Result, bool) {
 // fetch to wait for when nothing is cached. It never blocks, and at most one
 // fetch per key runs at a time.
 func (f *Fetcher) Start(card Card) Pending {
-	reg := f.cat.Current()
+	p, _ := f.StartIn(f.cat.Current(), card)
+	return p
+}
+
+// StartIn is Start for a card checked against reg (its options were
+// validated by the integration reg holds). If the catalog swapped since,
+// nothing is fetched and ok is false: the caller checks the card again
+// against the new registry, so a card is never fetched by an integration
+// version that did not validate its options.
+func (f *Fetcher) StartIn(reg *Registry, card Card) (p Pending, ok bool) {
+	if reg != f.cat.Current() {
+		return Pending{}, false
+	}
+	return f.start(reg, card), true
+}
+
+func (f *Fetcher) start(reg *Registry, card Card) Pending {
 	spec, impl, ok := reg.Lookup(card.Type)
 	if !ok {
 		return done(Result{Error: &ErrorInfo{Code: CodeNotConfigured, At: f.now().UTC()}})
