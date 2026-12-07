@@ -1,10 +1,13 @@
 // Package builtin lists the integrations compiled into NaviDock.
 package builtin
 
-import "github.com/juanfranem/navidock/internal/integration"
+import (
+	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/news"
+)
 
 // All returns every built-in integration. Adding one is a package under
 // internal/integration plus an entry here (ADR 0014).
 func All() []integration.Integration {
-	return []integration.Integration{}
+	return []integration.Integration{news.New()}
 }
