@@ -1,0 +1,197 @@
+<script lang="ts">
+	import type { Field, Manifest } from '#lib/api/integrations.js';
+	import { problemKey } from '#lib/config/errors.js';
+	import type { Problem } from '#lib/config/types.js';
+	import { locale, t } from '#lib/i18n/index.js';
+	import { integrationText } from './text.js';
+
+	/**
+	 * One control per field of a card type (ADR 0015). `values` is edited in
+	 * place; lists are arrays of rows. Problems use the server's paths
+	 * (`options.<key>` and `options.<key>[n]`) and show once `touched`.
+	 */
+	let {
+		fields,
+		manifest,
+		values = $bindable(),
+		problems,
+		touched
+	}: {
+		fields: Field[];
+		manifest: Manifest;
+		values: Record<string, unknown>;
+		problems: Problem[];
+		touched: boolean;
+	} = $props();
+
+	const text = (key: string) => integrationText(manifest, key, $locale);
+	const codeAt = (path: string) => problems.find((p) => p.path === path)?.code;
+	const uid = `sf-${Math.random().toString(36).slice(2)}`;
+
+	function rows(key: string): string[] {
+		const v = values[key];
+		return Array.isArray(v) ? (v as string[]) : [];
+	}
+	function addRow(key: string) {
+		values[key] = [...rows(key), ''];
+	}
+	function removeRow(key: string, i: number) {
+		values[key] = rows(key).filter((_, j) => j !== i);
+	}
+</script>
+
+{#snippet error(path: string, id: string)}
+	{@const code = touched ? codeAt(path) : undefined}
+	{#if code}
+		<span class="error" {id}>{$t(problemKey(code))}</span>
+	{/if}
+{/snippet}
+
+{#each fields as f (f.key)}
+	{@const path = `options.${f.key}`}
+	{@const id = `${uid}-${f.key}`}
+	{@const invalid = touched && !!codeAt(path)}
+	{@const describedBy = `${id}-err${f.helpKey ? ` ${id}-help` : ''}`}
+	{#if f.type === 'boolean'}
+		<label class="check">
+			<input
+				type="checkbox"
+				checked={values[f.key] === true}
+				onchange={(e) => (values[f.key] = e.currentTarget.checked)}
+				aria-describedby={f.helpKey ? `${id}-help` : undefined}
+			/>
+			{text(f.labelKey)}
+		</label>
+		{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
+	{:else if f.type === 'list'}
+		<fieldset class="list" aria-describedby={describedBy}>
+			<legend>{text(f.labelKey)}</legend>
+			{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
+			{#each rows(f.key) as row, i (i)}
+				{@const rowPath = `${path}[${i}]`}
+				<div class="list-row">
+					<input
+						value={row}
+						oninput={(e) => {
+							const next = [...rows(f.key)];
+							next[i] = e.currentTarget.value;
+							values[f.key] = next;
+						}}
+						type={f.items === 'url' ? 'url' : 'text'}
+						inputmode={f.items === 'url' ? 'url' : undefined}
+						placeholder={f.items === 'url' ? 'https://' : undefined}
+						maxlength={f.items === 'text' ? (f.maxLength ?? 200) : undefined}
+						aria-label={$t('form.item', { n: i + 1 })}
+						aria-invalid={touched && !!codeAt(rowPath)}
+						aria-describedby="{id}-err{i}"
+					/>
+					<button
+						type="button"
+						class="remove"
+						aria-label={$t('form.removeItem', { n: i + 1 })}
+						onclick={() => removeRow(f.key, i)}
+					>
+						×
+					</button>
+				</div>
+				{@render error(rowPath, `${id}-err${i}`)}
+			{/each}
+			<button
+				type="button"
+				class="add-row"
+				disabled={rows(f.key).length >= (f.maxItems ?? 0)}
+				onclick={() => addRow(f.key)}
+			>
+				+ {$t('form.addItem')}
+			</button>
+		</fieldset>
+		{@render error(path, `${id}-err`)}
+	{:else}
+		<label>
+			{text(f.labelKey)}
+			{#if f.type === 'select'}
+				<select
+					value={values[f.key] ?? ''}
+					onchange={(e) => (values[f.key] = e.currentTarget.value)}
+					aria-invalid={invalid}
+					aria-describedby={describedBy}
+				>
+					{#if !f.required || values[f.key] === undefined}<option value=""></option>{/if}
+					{#each f.choices ?? [] as c (c.value)}
+						<option value={c.value}>{text(c.labelKey)}</option>
+					{/each}
+				</select>
+			{:else if f.type === 'number'}
+				<input
+					type="number"
+					step="1"
+					min={f.min}
+					max={f.max}
+					value={values[f.key] ?? ''}
+					oninput={(e) =>
+						(values[f.key] =
+							e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber)}
+					aria-invalid={invalid}
+					aria-describedby={describedBy}
+				/>
+			{:else}
+				<input
+					type={f.type === 'url' ? 'url' : 'text'}
+					inputmode={f.type === 'url' ? 'url' : undefined}
+					placeholder={f.type === 'url' ? 'https://' : undefined}
+					maxlength={f.type === 'text' ? (f.maxLength ?? 200) : undefined}
+					value={values[f.key] ?? ''}
+					oninput={(e) => (values[f.key] = e.currentTarget.value)}
+					aria-invalid={invalid}
+					aria-describedby={describedBy}
+				/>
+			{/if}
+		</label>
+		{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
+		{@render error(path, `${id}-err`)}
+	{/if}
+{/each}
+
+<style>
+	fieldset {
+		margin: 0 0 0.75rem;
+		padding: 0;
+		border: 0;
+		font-size: 0.875rem;
+	}
+	legend {
+		margin-bottom: 0.25rem;
+		padding: 0;
+	}
+	.hint {
+		margin: -0.25rem 0 0.75rem;
+	}
+	fieldset .hint {
+		margin: 0 0 0.5rem;
+	}
+	.list-row {
+		display: flex;
+		gap: 0.375rem;
+		margin-bottom: 0.5rem;
+	}
+	.list-row input {
+		flex: 1;
+		min-width: 0;
+	}
+	.list-row + :global(.error) {
+		margin-top: -0.25rem;
+	}
+	button {
+		padding: 0.25rem 0.625rem;
+		border: 1px solid var(--border);
+		border-radius: 0.375rem;
+		background: var(--card-bg);
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	button:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+</style>

@@ -1,0 +1,62 @@
+<script lang="ts">
+	import type { Stat } from '#lib/api/integrations.js';
+	import ConditionIcon from './ConditionIcon.svelte';
+
+	/** The `stat` variant (ADR 0017): a large value, its unit, a condition icon and a label. */
+	let { stat, row = false }: { stat: Stat; row?: boolean } = $props();
+</script>
+
+<div class="stat" class:row>
+	<div class="figure">
+		{#if stat.condition}<ConditionIcon name={stat.condition} size={row ? '1.25rem' : '2rem'} />{/if}
+		<span class="value">{stat.value}</span>{#if stat.unit}<span class="unit">{stat.unit}</span>{/if}
+	</div>
+	{#if stat.label}<span class="label">{stat.label}</span>{/if}
+</div>
+
+<style>
+	.stat {
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		gap: 0.25rem;
+		height: 100%;
+		min-width: 0;
+		text-align: center;
+	}
+	.figure {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+	.value {
+		font-size: 1.75rem;
+		font-weight: 700;
+		line-height: 1;
+	}
+	.unit {
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+	.label {
+		max-width: 100%;
+		overflow: hidden;
+		color: var(--muted);
+		font-size: 0.8125rem;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.row {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+	.row .value {
+		font-size: 1rem;
+	}
+	.row .label {
+		order: -1;
+		color: inherit;
+		font-size: 0.875rem;
+	}
+</style>

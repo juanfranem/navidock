@@ -76,7 +76,7 @@ function checkField(f: Field, v: unknown, path: string): { value?: unknown; prob
 					seen.add(item);
 				}
 			});
-			return problems.length ? { problems } : { value: [...v], problems: [] };
+			return problems.length ? { problems } : { value: [...(v as unknown[])], problems: [] };
 		}
 	}
 	return bad;
@@ -110,6 +110,8 @@ export function canonicalOptions(fields: Field[], raw: unknown): Options {
 /** Starting options for a new card: each field's default, when it has one. */
 export function defaultOptions(fields: Field[]): Options {
 	const out: Options = {};
-	for (const f of fields) if (f.default !== undefined) out[f.key] = structuredClone(f.default);
+	// A JSON copy: defaults may be reactive proxies, which structuredClone refuses.
+	for (const f of fields)
+		if (f.default !== undefined) out[f.key] = JSON.parse(JSON.stringify(f.default)) as unknown;
 	return out;
 }

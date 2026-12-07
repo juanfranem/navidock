@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/index.js';
 	import type { Section } from '#lib/config/types.js';
+	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import IntegrationCard from './cards/IntegrationCard.svelte';
 	import { cardComponents } from './cards/registry.js';
 
 	let { section, span }: { section: Section; span: number } = $props();
@@ -30,6 +32,8 @@
 			>
 				{#if Card}
 					<Card id={card.id} options={card.options} />
+				{:else if catalogState.lookup(card.type)}
+					<IntegrationCard {card} layout={section.layout ?? 'grid'} />
 				{:else}
 					<div class="unsupported">{$t('card.unsupported', { type: card.type })}</div>
 				{/if}

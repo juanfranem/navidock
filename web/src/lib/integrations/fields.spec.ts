@@ -13,12 +13,12 @@ interface Case {
 }
 
 // The same file the Go tests run (internal/integration/fields_test.go).
-const cases: Case[] = JSON.parse(
+const cases = JSON.parse(
 	readFileSync(
 		new URL('../../../../internal/integration/testdata/fields-cases.json', import.meta.url),
 		'utf8'
 	)
-);
+) as Case[];
 
 describe('shared field cases', () => {
 	it('has cases', () => {

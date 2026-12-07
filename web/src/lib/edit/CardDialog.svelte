@@ -4,7 +4,7 @@
 	import { validateLink } from '#lib/config/validate.js';
 	import { t } from '#lib/i18n/index.js';
 	import FormDialog from './FormDialog.svelte';
-	import type { CardValue } from './types.js';
+	import type { LinkValue } from './types.js';
 
 	let {
 		value,
@@ -14,11 +14,11 @@
 		onclose,
 		ondelete
 	}: {
-		value: CardValue;
+		value: LinkValue;
 		isNew: boolean;
 		/** The card is in a list section, where width and height have no effect. */
 		inList?: boolean;
-		onapply: (v: CardValue) => void;
+		onapply: (v: LinkValue) => void;
 		onclose: () => void;
 		ondelete?: () => void;
 	} = $props();
@@ -57,7 +57,7 @@
 	function apply(): boolean {
 		touched = true;
 		if (Object.keys(problems).length > 0) return false;
-		onapply({ options, w, h, variant });
+		onapply({ type: 'link', options, w, h, variant });
 		return true;
 	}
 </script>
