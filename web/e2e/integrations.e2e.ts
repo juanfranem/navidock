@@ -1,8 +1,9 @@
 import type { Page, Route } from '@playwright/test';
 import { expect, SCHEMA_VERSION, test } from './helpers';
 
-// The server has no integration card types until M4e, so these tests answer
-// /api/integrations, /api/values and /api/config themselves (M4c spec).
+// These tests answer /api/integrations, /api/values and /api/config
+// themselves, to cover every field type and view (M4c spec). news.e2e.ts
+// runs a built-in integration against the real server.
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 

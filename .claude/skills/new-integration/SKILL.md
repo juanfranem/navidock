@@ -1,0 +1,43 @@
+---
+name: new-integration
+description: Add a built-in NaviDock integration (a Go package under internal/integration with its own card types). Use when a milestone adds a service such as AEMET, Jellyfin, the *arr apps, Home Assistant or Unraid.
+---
+
+# New built-in integration
+
+The contract is in ADR 0014–0018 and 0023; `internal/integration/news` (M4e) is the worked example. Follow the `milestone` skill for the cycle; this is the recipe for the code.
+
+## 1. Package layout
+`internal/integration/<id>/`
+- `<id>.go`: `type X struct{}`, `func New() X`, `Manifest()`, `Fetch()`; option struct decoded from `card.Options` (already validated and canonical).
+- Parsing in its own file when it is more than a few lines (`parse.go`).
+- `<id>_test.go` + `testdata/` fixtures.
+- Shared helpers live next to it, not inside it: `integration.StatusError`, `integration.ReadBody`, `integration/textenc` (single-byte encodings → UTF-8).
+
+## 2. Manifest and texts
+- `ID` = package name; card types `<id>.<name>`; `Contract: integration.ContractVersion`; `Version` starts at `1.0.0` and is bumped when the value shape or meaning changes (it is part of the cache key).
+- Fields use the field schema (ADR 0015): `text`, `url`, `number`, `boolean`, `select`, `list`, `connection`. Defaults in the manifest, never hard-coded in `Fetch` only (but `Fetch` still copes with a missing optional value).
+- `View` is `list` or `forecast`; set `Stat: true` only if `Fetch` fills `Value.Stat`. Pick `TTL` from the upstream's update rate and rate limits; default size `W`×`H` in grid units.
+- Every `labelKey`/`helpKey` exists in `I18n["en"]` and `I18n["es"]`. Help texts say what to type, not how the code works.
+
+## 3. Fetch
+- All network access through `env.HTTP` with `http.NewRequestWithContext(ctx, …)`; never `http.Get`, never a client of your own. The host's client applies the outbound rules (no link-local/metadata, no local address after a public one, ≤ 3 redirects).
+- Map statuses with `integration.StatusError(resp.StatusCode)`; read bodies with `integration.ReadBody(resp, limit)` (pick a limit for the service, close on every path).
+- Anything unparseable is `&integration.Error{Code: integration.CodeInvalidResponse, Err: err}`. Leave transport errors as they are: the fetcher turns them into `upstream_unreachable`, `upstream_timeout` or `blocked_address`.
+- Return plain text and http/https links only; `integration.CheckValue` cleans and cuts again, and a value over 64 KiB fails, so trim long lists yourself (see `news.listData`).
+- XML: `Strict = true`, `CharsetReader = textenc.Reader`, `Entity = xml.HTMLEntity` only if the format allows HTML entities; `encoding/xml` never expands DTDs. JSON: decode into small structs.
+- Concurrency inside one fetch is bounded (news: 2 at a time) and stops with `ctx`.
+
+## 4. Connections and secrets (ADR 0023)
+Only for services with a base URL or credentials shared by several cards: declare `Manifest.Connection` (`URLField` or a fixed `Origin`, optional `Secret`, `InsecureTLS` only if self-signed certificates are expected) and a `connection` field on the card. `Fetch` reads `card.Connection` (options, origin); the host injects the secret header and keeps certificate skipping to that origin. Public services with no key (feeds) need none.
+
+## 5. Fixtures and tests
+- Fixtures are handcrafted or recorded from the service's **official API docs**; cite the doc in the spec's Test strategy. No real responses with personal data, no secrets.
+- Serve them with `httptest`; never the network. Build `env.HTTP` with `outbound.NewClient(outbound.Options{…, NoLocalAfterPublic: true})` so tests see the same rules as production; `outbound.SetPublicForTest` (tests only, lint-enforced) simulates a public address for redirect tests.
+- Table tests for: the happy path per format/variant, every status mapping, invalid bodies, size cap, redirects, encodings if text, and a `CheckValue` round trip of what `Fetch` returns.
+- `TestManifestIsValid`-style test: `integration.NewRegistry(New())` passes and option validation behaves (required, ranges, list limits).
+
+## 6. Registration and end-to-end
+- Add `x.New()` to `builtin.All()` (`internal/integration/builtin`); its test checks every manifest.
+- A Playwright flow against the real server: add the card through the UI, save, see its value. Serve upstream data from a local server started in the test file (see `web/e2e/news.e2e.ts`), never an external URL.
+- Document the card in the README's integrations list.

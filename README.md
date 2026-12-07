@@ -13,6 +13,11 @@ The Docker image runs as the non-root user `65532`. If you mount a host folder o
 
 Installed plugins live in `plugins/` inside the data directory (never in `config.json`). Each one is re-checked at start-up; one that fails is left out and its cards show an error. If a plugin gets in the way, start with `-no-plugins` (or `NAVIDOCK_NO_PLUGINS=1`): only the built-in integrations load and nothing in `plugins/` changes at start-up (you can still remove the plugin; changes load at the next start without the flag). Installing or updating a plugin needs a signed-in user (or one named by your trusted proxy) and outbound HTTPS to `api.github.com`, `github.com` and `*.githubusercontent.com`; a dashboard that already has its plugins never contacts GitHub.
 
+## Integrations
+Integration cards show live data; add them in edit mode with **+ Add card**.
+
+- **News**: the newest items of up to 10 RSS 2.0 or Atom 1.0 feeds, merged and sorted by date, as plain-text links. The compact "Glance" style shows how many arrived in the last 24 hours. Feeds on your own network work too; a public feed that redirects into your network is refused.
+
 ## Login
 Login is off by default: anyone who can reach NaviDock can view and change the dashboard. Turn it on in **Edit → Users & login**, which creates the first admin; you can also let guests view the dashboard without signing in (editing always needs a sign-in). Change your password from the menu with your name. Any signed-in user can add and remove users and set a new password for someone who forgot theirs, in the same dialog (there are no roles: every user can do everything). Users, password hashes (Argon2id) and sessions live in `auth.json` and `sessions.json` in the data directory, never in `config.json`, so exporting the dashboard never includes them. After 5 failed logins in 15 minutes an IP address must wait 15 minutes.
 

@@ -41,7 +41,7 @@ func (d *declarative) Fetch(ctx context.Context, card integration.Card, env inte
 		return integration.Value{}, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if err := statusError(resp.StatusCode); err != nil {
+	if err := integration.StatusError(resp.StatusCode); err != nil {
 		return integration.Value{}, err
 	}
 	body, err := integration.ReadBody(resp, c.maxBytes)
@@ -100,19 +100,6 @@ func (c *cardFetch) origins(opts map[string]string) []string {
 		}
 	}
 	return out
-}
-
-// statusError maps an upstream status to its fetch error (ADR 0022).
-func statusError(status int) error {
-	switch {
-	case status >= 200 && status < 300:
-		return nil
-	case status == http.StatusUnauthorized || status == http.StatusForbidden:
-		return &integration.Error{Code: integration.CodeUpstreamUnauthorized, Status: status}
-	case status == http.StatusTooManyRequests:
-		return &integration.Error{Code: integration.CodeUpstreamRateLimited, Status: status}
-	}
-	return &integration.Error{Code: integration.CodeUpstreamStatus, Status: status}
 }
 
 // decodeJSON decodes one JSON value, numbers kept as written.

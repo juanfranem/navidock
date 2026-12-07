@@ -355,9 +355,23 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card) (v Value, er
 			v, err = Value{}, invalidValue("fetch panicked: %v", p)
 		}
 	}()
-	client := f.clientFor(card.Connection)
-	defer client.CloseIdleConnections()
-	env := Env{HTTP: client, UserAgent: f.userAgent, Now: f.now}
+	clients := []*http.Client{f.clientFor(card.Connection)}
+	var mu sync.Mutex
+	defer func() {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, c := range clients {
+			c.CloseIdleConnections()
+		}
+	}()
+	newHTTP := func() *http.Client {
+		c := f.clientFor(card.Connection)
+		mu.Lock()
+		defer mu.Unlock()
+		clients = append(clients, c)
+		return c
+	}
+	env := Env{HTTP: clients[0], NewHTTP: newHTTP, UserAgent: f.userAgent, Now: f.now}
 	v, err = impl.Fetch(ctx, card, env)
 	if err != nil {
 		return Value{}, err

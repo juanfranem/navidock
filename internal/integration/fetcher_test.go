@@ -629,3 +629,37 @@ func TestUserAgentPassesCloseIdleConnections(t *testing.T) {
 		t.Fatalf("CloseIdleConnections reached the transport %d times", base.n)
 	}
 }
+
+// NewHTTP gives an integration clients with state of their own: a public
+// address seen by one does not stop another from reaching a LAN address.
+func TestNewHTTPClientsAreIndependent(t *testing.T) {
+	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`ok`)) }))
+	defer local.Close()
+	public := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`ok`)) }))
+	defer public.Close()
+	restore := outbound.SetPublicForTest(strings.TrimPrefix(public.URL, "http://"))
+	defer restore()
+	get := func(ctx context.Context, c *http.Client, u string) error {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		resp, err := c.Do(req)
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+		return err
+	}
+	fr, _ := newTestFetcher(t, &fake{fetch: func(ctx context.Context, _ Card, env Env) (Value, error) {
+		if err := get(ctx, env.HTTP, public.URL); err != nil {
+			return Value{}, err
+		}
+		if err := get(ctx, env.HTTP, local.URL); err == nil {
+			return Value{}, errors.New("the shared client reached a local address after a public one")
+		}
+		if err := get(ctx, env.NewHTTP(), local.URL); err != nil {
+			return Value{}, err
+		}
+		return Value{Data: json.RawMessage(`{"items":[]}`)}, nil
+	}})
+	if res := wait(t, fr.Start(Card{Type: "fake.card", Options: json.RawMessage(`{}`)})); res.Error != nil {
+		t.Fatalf("error %+v", res.Error)
+	}
+}
