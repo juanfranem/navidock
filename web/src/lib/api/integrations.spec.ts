@@ -101,6 +101,39 @@ describe('getCatalog', () => {
 		expect(got![2].cards).toEqual([]);
 	});
 
+	it('reads the secret prefix and suffix', async () => {
+		const secret = {
+			labelKey: 'key',
+			in: 'header',
+			name: 'Authorization',
+			prefix: 'MediaBrowser Token="',
+			suffix: '"'
+		};
+		const got = await getCatalog(
+			json({
+				contract: 1,
+				integrations: [
+					{
+						id: 'demo',
+						version: '1',
+						contract: 1,
+						cards: [],
+						i18n: {},
+						connection: {
+							labelKey: 'conn',
+							fields: [{ key: 'url', type: 'url', labelKey: 'u', required: true }],
+							urlField: 'url',
+							insecureTls: false,
+							secret: { ...secret, extra: 1 },
+							testable: false
+						}
+					}
+				]
+			})
+		);
+		expect(got![0].connection!.secret).toEqual(secret);
+	});
+
 	it('returns null on errors', async () => {
 		expect(await getCatalog(json({}, 500))).toBeNull();
 		expect(await getCatalog(json({ contract: 1 }))).toBeNull();

@@ -1,0 +1,225 @@
+// Package jellyfin is the built-in "Jellyfin" integration (M5a): the newest
+// items of a Jellyfin server. The API key is a connection secret the host
+// injects as `Authorization: MediaBrowser Token="…"` (ADR 0023, ADR 0025);
+// this package never sees it.
+package jellyfin
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/juanfranem/navidock/internal/integration"
+)
+
+const (
+	defaultKind  = "all"
+	defaultLimit = 10
+	maxLimit     = 20
+	maxBodyBytes = 1 << 20
+)
+
+// Jellyfin implements integration.Integration and ConnectionTester.
+type Jellyfin struct{}
+
+// New returns the Jellyfin integration.
+func New() Jellyfin { return Jellyfin{} }
+
+// Manifest implements integration.Integration.
+func (Jellyfin) Manifest() integration.Manifest {
+	one, most := 1, maxLimit
+	return integration.Manifest{
+		ID: "jellyfin", Version: "1.0.0", Contract: integration.ContractVersion,
+		Connection: &integration.ConnectionSpec{
+			LabelKey: "connection",
+			Fields: []integration.Field{
+				{Key: "url", Type: integration.FieldURL, LabelKey: "url", HelpKey: "urlHelp", Required: true},
+			},
+			URLField:    "url",
+			InsecureTLS: true,
+			Secret: &integration.SecretSpec{
+				LabelKey: "key", HelpKey: "keyHelp",
+				In: integration.SecretInHeader, Name: "Authorization",
+				Prefix: `MediaBrowser Token="`, Suffix: `"`,
+			},
+		},
+		Cards: []integration.CardSpec{{
+			Type: "jellyfin.latest", LabelKey: "latest", View: "list", Stat: false,
+			TTL: 10 * time.Minute, W: 2, H: 2,
+			Fields: []integration.Field{
+				{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", Required: true},
+				{Key: "kind", Type: integration.FieldSelect, LabelKey: "kind", HelpKey: "cardHelp",
+					Default: json.RawMessage(strconv.Quote(defaultKind)),
+					Choices: []integration.Choice{
+						{Value: "all", LabelKey: "kindAll"},
+						{Value: "movies", LabelKey: "kindMovies"},
+						{Value: "episodes", LabelKey: "kindEpisodes"},
+						{Value: "albums", LabelKey: "kindAlbums"},
+					}},
+				{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &most,
+					Default: json.RawMessage(strconv.Itoa(defaultLimit))},
+			},
+		}},
+		I18n: map[string]map[string]string{
+			"en": {
+				"connection":   "Jellyfin server",
+				"url":          "Server address",
+				"urlHelp":      "The address you open Jellyfin at, e.g. http://192.168.1.10:8096 or https://media.example.com/jellyfin.",
+				"key":          "API key",
+				"keyHelp":      "In Jellyfin: Dashboard → API Keys → add a key named NaviDock. The key has administrator rights; NaviDock only reads.",
+				"latest":       "Jellyfin: recently added",
+				"server":       "Jellyfin server",
+				"kind":         "Show",
+				"cardHelp":     "Shows the whole server's newest items (not a single user's).",
+				"kindAll":      "Movies, episodes and albums",
+				"kindMovies":   "Movies",
+				"kindEpisodes": "Episodes",
+				"kindAlbums":   "Music albums",
+				"limit":        "Items shown",
+			},
+			"es": {
+				"connection":   "Servidor Jellyfin",
+				"url":          "Dirección del servidor",
+				"urlHelp":      "La dirección con la que abres Jellyfin, p. ej. http://192.168.1.10:8096 o https://media.example.com/jellyfin.",
+				"key":          "Clave de la API",
+				"keyHelp":      "En Jellyfin: Panel de control → Claves API → añade una clave llamada NaviDock. La clave tiene permisos de administrador; NaviDock solo lee.",
+				"latest":       "Jellyfin: añadido recientemente",
+				"server":       "Servidor Jellyfin",
+				"kind":         "Mostrar",
+				"cardHelp":     "Muestra lo más nuevo de todo el servidor (no de un usuario concreto).",
+				"kindAll":      "Películas, episodios y álbumes",
+				"kindMovies":   "Películas",
+				"kindEpisodes": "Episodios",
+				"kindAlbums":   "Álbumes de música",
+				"limit":        "Elementos mostrados",
+			},
+		},
+	}
+}
+
+// includeTypes is the includeItemTypes query value of each kind.
+var includeTypes = map[string]string{
+	"all":      "Movie,Episode,MusicAlbum",
+	"movies":   "Movie",
+	"episodes": "Episode",
+	"albums":   "MusicAlbum",
+}
+
+type options struct {
+	Kind  string `json:"kind"`
+	Limit int    `json:"limit"`
+}
+
+type connOptions struct {
+	URL string `json:"url"`
+}
+
+// baseURL is the connection's URL without query or fragment and without a
+// trailing slash; a sub-path (a reverse proxy's /jellyfin) is kept.
+func baseURL(c *integration.Connection) (*url.URL, error) {
+	if c == nil {
+		return nil, errors.New("no connection")
+	}
+	var o connOptions
+	if err := json.Unmarshal(c.Options, &o); err != nil {
+		return nil, err
+	}
+	u, err := url.Parse(o.URL)
+	if err != nil {
+		return nil, err
+	}
+	if u.Scheme != "http" && u.Scheme != "https" || u.Host == "" {
+		return nil, errors.New("not an http(s) URL")
+	}
+	u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
+	u.Path = strings.TrimRight(u.Path, "/")
+	u.RawPath = strings.TrimRight(u.RawPath, "/")
+	return u, nil
+}
+
+// Fetch implements integration.Integration: the server's newest items.
+func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
+	var o options
+	err := json.Unmarshal(card.Options, &o)
+	base, berr := baseURL(card.Connection)
+	if o.Kind == "" {
+		o.Kind = defaultKind
+	}
+	if o.Limit == 0 {
+		o.Limit = defaultLimit
+	}
+	types, known := includeTypes[o.Kind]
+	if err != nil || berr != nil || !known || o.Limit < 1 || o.Limit > maxLimit {
+		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}
+	}
+	u := base.JoinPath("Items")
+	u.RawQuery = url.Values{
+		"recursive":              {"true"},
+		"sortBy":                 {"DateCreated"},
+		"sortOrder":              {"Descending"},
+		"isMissing":              {"false"},
+		"fields":                 {"DateCreated"},
+		"enableTotalRecordCount": {"false"},
+		"includeItemTypes":       {types},
+		"limit":                  {strconv.Itoa(o.Limit)},
+	}.Encode()
+	body, err := get(ctx, env, u.String())
+	if err != nil {
+		return integration.Value{}, err
+	}
+	list, err := parseItems(body, base, o.Limit)
+	if err != nil {
+		return integration.Value{}, err
+	}
+	data, err := json.Marshal(list)
+	if err != nil {
+		return integration.Value{}, err
+	}
+	return integration.Value{Data: data}, nil
+}
+
+// TestConnection implements integration.ConnectionTester: GET /System/Info,
+// cheap and refused without a valid key.
+func (Jellyfin) TestConnection(ctx context.Context, conn integration.Connection, env integration.Env) error {
+	base, err := baseURL(&conn)
+	if err != nil {
+		return &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	body, err := get(ctx, env, base.JoinPath("System", "Info").String())
+	if err != nil {
+		return err
+	}
+	var info map[string]json.RawMessage
+	if err := json.Unmarshal(body, &info); err != nil || info == nil {
+		return invalid(errors.Join(err, errors.New("system info is not an object")))
+	}
+	return nil
+}
+
+// get asks for u as JSON and returns the body of a 2xx answer, read with
+// at most maxBodyBytes.
+func get(ctx context.Context, env integration.Env, u string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	resp, err := env.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if serr := integration.StatusError(resp.StatusCode); serr != nil {
+		return nil, serr
+	}
+	return integration.ReadBody(resp, maxBodyBytes)
+}
+
+func invalid(err error) error {
+	return &integration.Error{Code: integration.CodeInvalidResponse, Err: err}
+}

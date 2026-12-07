@@ -1,0 +1,23 @@
+{
+  "LocalAddress": "http://192.168.1.10:8096",
+  "ServerName": "living-room",
+  "Version": "10.11.0",
+  "ProductName": "Jellyfin Server",
+  "OperatingSystem": "",
+  "Id": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+  "StartupWizardCompleted": true,
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "HasUpdateAvailable": false,
+  "TranscodingTempPath": "/cache/transcodes",
+  "LogPath": "/config/log",
+  "InternalMetadataPath": "/config/metadata",
+  "CachePath": "/cache",
+  "ProgramDataPath": "/config",
+  "WebPath": "/jellyfin/jellyfin-web",
+  "ItemsByNamePath": "/config/metadata"
+}
