@@ -1,6 +1,6 @@
-# 0013 — M3 security decisions (OPEN, awaiting the maintainer)
+# 0013 — M3 security decisions
 
-Status: **proposed**. Each question below is a security/auth decision reserved to the maintainer (CLAUDE.md). Answers will be recorded here (like ADR 0007 and 0011) before M3b starts. The architecture they plug into is [ADR 0012](0012-auth-architecture.md).
+Status: **accepted** — answered by the maintainer on #28 (see Decisions). Each question below was a security/auth decision reserved to the maintainer (CLAUDE.md). The architecture they plug into is [ADR 0012](0012-auth-architecture.md).
 
 ## Context
 Login is optional and off by default (ADR 0012). While it is off, anyone who can reach the port can already change everything (ADR 0007, S2). M3 must let the owner close that door without making homelab setups (plain http on a LAN, Docker, Unraid, a Raspberry Pi) painful.
@@ -48,4 +48,10 @@ All options store a self-describing PHC string per user in `auth.json` (`0600`),
 - **Recommendation: A.**
 
 ## Decisions
-Pending. Answer format: "1C 2A 3A 4A 5B 6A".
+Maintainer's answer on [#28](https://github.com/juanfranem/navidock/issues/28): **1C 2A 3A 4A 5B 6B**.
+- **Q1 = C:** login protects everything; a setting "Guests can view the dashboard" (default off). Auth management always needs a signed-in user (ADR 0012).
+- **Q2 = A:** turned on from the panel by whoever can edit, creating the first admin; recovery with `navidock -reset-auth` on the host.
+- **Q3 = A:** Argon2id (m=7 MiB, t=5, p=1, one hash at a time). New dependency `golang.org/x/crypto`, maintained by the Go team.
+- **Q4 = A:** random token cookie, SHA-256 stored in `sessions.json`, 7 days idle / 30 days max. Throttling as written above (hard block per IP only; per-username failures only slow down). This per-IP refinement came from the security review of #29 after the answer; it only narrows the block and does not change the option chosen.
+- **Q5 = B:** header auth opt-in via `NAVIDOCK_AUTH_HEADER` + `NAVIDOCK_TRUSTED_PROXIES`, env/flag only.
+- **Q6 = B:** OIDC built in with `github.com/coreos/go-oidc` + `golang.org/x/oauth2` (milestone M3e). Its open details (where the client secret lives, whether OIDC users need a local account, the redirect URL) are decided when M3e is designed; anything security-relevant there goes back to the maintainer.
