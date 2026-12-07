@@ -296,7 +296,7 @@ func TestFetcherUsesHostClient(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		resp, err := env.HTTP.Do(req)
+		resp, err := env.HTTP.Do(req) //nolint:bodyclose // ReadBody closes it
 		if err != nil {
 			return err
 		}

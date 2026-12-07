@@ -226,16 +226,16 @@ func cleanTime(s string) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
-// ReadBody reads at most max bytes of a response body and always closes it.
+// ReadBody reads at most limit bytes of a response body and always closes it.
 // A larger body is an *Error with code invalid_response, so an upstream
 // cannot make NaviDock hold more than the integration expects.
-func ReadBody(resp *http.Response, max int64) ([]byte, error) {
+func ReadBody(resp *http.Response, limit int64) ([]byte, error) {
 	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, max+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return nil, err
 	}
-	if int64(len(body)) > max {
+	if int64(len(body)) > limit {
 		return nil, &Error{Code: CodeInvalidResponse, Err: errors.New("response body too large")}
 	}
 	return body, nil

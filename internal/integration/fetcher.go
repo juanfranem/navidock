@@ -63,7 +63,7 @@ type Fetcher struct {
 
 	mu       sync.Mutex
 	cache    map[string]*cacheEntry // by Key
-	inflight map[string]*call  // by Key
+	inflight map[string]*call       // by Key
 }
 
 type cacheEntry struct {
