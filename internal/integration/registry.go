@@ -26,6 +26,7 @@ var (
 // A nil *Registry is empty.
 type Registry struct {
 	byType    map[string]entry
+	byID      map[string]Integration
 	manifests []Manifest
 }
 
@@ -45,7 +46,7 @@ func NewRegistry(list ...Integration) (*Registry, error) {
 // plugins, whose manifests need labels in "en" only (ADR 0021): the UI
 // falls back to "en". Ids are unique across both lists.
 func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) {
-	r := &Registry{byType: map[string]entry{}}
+	r := &Registry{byType: map[string]entry{}, byID: map[string]Integration{}}
 	ids := map[string]bool{}
 	for i, impl := range slices.Concat(builtins, plugins) {
 		m := impl.Manifest()
@@ -70,6 +71,12 @@ func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) 
 			r.byType[c.Type] = entry{spec: c, impl: impl, version: m.Version}
 		}
 		m.Cards = cards
+		if m.Connection != nil {
+			conn := *m.Connection
+			_, conn.Testable = impl.(ConnectionTester)
+			m.Connection = &conn
+		}
+		r.byID[m.ID] = impl
 		r.manifests = append(r.manifests, m)
 	}
 	slices.SortFunc(r.manifests, func(a, b Manifest) int { return strings.Compare(a.ID, b.ID) })
@@ -83,6 +90,16 @@ func (r *Registry) Lookup(cardType string) (CardSpec, Integration, bool) {
 	}
 	e, ok := r.byType[cardType]
 	return e.spec, e.impl, ok
+}
+
+// Integration returns the manifest (as served) and implementation of an
+// integration id.
+func (r *Registry) Integration(id string) (Manifest, Integration, bool) {
+	if r == nil || r.byID[id] == nil {
+		return Manifest{}, nil, false
+	}
+	i, _ := slices.BinarySearchFunc(r.manifests, id, func(m Manifest, id string) int { return strings.Compare(m.ID, id) })
+	return r.manifests[i], r.byID[id], true
 }
 
 // Version returns the version of the integration offering cardType.
