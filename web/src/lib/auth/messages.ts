@@ -19,6 +19,10 @@ export function authMessage(error: AuthError): Message {
 			return { key: 'errors.unauthenticated' };
 		case 'network':
 			return { key: 'auth.failed' };
+		case 'last_user':
+			return { key: 'auth.lastUser' };
+		case 'unknown_user':
+			return { key: 'auth.unknownUser' };
 		default:
 			return { key: 'auth.error' };
 	}
@@ -29,6 +33,8 @@ export function fieldMessage(code: string): MessageKey {
 	switch (code) {
 		case 'invalid_username':
 			return 'auth.invalidUsername';
+		case 'username_taken':
+			return 'auth.usernameTaken';
 		case 'password_too_short':
 			return 'auth.passwordTooShort';
 		case 'password_too_long':

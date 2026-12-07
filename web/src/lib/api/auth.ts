@@ -5,6 +5,8 @@ export type AuthError =
 	| { kind: 'invalid_credentials' }
 	| { kind: 'too_many_attempts'; retryAfter: number }
 	| { kind: 'login_disabled' }
+	| { kind: 'last_user' }
+	| { kind: 'unknown_user' }
 	| { kind: 'unauthenticated' }
 	| { kind: 'forbidden' }
 	| { kind: 'busy' }
@@ -37,8 +39,11 @@ async function toError(res: Response): Promise<AuthError> {
 				: { kind: 'unauthenticated' };
 		case 403:
 			return { kind: 'forbidden' };
+		case 404:
+			if (body.error === 'unknown_user') return { kind: 'unknown_user' };
+			break;
 		case 409:
-			return { kind: 'login_disabled' };
+			return body.error === 'last_user' ? { kind: 'last_user' } : { kind: 'login_disabled' };
 		case 422:
 			return { kind: 'invalid', details: body.details ?? [] };
 		case 429:
@@ -128,11 +133,56 @@ export function changePassword(
 	fetcher: typeof fetch = fetch
 ) {
 	return noContent(
-		call(fetcher, `/api/auth/users/${encodeURIComponent(name)}/password`, 'PUT', {
+		call(fetcher, `${userPath(name)}/password`, 'PUT', {
 			current,
 			new: next
 		})
 	);
+}
+
+function userPath(name: string): string {
+	return `/api/auth/users/${encodeURIComponent(name)}`;
+}
+
+/** GET /api/auth/users: the user names, in file order (M3c). */
+export async function listUsers(
+	fetcher: typeof fetch = fetch
+): Promise<{ ok: true; value: string[] } | { ok: false; error: AuthError }> {
+	const r = await call(fetcher, '/api/auth/users', 'GET');
+	if (!r.ok) return r;
+	try {
+		const b = (await r.res.json()) as { users?: { name?: unknown }[] };
+		const names = (b.users ?? []).flatMap((u) => (typeof u.name === 'string' ? [u.name] : []));
+		return { ok: true, value: names };
+	} catch {
+		return { ok: false, error: { kind: 'http', status: r.res.status } };
+	}
+}
+
+/** POST /api/auth/users; the value is the stored (lower-case) name. */
+export async function addUser(
+	username: string,
+	password: string,
+	fetcher: typeof fetch = fetch
+): Promise<{ ok: true; value: string } | { ok: false; error: AuthError }> {
+	const r = await call(fetcher, '/api/auth/users', 'POST', { username, password });
+	if (!r.ok) return r;
+	try {
+		const b = (await r.res.json()) as { name?: unknown };
+		return { ok: true, value: typeof b.name === 'string' ? b.name : username.toLowerCase() };
+	} catch {
+		return { ok: true, value: username.toLowerCase() };
+	}
+}
+
+/** DELETE /api/auth/users/{name}; ends that user's sessions. */
+export function deleteUser(name: string, fetcher: typeof fetch = fetch) {
+	return noContent(call(fetcher, userPath(name), 'DELETE'));
+}
+
+/** PUT /api/auth/users/{name}/password for another user: no current password. */
+export function resetPassword(name: string, next: string, fetcher: typeof fetch = fetch) {
+	return noContent(call(fetcher, `${userPath(name)}/password`, 'PUT', { new: next }));
 }
 
 const base = 'http://navidock.invalid';

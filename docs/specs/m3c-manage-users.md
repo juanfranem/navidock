@@ -15,8 +15,8 @@ A signed-in user can see who has an account, add users, remove them and set a ne
 - [x] AC3 (Go, HTTP): `DELETE /api/auth/users/{name}` → `204`; every session of that user ends at once. Deleting the last user → `409 last_user`; an unknown name → `404 unknown_user`. Deleting yourself works (if you are not the last) and clears your cookie. While login is off → `409 login_disabled`.
 - [x] AC4 (Go, HTTP): `PUT /api/auth/users/{name}/password {"new"}` for another user sets their password without the current one and ends all their sessions; for yourself `current` is still required (unchanged from M3b1). Unknown user → `404`; while login is off → `409`.
 - [x] AC5 (Go): users added, removed or changed are written atomically to `auth.json` before the change takes effect (a failed write changes nothing), like the other auth changes.
-- [ ] AC6 (Vitest): API client functions `listUsers`, `addUser`, `deleteUser`, `resetPassword` with their error mapping (`409 last_user`, `404`, `422` details).
-- [ ] AC7 (Playwright): with login on, "Users & login" lists the users (yours marked "you"); "Add user" with name, password and repeat adds one (field errors as for the first admin); "Reset password" sets a new one for another user (that user can sign in with it, their old password fails); "Remove" asks to confirm and removes the user; removing the only user is not offered. Removing yourself signs you out.
+- [x] AC6 (Vitest): API client functions `listUsers`, `addUser`, `deleteUser`, `resetPassword` with their error mapping (`409 last_user`, `404`, `422` details).
+- [x] AC7 (Playwright): with login on, "Users & login" lists the users (yours marked "you"); "Add user" with name, password and repeat adds one (field errors as for the first admin); "Reset password" sets a new one for another user (that user can sign in with it, their old password fails); "Remove" asks to confirm and removes the user; removing the only user is not offered. Removing yourself signs you out.
 - [ ] AC8: every new string in `en` and `es`; lint, check, Go and web tests pass; `security-reviewer` and `ui-verifier` pass.
 
 ## Design notes

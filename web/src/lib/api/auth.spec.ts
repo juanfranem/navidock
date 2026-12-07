@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+	addUser,
 	changePassword,
+	deleteUser,
 	getAuthSettings,
 	login,
 	logout,
+	listUsers,
 	putAuthSettings,
+	resetPassword,
 	safeReturnPath
 } from './auth';
 
@@ -126,5 +130,67 @@ describe('safeReturnPath', () => {
 		['/b/..//evil.example?x#y', '/']
 	])('%s → %s', (input, want) => {
 		expect(safeReturnPath(input)).toBe(want);
+	});
+});
+
+describe('users', () => {
+	it('lists users', async () => {
+		const f = reply(200, '{"users":[{"name":"admin"},{"name":"bob"},{"x":1}]}');
+		expect(await listUsers(f)).toEqual({ ok: true, value: ['admin', 'bob'] });
+		expect(f).toHaveBeenCalledWith('/api/auth/users', expect.objectContaining({ method: 'GET' }));
+		expect(await listUsers(reply(200, 'nope'))).toEqual({
+			ok: false,
+			error: { kind: 'http', status: 200 }
+		});
+		expect(await listUsers(reply(409, '{"error":"login_disabled"}'))).toEqual({
+			ok: false,
+			error: { kind: 'login_disabled' }
+		});
+	});
+
+	it('adds a user and returns the stored name', async () => {
+		const f = reply(201, '{"name":"bob"}');
+		expect(await addUser('Bob', 'password2', f)).toEqual({ ok: true, value: 'bob' });
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/users',
+			expect.objectContaining({
+				method: 'POST',
+				body: '{"username":"Bob","password":"password2"}'
+			})
+		);
+		const details = [{ path: 'username', code: 'username_taken' }];
+		expect(
+			await addUser('bob', 'password2', reply(422, JSON.stringify({ error: 'invalid_user', details })))
+		).toEqual({ ok: false, error: { kind: 'invalid', details } });
+	});
+
+	it('deletes a user', async () => {
+		const f = reply(204);
+		expect(await deleteUser('a/b', f)).toEqual({ ok: true });
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/users/a%2Fb',
+			expect.objectContaining({ method: 'DELETE' })
+		);
+		expect(await deleteUser('admin', reply(409, '{"error":"last_user"}'))).toEqual({
+			ok: false,
+			error: { kind: 'last_user' }
+		});
+		expect(await deleteUser('ghost', reply(404, '{"error":"unknown_user"}'))).toEqual({
+			ok: false,
+			error: { kind: 'unknown_user' }
+		});
+		expect(await deleteUser('ghost', reply(404))).toEqual({
+			ok: false,
+			error: { kind: 'http', status: 404 }
+		});
+	});
+
+	it("resets another user's password without the current one", async () => {
+		const f = reply(204);
+		expect(await resetPassword('bob', 'password3', f)).toEqual({ ok: true });
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/users/bob/password',
+			expect.objectContaining({ method: 'PUT', body: '{"new":"password3"}' })
+		);
 	});
 });
