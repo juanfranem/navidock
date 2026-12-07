@@ -163,8 +163,8 @@ func scanTag(b []byte) (attrs, end int, selfClosing bool) {
 var errInternalSubset = errors.New("a declaration with an internal subset or nested markup")
 
 // declEnd returns the index just past a <!…> declaration, ending it at the
-// first '>' outside quotes as encoding/xml does, or -1. A '[' in it is
-// refused.
+// first '>' outside quotes as encoding/xml does, or -1. A '[' or a '<'
+// outside quotes in it is refused.
 func declEnd(b []byte) (int, error) {
 	var quote byte
 	for j := 2; j < len(b); j++ {
