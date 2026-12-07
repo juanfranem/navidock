@@ -89,10 +89,10 @@ type Package struct {
 	NameKey        string
 	DescriptionKey string
 	Runtime        string
-	Permissions    json.RawMessage // as written; nil when absent
+	Permissions    json.RawMessage // as written; nil when absent or null
 	// Manifest has each card's TTL clamped like the registry does.
 	Manifest integration.Manifest
-	// Fetch maps each card type to its raw "fetch" block (nil when absent).
+	// Fetch maps each card type to its raw "fetch" block (nil when absent or null).
 	Fetch map[string]json.RawMessage
 }
 
@@ -127,7 +127,8 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	if err := json.Unmarshal(data, &env); err != nil {
 		return Package{}, fail(typeErrorPath("", err), CodeInvalidJSON)
 	}
-	if len(env.Manifest) == 0 || string(env.Manifest) == "null" {
+	env.Permissions = nilIfNull(env.Permissions)
+	if nilIfNull(env.Manifest) == nil {
 		return Package{}, fail("manifest", CodeRequired)
 	}
 	m, rawCards, perr := decodeManifest(env.Manifest)
@@ -241,9 +242,17 @@ func fetchBlocks(cards []json.RawMessage) map[string]json.RawMessage {
 			Fetch json.RawMessage `json:"fetch"`
 		}
 		_ = json.Unmarshal(raw, &c)
-		out[c.Type] = c.Fetch
+		out[c.Type] = nilIfNull(c.Fetch)
 	}
 	return out
+}
+
+// nilIfNull treats a JSON null like an absent value.
+func nilIfNull(raw json.RawMessage) json.RawMessage {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil
+	}
+	return raw
 }
 
 // checkTexts limits every i18n text to maxText characters, and the plugin

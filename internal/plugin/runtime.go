@@ -14,7 +14,7 @@ type Runtime interface {
 	Name() string
 	// Check runs only on a package whose envelope and manifest are valid.
 	// perms is the raw "permissions" value and cards maps each card type to
-	// its raw "fetch" block; either is nil when absent. Problem paths are full
+	// its raw "fetch" block; either is nil when absent or null. Problem paths are full
 	// package paths, e.g. "permissions.hosts[0]" or "manifest.cards[1].fetch".
 	Check(perms json.RawMessage, cards map[string]json.RawMessage, m integration.Manifest) []Problem
 }

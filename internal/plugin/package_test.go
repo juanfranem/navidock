@@ -205,6 +205,23 @@ func TestParseRuntimeSeam(t *testing.T) {
 		}
 	})
 
+	t.Run("null parts are absent", func(t *testing.T) {
+		d := validDoc(t)
+		d["permissions"] = nil
+		d.card(0)["fetch"] = nil
+		rt := &fakeRuntime{}
+		pkg, err := Parse(d.bytes(t), expectFor(rt))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rt.perms != nil || rt.cards["weather.now"] != nil || rt.cards["weather.week"] == nil {
+			t.Fatalf("perms %q, cards %q", rt.perms, rt.cards)
+		}
+		if pkg.Permissions != nil || pkg.Fetch["weather.now"] != nil {
+			t.Fatalf("package perms %q, fetch %q", pkg.Permissions, pkg.Fetch)
+		}
+	})
+
 	t.Run("refuses with a path", func(t *testing.T) {
 		refusal := []Problem{
 			{Path: "permissions.hosts[0]", Code: "invalid_host"},
