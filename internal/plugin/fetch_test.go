@@ -91,7 +91,7 @@ func newPlugin(t *testing.T, perms, fetch string) (integration.Integration, inte
 	if perms != "" {
 		p = json.RawMessage(perms)
 	}
-	d, ps := compile(p, map[string]json.RawMessage{"pihole.summary": json.RawMessage(fetch)}, m)
+	d, ps := compile(p, map[string]json.RawMessage{"pihole.summary": json.RawMessage(fetch)}, m, Declarative{}.denied)
 	if len(ps) > 0 {
 		t.Fatalf("compile: %v", ps)
 	}
@@ -211,6 +211,15 @@ func TestMapping(t *testing.T) {
 				{"title": "Four 1", "time": "2026-12-07T10:00:00Z", "summary": "1"}]}}`,
 		},
 		{
+			name: "dates keep the local day of the response", view: "forecast", response: "local-dates.json",
+			data: `{"issuedAt": {"path": "/generated", "type": "time"},
+				"days": {"each": "/daily", "date": {"path": "/time", "type": "time"}, "condition": {"const": "clear"},
+					"min": {"const": 1}, "max": {"const": 9}}}`,
+			want: `{"data": {"place": "", "issuedAt": "2026-12-06T23:30:00Z", "days": [
+				{"date": "2026-12-07", "condition": "clear", "min": 1, "max": 9},
+				{"date": "2026-12-08", "condition": "clear", "min": 1, "max": 9}]}}`,
+		},
+		{
 			name: "missing array", view: "list", response: "mapping.json",
 			data: `{"items": {"each": "/nothing", "title": "/name"}}`,
 			stat: `{"value": "/nothing"}`,
@@ -232,7 +241,7 @@ func TestMapping(t *testing.T) {
 			m := checkBase(t)
 			m.Cards[0].View = tt.view
 			m.Cards[0].Stat = true
-			d, ps := compile(nil, map[string]json.RawMessage{"pihole.summary": json.RawMessage(fetch + "}")}, m)
+			d, ps := compile(nil, map[string]json.RawMessage{"pihole.summary": json.RawMessage(fetch + "}")}, m, Declarative{}.denied)
 			if len(ps) > 0 {
 				t.Fatalf("compile: %v", ps)
 			}

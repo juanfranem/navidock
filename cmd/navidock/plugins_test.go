@@ -65,7 +65,7 @@ func pluginDataDir(t *testing.T) string {
 // startWith builds the server as run does, with cards of both plugins.
 func startWith(t *testing.T, dataDir string, noPlugins bool, upstream string) http.Handler {
 	t.Helper()
-	cat, ids, err := loadIntegrations(dataDir, noPlugins, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	cat, ids, err := loadIntegrations(dataDir, noPlugins, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}

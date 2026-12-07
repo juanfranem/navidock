@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -121,6 +122,17 @@ func TestLoadInstalled(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(filepath.Join(dir, "plugins", "state.json")); string(after) != string(before) {
 		t.Fatal("state.json was changed")
+	}
+}
+
+func TestLoadInstalledUpperCaseDigest(t *testing.T) {
+	dir := t.TempDir()
+	e := install(t, dir, stateEntry{ID: "weather", Source: "acme/navidock-weather", Version: "1.2.0"}, readPackage(t, "valid.json"))
+	e.SHA256 = strings.ToUpper(e.SHA256)
+	writeState(t, dir, e)
+	got, broken, err := LoadInstalled(dir, expectFor(&fakeRuntime{}))
+	if err != nil || len(got) != 1 || len(broken) != 0 {
+		t.Fatalf("LoadInstalled = %v %v %v, want weather loaded", got, broken, err)
 	}
 }
 

@@ -158,16 +158,37 @@ func (t template) render(opts map[string]string, esc func(string) string) (s str
 
 func raw(s string) string { return s }
 
+// identityPrefixes are header families that forward-auth proxies use to
+// tell a service who the user is (Authelia, Authentik, oauth2-proxy, Grafana,
+// Cloudflare Access, Pomerium): a plugin must not claim an identity to a
+// service that trusts its LAN.
+var identityPrefixes = []string{
+	"proxy-", "sec-", "x-forwarded-", "remote-", "x-remote-", "x-authentik-",
+	"x-auth-request-", "x-webauth-", "cf-access-", "x-pomerium-",
+}
+
 // deniedHeader reports headers a plugin may not set: they carry the host's
-// identity or credentials, or are hop-by-hop (ADR 0022).
-func deniedHeader(name string) bool {
+// identity or credentials, are hop-by-hop (ADR 0022), or name a user to an
+// auth proxy. extra adds the names this host trusts (its -auth-header).
+func deniedHeader(name string, extra []string) bool {
 	n := strings.ToLower(name)
 	switch n {
 	case "host", "cookie", "authorization", "connection", "keep-alive", "te", "trailer",
-		"transfer-encoding", "upgrade", "user-agent", "content-length", "forwarded", "x-real-ip":
+		"transfer-encoding", "upgrade", "user-agent", "content-length", "forwarded", "x-real-ip",
+		"x-user", "x-email", "x-username", "accept-encoding":
 		return true
 	}
-	return strings.HasPrefix(n, "proxy-") || strings.HasPrefix(n, "sec-") || strings.HasPrefix(n, "x-forwarded-")
+	for _, p := range identityPrefixes {
+		if strings.HasPrefix(n, p) {
+			return true
+		}
+	}
+	for _, e := range extra {
+		if strings.EqualFold(n, e) {
+			return true
+		}
+	}
+	return false
 }
 
 // validHeaderName is an RFC 9110 token.

@@ -282,11 +282,13 @@ func intOf(v any) (int64, bool) {
 }
 
 // timeOf reads RFC 3339, YYYY-MM-DD or Unix seconds/milliseconds (numbers
-// or numeric strings) and returns RFC 3339 in UTC.
+// or numeric strings) and returns RFC 3339. An RFC 3339 input keeps its
+// offset, so a forecast date taken from it keeps the local calendar day
+// (CheckValue stores time fields in UTC anyway); Unix times are UTC.
 func timeOf(v any, unit string) (any, bool) {
 	if s, ok := v.(string); ok {
 		if t, err := time.Parse(time.RFC3339, s); err == nil {
-			return t.UTC().Format(time.RFC3339), true
+			return t.Format(time.RFC3339), true
 		}
 		if t, err := time.Parse(time.DateOnly, s); err == nil {
 			return t.Format(time.RFC3339), true

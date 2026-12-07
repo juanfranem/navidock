@@ -40,22 +40,25 @@ const (
 
 var fetchKeys = []string{"url", "query", "headers", "maxBytes", "data", "stat"}
 
-// Declarative is the declarative Runtime.
-type Declarative struct{}
+// Declarative is the declarative Runtime. DeniedHeaders adds header names a
+// plugin may not set on top of the fixed list: the host's -auth-header.
+type Declarative struct {
+	DeniedHeaders []string
+}
 
 // Name implements Runtime.
 func (Declarative) Name() string { return RuntimeDeclarative }
 
 // Check implements Runtime: everything is checked at install and load
 // time, so a fetch does no parsing.
-func (Declarative) Check(perms json.RawMessage, cards map[string]json.RawMessage, m integration.Manifest) []Problem {
-	_, ps := compile(perms, cards, m)
+func (r Declarative) Check(perms json.RawMessage, cards map[string]json.RawMessage, m integration.Manifest) []Problem {
+	_, ps := compile(perms, cards, m, r.denied)
 	return ps
 }
 
 // New implements Runtime.
-func (Declarative) New(pkg Package) (integration.Integration, error) {
-	d, ps := compile(pkg.Permissions, pkg.Fetch, pkg.Manifest)
+func (r Declarative) New(pkg Package) (integration.Integration, error) {
+	d, ps := compile(pkg.Permissions, pkg.Fetch, pkg.Manifest, r.denied)
 	if len(ps) > 0 {
 		return nil, &Error{Problems: ps}
 	}
@@ -85,19 +88,21 @@ type namedTemplate struct {
 	t    template
 }
 
-func compile(perms json.RawMessage, cards map[string]json.RawMessage, m integration.Manifest) (*declarative, []Problem) {
+func (r Declarative) denied(name string) bool { return deniedHeader(name, r.DeniedHeaders) }
+
+func compile(perms json.RawMessage, cards map[string]json.RawMessage, m integration.Manifest, denied func(string) bool) (*declarative, []Problem) {
 	var ps problems
 	d := &declarative{manifest: m, hosts: checkPermissions(perms, &ps), cards: map[string]*cardFetch{}}
 	for i, spec := range m.Cards {
 		path := fmt.Sprintf("manifest.cards[%d].fetch", i)
-		if c, ok := compileCard(spec, cards[spec.Type], path, d.hosts, &ps); ok {
+		if c, ok := compileCard(spec, cards[spec.Type], path, d.hosts, denied, &ps); ok {
 			d.cards[spec.Type] = c
 		}
 	}
 	return d, ps
 }
 
-func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, hosts []hostPattern, ps *problems) (*cardFetch, bool) {
+func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, hosts []hostPattern, denied func(string) bool, ps *problems) (*cardFetch, bool) {
 	if raw == nil {
 		ps.add(path, CodeRequired)
 		return nil, false
@@ -131,7 +136,7 @@ func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, ho
 		c.url = compileURL(rawURL, fields, hosts, path+".url", ps)
 	}
 	c.query = compileTemplates(obj["query"], fields, path+".query", nil, ps)
-	c.headers = compileTemplates(obj["headers"], fields, path+".headers", deniedHeader, ps)
+	c.headers = compileTemplates(obj["headers"], fields, path+".headers", denied, ps)
 	if raw, ok := obj["maxBytes"]; ok {
 		var n int64
 		if json.Unmarshal(raw, &n) != nil || n < 1 || n > maxMaxBytes {

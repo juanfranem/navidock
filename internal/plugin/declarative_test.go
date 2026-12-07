@@ -132,3 +132,17 @@ func TestParseRefusesBadFetchBlocks(t *testing.T) {
 		t.Fatalf("problems = %v", got)
 	}
 }
+
+func TestCheckRefusesTheHostAuthHeader(t *testing.T) {
+	m := checkBase(t)
+	fetch := map[string]json.RawMessage{"pihole.summary": json.RawMessage(
+		`{"url": "{{options.server}}/", "headers": {"X-Navidock-Who": "admin"}, "data": {"items": {"each": "/a", "title": "/t"}}}`)}
+	if ps := (Declarative{}).Check(nil, fetch, m); len(ps) != 0 {
+		t.Fatalf("without -auth-header: %v, want none", ps)
+	}
+	ps := Declarative{DeniedHeaders: []string{"x-navidock-who"}}.Check(nil, fetch, m)
+	want := []Problem{{Path: "manifest.cards[0].fetch.headers.X-Navidock-Who", Code: CodeDeniedHeader}}
+	if !reflect.DeepEqual(ps, want) {
+		t.Fatalf("with -auth-header: %v, want %v", ps, want)
+	}
+}

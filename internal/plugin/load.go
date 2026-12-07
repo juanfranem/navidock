@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -122,7 +123,7 @@ func loadOne(dataDir string, p Installed, expect Expect) (integration.Integratio
 		return nil, fail("", CodeMissingPackage)
 	}
 	sum := sha256.Sum256(data)
-	if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(p.SHA256)) != 1 {
+	if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(strings.ToLower(p.SHA256))) != 1 {
 		return nil, fail("", CodeChecksumMismatch)
 	}
 	expect.Source, expect.Version = p.Source, p.Version

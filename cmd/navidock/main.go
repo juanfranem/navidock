@@ -103,7 +103,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		log.Error("cannot load auth state", "data", *dataDir, "err", err)
 		return 1
 	}
-	integrations, builtinIDs, err := loadIntegrations(*dataDir, *noPlugins, log)
+	integrations, builtinIDs, err := loadIntegrations(*dataDir, *noPlugins, *authHeader, log)
 	if err != nil {
 		log.Error("bad built-in integration", "err", err)
 		return 1
@@ -137,7 +137,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 // fails to load is logged and reported in the catalog (its cards show
 // plugin_error), never fatal; nothing in the plugins dir is written. It
 // also returns the built-in ids. The error is for a bad built-in.
-func loadIntegrations(dataDir string, noPlugins bool, log *slog.Logger) (*integration.Catalog, []string, error) {
+// authHeader, the header this host trusts from its proxy, is one a plugin
+// may not set.
+func loadIntegrations(dataDir string, noPlugins bool, authHeader string, log *slog.Logger) (*integration.Catalog, []string, error) {
 	builtins := builtin.All()
 	reg, err := integration.NewRegistry(builtins...)
 	if err != nil {
@@ -155,7 +157,7 @@ func loadIntegrations(dataDir string, noPlugins bool, log *slog.Logger) (*integr
 	plugins, broken, err := plugin.LoadInstalled(dataDir, plugin.Expect{
 		HostVersion: version,
 		BuiltinIDs:  ids,
-		Runtimes:    map[string]plugin.Runtime{plugin.RuntimeDeclarative: plugin.Declarative{}},
+		Runtimes:    map[string]plugin.Runtime{plugin.RuntimeDeclarative: plugin.Declarative{DeniedHeaders: nonEmpty(authHeader)}},
 	})
 	if err != nil {
 		log.Error("cannot read the installed plugins; starting without them", "err", err)
@@ -204,4 +206,12 @@ func serve(ctx context.Context, addr string, handler http.Handler, log *slog.Log
 		return err
 	}
 	return nil
+}
+
+// nonEmpty is s as a one-item list, or nil when it is empty.
+func nonEmpty(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return []string{s}
 }

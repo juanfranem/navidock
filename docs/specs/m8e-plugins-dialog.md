@@ -34,3 +34,7 @@ Vitest for the API client and the source validator (shared cases); Playwright fo
 
 ## Risks / open questions
 - Long host lists or descriptions need truncation with "show all"; descriptions are plain text ≤ 500 characters (checked by `plugin.Parse`).
+
+## Notes from M8c
+- From the M8c security review: the preview marks declared hosts that are loopback, private addresses or wide wildcards (`*.lan`, `*.com`), since a plugin may reach them on ports 80/443 (Q5 = A lets the user approve them).
+- The preview shows, per card, which fields are sent to which host (fixed hosts or the card's `url`), so a user sees where a text field typed into a card goes; together with the Q6 plain-text warning.
