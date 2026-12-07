@@ -126,7 +126,7 @@ func TestValuesFollowConfigChanges(t *testing.T) {
 	if res := do(t, h, http.MethodGet, "/api/values?cards=f1"); !strings.Contains(res.Body.String(), `"f1"`) {
 		t.Fatalf("f1: %s", res.Body)
 	}
-	old := integration.Key(integration.Card{Type: "fake.counter", Options: json.RawMessage(`{"label":"A"}`)})
+	old := integration.Key(integration.Card{Type: "fake.counter", Options: json.RawMessage(`{"label":"A"}`)}, "1.0.0")
 	if !fetcher.Cached(old) {
 		t.Fatal("f1 not cached")
 	}
@@ -148,5 +148,53 @@ func TestValuesFollowConfigChanges(t *testing.T) {
 	}
 	if fetcher.Cached(old) {
 		t.Fatal("the old options are still cached")
+	}
+}
+
+// counterV2 is integrationtest.Counter at another version.
+type counterV2 struct{ integrationtest.Counter }
+
+func (counterV2) Manifest() integration.Manifest {
+	m := integrationtest.Counter{}.Manifest()
+	m.Version = "2.0.0"
+	return m
+}
+
+func TestValuesFollowCatalogSwaps(t *testing.T) {
+	cat := integrationtest.Catalog()
+	store, err := config.Load(t.TempDir(), config.WithIntegrations(cat))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, etag := store.Get()
+	doc, err := config.Decode(strings.NewReader(`{"version":7,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[` +
+		`{"id":"f1","type":"fake.counter","w":1,"h":1,"options":{"label":"A"}}]}]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := store.Replace(etag, doc); err != nil {
+		t.Fatal(err)
+	}
+	fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t"})
+	h := New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher})
+	card := integration.Card{Type: "fake.counter", Options: json.RawMessage(`{"label":"A"}`)}
+	do(t, h, http.MethodGet, "/api/values?cards=f1")
+	if !fetcher.Cached(integration.Key(card, "1.0.0")) {
+		t.Fatal("f1 not cached at version 1.0.0")
+	}
+
+	v2, err := integration.NewRegistry(counterV2{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat.Swap(v2) // the config is unchanged: only the generation tells
+	if res := do(t, h, http.MethodGet, "/api/values?cards=f1"); !strings.Contains(res.Body.String(), `"f1"`) {
+		t.Fatalf("after the swap: %s", res.Body)
+	}
+	if fetcher.Cached(integration.Key(card, "1.0.0")) {
+		t.Fatal("the value of version 1.0.0 is still cached")
+	}
+	if !fetcher.Cached(integration.Key(card, "2.0.0")) {
+		t.Fatal("f1 not fetched again at version 2.0.0")
 	}
 }

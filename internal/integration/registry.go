@@ -30,8 +30,9 @@ type Registry struct {
 }
 
 type entry struct {
-	spec CardSpec
-	impl Integration
+	spec    CardSpec
+	impl    Integration
+	version string
 }
 
 // NewRegistry checks every manifest and fails on the first problem; a bad
@@ -55,7 +56,7 @@ func NewRegistry(list ...Integration) (*Registry, error) {
 			}
 			c.TTL = min(max(c.TTL, MinTTL), MaxTTL)
 			cards[i] = c
-			r.byType[c.Type] = entry{spec: c, impl: impl}
+			r.byType[c.Type] = entry{spec: c, impl: impl, version: m.Version}
 		}
 		m.Cards = cards
 		r.manifests = append(r.manifests, m)
@@ -71,6 +72,14 @@ func (r *Registry) Lookup(cardType string) (CardSpec, Integration, bool) {
 	}
 	e, ok := r.byType[cardType]
 	return e.spec, e.impl, ok
+}
+
+// Version returns the version of the integration offering cardType.
+func (r *Registry) Version(cardType string) string {
+	if r == nil {
+		return ""
+	}
+	return r.byType[cardType].version
 }
 
 // Manifests returns every manifest, sorted by id, never nil.

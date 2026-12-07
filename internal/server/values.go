@@ -58,14 +58,15 @@ func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integ
 }
 
 // cardIndex maps the ids of integration cards to what to fetch, rebuilt
-// only when the stored document changes (by ETag); a rebuild also drops
-// cached values no card uses any more.
+// only when the stored document (by ETag) or the catalog (by generation)
+// changes; a rebuild also drops cached values no card uses any more.
 type cardIndex struct {
 	store   *config.Store
 	cat     *integration.Catalog
 	fetcher *integration.Fetcher
 	mu      sync.Mutex
 	etag    string
+	gen     uint64
 	index   map[string]integration.Card
 }
 
@@ -75,9 +76,11 @@ func (ci *cardIndex) get() map[string]integration.Card {
 	// Read under the lock, so a slower request cannot rebuild from an older
 	// document after a newer one.
 	body, etag := ci.store.Get()
-	if ci.index != nil && etag == ci.etag {
+	gen := ci.cat.Generation()
+	if ci.index != nil && etag == ci.etag && gen == ci.gen {
 		return ci.index
 	}
+	reg := ci.cat.Current()
 	index := map[string]integration.Card{}
 	keep := map[string]bool{}
 	var doc config.Document
@@ -86,16 +89,16 @@ func (ci *cardIndex) get() map[string]integration.Card {
 		for _, b := range doc.Boards {
 			for _, s := range b.Sections {
 				for _, c := range s.Cards {
-					if _, _, ok := ci.cat.Current().Lookup(c.Type); ok {
+					if _, _, ok := reg.Lookup(c.Type); ok {
 						card := integration.Card{Type: c.Type, Options: c.Options}
 						index[c.ID] = card
-						keep[integration.Key(card)] = true
+						keep[integration.Key(card, reg.Version(c.Type))] = true
 					}
 				}
 			}
 		}
 	}
-	ci.etag, ci.index = etag, index
+	ci.etag, ci.gen, ci.index = etag, gen, index
 	ci.fetcher.Retain(keep)
 	return index
 }
