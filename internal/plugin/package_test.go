@@ -153,6 +153,73 @@ func TestParseManifest(t *testing.T) {
 	}
 }
 
+func TestParseRuntimeSeam(t *testing.T) {
+	compact := func(raw json.RawMessage) string {
+		var b bytes.Buffer
+		if err := json.Compact(&b, raw); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+
+	t.Run("accepts", func(t *testing.T) {
+		rt := &fakeRuntime{}
+		if _, err := Parse(readPackage(t, "valid.json"), expectFor(rt)); err != nil {
+			t.Fatal(err)
+		}
+		if rt.calls != 1 {
+			t.Fatalf("Check called %d times", rt.calls)
+		}
+		if got := compact(rt.perms); got != `{"hosts":["api.example.org"]}` {
+			t.Errorf("perms = %s", got)
+		}
+		want := map[string]string{
+			"weather.now":  `{"url":"https://api.example.org/now?city={city}"}`,
+			"weather.week": `{"url":"https://api.example.org/week"}`,
+		}
+		if len(rt.cards) != len(want) {
+			t.Fatalf("cards = %v", rt.cards)
+		}
+		for typ, w := range want {
+			if got := compact(rt.cards[typ]); got != w {
+				t.Errorf("fetch of %s = %s, want %s", typ, got, w)
+			}
+		}
+		if rt.manifest.ID != "weather" || len(rt.manifest.Cards) != 2 {
+			t.Errorf("manifest = %+v", rt.manifest)
+		}
+	})
+
+	t.Run("absent parts", func(t *testing.T) {
+		rt := &fakeRuntime{}
+		if _, err := Parse(readPackage(t, "minimal.json"), expectFor(rt)); err != nil {
+			t.Fatal(err)
+		}
+		if rt.perms != nil || len(rt.cards) != 1 || rt.cards["mini.card"] != nil {
+			t.Fatalf("perms %s, cards %v", rt.perms, rt.cards)
+		}
+	})
+
+	t.Run("refuses with a path", func(t *testing.T) {
+		refusal := []Problem{
+			{Path: "permissions.hosts[0]", Code: "invalid_host"},
+			{Path: "manifest.cards[1].fetch.url", Code: "invalid_format"},
+		}
+		rt := &fakeRuntime{problems: refusal}
+		_, err := Parse(readPackage(t, "valid.json"), expectFor(rt))
+		if got := problemsOf(t, err); !slices.Equal(got, refusal) {
+			t.Fatalf("problems %v, want %v", got, refusal)
+		}
+	})
+
+	t.Run("not called on an invalid manifest", func(t *testing.T) {
+		rt := &fakeRuntime{}
+		if _, err := Parse(readPackage(t, "version-mismatch.json"), expectFor(rt)); err == nil || rt.calls != 0 {
+			t.Fatalf("err %v, calls %d", err, rt.calls)
+		}
+	})
+}
+
 func TestParseEnvelope(t *testing.T) {
 	tests := []struct {
 		file   string

@@ -149,7 +149,8 @@ func Parse(data []byte, expect Expect) (Package, error) {
 			add("minHost", CodeHostTooOld)
 		}
 	}
-	if _, ok := expect.Runtimes[env.Runtime]; !ok {
+	rt := expect.Runtimes[env.Runtime]
+	if rt == nil {
 		add("runtime", CodeUnsupportedRuntime)
 	}
 	for _, p := range integration.CheckManifest(m, integration.CheckOptions{
@@ -170,7 +171,32 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	if len(ps) > 0 {
 		return Package{}, &Error{Problems: ps}
 	}
+	fetch, err := fetchBlocks(env.Manifest)
+	if err != nil {
+		return Package{}, fail(typeErrorPath("manifest", err), CodeInvalidJSON)
+	}
+	if ps := rt.Check(env.Permissions, fetch, m); len(ps) > 0 {
+		return Package{}, &Error{Problems: ps}
+	}
 	return Package{Manifest: m}, nil
+}
+
+// fetchBlocks maps each card type to its raw "fetch" block (nil if absent).
+func fetchBlocks(manifest json.RawMessage) (map[string]json.RawMessage, error) {
+	var raw struct {
+		Cards []struct {
+			Type  string          `json:"type"`
+			Fetch json.RawMessage `json:"fetch"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal(manifest, &raw); err != nil {
+		return nil, err
+	}
+	out := make(map[string]json.RawMessage, len(raw.Cards))
+	for _, c := range raw.Cards {
+		out[c.Type] = c.Fetch
+	}
+	return out, nil
 }
 
 // checkTexts limits every i18n text to maxText characters, and the plugin
