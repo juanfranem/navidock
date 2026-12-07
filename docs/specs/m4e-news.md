@@ -10,15 +10,15 @@ A user adds a "News" card with one or more RSS/Atom feed URLs and sees the newes
 - Out: RSS 0.9x/1.0 (RDF) and JSON Feed (`invalid_response`); thumbnails and HTML content (Q5 = A); conditional GET (`ETag`/`If-Modified-Since`); feed discovery from an HTML page; per-card refresh interval; TLS skip (Q6 = A).
 
 ## Acceptance criteria
-- [ ] AC1: manifest `news` with card `news.feed`: fields `sources` (`list` of `url`, required, `maxItems` 10) and `limit` (`number`, 1–50, default 10); view `list`, `stat: true`, TTL 15 min, default size 2×3; labels in `en` and `es`; registry and `GET /api/integrations` include it. A card saved through `PUT /api/config` on the real server is accepted (first end-to-end save of an integration card).
-- [ ] AC2: RSS 2.0 fixture → items with `title`, `url` (`link`, else `guid` when `isPermaLink` is not `false` and it is an http/https URL), `time` from `pubDate` (RFC 822/1123 with numeric or named zones, 2- or 4-digit year, optional weekday; unparseable → no time), `summary` from `description`, `source` = channel `title`.
-- [ ] AC3: Atom 1.0 fixture → `title` (text or html type reduced to text), `url` from `link rel="alternate"` (or a link without `rel`) resolved against the feed URL (relative links), `time` from `updated` else `published` (RFC 3339), `summary` from `summary` else `content`, `source` = feed `title`.
-- [ ] AC4: HTML in titles/summaries is reduced to text: tags removed, `<script>`/`<style>` contents dropped, `<br>`/`<p>` become spaces, entities decoded with `html.UnescapeString`, whitespace collapsed, then `CheckValue` limits (title ≤ 300, summary ≤ 500, source ≤ 100). Items without a title are skipped; links other than http/https are dropped (item kept without link).
-- [ ] AC5: encodings: UTF-8 (with or without BOM), ISO-8859-1 and Windows-1252 fixtures (declared in the XML prolog) decode to the same text; any other declared encoding → `invalid_response`. XML with an external entity or DTD is not expanded (`encoding/xml` default) and HTML named entities in content are accepted (`Decoder.Entity = xml.HTMLEntity`).
-- [ ] AC6: several sources are fetched at most 2 at a time within one card fetch under the 20 s deadline; items are merged, de-duplicated by URL (else title + source), sorted by time descending (items without time after dated ones, in feed order) and cut to `limit`. If at least one source succeeds the value is served; if all fail, the first source's error code is returned. Each body is read with `ReadBody(resp, 2 MiB)` (larger → `invalid_response`).
-- [ ] AC7: status mapping: 401/403 → `upstream_unauthorized`, 429 → `upstream_rate_limited`, other non-2xx → `upstream_status`, non-feed XML or HTML → `invalid_response`; redirects (≤ 3) are followed; a public feed redirecting to a loopback/private address → `blocked_address` (Q3 = B), a feed typed with a LAN/loopback address works.
-- [ ] AC8: `stat`: `value` = number of merged items whose time is within 24 h of `env.Now` (as text), no unit, `label` = the feed title when there is one source, omitted otherwise.
-- [ ] AC9: `go test -race ./...`, lint, and a Playwright flow against the real server (add a News card pointing at a local fixture server started by the test, see items) pass; the `new-integration` skill exists and lists: package layout, manifest + i18n, fixtures from official docs, `httptest` tests, registration, connection step (if M4d is merged; otherwise added by M4f).
+- [x] AC1: manifest `news` with card `news.feed`: fields `sources` (`list` of `url`, required, `maxItems` 10) and `limit` (`number`, 1–50, default 10); view `list`, `stat: true`, TTL 15 min, default size 2×3; labels in `en` and `es`; registry and `GET /api/integrations` include it. A card saved through `PUT /api/config` on the real server is accepted (first end-to-end save of an integration card).
+- [x] AC2: RSS 2.0 fixture → items with `title`, `url` (`link`, else `guid` when `isPermaLink` is not `false` and it is an http/https URL), `time` from `pubDate` (RFC 822/1123 with numeric or named zones, 2- or 4-digit year, optional weekday; unparseable → no time), `summary` from `description`, `source` = channel `title`.
+- [x] AC3: Atom 1.0 fixture → `title` (text or html type reduced to text), `url` from `link rel="alternate"` (or a link without `rel`) resolved against the feed URL (relative links), `time` from `updated` else `published` (RFC 3339), `summary` from `summary` else `content`, `source` = feed `title`.
+- [x] AC4: HTML in titles/summaries is reduced to text: tags removed, `<script>`/`<style>` contents dropped, `<br>`/`<p>` become spaces, entities decoded with `html.UnescapeString`, whitespace collapsed, then `CheckValue` limits (title ≤ 300, summary ≤ 500, source ≤ 100). Items without a title are skipped; links other than http/https are dropped (item kept without link).
+- [x] AC5: encodings: UTF-8 (with or without BOM), ISO-8859-1 and Windows-1252 fixtures (declared in the XML prolog) decode to the same text; any other declared encoding → `invalid_response`. XML with an external entity or DTD is not expanded (`encoding/xml` default) and HTML named entities in content are accepted (`Decoder.Entity = xml.HTMLEntity`).
+- [x] AC6: several sources are fetched at most 2 at a time within one card fetch under the 20 s deadline; items are merged, de-duplicated by URL (else title + source), sorted by time descending (items without time after dated ones, in feed order) and cut to `limit`. If at least one source succeeds the value is served; if all fail, the first source's error code is returned. Each body is read with `ReadBody(resp, 2 MiB)` (larger → `invalid_response`).
+- [x] AC7: status mapping: 401/403 → `upstream_unauthorized`, 429 → `upstream_rate_limited`, other non-2xx → `upstream_status`, non-feed XML or HTML → `invalid_response`; redirects (≤ 3) are followed; a public feed redirecting to a loopback/private address → `blocked_address` (Q3 = B), a feed typed with a LAN/loopback address works.
+- [x] AC8: `stat`: `value` = number of merged items whose time is within 24 h of `env.Now` (as text), no unit, `label` = the feed title when there is one source, omitted otherwise.
+- [x] AC9: `go test -race ./...`, lint, and a Playwright flow against the real server (add a News card pointing at a local fixture server started by the test, see items) pass; the `new-integration` skill exists and lists: package layout, manifest + i18n, fixtures from official docs, `httptest` tests, registration, connection step (if M4d is merged; otherwise added by M4f).
 
 ## Design notes
 - `news.New()` for production; tests use the same constructor (the feed URL is the card option, so `httptest` URLs work directly).
@@ -35,6 +35,16 @@ A user adds a "News" card with one or more RSS/Atom feed URLs and sees the newes
 ## Test strategy
 - Fixtures in `internal/integration/news/testdata/`, handcrafted from the [RSS 2.0 specification](https://www.rssboard.org/rss-specification) and [RFC 4287 (Atom)](https://www.rfc-editor.org/rfc/rfc4287) examples: `rss2.xml`, `rss2-latin1.xml`, `rss2-cp1252.xml`, `atom.xml` (relative links, html/xhtml text constructs), `html-entities.xml`, `rss1-rdf.xml` (refused), `not-a-feed.html`, `invalid.xml`.
 - `httptest` servers serve them; redirect tests use two servers. No network.
+
+## Implementation notes
+- `integration.StatusError` moved out of the plugin runtime so built-in integrations share it.
+- `textenc` also passes `us-ascii` through (a subset of UTF-8); every other label is refused.
+- RSS must declare `version="2.x"`; 0.9x is refused like RDF.
+- Named RFC 822 zones are mapped to offsets by hand: Go would give unknown abbreviations a zero offset. RFC 3339 in `pubDate` is accepted too.
+- `stat` counts items dated after `now − 24 h`, so a feed whose clock runs ahead still counts as recent.
+- Values stay under the fetcher's 64 KiB cap: summaries are dropped from the end first, then items.
+- Built on M4d1 (#52), which already turns on `NoLocalAfterPublic` with one client per fetch.
+- With a built-in integration, "+ Add card" on the real server now asks for the type first; `edit.e2e.ts` picks "Link".
 
 ## Risks / open questions
 - Some feeds are not well-formed XML; with `Strict = true` they show `invalid_response`. Relaxing later is additive.
