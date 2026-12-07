@@ -6,8 +6,10 @@ package plugin
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -16,6 +18,8 @@ import (
 const (
 	MaxSize = 256 << 10 // bytes of navidock-plugin.json
 	Format  = 1
+	maxName = 60  // characters of the plugin name, in every locale
+	maxText = 500 // characters of any other i18n text (the description too)
 )
 
 // Problem codes of a package; manifest problems use integration's codes.
@@ -30,6 +34,8 @@ const (
 	CodeUnsupportedContract = integration.CodeUnsupportedContract
 	CodeHostTooOld          = "host_too_old"
 	CodeUnsupportedRuntime  = "unsupported_runtime"
+	CodeIDTaken             = "id_taken"
+	CodeTooLong             = "too_long"
 )
 
 // Problem is one thing wrong with a package: a JSON path and a stable code.
@@ -152,10 +158,38 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	}) {
 		add("manifest."+p.Path, p.Code)
 	}
+	if slices.Contains(expect.BuiltinIDs, m.ID) {
+		add("manifest.id", CodeIDTaken)
+	}
+	for _, k := range []struct{ path, key string }{{"nameKey", env.NameKey}, {"descriptionKey", env.DescriptionKey}} {
+		if _, ok := m.I18n["en"][k.key]; k.key == "" || !ok {
+			add(k.path, integration.CodeMissingLabel)
+		}
+	}
+	ps = append(ps, checkTexts(m.I18n, env.NameKey)...)
 	if len(ps) > 0 {
 		return Package{}, &Error{Problems: ps}
 	}
 	return Package{Manifest: m}, nil
+}
+
+// checkTexts limits every i18n text to maxText characters, and the plugin
+// name to maxName, in every locale.
+func checkTexts(i18n map[string]map[string]string, nameKey string) []Problem {
+	var ps []Problem
+	for _, loc := range slices.Sorted(maps.Keys(i18n)) {
+		texts := i18n[loc]
+		for _, key := range slices.Sorted(maps.Keys(texts)) {
+			limit := maxText
+			if key == nameKey {
+				limit = maxName
+			}
+			if utf8.RuneCountInString(texts[key]) > limit {
+				ps = append(ps, Problem{Path: "manifest.i18n." + loc + "." + key, Code: CodeTooLong})
+			}
+		}
+	}
+	return ps
 }
 
 // typeErrorPath is the JSON path of a type mismatch, or base.

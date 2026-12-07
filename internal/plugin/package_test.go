@@ -61,6 +61,98 @@ func problemsOf(t *testing.T, err error) []Problem {
 	return perr.Problems
 }
 
+// doc is valid.json decoded, for tests that change one thing in it.
+type doc map[string]any
+
+func validDoc(t *testing.T) doc {
+	t.Helper()
+	var d doc
+	if err := json.Unmarshal(readPackage(t, "valid.json"), &d); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func (d doc) manifest() map[string]any { return d["manifest"].(map[string]any) }
+func (d doc) card(i int) map[string]any {
+	return d.manifest()["cards"].([]any)[i].(map[string]any)
+}
+func (d doc) i18n() map[string]any { return d.manifest()["i18n"].(map[string]any) }
+func (d doc) en() map[string]any   { return d.i18n()["en"].(map[string]any) }
+
+func (d doc) bytes(t *testing.T) []byte {
+	t.Helper()
+	data, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func TestParseManifest(t *testing.T) {
+	long := func(n int) string { return string(bytes.Repeat([]byte("ñ"), n)) }
+	tests := []struct {
+		name   string
+		change func(d doc)
+		want   []Problem // nil = valid
+	}{
+		{"en only", func(doc) {}, nil},
+		{"partial es", func(d doc) { d.i18n()["es"] = map[string]any{"card.now": "Tiempo ahora"} }, nil},
+		{"missing en card label", func(d doc) { delete(d.en(), "card.week") },
+			[]Problem{{Path: "manifest.cards[1].labelKey", Code: "missing_label"}}},
+		{"label only in es", func(d doc) {
+			d.i18n()["es"] = map[string]any{"f.city": "Ciudad"}
+			delete(d.en(), "f.city")
+		}, []Problem{{Path: "manifest.cards[0].fields[0].labelKey", Code: "missing_label"}}},
+		{"name missing", func(d doc) { delete(d.en(), "plugin.name") },
+			[]Problem{{Path: "nameKey", Code: "missing_label"}}},
+		{"name key empty", func(d doc) { d["nameKey"] = "" },
+			[]Problem{{Path: "nameKey", Code: "missing_label"}}},
+		{"description missing", func(d doc) { delete(d.en(), "plugin.description") },
+			[]Problem{{Path: "descriptionKey", Code: "missing_label"}}},
+		{"name 60", func(d doc) { d.en()["plugin.name"] = long(60) }, nil},
+		{"name 61", func(d doc) { d.en()["plugin.name"] = long(61) },
+			[]Problem{{Path: "manifest.i18n.en.plugin.name", Code: "too_long"}}},
+		{"es name 61", func(d doc) { d.i18n()["es"] = map[string]any{"plugin.name": long(61)} },
+			[]Problem{{Path: "manifest.i18n.es.plugin.name", Code: "too_long"}}},
+		{"description 500", func(d doc) { d.en()["plugin.description"] = long(500) }, nil},
+		{"description 501", func(d doc) { d.en()["plugin.description"] = long(501) },
+			[]Problem{{Path: "manifest.i18n.en.plugin.description", Code: "too_long"}}},
+		{"text 501", func(d doc) { d.en()["card.now"] = long(501) },
+			[]Problem{{Path: "manifest.i18n.en.card.now", Code: "too_long"}}},
+		{"unsupported view", func(d doc) { d.card(1)["view"] = "calendar" },
+			[]Problem{{Path: "manifest.cards[1].view", Code: "unsupported_view"}}},
+		{"built-in id", func(d doc) {
+			d.manifest()["id"] = "news"
+			d.card(0)["type"] = "news.now"
+			d.card(1)["type"] = "news.week"
+		}, []Problem{{Path: "manifest.id", Code: "id_taken"}}},
+		{"bad field", func(d doc) {
+			d.card(0)["fields"].([]any)[1].(map[string]any)["default"] = "k"
+		}, []Problem{{Path: "manifest.cards[0].fields[1].default", Code: "invalid_default"}}},
+		{"bad id and size", func(d doc) {
+			d.manifest()["id"] = "W"
+			d.card(1)["w"] = 0
+		}, []Problem{
+			{Path: "manifest.id", Code: "invalid_format"},
+			{Path: "manifest.cards[0].type", Code: "invalid_format"},
+			{Path: "manifest.cards[1].type", Code: "invalid_format"},
+		}},
+		{"size", func(d doc) { d.card(1)["h"] = 5 },
+			[]Problem{{Path: "manifest.cards[1].h", Code: "out_of_range"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := validDoc(t)
+			tt.change(d)
+			_, err := Parse(d.bytes(t), expectFor(&fakeRuntime{}))
+			if got := problemsOf(t, err); !slices.Equal(got, tt.want) {
+				t.Fatalf("problems %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestParseEnvelope(t *testing.T) {
 	tests := []struct {
 		file   string
