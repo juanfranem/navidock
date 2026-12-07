@@ -29,6 +29,7 @@ export class Editor {
 	#etag: string;
 	// Secret values live only here: never in the draft, its snapshots or
 	// storage. A plain Map; the counter is what makes `dirty` react.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- deliberately not reactive: values must not reach $state snapshots
 	#secrets = new Map<string, SecretChange>();
 	#secretCount = $state(0);
 	readonly dirty = $derived.by(
@@ -96,9 +97,9 @@ export class Editor {
 	// After the document: a secret is bound to the saved connection, so its
 	// connection must exist on the server first (ADR 0023).
 	async #saveSecrets(): Promise<boolean> {
-		const saved = new Set((this.draft.connections ?? []).map((c) => c.id));
+		const saved = (this.draft.connections ?? []).map((c) => c.id);
 		for (const [id, change] of [...this.#secrets]) {
-			if (!saved.has(id)) {
+			if (!saved.includes(id)) {
 				this.setSecret(id, null); // its connection was deleted
 				continue;
 			}

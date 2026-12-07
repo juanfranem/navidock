@@ -151,7 +151,7 @@ describe('Editor', () => {
 				'PUT /api/connections/k1/secret',
 				'DELETE /api/connections/k2/secret'
 			]);
-			expect(String((fetch.mock.calls[0][1] as RequestInit).body)).not.toContain('S3CRET');
+			expect((fetch.mock.calls[0][1] as RequestInit).body as string).not.toContain('S3CRET');
 			expect((fetch.mock.calls[1][1] as RequestInit).body).toBe('{"value":"S3CRET"}');
 			expect(e.dirty).toBe(false);
 			expect(e.pendingSecret('k1')).toBeUndefined();

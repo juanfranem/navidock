@@ -64,7 +64,7 @@ describe('saving and removing a secret', () => {
 		});
 		const [url, init] = f.mock.calls[0];
 		expect(url).toBe('/api/connections/k%201/secret');
-		expect(String(url)).not.toContain(SECRET);
+		expect(url as string).not.toContain(SECRET);
 		expect(init).toMatchObject({ method: 'PUT', body: JSON.stringify({ value: SECRET }) });
 		expect(log).not.toHaveBeenCalled();
 		expect(err).not.toHaveBeenCalled();
@@ -108,7 +108,7 @@ describe('testing a connection', () => {
 		expect(await testConnection(draft, SECRET, f)).toEqual({ ok: true, value: { ok: true } });
 		const [url, init] = f.mock.calls[0];
 		expect(url).toBe('/api/connections/n1/test');
-		expect(JSON.parse(String(init?.body))).toEqual({
+		expect(JSON.parse(init?.body as string)).toEqual({
 			connection: { integration: 'jellyfin', name: 'Media', options: { url: 'https://jf.lan' } },
 			secret: SECRET
 		});
@@ -120,7 +120,7 @@ describe('testing a connection', () => {
 			ok: true,
 			value: { ok: false, code: 'upstream_unauthorized', status: 401 }
 		});
-		expect(JSON.parse(String(f.mock.calls[0][1]?.body))).not.toHaveProperty('secret');
+		expect(JSON.parse(f.mock.calls[0][1]?.body as string)).not.toHaveProperty('secret');
 	});
 
 	it('maps a refused draft', async () => {
