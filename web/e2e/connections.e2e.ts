@@ -186,7 +186,14 @@ async function save(page: Page) {
 }
 
 test('without integrations that use one, there is no Connections button', async ({ page }) => {
-	// The real server: its built-in integrations have no connection yet.
+	await page.route('**/api/integrations', (route) =>
+		route.fulfill({
+			json: {
+				contract: 1,
+				integrations: catalog.integrations.map((m) => ({ ...m, connection: undefined, cards: [] }))
+			}
+		})
+	);
 	await startEditing(page);
 	await expect(
 		page.getByRole('toolbar', { name: 'Edit mode' }).getByRole('button', { name: 'Connections' })

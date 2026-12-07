@@ -19,7 +19,7 @@ A user creates an "AEMET OpenData" connection with their API key, adds an "AEMET
 - [x] AC7: `estadoCielo` → condition (night suffix `n` ignored): 11 clear; 12, 13, 17 partly-cloudy; 14, 15 cloudy; 16 overcast; 23–26 rain; 43–46 drizzle; 33–36 and 71–74 snow; 51–54 and 61–64 thunderstorm; 81, 82, 83 fog; empty or unknown → unknown. Table test covers every code; the descriptions in the fixtures and AEMET's `metadatos` are the source of the table.
 - [x] AC8: `stat` = `{value: <first day's max>, unit: "°C", label: place, condition: first day's condition}`.
 - [x] AC9: `TestConnection` runs step 1 only for municipality `28079` and maps errors as AC3 (`upstream_unauthorized` → the UI's "wrong or expired key" text). Without a saved secret the card shows `missing_secret` (M4d2) and no request reaches the server.
-- [ ] AC10: `go test -race ./...` and lint pass; a Playwright flow against the real server with intercepted `/api/values` adds an AEMET connection (key typed, `PUT …/secret` asserted) and a card; the `new-integration` skill documents the connection step.
+- [x] AC10: `go test -race ./...` and lint pass; a Playwright flow against the real server with intercepted `/api/values` adds an AEMET connection (key typed, `PUT …/secret` asserted) and a card; the `new-integration` skill documents the connection step.
 
 ## Design notes
 - `aemet.New()` uses `https://opendata.aemet.es/opendata`; the unexported `newWithBase(base string)` is used by tests with an `httptest` URL, and the manifest's connection `origin` is derived from that base so the M4d2 injector matches the test server's origin.
