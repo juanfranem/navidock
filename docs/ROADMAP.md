@@ -18,7 +18,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M2c | Theming: custom CSS 🔒 | M2a | done |
 | M2d | Theming: themes from a URL 🔒 | M2a | done |
 | M3a | Auth: access-control seam | M1a | done |
-| M3b1 | Auth: login, sessions & first admin (server) 🔒 | M3a | doing |
+| M3b1 | Auth: login, sessions & first admin (server) 🔒 | M3a | done |
 | M3b2 | Auth: login page, user menu & login settings (UI) 🔒 | M3b1 | todo |
 | M3c | Auth: manage users 🔒 | M3b2 | todo |
 | M3d | Auth: reverse-proxy header auth 🔒 | M3b1 | todo |
