@@ -43,7 +43,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M6c | Home: Frigate connection & events 🔒 | M6a | blocked (needs maintainer) #60 |
 | M6d | Home: camera snapshots 🔒 | M6c | blocked (needs maintainer) #60 |
 | M6e | Home: live camera view 🔒 | M6d | blocked (needs maintainer) #60 |
-| M7a | YouTube: latest videos from channels (no key) | M4e | todo |
+| M7a | YouTube: latest videos from channels (no key) | M4e | done |
 | M7b | Unraid: connection, status view & array card 🔒 | M4d3 | blocked (needs maintainer) #60 |
 | M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | blocked (needs maintainer) #60 |
 | M7d | Unraid: start/stop containers & VMs 🔒🏛 | M7c | blocked (needs maintainer) #60 |
