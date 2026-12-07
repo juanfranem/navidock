@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 
@@ -114,12 +115,21 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 // Q3 = B), and skipping certificate checks only when the card's connection
 // opted in (Q6 = A).
 func (f *Fetcher) clientFor(conn *Connection) *http.Client {
-	client := outbound.NewClient(outbound.Options{
+	opts := outbound.Options{
 		Timeout:            phaseTimeout,
 		MaxRedirects:       maxRedirects,
 		InsecureTLS:        conn != nil && conn.InsecureTLS,
 		NoLocalAfterPublic: true,
-	})
+	}
+	if conn != nil {
+		// Only requests to the connection's own origin skip the checks; a
+		// redirect elsewhere is verified (ADR 0019 Q6 = A).
+		opts.InsecureTLSFor = func(u *url.URL) bool {
+			o, ok := Origin(u)
+			return ok && o == conn.Origin
+		}
+	}
+	client := outbound.NewClient(opts)
 	client.Transport = userAgent{base: client.Transport, ua: f.userAgent}
 	client.Timeout = f.clientTimeout
 	follow := client.CheckRedirect
@@ -158,6 +168,13 @@ func (u userAgent) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
 	r.Header.Set("User-Agent", u.ua)
 	return u.base.RoundTrip(r)
+}
+
+// CloseIdleConnections passes http.Client.CloseIdleConnections through.
+func (u userAgent) CloseIdleConnections() {
+	if c, ok := u.base.(interface{ CloseIdleConnections() }); ok {
+		c.CloseIdleConnections()
+	}
 }
 
 // Key identifies a card's cache entry: its type, canonical options and the

@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -29,6 +30,10 @@ type Options struct {
 	Timeout time.Duration
 	// InsecureTLS skips certificate verification (per-card opt-in, ADR 0007).
 	InsecureTLS bool
+	// InsecureTLSFor, when set with InsecureTLS, limits skipping to the
+	// requests whose URL it accepts (e.g. a connection's origin, ADR 0023);
+	// every other request and redirect hop is verified.
+	InsecureTLSFor func(*url.URL) bool
 	// MaxRedirects is how many redirects to follow (to http/https only);
 	// 0 returns the redirect response itself.
 	MaxRedirects int
@@ -45,20 +50,28 @@ func NewClient(o Options) *http.Client {
 	if o.NoLocalAfterPublic {
 		dialer.Control = noLocalAfterPublic(new(atomic.Bool))
 	}
-	transport := &http.Transport{
-		Proxy:                 nil,
-		DialContext:           dialer.DialContext,
-		TLSHandshakeTimeout:   o.Timeout,
-		ResponseHeaderTimeout: o.Timeout,
-		MaxIdleConnsPerHost:   1,
-		IdleConnTimeout:       90 * time.Second,
-		TLSClientConfig: &tls.Config{
-			MinVersion:         tls.VersionTLS12,
-			InsecureSkipVerify: o.InsecureTLS, //nolint:gosec // per-card opt-in, off by default (ADR 0007)
-		},
-		// The NoLocalAfterPublic check runs on new connections only, so a
-		// redirect back to an earlier host must not reuse a pooled one.
-		DisableKeepAlives: o.NoLocalAfterPublic,
+	// Transports made here share the dialer, so the NoLocalAfterPublic state
+	// covers every hop whichever transport sends it.
+	newTransport := func(insecure bool) *http.Transport {
+		return &http.Transport{
+			Proxy:                 nil,
+			DialContext:           dialer.DialContext,
+			TLSHandshakeTimeout:   o.Timeout,
+			ResponseHeaderTimeout: o.Timeout,
+			MaxIdleConnsPerHost:   1,
+			IdleConnTimeout:       90 * time.Second,
+			TLSClientConfig: &tls.Config{
+				MinVersion:         tls.VersionTLS12,
+				InsecureSkipVerify: insecure, //nolint:gosec // per-card opt-in, off by default (ADR 0007)
+			},
+			// The NoLocalAfterPublic check runs on new connections only, so a
+			// redirect back to an earlier host must not reuse a pooled one.
+			DisableKeepAlives: o.NoLocalAfterPublic,
+		}
+	}
+	var transport http.RoundTripper = newTransport(o.InsecureTLS)
+	if o.InsecureTLS && o.InsecureTLSFor != nil {
+		transport = tlsSwitch{strict: newTransport(false), insecure: newTransport(true), use: o.InsecureTLSFor}
 	}
 	return &http.Client{
 		Transport: transport,
@@ -106,4 +119,24 @@ func noLocalAfterPublic(sawPublic *atomic.Bool) func(string, string, syscall.Raw
 		}
 		return nil
 	}
+}
+
+// tlsSwitch sends a request through the insecure transport only when use
+// accepts its URL.
+type tlsSwitch struct {
+	strict, insecure *http.Transport
+	use              func(*url.URL) bool
+}
+
+func (t tlsSwitch) RoundTrip(r *http.Request) (*http.Response, error) {
+	if t.use(r.URL) {
+		return t.insecure.RoundTrip(r)
+	}
+	return t.strict.RoundTrip(r)
+}
+
+// CloseIdleConnections lets http.Client.CloseIdleConnections reach both.
+func (t tlsSwitch) CloseIdleConnections() {
+	t.strict.CloseIdleConnections()
+	t.insecure.CloseIdleConnections()
 }

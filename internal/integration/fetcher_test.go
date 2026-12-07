@@ -588,3 +588,44 @@ func TestFetcherRefusesLocalAfterPublic(t *testing.T) {
 		t.Fatalf("public → local: %+v", res.Error)
 	}
 }
+
+func TestFetcherSkipsTLSChecksOnlyForTheConnectionsOrigin(t *testing.T) {
+	other := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`ok`)) }))
+	defer other.Close()
+	self := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/away" {
+			http.Redirect(w, r, other.URL+"/", http.StatusFound)
+			return
+		}
+		_, _ = w.Write([]byte(`ok`))
+	}))
+	defer self.Close()
+	fr, _ := newTestFetcher(t, &fake{fetch: getFetch})
+	conn := &Connection{ID: "k1", Origin: self.URL, InsecureTLS: true}
+	for _, tt := range []struct {
+		url string
+		ok  bool
+	}{{self.URL + "/", true}, {self.URL + "/away", false}, {other.URL + "/", false}} {
+		res := wait(t, fr.Start(Card{Type: "fake.card", Options: json.RawMessage(`{"url":"` + tt.url + `"}`), Connection: conn}))
+		if (res.Error == nil) != tt.ok {
+			t.Errorf("%s: error %+v, want ok=%v", tt.url, res.Error, tt.ok)
+		}
+	}
+}
+
+// closer counts CloseIdleConnections calls.
+type closer struct {
+	http.RoundTripper
+	n int
+}
+
+func (c *closer) CloseIdleConnections() { c.n++ }
+
+func TestUserAgentPassesCloseIdleConnections(t *testing.T) {
+	base := &closer{}
+	client := &http.Client{Transport: userAgent{base: base, ua: "t"}}
+	client.CloseIdleConnections()
+	if base.n != 1 {
+		t.Fatalf("CloseIdleConnections reached the transport %d times", base.n)
+	}
+}
