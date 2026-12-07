@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -396,6 +397,45 @@ func TestParseEnvelope(t *testing.T) {
 			_, err := Parse(data, e)
 			if got := problemsOf(t, err); !slices.Equal(got, tt.want) {
 				t.Fatalf("problems %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// Plugins cannot use connections until M8f (ADR 0021 Q6 = B, ADR 0023).
+func TestParseRefusesConnections(t *testing.T) {
+	conn := func(d doc) {
+		d.manifest()["connection"] = map[string]any{"labelKey": "card.now", "urlField": "url",
+			"fields": []any{map[string]any{"key": "url", "type": "url", "labelKey": "card.now", "required": true}}}
+	}
+	field := func(d doc) {
+		d.card(1)["fields"] = append(d.card(1)["fields"].([]any), map[string]any{"key": "server", "type": "connection", "labelKey": "card.now", "required": true})
+	}
+	n := func(t *testing.T) int { return len(validDoc(t).card(1)["fields"].([]any)) }
+	tests := []struct {
+		name   string
+		change func(d doc)
+		want   func(t *testing.T) []Problem
+	}{
+		{"manifest connection", conn, func(*testing.T) []Problem {
+			return []Problem{{Path: "manifest.connection", Code: "unsupported_feature"}}
+		}},
+		{"connection field", field, func(t *testing.T) []Problem {
+			return []Problem{{Path: fmt.Sprintf("manifest.cards[1].fields[%d].type", n(t)), Code: "unsupported_feature"}}
+		}},
+		{"both", func(d doc) { conn(d); field(d) }, func(t *testing.T) []Problem {
+			return []Problem{{Path: "manifest.connection", Code: "unsupported_feature"},
+				{Path: fmt.Sprintf("manifest.cards[1].fields[%d].type", n(t)), Code: "unsupported_feature"}}
+		}},
+		{"null connection", func(d doc) { d.manifest()["connection"] = nil }, func(*testing.T) []Problem { return nil }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := validDoc(t)
+			tt.change(d)
+			_, err := Parse(d.bytes(t), expectFor(&fakeRuntime{}))
+			if got, want := problemsOf(t, err), tt.want(t); !slices.Equal(got, want) {
+				t.Fatalf("problems %v, want %v", got, want)
 			}
 		})
 	}

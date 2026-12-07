@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/juanfranem/navidock/internal/integration"
 )
 
 // maxHosts is how many entries permissions.hosts may have.
@@ -92,16 +94,9 @@ func checkPermissions(raw json.RawMessage, ps *problems) []hostPattern {
 	return hosts
 }
 
-// origin is scheme://host:port with the default port spelled out, so
+// origin is the origin connections and secrets use too (ADR 0023), so
 // "http://nas.lan" and "http://NAS.lan:80" are the same origin.
-func origin(u *url.URL) string {
-	scheme := strings.ToLower(u.Scheme)
-	port := u.Port()
-	if port == "" {
-		port = map[string]string{"http": "80", "https": "443"}[scheme]
-	}
-	return scheme + "://" + normalHost(u.Hostname()) + ":" + port
-}
+func origin(u *url.URL) string { return integration.Origin(u) }
 
 func normalHost(h string) string {
 	h = strings.TrimSuffix(strings.ToLower(h), ".")
