@@ -1,0 +1,468 @@
+import type { Page, Route } from '@playwright/test';
+import { expect, SCHEMA_VERSION, test } from './helpers';
+
+// The server has no integration card types until M4e, so these tests answer
+// /api/integrations, /api/values and /api/config themselves (M4c spec).
+
+test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
+
+const catalog = {
+	contract: 1,
+	integrations: [
+		{
+			id: 'demo',
+			version: '1.0.0',
+			contract: 1,
+			cards: [
+				{
+					type: 'demo.news',
+					labelKey: 'news',
+					view: 'list',
+					stat: true,
+					ttlSec: 600,
+					w: 2,
+					h: 2,
+					fields: [
+						{ key: 'label', type: 'text', labelKey: 'f.label', required: true, maxLength: 20 },
+						{
+							key: 'feeds',
+							type: 'list',
+							labelKey: 'f.feeds',
+							items: 'url',
+							maxItems: 2,
+							required: true
+						},
+						{ key: 'count', type: 'number', labelKey: 'f.count', min: 1, max: 10, default: 5 },
+						{
+							key: 'mode',
+							type: 'select',
+							labelKey: 'f.mode',
+							choices: [
+								{ value: 'top', labelKey: 'c.top' },
+								{ value: 'new', labelKey: 'c.new' }
+							],
+							default: 'top'
+						},
+						{ key: 'summary', type: 'boolean', labelKey: 'f.summary', helpKey: 'f.summaryHelp' },
+						{ key: 'site', type: 'url', labelKey: 'f.site' }
+					]
+				},
+				{
+					type: 'demo.weather',
+					labelKey: 'weather',
+					view: 'forecast',
+					stat: false,
+					ttlSec: 1800,
+					w: 2,
+					h: 2,
+					fields: [{ key: 'place', type: 'text', labelKey: 'f.place', required: true }]
+				}
+			],
+			i18n: {
+				en: {
+					news: 'News',
+					weather: 'Weather',
+					'f.label': 'Title',
+					'f.feeds': 'Feeds',
+					'f.count': 'Items',
+					'f.mode': 'Order',
+					'c.top': 'Top',
+					'c.new': 'Newest',
+					'f.summary': 'Show summaries',
+					'f.summaryHelp': 'Under each title',
+					'f.site': 'Site',
+					'f.place': 'Place'
+				},
+				es: { news: 'Noticias' }
+			}
+		}
+	]
+};
+
+const news = { label: 'Tech', feeds: ['https://a.lan/feed'], count: 5, mode: 'top' };
+
+function makeDoc() {
+	return {
+		version: SCHEMA_VERSION,
+		boards: [
+			{
+				id: 'bHome',
+				slug: 'home',
+				title: 'Home',
+				sections: [
+					{
+						id: 'sGrid',
+						title: 'Grid',
+						span: 2,
+						cards: [
+							{
+								id: 'cLink',
+								type: 'link',
+								w: 1,
+								h: 1,
+								options: { label: 'Router', url: 'http://192.168.1.1' }
+							},
+							{ id: 'cNews', type: 'demo.news', w: 2, h: 2, options: news },
+							{ id: 'cWeather', type: 'demo.weather', w: 2, h: 2, options: { place: 'Madrid' } },
+							{ id: 'cStat', type: 'demo.news', w: 1, h: 1, variant: 'stat', options: news },
+							{ id: 'cGone', type: 'gone.card', w: 1, h: 1, options: {} }
+						]
+					},
+					{
+						id: 'sList',
+						title: 'Rows',
+						span: 1,
+						layout: 'list',
+						cards: [{ id: 'cRow', type: 'demo.news', w: 1, h: 1, options: news }]
+					}
+				]
+			},
+			{
+				id: 'bPlain',
+				slug: 'plain',
+				title: 'Plain',
+				sections: [
+					{
+						id: 'sPlain',
+						title: '',
+						span: 1,
+						cards: [
+							{
+								id: 'cPve',
+								type: 'link',
+								w: 1,
+								h: 1,
+								options: { label: 'PVE', url: 'https://pve.lan' }
+							}
+						]
+					}
+				]
+			}
+		]
+	};
+}
+
+const at = '2026-01-01T00:00:00Z';
+const listValue = (items: unknown[], stat?: unknown) => ({
+	value: { ...(stat ? { stat } : {}), data: { items } },
+	fetchedAt: at,
+	stale: false,
+	error: null
+});
+
+function values() {
+	const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
+	return {
+		cNews: listValue([
+			{ title: '<b>Bold</b> news', url: 'https://a.lan/1', source: 'A Feed', time: fiveMinAgo },
+			{ title: 'No link here', url: 'javascript:alert(1)' }
+		]),
+		cWeather: {
+			value: {
+				data: {
+					place: 'Madrid',
+					days: [
+						{ date: '2026-01-01', condition: 'rain', min: 3, max: 11, precipProb: 80 },
+						{ date: '2026-01-02', condition: 'clear', min: -1, max: 9 }
+					]
+				}
+			},
+			fetchedAt: at,
+			stale: false,
+			error: null
+		},
+		cStat: listValue([], { value: '3', unit: 'new', label: 'Tech', condition: 'rain' }),
+		cRow: listValue([{ title: 'First story' }], { value: '7', unit: 'new', label: 'Tech' })
+	};
+}
+
+interface Mock {
+	valueCalls: string[];
+	puts: unknown[];
+	/** Lets held /api/values requests answer (see `hold`). */
+	release: () => void;
+}
+
+/** Answers the integration and config endpoints; `hold` keeps /api/values waiting. */
+async function mock(
+	page: Page,
+	opts: { catalog?: unknown; doc?: unknown; values?: unknown; hold?: boolean } = {}
+): Promise<Mock> {
+	let doc: unknown = opts.doc ?? makeDoc();
+	let etag = 1;
+	let release!: () => void;
+	const gate = opts.hold ? new Promise<void>((r) => (release = r)) : Promise.resolve();
+	const m: Mock = { valueCalls: [], puts: [], release: () => release?.() };
+	await page.route('**/api/integrations', (route) =>
+		route.fulfill({ json: opts.catalog ?? catalog })
+	);
+	await page.route('**/api/values*', async (route: Route) => {
+		m.valueCalls.push(route.request().url());
+		await gate;
+		await route.fulfill({ json: opts.values ?? values() });
+	});
+	await page.route('**/api/config', async (route) => {
+		const req = route.request();
+		if (req.method() === 'PUT') {
+			doc = JSON.parse(req.postData() ?? '{}') as unknown;
+			m.puts.push(doc);
+			etag++;
+		}
+		await route.fulfill({ json: doc, headers: { ETag: `"${etag}"` } });
+	});
+	return m;
+}
+
+test.describe('views', () => {
+	test('list, forecast and stat cards show their values as text', async ({ page }) => {
+		const m = await mock(page);
+		await page.goto('/');
+
+		const list = page.locator('[data-view="list"]').first();
+		const link = list.getByRole('link', { name: '<b>Bold</b> news' });
+		await expect(link).toHaveAttribute('href', 'https://a.lan/1');
+		await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+		await expect(list.locator('b')).toHaveCount(0);
+		await expect(list).toContainText('A Feed · 5 minutes ago');
+		await expect(list.getByText('No link here')).toBeVisible();
+		await expect(list.getByRole('link', { name: 'No link here' })).toHaveCount(0);
+		await expect(list.getByRole('heading', { name: 'News' })).toBeVisible();
+
+		const forecast = page.locator('[data-view="forecast"]');
+		await expect(forecast.getByRole('heading', { name: 'Madrid' })).toBeVisible();
+		await expect(forecast.getByRole('listitem')).toHaveCount(2);
+		await expect(forecast.getByRole('img', { name: 'Rain' })).toBeVisible();
+		await expect(forecast.getByRole('img', { name: 'Clear' })).toBeVisible();
+		await expect(forecast.getByRole('listitem').first()).toContainText('11°');
+		await expect(forecast.getByRole('listitem').first()).toContainText('3°');
+		await expect(forecast.getByRole('listitem').first()).toContainText('80%');
+		await expect(forecast.locator('svg[aria-hidden="true"]')).toHaveCount(2);
+
+		const stat = page.locator('.cell[data-variant="stat"]');
+		await expect(stat).toContainText('3');
+		await expect(stat).toContainText('new');
+		await expect(stat).toContainText('Tech');
+		await expect(stat.getByRole('img', { name: 'Rain' })).toBeVisible();
+
+		// List sections show the stat summary as one row.
+		const row = page.locator('.section[data-layout="list"] [data-testid="integration"]');
+		await expect(row).toContainText('7');
+		await expect(row).toContainText('Tech');
+
+		await expect(page.getByText('Unsupported card type: gone.card')).toBeVisible();
+		expect(m.valueCalls.length).toBeGreaterThan(0);
+	});
+
+	test('one request with the integration card ids only', async ({ page }) => {
+		const m = await mock(page);
+		await page.goto('/');
+		await expect(page.getByTestId('integration-value').first()).toBeVisible();
+		expect(m.valueCalls).toHaveLength(1);
+		const url = new URL(m.valueCalls[0]);
+		expect([...url.searchParams.keys()]).toEqual(['cards']);
+		expect(url.searchParams.get('cards')?.split(',').sort()).toEqual([
+			'cNews',
+			'cRow',
+			'cStat',
+			'cWeather'
+		]);
+	});
+
+	test('a board without integration cards asks for no values', async ({ page }) => {
+		const m = await mock(page);
+		await page.goto('/b/plain');
+		await expect(page.getByRole('link', { name: 'PVE' })).toBeVisible();
+		await page.waitForTimeout(500);
+		expect(m.valueCalls).toHaveLength(0);
+	});
+});
+
+test.describe('states', () => {
+	test('loading, stale, errors with and without a value', async ({ page }) => {
+		const v = values();
+		const m = await mock(page, {
+			hold: true,
+			values: {
+				cNews: {
+					value: null,
+					fetchedAt: null,
+					stale: false,
+					error: { code: 'upstream_status', status: 503, at }
+				},
+				cWeather: { value: null, fetchedAt: null, stale: false, error: { code: 'weird_new', at } },
+				cStat: { ...v.cStat, stale: true },
+				cRow: { ...v.cRow, error: { code: 'upstream_timeout', at } }
+			}
+		});
+		await page.goto('/');
+		await expect(page.getByTestId('integration-loading')).toHaveCount(4);
+		await expect(page.getByTestId('integration').first()).toHaveAttribute('aria-busy', 'true');
+		m.release();
+		await expect(page.getByTestId('integration-loading')).toHaveCount(0);
+
+		const newsCard = page.locator('[data-view="list"]').first();
+		await expect(newsCard.getByTestId('integration-error')).toHaveText(
+			'The service answered with error 503'
+		);
+		await expect(newsCard.getByTestId('integration-value')).toHaveCount(0);
+
+		await expect(
+			page.locator('[data-view="forecast"]').getByTestId('integration-error')
+		).toHaveText('Something went wrong getting the data');
+
+		const stale = page.locator('.cell[data-variant="stat"]');
+		await expect(stale).toContainText('Tech');
+		await expect(stale.getByTestId('integration-error')).toHaveCount(0);
+
+		const row = page.locator('.section[data-layout="list"] [data-testid="integration"]');
+		await expect(row.getByTestId('integration-value')).toHaveCSS('opacity', '0.75');
+		await expect(row.getByTestId('integration-error')).toHaveText(
+			'The service took too long to answer'
+		);
+	});
+});
+
+async function startEditing(page: Page) {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+}
+
+async function save(page: Page) {
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+}
+
+type SavedDoc = ReturnType<typeof makeDoc>;
+
+test.describe('editing', () => {
+	test('"Add card" asks for the type when there are integrations', async ({ page }) => {
+		await mock(page);
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		await expect(picker.getByRole('button')).toHaveText([/Link/, 'News', 'Weather', 'Cancel']);
+		await picker.getByRole('button', { name: /Link/ }).click();
+		await expect(page.getByRole('dialog', { name: 'New card' })).toBeVisible();
+	});
+
+	test('without integrations "Add card" opens the link form', async ({ page }) => {
+		await mock(page, { catalog: { contract: 1, integrations: [] } });
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		await expect(page.getByRole('dialog', { name: 'New card' })).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'What kind of card?' })).toHaveCount(0);
+	});
+
+	test('the generated form validates and saves canonical options', async ({ page }) => {
+		const m = await mock(page);
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		await page
+			.getByRole('dialog', { name: 'What kind of card?' })
+			.getByRole('button', { name: 'News' })
+			.click();
+
+		const dlg = page.getByRole('dialog', { name: 'New card: News' });
+		await expect(dlg.getByLabel('Items')).toHaveValue('5');
+		await expect(dlg.getByLabel('Order')).toHaveValue('top');
+		await expect(dlg.getByLabel('Show summaries')).not.toBeChecked();
+		await expect(dlg.getByText('Under each title')).toBeVisible();
+		await expect(dlg.getByLabel('Style')).toHaveValue('compact');
+		await expect(dlg.getByLabel('Style').locator('option')).toHaveText(['Compact', 'Glance']);
+		await expect(dlg.getByLabel('Width')).toHaveValue('2');
+		await expect(dlg.getByLabel('Height')).toHaveValue('2');
+
+		// Errors show after the first Apply, then follow the input.
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(dlg.getByLabel('Title')).toHaveAttribute('aria-invalid', 'true');
+		await expect(dlg.locator('.error')).toHaveText(['required', 'required']);
+		await dlg.getByLabel('Title').fill('Daily');
+		await expect(dlg.locator('.error')).toHaveText(['required']);
+
+		const feeds = dlg.getByRole('group', { name: 'Feeds' });
+		await feeds.getByRole('button', { name: '+ Add' }).click();
+		await feeds.getByLabel('Item 1', { exact: true }).fill('ftp://nope');
+		await expect(dlg.locator('.error')).toHaveText(['must be an http:// or https:// address']);
+		await feeds.getByLabel('Item 1', { exact: true }).fill(' https://b.lan/rss ');
+		await feeds.getByRole('button', { name: '+ Add' }).click();
+		await expect(feeds.getByRole('button', { name: '+ Add' })).toBeDisabled();
+		await feeds.getByRole('button', { name: 'Remove item 2' }).click();
+		await dlg.getByLabel('Items').fill('11');
+		await expect(dlg.locator('.error')).toHaveText(['out of range']);
+		await dlg.getByLabel('Items').fill('8');
+		await dlg.getByLabel('Order').selectOption('new');
+		await dlg.getByLabel('Style').selectOption('stat');
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(dlg).toHaveCount(0);
+		await save(page);
+
+		const saved = m.puts.at(-1) as SavedDoc;
+		const added = saved.boards[0].sections[0].cards.at(-1)!;
+		expect(added).toMatchObject({ type: 'demo.news', w: 2, h: 2, variant: 'stat' });
+		expect(added.options).toEqual({
+			label: 'Daily',
+			feeds: ['https://b.lan/rss'],
+			count: 8,
+			mode: 'new'
+		});
+		expect(Object.keys(added.options)).toEqual(['label', 'feeds', 'count', 'mode']);
+	});
+
+	test('card types without stat offer no style; existing cards reopen with their options', async ({
+		page
+	}) => {
+		const m = await mock(page);
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		await page
+			.getByRole('dialog', { name: 'What kind of card?' })
+			.getByRole('button', { name: 'Weather' })
+			.click();
+		const weather = page.getByRole('dialog', { name: 'New card: Weather' });
+		await expect(weather.getByLabel('Place')).toBeVisible();
+		await expect(weather.getByLabel('Style')).toHaveCount(0);
+		await weather.getByRole('button', { name: 'Cancel' }).click();
+
+		const faces = page.getByTestId('integration-face');
+		await expect(faces).toHaveText(['News', 'Weather', 'News', 'News']);
+		await faces.first().click();
+		const edit = page.getByRole('dialog', { name: 'Edit card: News' });
+		await expect(edit.getByLabel('Title')).toHaveValue('Tech');
+		await expect(
+			edit.getByRole('group', { name: 'Feeds' }).getByLabel('Item 1', { exact: true })
+		).toHaveValue('https://a.lan/feed');
+		await edit.getByLabel('Title').fill('Tech 2');
+		await edit.getByRole('button', { name: 'Apply' }).click();
+		await save(page);
+		const saved = m.puts.at(-1) as SavedDoc;
+		expect(saved.boards[0].sections[0].cards[1].options).toEqual({ ...news, label: 'Tech 2' });
+	});
+});
+
+test('card labels follow the locale with an English fallback', async ({ browser }) => {
+	const context = await browser.newContext({ locale: 'es-ES' });
+	const page = await context.newPage();
+	await mock(page);
+	await page.goto('/');
+	await expect(page.locator('[data-view="list"]').first().getByRole('heading')).toHaveText(
+		'Noticias'
+	);
+	await expect(
+		page.locator('[data-view="forecast"]').getByRole('img', { name: 'Lluvia' })
+	).toBeVisible();
+	await context.close();
+});
+
+test('a failing values request shows an error instead of loading forever', async ({ page }) => {
+	await mock(page);
+	// Registered last, so it wins over the mock's values route.
+	await page.route('**/api/values*', (route) => route.fulfill({ status: 500, body: '' }));
+	await page.goto('/');
+	await expect(page.getByTestId('integration-error')).toHaveCount(4);
+	await expect(page.getByTestId('integration-loading')).toHaveCount(0);
+	await expect(page.getByTestId('integration-error').first()).toHaveText(
+		'Something went wrong getting the data'
+	);
+	await expect(page.locator('.section[data-layout="list"]')).toContainText('News');
+});

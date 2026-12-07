@@ -12,6 +12,7 @@
 	import { editMode, startEditing, stopEditing } from '#lib/config/mode.svelte.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import { detectLocale, locale, t } from '#lib/i18n/index.js';
+	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { applyTheme } from '#lib/theme/apply.js';
 	import { themePreview } from '#lib/theme/preview.svelte.js';
 	import '#lib/theme/theme.css';
@@ -48,6 +49,8 @@
 		if (key !== loadedFor) {
 			loadedFor = key;
 			void configState.load();
+			// The card types the server knows, for integration cards (ADR 0014).
+			void catalogState.load();
 		}
 	});
 

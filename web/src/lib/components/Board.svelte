@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { getStatus } from '#lib/api/status.js';
+	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import { integrationIds, pollValues } from '#lib/integrations/poll.js';
+	import { valuesState } from '#lib/integrations/values.svelte.js';
 	import { boardColumns } from '#lib/config/layout.js';
 	import { startPolling } from '#lib/status/poller.js';
 	import { statusState } from '#lib/status/state.svelte.js';
@@ -37,6 +40,17 @@
 				if (results) statusState.results = { ...statusState.results, ...results };
 			})
 		);
+	});
+
+	// Integration cards of this board: one request for all of them, ids only (ADR 0016).
+	// A string, so the poll restarts only when the set of ids really changes.
+	const integrationKey = $derived(
+		integrationIds(board, (type) => !!catalogState.lookup(type)).join(',')
+	);
+
+	$effect(() => {
+		if (integrationKey === '') return;
+		return pollValues(integrationKey.split(','), valuesState);
 	});
 </script>
 

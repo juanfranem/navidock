@@ -1,4 +1,4 @@
-// Mirrors the config document schema v6 (docs/adr/0004, 0009, 0010, 0011). Kept by hand: the
+// Mirrors the config document schema v7 (docs/adr/0004, 0009, 0010, 0011). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
 import type { Theme } from '#lib/theme/tokens.js';
 
@@ -34,7 +34,8 @@ export interface Section {
 }
 
 export type SectionLayout = 'grid' | 'list';
-export type CardVariant = 'compact' | 'tile';
+/** `tile` is for link cards, `stat` for integration cards that allow it (ADR 0017). */
+export type CardVariant = 'compact' | 'tile' | 'stat';
 
 export interface Card {
 	id: string;

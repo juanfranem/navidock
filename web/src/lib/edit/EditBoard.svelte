@@ -12,7 +12,12 @@
 	import { setSetting } from '#lib/config/settings.js';
 	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
 	import type { Theme } from '#lib/theme/tokens.js';
-	import { t } from '#lib/i18n/index.js';
+	import { locale, t } from '#lib/i18n/index.js';
+	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import { defaultOptions } from '#lib/integrations/fields.js';
+	import IntegrationDialog from '#lib/integrations/IntegrationDialog.svelte';
+	import { integrationText } from '#lib/integrations/text.js';
+	import TypePicker from '#lib/integrations/TypePicker.svelte';
 	import BoardDialog from './BoardDialog.svelte';
 	import CardDialog from './CardDialog.svelte';
 	import { locate } from './paths.js';
@@ -22,7 +27,13 @@
 	import ThemeDialog from './ThemeDialog.svelte';
 	import CustomCssDialog from './CustomCssDialog.svelte';
 	import { sortable, type DropTarget } from './sortable.js';
-	import type { BoardValue, CardValue, SectionValue } from './types.js';
+	import type {
+		BoardValue,
+		CardValue,
+		IntegrationValue,
+		LinkValue,
+		SectionValue
+	} from './types.js';
 
 	/** undefined = the first board (route "/"). */
 	let { slug }: { slug: string | undefined } = $props();
@@ -122,6 +133,7 @@
 		| { kind: 'board'; isNew: boolean; value: BoardValue }
 		| { kind: 'section'; id?: string; value: SectionValue }
 		| { kind: 'card'; section: string; id?: string; value: CardValue }
+		| { kind: 'picker'; section: string }
 		| { kind: 'settings' }
 		| { kind: 'theme' }
 		| { kind: 'customCss' }
@@ -220,7 +232,7 @@
 			const s = d.boards.flatMap((b) => b.sections).find((x) => x.id === sectionId)!;
 			let c = s.cards.find((x) => x.id === id);
 			if (!c) {
-				c = { id: newCardId, type: 'link', w: 1, h: 1, options: {} };
+				c = { id: newCardId, type: v.type, w: 1, h: 1, options: {} };
 				s.cards.push(c);
 			}
 			Object.assign(c, { w: v.w, h: v.h, options: v.options });
@@ -238,21 +250,50 @@
 		form = null;
 	}
 
+	/** Opens the form of a card, or "Add card": the type picker when there are integration types. */
 	function openCard(sectionId: string, card?: Card) {
-		if (card && card.type !== 'link') return;
+		if (!card) {
+			if (catalogState.entries.length > 0) form = { kind: 'picker', section: sectionId };
+			else newCard(sectionId, 'link');
+			return;
+		}
+		if (card.type !== 'link' && !catalogState.lookup(card.type)) return;
 		form = {
 			kind: 'card',
 			section: sectionId,
-			id: card?.id,
-			value: card
-				? {
-						options: card.options as LinkOptions,
-						w: card.w,
-						h: card.h,
-						variant: card.variant ?? 'compact'
-					}
-				: { options: { label: '', url: '' }, w: 1, h: 1, variant: 'compact' }
+			id: card.id,
+			value: {
+				type: card.type,
+				options: card.options as LinkOptions & Record<string, unknown>,
+				w: card.w,
+				h: card.h,
+				variant: card.variant ?? 'compact'
+			}
 		};
+	}
+
+	function newCard(sectionId: string, type: string) {
+		const spec = catalogState.lookup(type)?.spec;
+		const size = (n: number | undefined) => Math.min(Math.max(n ?? 1, 1), 4);
+		form = {
+			kind: 'card',
+			section: sectionId,
+			value: spec
+				? {
+						type,
+						options: defaultOptions(spec.fields),
+						w: size(spec.w),
+						h: size(spec.h),
+						variant: 'compact'
+					}
+				: { type: 'link', options: { label: '', url: '' }, w: 1, h: 1, variant: 'compact' }
+		};
+	}
+
+	/** The translated name of an integration card's type, or the type itself. */
+	function typeLabel(type: string): string {
+		const e = catalogState.lookup(type);
+		return e ? integrationText(e.manifest, e.spec.labelKey, $locale) : type;
 	}
 
 	// --- moving: pointer (sortable action) and keyboard share these ---
@@ -264,7 +305,12 @@
 		| null
 	>(null);
 
-	const cardLabel = (c: Card) => (c.options as Partial<LinkOptions>).label || c.id;
+	const cardLabel = (c: Card) =>
+		c.type === 'link'
+			? (c.options as Partial<LinkOptions>).label || c.id
+			: catalogState.lookup(c.type)
+				? typeLabel(c.type)
+				: c.id;
 
 	function findCard(id: string): (CardPos & { card: Card }) | null {
 		for (const s of board?.sections ?? []) {
@@ -590,11 +636,15 @@
 							<button
 								type="button"
 								class="face card-face"
-								disabled={card.type !== 'link'}
+								disabled={card.type !== 'link' && !catalogState.lookup(card.type)}
 								onclick={() => openCard(section.id, card)}
 							>
 								{#if card.type === 'link'}
 									<LinkFace options={card.options as LinkOptions} />
+								{:else if catalogState.lookup(card.type)}
+									<span class="type-face" data-testid="integration-face">
+										{typeLabel(card.type)}
+									</span>
 								{:else}
 									{$t('card.unsupported', { type: card.type })}
 								{/if}
@@ -637,16 +687,37 @@
 		onclose={() => (form = null)}
 		ondelete={existing ? () => deleteSection(existing) : undefined}
 	/>
+{:else if form?.kind === 'picker'}
+	{@const f = form}
+	<TypePicker
+		entries={catalogState.entries}
+		onpick={(type: string) => newCard(f.section, type)}
+		onclose={() => (form = null)}
+	/>
 {:else if form?.kind === 'card'}
 	{@const f = form}
-	<CardDialog
-		value={f.value}
-		isNew={!f.id}
-		inList={board?.sections.find((s) => s.id === f.section)?.layout === 'list'}
-		onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
-		onclose={() => (form = null)}
-		ondelete={f.id ? () => deleteCard(f.id!, f.value.options.label) : undefined}
-	/>
+	{@const inList = board?.sections.find((s) => s.id === f.section)?.layout === 'list'}
+	{@const entry = f.value.type === 'link' ? undefined : catalogState.lookup(f.value.type)}
+	{#if entry}
+		<IntegrationDialog
+			{entry}
+			value={f.value as IntegrationValue}
+			isNew={!f.id}
+			{inList}
+			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
+			onclose={() => (form = null)}
+			ondelete={f.id ? () => deleteCard(f.id!, typeLabel(f.value.type)) : undefined}
+		/>
+	{:else}
+		<CardDialog
+			value={f.value as LinkValue}
+			isNew={!f.id}
+			{inList}
+			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
+			onclose={() => (form = null)}
+			ondelete={f.id ? () => deleteCard(f.id!, (f.value as LinkValue).options.label) : undefined}
+		/>
+	{/if}
 {:else if form?.kind === 'login'}
 	<LoginDialog onclose={() => (form = null)} />
 {:else if form?.kind === 'settings'}
