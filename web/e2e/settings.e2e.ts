@@ -46,8 +46,12 @@ test('blocking remote icons shows the letter and makes no request', async ({ pag
 	const editCard = page.getByRole('button', { name: 'Jellyfin', exact: true });
 	await expect(editCard.locator('img')).toHaveCount(0);
 	await expect(editCard).toContainText('J');
+	// Saving this setting makes the app reload the page by itself (the CSP
+	// depends on it), so wait for that reload instead of racing it with ours.
+	iconRequests = 0;
+	const reloaded = page.waitForEvent('load');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	await reloaded;
 
 	const doc = (await (await request.get('/api/config')).json()) as {
 		version: number;
@@ -56,8 +60,6 @@ test('blocking remote icons shows the letter and makes no request', async ({ pag
 	expect(doc.version).toBe(SCHEMA_VERSION);
 	expect(doc.settings).toEqual({ blockRemoteIcons: true });
 
-	iconRequests = 0;
-	await page.reload();
 	await expect(jellyfin(page)).toBeVisible();
 	await expect(jellyfin(page).locator('img')).toHaveCount(0);
 	await expect(jellyfin(page)).toContainText('J');
