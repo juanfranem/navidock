@@ -7,6 +7,7 @@ export type AuthError =
 	| { kind: 'login_disabled' }
 	| { kind: 'last_user' }
 	| { kind: 'unknown_user' }
+	| { kind: 'not_configured' }
 	| { kind: 'unauthenticated' }
 	| { kind: 'forbidden' }
 	| { kind: 'busy' }
@@ -41,6 +42,7 @@ async function toError(res: Response): Promise<AuthError> {
 			return { kind: 'forbidden' };
 		case 404:
 			if (body.error === 'unknown_user') return { kind: 'unknown_user' };
+			if (body.error === 'sso_not_configured') return { kind: 'not_configured' };
 			break;
 		case 409:
 			return body.error === 'last_user' ? { kind: 'last_user' } : { kind: 'login_disabled' };
@@ -144,16 +146,21 @@ function userPath(name: string): string {
 	return `/api/auth/users/${encodeURIComponent(name)}`;
 }
 
-/** GET /api/auth/users: the user names, in file order (M3c). */
+/** A user in "Users & login"; linked: has a single sign-on link (M3e). */
+export type UserEntry = { name: string; linked: boolean };
+
+/** GET /api/auth/users: the users, in file order (M3c). */
 export async function listUsers(
 	fetcher: typeof fetch = fetch
-): Promise<{ ok: true; value: string[] } | { ok: false; error: AuthError }> {
+): Promise<{ ok: true; value: UserEntry[] } | { ok: false; error: AuthError }> {
 	const r = await call(fetcher, '/api/auth/users', 'GET');
 	if (!r.ok) return r;
 	try {
-		const b = (await r.res.json()) as { users?: { name?: unknown }[] };
-		const names = (b.users ?? []).flatMap((u) => (typeof u.name === 'string' ? [u.name] : []));
-		return { ok: true, value: names };
+		const b = (await r.res.json()) as { users?: { name?: unknown; linked?: unknown }[] };
+		const users = (b.users ?? []).flatMap((u) =>
+			typeof u.name === 'string' ? [{ name: u.name, linked: u.linked === true }] : []
+		);
+		return { ok: true, value: users };
 	} catch {
 		return { ok: false, error: { kind: 'http', status: r.res.status } };
 	}
@@ -180,9 +187,42 @@ export function deleteUser(name: string, fetcher: typeof fetch = fetch) {
 	return noContent(call(fetcher, userPath(name), 'DELETE'));
 }
 
+/** DELETE /api/auth/users/{name}/oidc: removes a user's single sign-on link. */
+export function unlinkUserSSO(name: string, fetcher: typeof fetch = fetch) {
+	return noContent(call(fetcher, `${userPath(name)}/oidc`, 'DELETE'));
+}
+
 /** PUT /api/auth/users/{name}/password for another user: no current password. */
 export function resetPassword(name: string, next: string, fetcher: typeof fetch = fetch) {
 	return noContent(call(fetcher, `${userPath(name)}/password`, 'PUT', { new: next }));
+}
+
+/**
+ * The "Sign in with …" link (M3e): a plain link, so it works without
+ * JavaScript navigation; the server keeps `next` and checks it again.
+ */
+export function ssoLoginURL(next: string | null | undefined): string {
+	return `/api/auth/oidc/login?next=${encodeURIComponent(safeReturnPath(next))}`;
+}
+
+/** POST /api/auth/oidc/link: the provider URL to send the browser to. */
+export async function linkSSO(
+	fetcher: typeof fetch = fetch
+): Promise<{ ok: true; value: string } | { ok: false; error: AuthError }> {
+	const r = await call(fetcher, '/api/auth/oidc/link', 'POST', {});
+	if (!r.ok) return r;
+	try {
+		const b = (await r.res.json()) as { url?: unknown };
+		if (typeof b.url === 'string') return { ok: true, value: b.url };
+	} catch {
+		// fall through
+	}
+	return { ok: false, error: { kind: 'http', status: r.res.status } };
+}
+
+/** DELETE /api/auth/oidc/link. */
+export function unlinkSSO(fetcher: typeof fetch = fetch) {
+	return noContent(call(fetcher, '/api/auth/oidc/link', 'DELETE'));
 }
 
 const base = 'http://navidock.invalid';

@@ -21,17 +21,17 @@ func TestUsersListAndAdd(t *testing.T) {
 		}
 		return strings.TrimSpace(res.Body.String())
 	}
-	if got := list(); got != `{"users":[{"name":"admin"}]}` {
+	if got := list(); got != `{"users":[{"name":"admin","linked":false}]}` {
 		t.Fatalf("list = %s", got)
 	}
 	wantStatus(t, send(t, h, authReq{method: http.MethodGet, path: "/api/auth/users"}), http.StatusUnauthorized, "unauthenticated")
 
 	res := send(t, h, authReq{method: http.MethodPost, path: "/api/auth/users", body: `{"username":"Bob","password":"password2"}`, cookie: cookie})
 	wantStatus(t, res, http.StatusCreated, "")
-	if got := strings.TrimSpace(res.Body.String()); got != `{"name":"bob"}` {
+	if got := strings.TrimSpace(res.Body.String()); got != `{"name":"bob","linked":false}` {
 		t.Fatalf("created = %s", got)
 	}
-	if got := list(); got != `{"users":[{"name":"admin"},{"name":"bob"}]}` {
+	if got := list(); got != `{"users":[{"name":"admin","linked":false},{"name":"bob","linked":false}]}` {
 		t.Fatalf("list = %s", got)
 	}
 	for body, code := range map[string]string{

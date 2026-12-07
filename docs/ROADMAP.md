@@ -22,7 +22,8 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M3b2 | Auth: login page, user menu & login settings (UI) 🔒 | M3b1 | done |
 | M3c | Auth: manage users 🔒 | M3b2 | done |
 | M3d | Auth: reverse-proxy header auth 🔒 | M3b1 | done |
-| M3e | Auth: OIDC login 🔒🏛 | M3b2 | todo |
+| M3e1 | Auth: OIDC login (server) 🔒 | M3c, M3d | done |
+| M3e2 | Auth: OIDC login (UI) 🔒 | M3e1 | done |
 | M4a | Integrations: contract, field schema & catalog (server) | M1c | done |
 | M4b | Integrations: fetching, cache & values API (server) | M4a | done |
 | M4c | Integrations: card forms, views & stat variant (UI) | M4b | done |
@@ -70,7 +71,9 @@ Designed and split: architecture in [ADR 0012](adr/0012-auth-architecture.md) (a
 - **M3b2 — Login UI 🔒** ([spec](specs/m3b2-login-ui.md)): `/login` page, user menu (sign out, change password), "Users & login" dialog to turn login on/off and set guest view.
 - **M3c — Manage users 🔒** ([spec](specs/m3c-manage-users.md), Q1, Q3): add/remove users and reset another user's password in the "Users & login" dialog.
 - **M3d — Reverse-proxy header auth 🔒** ([spec](specs/m3d-proxy-header-auth.md), Q5 = B): trusted header + trusted proxies, env/flag only.
-- **M3e — OIDC login 🔒🏛** (Q6 = B): `go-oidc` + `oauth2`; designed by the architect when it starts.
+- **M3e — OIDC login 🔒🏛** (Q6 = B): `go-oidc` + `oauth2`. Designed in [ADR 0020](adr/0020-oidc-login.md) (accepted, #42 answered `A C A A A A A A`): server-side code flow with PKCE + state + nonce, lazy discovery, local accounts linked to an OIDC identity (`iss`+`sub`), ordinary sessions. Built; waiting for the reviewer passes on the PR:
+  - **M3e1 — Server 🔒** ([spec](specs/m3e-oidc-login.md)): `NAVIDOCK_OIDC_*` settings, `/api/auth/oidc/login`, `/callback`, `/link`, `sso` in the session endpoint, links in `auth.json`, mock provider `internal/auth/oidctest` on `httptest` with fixtures.
+  - **M3e2 — UI 🔒** ([spec](specs/m3e2-oidc-login-ui.md)): "Sign in with …" on `/login`, SSO error messages, link/unlink in the user menu.
 
 ## M4 — Integration framework + weather & news 🔒🏛
 Integration interface used by **all** built-in integrations (same contract external plugins will use in M8), per-integration settings form generated from a schema, server-side polling/caching, secret handling (🔒). First integrations: **AEMET forecast**, **news (RSS/Atom, multiple sources)**. Adds the **stat (glance) card variant** together with the integration value contract (moved from M2b, ADR 0010). Create the `new-integration` skill (recipe: contract, fixtures, settings schema, card) once the interface exists.

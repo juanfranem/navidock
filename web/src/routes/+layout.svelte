@@ -79,6 +79,8 @@
 	// previewed). `v` changes with every save so the browser refetches it.
 	// "?safe" in the address turns it off until the page is reloaded without it.
 	const safeMode = new URLSearchParams(location.search).has('safe');
+	// Back from linking single sign-on (M3e): its notice loads only then.
+	const ssoReturn = /[?&]sso(_error)?=/.test(location.search);
 	const customCssHref = $derived(
 		!safeMode && configState.doc?.settings?.customCss
 			? `/api/custom.css?v=${encodeURIComponent(configState.etag)}`
@@ -136,12 +138,19 @@
 			<UserMenu
 				name={sessionState.current.user.name}
 				local={sessionState.current.user.source === 'session'}
+				sso={sessionState.current.sso}
+				linked={sessionState.current.user.linked}
 			/>
 		{:else if sessionState.loaded && showSignIn(sessionState.current)}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() starts with resolve('/login') -->
 			<a class="sign-in" href={loginHref()}>{$t('auth.signIn')}</a>
 		{/if}
 	</header>
+	{#if ssoReturn}
+		{#await import('#lib/auth/SSONotice.svelte') then { default: SSONotice }}
+			<SSONotice />
+		{/await}
+	{/if}
 
 	<main>
 		{@render children()}

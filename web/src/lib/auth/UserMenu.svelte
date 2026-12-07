@@ -1,11 +1,20 @@
 <script lang="ts">
 	import { logout } from '#lib/api/auth.js';
+	import type { Message } from '#lib/auth/messages.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
 	import { t } from '#lib/i18n/index.js';
 
 	/** local: a NaviDock account (not a user named by the reverse proxy), so it
-	 * can sign out and change its password here. */
-	let { name, local = true }: { name: string; local?: boolean } = $props();
+	 * can sign out, change its password and link single sign-on here.
+	 * sso: the configured provider (M3e); linked: this account is linked to it. */
+	let {
+		name,
+		local = true,
+		sso = null,
+		linked = false
+	}: { name: string; local?: boolean; sso?: { name: string } | null; linked?: boolean } = $props();
+
+	let ssoError = $state<Message | null>(null);
 
 	let menu = $state<HTMLDetailsElement>();
 	let changing = $state(false);
@@ -34,6 +43,21 @@
 		return () => clearTimeout(id);
 	});
 
+	// Linking goes through the provider; its code loads on first use.
+	async function link() {
+		if (menu) menu.open = false;
+		ssoError = null;
+		ssoError = await (await import('./sso.js')).startLink();
+	}
+
+	async function unlink() {
+		if (menu) menu.open = false;
+		ssoError = null;
+		if (!sso || !confirm($t('auth.ssoUnlinkConfirm', { name: sso.name }))) return;
+		ssoError = await (await import('./sso.js')).unlink();
+		await sessionState.load();
+	}
+
 	function openChange() {
 		if (menu) menu.open = false;
 		changed = false;
@@ -50,6 +74,11 @@
 		</summary>
 		<div class="items">
 			<button type="button" onclick={openChange}>{$t('auth.changePassword')}</button>
+			{#if sso && linked}
+				<button type="button" onclick={unlink}>{$t('auth.ssoUnlink')}</button>
+			{:else if sso}
+				<button type="button" onclick={link}>{$t('auth.ssoLink')}</button>
+			{/if}
 			<button type="button" onclick={signOut}>{$t('auth.signOut')}</button>
 		</div>
 	</details>
@@ -59,6 +88,9 @@
 {/if}
 {#if changed}
 	<p class="notice" role="status">{$t('auth.passwordChanged')}</p>
+{/if}
+{#if ssoError}
+	<p class="error" role="alert">{$t(ssoError.key, ssoError.params)}</p>
 {/if}
 {#if changing}
 	{#await import('./PasswordDialog.svelte') then { default: PasswordDialog }}
@@ -111,9 +143,13 @@
 	.items button:focus-visible {
 		background: var(--card-bg);
 	}
-	.notice {
+	.notice,
+	.error {
 		margin: 0;
 		color: var(--muted);
 		font-size: 0.875rem;
+	}
+	.error {
+		color: var(--danger);
 	}
 </style>
