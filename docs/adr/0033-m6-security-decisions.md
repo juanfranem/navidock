@@ -2,7 +2,9 @@
 
 Asked in [#60](https://github.com/juanfranem/navidock/issues/60) (questions M6-Q1…Q8).
 
-Status: **proposed** — waiting for the maintainer's answers on a `needs-maintainer` issue. M6a (read-only HA entities) proceeds under the existing answers of [ADR 0019](0019-m4-security-decisions.md) (#35) and does not wait; M6b–M6e wait for the questions listed for them below.
+Status: **accepted** — the maintainer answered [#60](https://github.com/juanfranem/navidock/issues/60): `M6: A B A B A A B A`.
+
+**Decisions:** Q1 = A (token stored like every secret, help recommends a dedicated non-admin HA user); Q2 = B (fixed action allow-list on the card's saved entities; locks, alarms, covers, climate, valves and `homeassistant.*` refused); Q3 = A (actions for signed-in users, or anyone while login is off; never guests); Q4 = B (port 5000 or an optional bearer token as a connection secret); Q5 = A (same-origin image route per saved card, no CSP change); Q6 = A (JPEG/PNG/WebP by magic bytes, ≤ 2 MiB, ≤ 2 fetches at once, short shared cache); Q7 = B (cameras and Frigate events need a signed-in user; HA states like any card); Q8 = A (live view = snapshot refreshed every 2 s while the dialog is open).
 
 ## Context
 - **Home Assistant** long-lived access tokens are valid for 10 years and are **not scoped**: a token can do anything its HA user can, and HA has no per-entity permissions, so even a non-admin HA user's token can switch every light, open every lock or disarm an alarm through `POST /api/services/<domain>/<service>` ([REST API](https://contributors.home-assistant.io/core/internals/rest-api/), [auth API](https://developers.home-assistant.io/docs/auth_api/)). M6a only reads states; M6b would call services.

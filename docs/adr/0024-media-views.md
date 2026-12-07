@@ -49,7 +49,7 @@ Option 3. All strings follow ADR 0017 (plain text, cleaned and cut by `CheckValu
 **Same contract on both sides.** Each view's Go check (`integration.CheckValue`) and TS reader (`web/src/lib/integrations/views.ts`) share test cases, as for `list`/`forecast`; the plugin runtime (`internal/plugin/mapping.go`) gains the `progress` and `counts` shapes and the `level` field in the same sub-milestone that adds them, so plugins can produce them (`labelKey` from a plugin refers to the plugin manifest's `i18n`). `Manifest.View` accepts the new names once they exist.
 
 ## Consequences
-- Two new renderers (~100 lines of Svelte each, no dependency) and an icon set of six states; no remote images (artwork is an open security question, see the M5 roadmap section).
+- Two new renderers (~100 lines of Svelte each, no dependency) and an icon set of six states; no remote images (artwork: [#60](https://github.com/juanfranem/navidock/issues/60) M5-Q1 = A, none for now).
 - Calendar has no day grouping: items are sorted by time and read "in 2 days · S02E05". A grouped `agenda` view can be added later if users ask; the data would not change.
 - `counts` labels are either user data or manifest keys, so the UI never shows upstream English words it cannot translate, and nothing in a value carries a translation of its own.
 - M6/M7 should map sensors, disks and containers onto these views first and add a new view only when neither fits.
