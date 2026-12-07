@@ -8,7 +8,11 @@ type Params = Record<string, string | number>;
 
 export const dictionaries = { en, es } satisfies Record<string, Dictionary>;
 export type Locale = keyof typeof dictionaries;
-export type MessageKey = keyof typeof en;
+/**
+ * Keys of the main dictionaries, plus those of dictionaries that lazily
+ * loaded code adds with addMessages (only that code uses them).
+ */
+export type MessageKey = keyof typeof en | keyof typeof import('#lib/plugins/i18n/en.json');
 
 const fallback: Locale = 'en';
 
@@ -37,6 +41,14 @@ export function translate(
 	return message.replace(/\{(\w+)\}/g, (match, name: string) =>
 		name in params ? String(params[name]) : match
 	);
+}
+
+/**
+ * Adds messages loaded with a lazily loaded part of the UI (e.g. the plugins
+ * dialog), so they do not weigh on the initial JS.
+ */
+export function addMessages(extra: Record<Locale, Dictionary>): void {
+	for (const loc of Object.keys(extra) as Locale[]) Object.assign(dictionaries[loc], extra[loc]);
 }
 
 export const locale = writable<Locale>(fallback);

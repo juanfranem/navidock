@@ -13,6 +13,7 @@
 		ondelete,
 		deleteLabel = '',
 		readonly = false,
+		applyLabel = '',
 		children
 	}: {
 		title: string;
@@ -24,6 +25,8 @@
 		deleteLabel?: string;
 		/** Nothing to apply: a single Close button instead of Cancel and Apply. */
 		readonly?: boolean;
+		/** The submit button's text instead of "Apply" (e.g. "Install"). */
+		applyLabel?: string;
 		children: Snippet;
 	} = $props();
 
@@ -75,7 +78,9 @@
 				{$t(readonly ? 'form.close' : 'form.cancel')}
 			</button>
 			{#if !readonly}
-				<button type="submit" class="primary" disabled={busy}>{$t('form.apply')}</button>
+				<button type="submit" class="primary" disabled={busy}>
+					{applyLabel || $t('form.apply')}
+				</button>
 			{/if}
 		</div>
 	</form>

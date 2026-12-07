@@ -15,6 +15,9 @@ type template struct {
 	// urlStart means the template starts with a url field placeholder,
 	// which supplies scheme, host and path prefix (ADR 0022).
 	urlStart bool
+	// host (lower case, with its port if any) and scheme of a url that
+	// does not start with a url field, set by compileURL.
+	host, scheme string
 }
 
 // tpart is a literal or, when key is set, a placeholder.
@@ -101,8 +104,11 @@ func compileURL(s string, fields map[string]integration.Field, hosts []hostPatte
 		ps.add(path, CodeInvalidURL)
 		return t
 	}
-	if !t.urlStart && !permitted(u, hosts, nil) {
-		ps.add(path, CodeHostNotPermitted)
+	if !t.urlStart {
+		if !permitted(u, hosts, nil) {
+			ps.add(path, CodeHostNotPermitted)
+		}
+		t.host, t.scheme = strings.ToLower(u.Host), strings.ToLower(u.Scheme)
 	}
 	return t
 }

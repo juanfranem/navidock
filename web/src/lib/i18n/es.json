@@ -248,5 +248,6 @@
 	"auth.ssoUnlinkFor": "Desvincular inicio de sesión único de {name}",
 	"auth.ssoUnlinkUserConfirm": "¿Quitar el vínculo de inicio de sesión único de {name}? Se cerrarán todas sus sesiones y podrá volver a entrar con su contraseña.",
 	"auth.ssoUnlinkedUser": "Inicio de sesión único desvinculado de {name}.",
-	"auth.ssoTooMany": "Demasiados intentos de inicio de sesión desde esta dirección. Espera un minuto y vuelve a intentarlo."
+	"auth.ssoTooMany": "Demasiados intentos de inicio de sesión desde esta dirección. Espera un minuto y vuelve a intentarlo.",
+	"edit.plugins": "Plugins"
 }

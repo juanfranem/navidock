@@ -248,5 +248,6 @@
 	"auth.ssoUnlinkFor": "Unlink single sign-on for {name}",
 	"auth.ssoUnlinkUserConfirm": "Remove the single sign-on link of {name}? They are signed out everywhere and can sign in again with their password.",
 	"auth.ssoUnlinkedUser": "Single sign-on unlinked for {name}.",
-	"auth.ssoTooMany": "Too many sign-in attempts from this address. Wait a minute and try again."
+	"auth.ssoTooMany": "Too many sign-in attempts from this address. Wait a minute and try again.",
+	"edit.plugins": "Plugins"
 }
