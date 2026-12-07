@@ -95,6 +95,13 @@ type Pending struct{ c *call }
 // Wait returns the result, or false if ctx ends first. The check itself
 // keeps running and its result is cached for the next caller.
 func (p Pending) Wait(ctx context.Context) (Result, bool) {
+	// A finished check is always returned, even once ctx is done (select
+	// would pick at random between two ready cases).
+	select {
+	case <-p.c.done:
+		return p.c.result, true
+	default:
+	}
 	select {
 	case <-p.c.done:
 		return p.c.result, true

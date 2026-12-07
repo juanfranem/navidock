@@ -231,3 +231,20 @@ func TestBlockedDestinationIsDown(t *testing.T) {
 		t.Fatalf("metadata address: got %+v, want down", res)
 	}
 }
+
+func TestWaitKeepsAFinishedResultAfterTheDeadline(t *testing.T) {
+	done := &call{done: make(chan struct{}), result: Result{State: Up}}
+	close(done.done)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	// Both select cases are ready; run enough times that a random pick fails.
+	for range 200 {
+		if res, ok := (Pending{done}).Wait(ctx); !ok || res.State != Up {
+			t.Fatalf("got %+v, %v", res, ok)
+		}
+	}
+	running := Pending{&call{done: make(chan struct{})}}
+	if _, ok := running.Wait(ctx); ok {
+		t.Fatal("an unfinished check returned after the deadline")
+	}
+}
