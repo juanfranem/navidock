@@ -22,7 +22,7 @@
 	// Escape closes the menu and gives focus back to its button.
 	function onkeydown(e: KeyboardEvent) {
 		if (e.key === 'Escape' && menu?.open) {
-			if (menu) menu.open = false;
+			menu.open = false;
 			menu.querySelector('summary')?.focus();
 		}
 	}

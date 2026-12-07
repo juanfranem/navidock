@@ -8,7 +8,7 @@ import (
 )
 
 func TestParseTrustedProxies(t *testing.T) {
-	p, err := ParseTrustedProxies(" 10.0.0.2, 192.168.1.0/24,fd00::/8 ,::1")
+	p, err := ParseTrustedProxies(" 10.0.0.2, 192.168.1.0/24,fd00::/8 ,::1,::ffff:172.16.0.0/108")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestParseTrustedProxies(t *testing.T) {
 	if p, err := ParseTrustedProxies(""); err != nil || len(p) != 0 {
 		t.Fatalf("empty: %v %v", p, err)
 	}
-	for _, bad := range []string{"10.0.0", "10.0.0.0/33", "proxy.lan", "10.0.0.1,,x"} {
+	for _, bad := range []string{"10.0.0", "10.0.0.0/33", "proxy.lan", "10.0.0.1,,x", "0.0.0.0/0", "::/0", "::ffff:0.0.0.0/96"} {
 		if _, err := ParseTrustedProxies(bad); err == nil || !strings.Contains(err.Error(), "trusted proxies") {
 			t.Errorf("%q: err = %v, want a trusted proxies error", bad, err)
 		}
@@ -70,20 +70,25 @@ func TestProxyUser(t *testing.T) {
 	h := headerAuth{header: "Remote-User", proxies: trusted}
 	for _, tc := range []struct {
 		name, peer, value string
+		extra             string // a second header line, as an appending proxy sends
 		want              string
 		ok                bool
 	}{
-		{"trusted", "10.0.0.2", "ana@example.com", "ana@example.com", true},
-		{"trimmed", "10.0.0.2", "  ana ", "ana", true},
-		{"untrusted peer", "192.168.1.5", "ana", "", false},
-		{"empty", "10.0.0.2", "   ", "", false},
-		{"too long", "10.0.0.2", strings.Repeat("a", 129), "", false},
-		{"control char", "10.0.0.2", "ana\x01", "", false},
+		{"trusted", "10.0.0.2", "ana@example.com", "", "ana@example.com", true},
+		{"trimmed", "10.0.0.2", "  ana ", "", "ana", true},
+		{"untrusted peer", "192.168.1.5", "ana", "", "", false},
+		{"empty", "10.0.0.2", "   ", "", "", false},
+		{"too long", "10.0.0.2", strings.Repeat("a", 129), "", "", false},
+		{"control char", "10.0.0.2", "ana\x01", "", "", false},
+		{"client value kept by an appending proxy", "10.0.0.2", "admin", "ana", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			r.RemoteAddr = tc.peer + ":5000"
 			r.Header.Set("Remote-User", tc.value)
+			if tc.extra != "" {
+				r.Header.Add("Remote-User", tc.extra)
+			}
 			got, ok := h.user(r)
 			if got != tc.want || ok != tc.ok {
 				t.Errorf("user = %q %v, want %q %v", got, ok, tc.want, tc.ok)

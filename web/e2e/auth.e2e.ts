@@ -210,5 +210,6 @@ test('a user named by the trusted proxy is signed in without a password', async 
 	await expect(page.getByTestId('proxy-user')).toHaveText('ana@example.com');
 	// Sign out and password live at the proxy, not here.
 	await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Change password' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 });

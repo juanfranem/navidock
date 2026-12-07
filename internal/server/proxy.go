@@ -26,6 +26,13 @@ func ParseTrustedProxies(s string) (TrustedProxies, error) {
 			if err != nil {
 				return nil, fmt.Errorf("trusted proxies: %q is not an IP or CIDR", item)
 			}
+			if p.Addr().Is4In6() && p.Bits() >= 96 {
+				// Peers are compared as plain IPv4, so ::ffff:a.b.c.d/n is a.b.c.d/(n-96).
+				p = netip.PrefixFrom(p.Addr().Unmap(), p.Bits()-96)
+			}
+			if p.Bits() == 0 {
+				return nil, fmt.Errorf("trusted proxies: %q would trust every address", item)
+			}
 			out = append(out, p.Masked())
 			continue
 		}
@@ -98,7 +105,13 @@ func (p TrustedProxies) isHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
 	}
-	return p.fromTrusted(r) && strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")), "https")
+	if !p.fromTrusted(r) {
+		return false
+	}
+	// The right-most value is the one the trusted proxy wrote; a proxy that
+	// appends keeps the visitor's own value further left.
+	protos := strings.Split(strings.Join(r.Header.Values("X-Forwarded-Proto"), ","), ",")
+	return strings.EqualFold(strings.TrimSpace(protos[len(protos)-1]), "https")
 }
 
 // maxProxyUser caps the header value; longer values are ignored.
@@ -115,7 +128,13 @@ func (h headerAuth) user(r *http.Request) (string, bool) {
 	if h.header == "" || !h.proxies.fromTrusted(r) {
 		return "", false
 	}
-	name := strings.TrimSpace(r.Header.Get(h.header))
+	// More than one value means the proxy added its header next to one the
+	// visitor sent instead of replacing it: trust neither.
+	values := r.Header.Values(h.header)
+	if len(values) != 1 {
+		return "", false
+	}
+	name := strings.TrimSpace(values[0])
 	if name == "" || len(name) > maxProxyUser || strings.ContainsFunc(name, unicode.IsControl) {
 		return "", false
 	}

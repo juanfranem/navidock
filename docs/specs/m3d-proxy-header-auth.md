@@ -30,3 +30,5 @@ People who already sign in at their reverse proxy (Authelia, Authentik, oauth2-p
 ## Risks / open questions
 - The e2e server trusts 127.0.0.1 with header `X-Test-User`, so one Playwright test can act as the proxy; other tests never send it.
 - IPv6 grouping for throttling is still open in #32.
+- Every user the proxy names has full access, including the login settings: ADR 0013 Q5 = B says any user it names is signed in, and there are no roles before M3c. The README says so.
+- Review hardening: a header sent more than once is ignored (an appending proxy would keep the visitor's value), `X-Forwarded-Proto` uses its right-most value, `0.0.0.0/0` and `::/0` are refused, IPv4-mapped CIDRs are unmapped.

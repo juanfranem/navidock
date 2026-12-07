@@ -280,15 +280,22 @@ func TestSecureCookiesFromEnv(t *testing.T) {
 }
 
 func TestProxyFlagsValidated(t *testing.T) {
-	for name, args := range map[string][]string{
-		"header without proxies": {"-auth-header", "Remote-User"},
-		"bad proxy":              {"-trusted-proxies", "proxy.lan"},
+	for name, tc := range map[string]struct {
+		args []string
+		want string
+	}{
+		"header without proxies": {[]string{"-auth-header", "Remote-User"}, "-trusted-proxies"},
+		"bad proxy":              {[]string{"-trusted-proxies", "proxy.lan"}, "proxy.lan"},
+		"everyone":               {[]string{"-trusted-proxies", "0.0.0.0/0"}, "0.0.0.0/0"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var out strings.Builder
-			full := append([]string{"-addr", freeAddr(t), "-data", t.TempDir()}, args...)
+			full := append([]string{"-addr", freeAddr(t), "-data", t.TempDir()}, tc.args...)
 			if code := run(t.Context(), full, noEnv, &out); code != 2 {
 				t.Fatalf("exit %d, want 2; output %s", code, out.String())
+			}
+			if !strings.Contains(out.String(), tc.want) {
+				t.Fatalf("output %q does not name %q", out.String(), tc.want)
 			}
 		})
 	}

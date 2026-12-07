@@ -70,6 +70,13 @@ func TestProxyUserCannotChangePassword(t *testing.T) {
 	wantStatus(t, rec, http.StatusUnauthorized, "unauthenticated")
 }
 
+func TestProxyUserLogoutIsHarmless(t *testing.T) {
+	h := proxyServer(t)
+	user := map[string]string{"Remote-User": "ana", "Content-Type": "application/json"}
+	wantStatus(t, viaProxy(t, h, http.MethodPost, "/api/auth/logout", "10.0.0.2", user), http.StatusNoContent, "")
+	wantStatus(t, viaProxy(t, h, http.MethodGet, "/api/config", "10.0.0.2", user), http.StatusOK, "")
+}
+
 func TestForwardedProtoSetsSecureCookie(t *testing.T) {
 	trusted, _ := ParseTrustedProxies("10.0.0.2")
 	h, _ := enabledServer(t, Options{TrustedProxies: trusted}, enableBody)
