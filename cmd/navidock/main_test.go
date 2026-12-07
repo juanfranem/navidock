@@ -200,3 +200,47 @@ func TestBadFlag(t *testing.T) {
 		t.Fatalf("exit = %d, want 2", code)
 	}
 }
+
+func TestResetAuth(t *testing.T) {
+	dir := t.TempDir()
+	var out strings.Builder
+	if code := run(t.Context(), []string{"-reset-auth", "-data", dir}, noEnv, &out); code != 0 {
+		t.Fatalf("no auth.json: exit %d, output %s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "login was not set up") {
+		t.Fatalf("output = %q", out.String())
+	}
+
+	authJSON := `{"version":1,"enabled":true,"guestView":false,"users":[{"name":"admin","hash":"x"}]}`
+	if err := os.WriteFile(filepath.Join(dir, "auth.json"), []byte(authJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "sessions.json"), []byte(`{"version":1,"sessions":[]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := run(t.Context(), []string{"-reset-auth", "-data", dir}, noEnv, &out); code != 0 {
+		t.Fatalf("exit %d, output %s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "login turned off") {
+		t.Fatalf("output = %q", out.String())
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, "auth.json"))
+	if !strings.Contains(string(data), `"enabled": false`) || !strings.Contains(string(data), `"admin"`) {
+		t.Fatalf("auth.json = %s, want login off and users kept", data)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "sessions.json")); !os.IsNotExist(err) {
+		t.Fatal("sessions.json not removed")
+	}
+}
+
+func TestCorruptAuthFileStopsStartup(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "auth.json"), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if code := run(t.Context(), []string{"-addr", freeAddr(t), "-data", dir}, noEnv, &out); code != 1 {
+		t.Fatalf("exit %d, want 1; output %s", code, out.String())
+	}
+}

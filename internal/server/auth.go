@@ -95,18 +95,20 @@ type authHandlers struct {
 }
 
 func (a authHandlers) setCookie(w http.ResponseWriter, r *http.Request, token string) {
-	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookieName, Value: token, Path: "/",
-		MaxAge: int(sessionMaxAge / time.Second), HttpOnly: true,
-		SameSite: http.SameSiteLaxMode, Secure: a.secure || r.TLS != nil,
-	})
+	http.SetCookie(w, a.cookie(r, token, int(sessionMaxAge/time.Second)))
 }
 
 func (a authHandlers) clearCookie(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true,
-		SameSite: http.SameSiteLaxMode, Secure: a.secure || r.TLS != nil,
-	})
+	http.SetCookie(w, a.cookie(r, "", -1))
+}
+
+// cookie builds the session cookie. Secure is set over TLS or when forced:
+// plain-http LAN use must keep working (ADR 0013 Q4).
+func (a authHandlers) cookie(r *http.Request, value string, maxAge int) *http.Cookie {
+	return &http.Cookie{ //nolint:gosec // G124: Secure is conditional by design, see ADR 0013 Q4
+		Name: sessionCookieName, Value: value, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: a.secure || r.TLS != nil,
+	}
 }
 
 func onlyMethod(w http.ResponseWriter, r *http.Request, method string) bool {
