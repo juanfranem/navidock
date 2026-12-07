@@ -7,6 +7,8 @@ import { isWebURL } from '#lib/config/validate.js';
 
 const DEFAULT_MAX_LENGTH = 200;
 const MAX_URL_LENGTH = 2048;
+/** The config id pattern a connection field's value matches (ADR 0023). */
+const CONNECTION_ID = /^[A-Za-z0-9_-]{1,32}$/;
 
 type Options = Record<string, unknown>;
 
@@ -53,6 +55,10 @@ function checkField(f: Field, v: unknown, path: string): { value?: unknown; prob
 			const code = checkString(f, f.type, v);
 			return code ? { problems: [{ path, code }] } : { value: v, problems: [] };
 		}
+		case 'connection':
+			if (typeof v !== 'string') return bad;
+			if (v.trim() === '') return missing();
+			return CONNECTION_ID.test(v) ? { value: v, problems: [] } : bad;
 		case 'number': {
 			if (typeof v !== 'number' || !Number.isInteger(v) || Math.abs(v) > 2 ** 53) return bad;
 			if ((f.min !== undefined && v < f.min) || (f.max !== undefined && v > f.max))
