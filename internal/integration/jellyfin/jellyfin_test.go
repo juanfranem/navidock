@@ -529,6 +529,37 @@ func TestNoKeyNoRequest(t *testing.T) {
 	}
 }
 
+func TestRedirectToAnotherHostCarriesNoKey(t *testing.T) {
+	var mu sync.Mutex
+	var foreign []request
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		foreign = append(foreign, request{method: r.Method, path: r.URL.Path, auth: r.Header.Get("Authorization")})
+		mu.Unlock()
+		_, _ = w.Write(fixture(t, "items-empty.json"))
+	}))
+	defer other.Close()
+	u := newUpstream(t)
+	u.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != wantAuth {
+			t.Errorf("own origin: Authorization = %q", r.Header.Get("Authorization"))
+		}
+		http.Redirect(w, r, other.URL+"/Items?"+r.URL.RawQuery, http.StatusFound)
+	})
+	r := fetchThroughHost(t, card(t, u.srv.URL, `{"connection":"c1"}`), keyFor(t, u.srv.URL))
+	if r.Error != nil || r.Value == nil {
+		t.Fatalf("result = %+v", r)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(foreign) != 1 || foreign[0].path != "/Items" || foreign[0].method != http.MethodGet {
+		t.Fatalf("other host saw %+v, want one GET /Items", foreign)
+	}
+	if foreign[0].auth != "" {
+		t.Errorf("other host got Authorization %q", foreign[0].auth)
+	}
+}
+
 func TestEmptyList(t *testing.T) {
 	u := newUpstream(t)
 	u.set(func(u *upstream) { u.items = "items-empty.json" })
