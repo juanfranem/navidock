@@ -6,7 +6,6 @@
 	import { fetchHealth, type Health } from '#lib/api/health.js';
 	import BoardNav from '#lib/components/BoardNav.svelte';
 	import ImportExport from '#lib/components/ImportExport.svelte';
-	import SSONotice from '#lib/auth/SSONotice.svelte';
 	import UserMenu from '#lib/auth/UserMenu.svelte';
 	import { canEdit, mustSignIn, showSignIn } from '#lib/auth/rules.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
@@ -80,6 +79,8 @@
 	// previewed). `v` changes with every save so the browser refetches it.
 	// "?safe" in the address turns it off until the page is reloaded without it.
 	const safeMode = new URLSearchParams(location.search).has('safe');
+	// Back from linking single sign-on (M3e): its notice loads only then.
+	const ssoReturn = /[?&]sso(_error)?=/.test(location.search);
 	const customCssHref = $derived(
 		!safeMode && configState.doc?.settings?.customCss
 			? `/api/custom.css?v=${encodeURIComponent(configState.etag)}`
@@ -145,7 +146,11 @@
 			<a class="sign-in" href={loginHref()}>{$t('auth.signIn')}</a>
 		{/if}
 	</header>
-	<SSONotice />
+	{#if ssoReturn}
+		{#await import('#lib/auth/SSONotice.svelte') then { default: SSONotice }}
+			<SSONotice />
+		{/await}
+	{/if}
 
 	<main>
 		{@render children()}

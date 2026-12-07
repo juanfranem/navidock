@@ -60,7 +60,8 @@ test.describe('es', () => {
 type User = { name: string; source: 'session' | 'proxy'; linked: boolean };
 
 // Signed in with login on: the session is mocked; config and the rest come
-// from the real server, where login is off, so they load.
+// from the real server. Other files may turn login on there meanwhile, so
+// assertions look for their own message, not "the" alert.
 async function signedIn(
 	page: Page,
 	user: User,
@@ -144,9 +145,11 @@ test('no single sign-on items without a provider or for proxy users', async ({ p
 test('a failed link shows why on the dashboard', async ({ page }) => {
 	await signedIn(page, admin(false));
 	await page.goto('/?sso_error=already_linked');
-	await expect(page.getByRole('alert')).toContainText(
-		'That account is already linked to another NaviDock user.'
-	);
+	await expect(
+		page
+			.getByRole('alert')
+			.filter({ hasText: 'That account is already linked to another NaviDock user.' })
+	).toBeVisible();
 	await expect(page).toHaveURL(/\/$/);
 });
 
@@ -158,5 +161,7 @@ test('the provider being down when linking is explained', async ({ page }) => {
 	await page.goto('/');
 	await openMenu(page);
 	await page.getByRole('button', { name: 'Link single sign-on' }).click();
-	await expect(page.getByRole('alert')).toContainText('The sign-in provider cannot be reached.');
+	await expect(
+		page.getByRole('alert').filter({ hasText: 'The sign-in provider cannot be reached.' })
+	).toBeVisible();
 });

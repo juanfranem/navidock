@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { linkSSO, logout, unlinkSSO } from '#lib/api/auth.js';
-	import { authMessage, type Message } from '#lib/auth/messages.js';
+	import { logout } from '#lib/api/auth.js';
+	import type { Message } from '#lib/auth/messages.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
 	import { t } from '#lib/i18n/index.js';
 
@@ -43,23 +43,18 @@
 		return () => clearTimeout(id);
 	});
 
-	// Linking goes through the provider: the server answers with its URL and
-	// the browser comes back to /?sso=linked (or an sso_error).
+	// Linking goes through the provider; its code loads on first use.
 	async function link() {
 		if (menu) menu.open = false;
 		ssoError = null;
-		const r = await linkSSO();
-		if (r.ok) location.assign(r.value);
-		// 503: the provider cannot be reached.
-		else ssoError = r.error.kind === 'busy' ? { key: 'auth.ssoUnavailable' } : authMessage(r.error);
+		ssoError = await (await import('./sso.js')).startLink();
 	}
 
 	async function unlink() {
 		if (menu) menu.open = false;
 		ssoError = null;
 		if (!sso || !confirm($t('auth.ssoUnlinkConfirm', { name: sso.name }))) return;
-		const r = await unlinkSSO();
-		if (!r.ok) ssoError = authMessage(r.error);
+		ssoError = await (await import('./sso.js')).unlink();
 		await sessionState.load();
 	}
 
