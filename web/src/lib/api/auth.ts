@@ -135,13 +135,25 @@ export function changePassword(
 	);
 }
 
+const base = 'http://navidock.invalid';
+
 /**
  * The page to return to after signing in: only a path on this site, never
- * another site (`//host`, `/\host`, `https:`) and never the login page itself,
- * so the login page cannot be used as an open redirect.
+ * another site and never the login page itself, so the login page cannot be
+ * used as an open redirect. The value is parsed the way the browser will
+ * parse it (which drops tabs and newlines and treats a backslash as `/`) and
+ * rebuilt from the parsed path, rather than matched as text.
  */
 export function safeReturnPath(next: string | null | undefined): string {
-	if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
-	if (next === '/login' || next.startsWith('/login?') || next.startsWith('/login/')) return '/';
-	return next;
+	// eslint-disable-next-line no-control-regex -- control characters are exactly what is refused
+	if (!next || !next.startsWith('/') || /[\u0000-\u001f\u007f\\]/.test(next)) return '/';
+	let url: URL;
+	try {
+		url = new URL(next, base);
+	} catch {
+		return '/';
+	}
+	if (url.origin !== base) return '/';
+	if (url.pathname === '/login' || url.pathname.startsWith('/login/')) return '/';
+	return url.pathname + url.search + url.hash;
 }

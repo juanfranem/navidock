@@ -7,18 +7,19 @@
 
 	let menu: HTMLDetailsElement;
 	let changing = $state(false);
-	let notice = $state('');
+	let changed = $state(false);
 
 	// The layout reacts to the new session: sign-in page or guest dashboard.
 	async function signOut() {
 		menu.open = false;
+		changed = false;
 		await logout();
 		await sessionState.load();
 	}
 
 	function openChange() {
 		menu.open = false;
-		notice = '';
+		changed = false;
 		changing = true;
 	}
 </script>
@@ -30,16 +31,12 @@
 		<button type="button" onclick={signOut}>{$t('auth.signOut')}</button>
 	</div>
 </details>
-{#if notice}
-	<p class="notice" role="status">{notice}</p>
+{#if changed}
+	<p class="notice" role="status">{$t('auth.passwordChanged')}</p>
 {/if}
 {#if changing}
 	{#await import('./PasswordDialog.svelte') then { default: PasswordDialog }}
-		<PasswordDialog
-			{name}
-			onchanged={() => (notice = $t('auth.passwordChanged'))}
-			onclose={() => (changing = false)}
-		/>
+		<PasswordDialog {name} onchanged={() => (changed = true)} onclose={() => (changing = false)} />
 	{/await}
 {/if}
 

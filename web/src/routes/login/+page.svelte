@@ -40,7 +40,7 @@
 	}
 </script>
 
-<form class="login" onsubmit={submit}>
+<form class="login" method="post" onsubmit={submit}>
 	<h1>{$t('auth.loginTitle')}</h1>
 	<label>
 		{$t('auth.username')}

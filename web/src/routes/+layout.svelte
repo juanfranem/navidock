@@ -9,7 +9,7 @@
 	import UserMenu from '#lib/auth/UserMenu.svelte';
 	import { canEdit, mustSignIn, showSignIn } from '#lib/auth/rules.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
-	import { editMode, startEditing } from '#lib/config/mode.svelte.js';
+	import { editMode, startEditing, stopEditing } from '#lib/config/mode.svelte.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import { detectLocale, locale, t } from '#lib/i18n/index.js';
 	import { applyTheme } from '#lib/theme/apply.js';
@@ -36,6 +36,9 @@
 	$effect(() => {
 		if (!sessionState.loaded || onLogin) return;
 		const s = sessionState.current;
+		// Signed out (or login turned on) while editing: the draft belongs to
+		// the old session, so close the editor.
+		if (!canEdit(s) && editMode.editor) stopEditing();
 		if (mustSignIn(s)) {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() starts with resolve('/login')
 			void goto(loginHref(), { replaceState: true });

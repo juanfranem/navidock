@@ -113,7 +113,14 @@ describe('safeReturnPath', () => {
 		['b/home', '/'],
 		['', '/'],
 		[null, '/'],
-		['/login', '/']
+		['/login', '/'],
+		['/login?next=/x', '/'],
+		['/\t/evil.example', '/'],
+		['/\n/evil.example', '/'],
+		['/\r\\evil.example', '/'],
+		[decodeURIComponent('%2F%09%2Fevil.example'), '/'],
+		['/%2F/evil.example', '/%2F/evil.example'],
+		['/./b/home', '/b/home']
 	])('%s → %s', (input, want) => {
 		expect(safeReturnPath(input)).toBe(want);
 	});

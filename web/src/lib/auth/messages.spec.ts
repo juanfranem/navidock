@@ -14,7 +14,8 @@ describe('authMessage', () => {
 		],
 		[{ kind: 'busy' }, { key: 'auth.busy' }],
 		[{ kind: 'network' }, { key: 'auth.failed' }],
-		[{ kind: 'http', status: 500 }, { key: 'auth.failed' }],
+		[{ kind: 'http', status: 500 }, { key: 'auth.error' }],
+		[{ kind: 'forbidden' }, { key: 'auth.error' }],
 		[{ kind: 'unauthenticated' }, { key: 'errors.unauthenticated' }]
 	] as const)('%o', (error, want) => {
 		expect(authMessage(error)).toEqual(want);
@@ -26,6 +27,6 @@ describe('fieldMessage', () => {
 		expect(fieldMessage('invalid_username')).toBe('auth.invalidUsername');
 		expect(fieldMessage('password_too_short')).toBe('auth.passwordTooShort');
 		expect(fieldMessage('password_too_long')).toBe('auth.passwordTooLong');
-		expect(fieldMessage('other')).toBe('auth.failed');
+		expect(fieldMessage('other')).toBe('auth.error');
 	});
 });

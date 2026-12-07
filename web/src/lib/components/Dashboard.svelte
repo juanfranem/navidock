@@ -16,7 +16,7 @@
 	<editMode.View {slug} />
 {:else if configState.status === 'loading' && !configState.doc}
 	<p role="status">{$t('dashboard.loading')}</p>
-{:else if configState.status === 'error'}
+{:else if configState.status === 'error' || configState.status === 'unauthenticated'}
 	<div role="alert">
 		<p>{$t('dashboard.loadError')}</p>
 		<button type="button" onclick={() => configState.load()}>{$t('dashboard.retry')}</button>

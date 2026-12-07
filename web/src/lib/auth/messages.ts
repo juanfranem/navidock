@@ -17,8 +17,10 @@ export function authMessage(error: AuthError): Message {
 			return { key: 'auth.busy' };
 		case 'unauthenticated':
 			return { key: 'errors.unauthenticated' };
-		default:
+		case 'network':
 			return { key: 'auth.failed' };
+		default:
+			return { key: 'auth.error' };
 	}
 }
 
@@ -32,5 +34,5 @@ export function fieldMessage(code: string): MessageKey {
 		case 'password_too_long':
 			return 'auth.passwordTooLong';
 	}
-	return 'auth.failed';
+	return 'auth.error';
 }

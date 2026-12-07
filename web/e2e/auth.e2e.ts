@@ -144,14 +144,59 @@ test('change own password', async ({ page }) => {
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await expect(dlg.getByText('The current password is wrong.')).toBeVisible();
 
-	await dlg.getByLabel('Current password').fill(PASSWORD);
+	try {
+		await dlg.getByLabel('Current password').fill(PASSWORD);
+		await dlg.getByLabel('New password', { exact: true }).fill('password2');
+		await dlg.getByLabel('Repeat the new password').fill('password2');
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(dlg).toBeHidden();
+		await expect(page.getByText('Password changed.')).toBeVisible();
+	} finally {
+		// Put the shared test password back for the other tests, even on failure.
+		await page.request.put(`/api/auth/users/${USER}/password`, {
+			data: { current: 'password2', new: PASSWORD }
+		});
+	}
+});
+
+test('signing out with guest view on leaves a guest dashboard', async ({ page }) => {
+	await loginOn(page, true);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Users & login' })).toBeVisible();
+	await openUserMenu(page);
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	// The editor of the old session closes; the guest sees the dashboard.
+	await expect(page.getByRole('button', { name: 'Users & login' })).toBeHidden();
+	await expect(page.getByRole('link', { name: /Jellyfin/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeHidden();
+});
+
+test('turning login off and on again from the dialog keeps the users', async ({ page }) => {
+	await loginOn(page, false);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('button', { name: 'Users & login' }).click();
+	let dlg = page.getByRole('dialog', { name: 'Users & login' });
+	await dlg.getByLabel('Require sign-in').uncheck();
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await expect(dlg).toBeHidden();
-	await expect(page.getByText('Password changed.')).toBeVisible();
+	await expect(page.getByLabel(`Account menu for ${USER}`)).toBeHidden();
 
-	// Put the shared test password back for the other tests.
-	const res = await page.request.put(`/api/auth/users/${USER}/password`, {
-		data: { current: 'password2', new: PASSWORD }
-	});
-	expect(res.status()).toBe(204);
+	await page.getByRole('button', { name: 'Users & login' }).click();
+	dlg = page.getByRole('dialog', { name: 'Users & login' });
+	await dlg.getByLabel('Require sign-in').check();
+	await expect(
+		dlg.getByText('Sign in with an existing user to turn sign-in back on.')
+	).toBeVisible();
+	await expect(dlg.getByLabel('Repeat the new password')).toBeHidden();
+	await dlg.getByLabel('Guests can view the dashboard').check();
+	await dlg.getByLabel('Username').fill(USER);
+	await dlg.getByLabel('Password', { exact: true }).fill(PASSWORD);
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(dlg).toBeHidden();
+	await expect(page.getByLabel(`Account menu for ${USER}`)).toBeVisible();
+	const session = await (await page.request.get('/api/auth/session')).json();
+	expect(session).toMatchObject({ enabled: true, guestView: true, user: { name: USER } });
 });

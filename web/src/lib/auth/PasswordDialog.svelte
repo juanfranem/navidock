@@ -23,6 +23,7 @@
 		else if (next !== repeat) repeatError = 'auth.mismatch';
 		if (nextError || repeatError) return false;
 		const res = await changePassword(name, current, next);
+		current = next = repeat = '';
 		if (res.ok) {
 			onchanged();
 			return true;

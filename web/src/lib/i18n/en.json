@@ -170,5 +170,6 @@
 	"auth.firstAdmin": "Create the first administrator.",
 	"auth.existingUser": "Sign in with an existing user to turn sign-in back on.",
 	"auth.loading": "Loading…",
-	"edit.usersLogin": "Users & login"
+	"edit.usersLogin": "Users & login",
+	"auth.error": "Something went wrong. Try again."
 }

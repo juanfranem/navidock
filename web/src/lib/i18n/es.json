@@ -170,5 +170,6 @@
 	"auth.firstAdmin": "Crea el primer administrador.",
 	"auth.existingUser": "Inicia sesión con un usuario existente para volver a activar el inicio de sesión.",
 	"auth.loading": "Cargando…",
-	"edit.usersLogin": "Usuarios e inicio de sesión"
+	"edit.usersLogin": "Usuarios e inicio de sesión",
+	"auth.error": "Algo ha fallado. Vuelve a probar."
 }
