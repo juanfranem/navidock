@@ -1,0 +1,10 @@
+{
+  "location": {"name": "Madrid"},
+  "generated": 1796637600,
+  "daily": [
+    {"date": "2026-12-07", "code": 0, "temp": {"min": 2.4, "max": 13.6}, "pop": 0.4},
+    {"date": "2026-12-08", "code": 61, "temp": {"min": 5, "max": 11}, "pop": "70"},
+    {"date": "2026-12-09", "code": 99, "temp": {"min": 4, "max": 9}},
+    {"date": "2026-12-10", "code": 3, "temp": {"min": 3}}
+  ]
+}
