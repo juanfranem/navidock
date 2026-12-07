@@ -239,6 +239,21 @@ func cleanTime(s string) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
+// StatusError maps an upstream HTTP status to its fetch error: nil for 2xx,
+// upstream_unauthorized for 401/403, upstream_rate_limited for 429 and
+// upstream_status for the rest (ADR 0017).
+func StatusError(status int) error {
+	switch {
+	case status >= 200 && status < 300:
+		return nil
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		return &Error{Code: CodeUpstreamUnauthorized, Status: status}
+	case status == http.StatusTooManyRequests:
+		return &Error{Code: CodeUpstreamRateLimited, Status: status}
+	}
+	return &Error{Code: CodeUpstreamStatus, Status: status}
+}
+
 // ReadBody reads at most limit bytes of a response body and always closes it.
 // A larger body is an *Error with code invalid_response, so an upstream
 // cannot make NaviDock hold more than the integration expects.
