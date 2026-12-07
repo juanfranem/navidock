@@ -9,7 +9,13 @@
 	import { canonicalOptions, defaultOptions } from './fields.js';
 	import SchemaForm from './SchemaForm.svelte';
 	import SecretField from './SecretField.svelte';
-	import { bindingOf, keyState, plainHttp, validateConnection } from './connections.js';
+	import {
+		bindingOf,
+		keyState,
+		plainHttp,
+		sameBinding,
+		validateConnection
+	} from './connections.js';
 	import { integrationText } from './text.js';
 	import { errorKey } from './views.js';
 
@@ -122,8 +128,14 @@
 		if (!spec.secret) return pending ? null : undefined;
 		// A key for another address no longer applies: drop one waiting for
 		// Save, remove the saved one.
-		if (key === 'other' && mode === 'keep' && secret === '')
-			return pending?.kind === 'set' && status?.set !== true ? null : { kind: 'remove' };
+		if (key === 'other' && mode === 'keep' && secret === '') {
+			// Drop a key waiting for Save; remove the saved one unless it is still valid here.
+			const serverKeyFits =
+				status?.set === true && status.matches && !!savedConn && sameBinding(spec, live, savedConn);
+			return pending?.kind === 'set' && (serverKeyFits || status?.set !== true)
+				? null
+				: { kind: 'remove' };
+		}
 		if (mode === 'remove') return { kind: 'remove' };
 		if (secret !== '') return { kind: 'set', value: secret, bound: bindingOf(spec, live) };
 		if (pending?.kind === 'remove') return null; // "Undo" a removal

@@ -355,6 +355,24 @@ test('a key waiting for Save does not follow a new address', async ({ page }) =>
 	expect(m.log.some((l) => l.includes('/test'))).toBe(false);
 });
 
+test('going back to the saved address keeps the saved key', async ({ page }) => {
+	const m = await mock(page, { secret: savedKey });
+	let form = await editK1(page);
+	await form.getByLabel('Server address').fill('https://other.lan');
+	await form.getByLabel('API key').fill(KEY);
+	await form.getByRole('button', { name: 'Apply' }).click();
+	const list = page.getByRole('dialog', { name: 'Connections' });
+	await list.getByRole('button', { name: 'Edit Home media' }).click();
+	form = page.getByRole('dialog', { name: 'Edit connection' });
+	await form.getByLabel('Server address').fill('https://media.lan');
+	await form.getByRole('button', { name: 'Apply' }).click();
+	await expect(list.getByTestId('connection')).toContainText('Key saved');
+	await list.getByRole('button', { name: 'Close' }).click();
+	// Nothing changed in the end: no key is sent or removed.
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+	expect(m.log).toEqual([]);
+});
+
 test('a key over the size limit keeps the form open', async ({ page }) => {
 	await mock(page, { secret: savedKey });
 	const form = await editK1(page);

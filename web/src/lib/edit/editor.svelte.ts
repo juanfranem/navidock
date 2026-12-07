@@ -19,7 +19,7 @@ export type SaveFailure =
  * applies, as a saved key would not (ADR 0023).
  */
 export type SecretChange =
-	{ kind: 'set'; value: string; bound?: SecretBinding } | { kind: 'remove' };
+	{ kind: 'set'; value: string; bound: SecretBinding } | { kind: 'remove' };
 
 export interface SecretBinding {
 	integration: string;

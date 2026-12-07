@@ -71,8 +71,7 @@ export function keyState(
 	pending: SecretChange | undefined,
 	status: SecretStatus | null | undefined
 ): KeyState {
-	if (pending?.kind === 'set')
-		return !pending.bound || bindsTo(spec, pending.bound, draft) ? 'pending' : 'other';
+	if (pending?.kind === 'set') return bindsTo(spec, pending.bound, draft) ? 'pending' : 'other';
 	if (pending?.kind === 'remove') return 'removing';
 	if (status === undefined) return 'loading';
 	if (status === null) return 'unknown';

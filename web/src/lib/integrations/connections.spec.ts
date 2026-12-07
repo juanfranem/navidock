@@ -54,7 +54,17 @@ describe('keyState', () => {
 		keyState(spec, draft, saved, pending, status);
 
 	it('puts pending changes first, then the server state for the draft', () => {
-		expect(ks(saved, { kind: 'set', value: 'x' }, on)).toBe('pending');
+		expect(
+			ks(
+				saved,
+				{
+					kind: 'set',
+					value: 'x',
+					bound: { integration: 'jf', origin: 'https://a.lan', insecureTls: false }
+				},
+				on
+			)
+		).toBe('pending');
 		expect(ks(saved, { kind: 'remove' }, on)).toBe('removing');
 		expect(ks(saved, undefined, undefined)).toBe('loading');
 		expect(ks(saved, undefined, null)).toBe('unknown');

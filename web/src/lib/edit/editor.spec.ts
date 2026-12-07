@@ -126,9 +126,17 @@ describe('Editor', () => {
 
 		it('are kept apart from the draft and make it dirty', () => {
 			const e = new Editor(withConns, '"v1"');
-			e.setSecret('k1', { kind: 'set', value: 'S3CRET' });
+			e.setSecret('k1', {
+				kind: 'set',
+				value: 'S3CRET',
+				bound: { integration: 'demo', origin: 'https://a.lan', insecureTls: false }
+			});
 			expect(e.dirty).toBe(true);
-			expect(e.pendingSecret('k1')).toEqual({ kind: 'set', value: 'S3CRET' });
+			expect(e.pendingSecret('k1')).toEqual({
+				kind: 'set',
+				value: 'S3CRET',
+				bound: { integration: 'demo', origin: 'https://a.lan', insecureTls: false }
+			});
 			expect(JSON.stringify(e.draft)).not.toContain('S3CRET');
 			e.setSecret('k1', null);
 			expect(e.dirty).toBe(false);
@@ -142,7 +150,11 @@ describe('Editor', () => {
 				.mockResolvedValueOnce(new Response(null, { status: 204 }));
 			vi.stubGlobal('fetch', fetch);
 			const e = new Editor(withConns, '"v1"');
-			e.setSecret('k1', { kind: 'set', value: 'S3CRET' });
+			e.setSecret('k1', {
+				kind: 'set',
+				value: 'S3CRET',
+				bound: { integration: 'demo', origin: 'https://a.lan', insecureTls: false }
+			});
 			e.setSecret('k2', { kind: 'remove' });
 			expect(await e.save()).toBe(true);
 			const calls = fetch.mock.calls.map(([url, init]) => `${(init as RequestInit).method} ${url}`);
@@ -166,11 +178,19 @@ describe('Editor', () => {
 				.mockResolvedValueOnce(reply(200, { set: true, matches: true, updatedAt: 'now' }));
 			vi.stubGlobal('fetch', fetch);
 			const e = new Editor(withConns, '"v1"');
-			e.setSecret('k1', { kind: 'set', value: 'S3CRET' });
+			e.setSecret('k1', {
+				kind: 'set',
+				value: 'S3CRET',
+				bound: { integration: 'demo', origin: 'https://a.lan', insecureTls: false }
+			});
 			expect(await e.save()).toBe(false);
 			expect(e.failure).toMatchObject({ kind: 'secret', connection: 'k1' });
 			expect(configState.etag).toBe('"v2"');
-			expect(e.pendingSecret('k1')).toEqual({ kind: 'set', value: 'S3CRET' });
+			expect(e.pendingSecret('k1')).toEqual({
+				kind: 'set',
+				value: 'S3CRET',
+				bound: { integration: 'demo', origin: 'https://a.lan', insecureTls: false }
+			});
 			expect(e.dirty).toBe(true);
 			// Retrying saves over the new ETag, then the secret.
 			expect(await e.save()).toBe(true);
@@ -182,7 +202,11 @@ describe('Editor', () => {
 			const fetch = vi.fn().mockResolvedValueOnce(reply(200, doc, '"v2"'));
 			vi.stubGlobal('fetch', fetch);
 			const e = new Editor(withConns, '"v1"');
-			e.setSecret('k1', { kind: 'set', value: 'S3CRET' });
+			e.setSecret('k1', {
+				kind: 'set',
+				value: 'S3CRET',
+				bound: { integration: 'demo', origin: 'https://a.lan', insecureTls: false }
+			});
 			e.apply((d) => {
 				d.connections = [];
 			});
