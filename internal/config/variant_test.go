@@ -39,12 +39,12 @@ func TestCardVariantAndSectionLayout(t *testing.T) {
 
 	// Values round-trip; omitted ones stay omitted.
 	d, _ := Decode(strings.NewReader(doc(`,"layout":"list"`, `,"variant":"tile"`)))
-	body, _ := marshal(d)
+	body, _ := marshal(d, nil)
 	if !strings.Contains(string(body), `"layout": "list"`) || !strings.Contains(string(body), `"variant": "tile"`) {
 		t.Errorf("canonical form lost them: %s", body)
 	}
 	d, _ = Decode(strings.NewReader(doc("", "")))
-	body, _ = marshal(d)
+	body, _ = marshal(d, nil)
 	if strings.Contains(string(body), "layout") || strings.Contains(string(body), "variant") {
 		t.Errorf("canonical form added defaults: %s", body)
 	}

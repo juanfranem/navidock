@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/juanfranem/navidock/internal/integration"
 )
 
 // Limits from ADR 0004.
@@ -47,7 +49,7 @@ func (e *ValidationError) Error() string {
 // cardType validates a card type's options and re-encodes them. Only the
 // re-encoded (validated) values are ever stored: encoding/json matches keys
 // case-insensitively, so raw bytes could hide e.g. "url" behind "URL".
-// M1 has only "link"; M4 builds the integration contract on this seam.
+// Integration card types come from an *integration.Registry instead.
 type cardType struct {
 	validate  func(options json.RawMessage, path string) []Problem
 	canonical func(options json.RawMessage) (json.RawMessage, error)
@@ -57,8 +59,13 @@ var cardTypes = map[string]cardType{
 	"link": {validate: validateLink, canonical: canonicalLink},
 }
 
-// Validate returns every rule the document breaks (ADR 0004); nil means valid.
-func Validate(doc Document) []Problem {
+// Validate returns every rule the document breaks (ADR 0004); nil means
+// valid. Only built-in card types are known; see ValidateWith.
+func Validate(doc Document) []Problem { return ValidateWith(doc, nil) }
+
+// ValidateWith is Validate that also knows the integration card types of reg
+// (which may be nil).
+func ValidateWith(doc Document, reg *integration.Registry) []Problem {
 	v := validator{ids: map[string]bool{}}
 	if doc.Version != CurrentVersion {
 		v.add("version", CodeUnsupportedVersion)
@@ -99,17 +106,38 @@ func Validate(doc Document) []Problem {
 				v.id(cp, c.ID)
 				v.rangeInt(cp+".w", c.W)
 				v.rangeInt(cp+".h", c.H)
-				v.oneOf(cp+".variant", c.Variant, "compact", "tile")
-				ct, ok := cardTypes[c.Type]
-				if !ok {
-					v.add(cp+".type", CodeUnknownType)
-					continue
-				}
-				v.problems = append(v.problems, ct.validate(c.Options, cp+".options")...)
+				v.card(cp, c, reg)
 			}
 		}
 	}
 	return v.problems
+}
+
+// card checks a card's variant and options by its type.
+func (v *validator) card(cp string, c Card, reg *integration.Registry) {
+	if ct, ok := cardTypes[c.Type]; ok {
+		v.oneOf(cp+".variant", c.Variant, "compact", "tile")
+		v.problems = append(v.problems, ct.validate(c.Options, cp+".options")...)
+		return
+	}
+	spec, impl, ok := reg.Lookup(c.Type)
+	if !ok {
+		v.oneOf(cp+".variant", c.Variant, "compact", "tile")
+		v.add(cp+".type", CodeUnknownType)
+		return
+	}
+	if spec.Stat {
+		v.oneOf(cp+".variant", c.Variant, "compact", "stat")
+	} else {
+		v.oneOf(cp+".variant", c.Variant, "compact")
+	}
+	problems := integration.ValidateOptions(spec.Fields, c.Options, cp+".options")
+	if ov, ok := impl.(integration.OptionsValidator); ok && len(problems) == 0 {
+		problems = ov.ValidateOptions(c.Type, c.Options, cp+".options")
+	}
+	for _, p := range problems {
+		v.add(p.Path, p.Code)
+	}
 }
 
 type validator struct {

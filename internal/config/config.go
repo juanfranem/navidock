@@ -9,12 +9,14 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/juanfranem/navidock/internal/integration"
 )
 
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 6
+const CurrentVersion = 7
 
 // migrations[v] upgrades a decoded version-v document to version v+1.
 var migrations = map[int]func(*Document){
@@ -29,6 +31,9 @@ var migrations = map[int]func(*Document){
 	4: func(*Document) {},
 	// v6 only adds the optional settings.customCss (M2c, ADR 0011).
 	5: func(*Document) {},
+	// v7 only adds integration card types and the "stat" variant (M4a,
+	// ADR 0014/0017); every v6 document is a valid v7 document.
+	6: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
@@ -74,7 +79,8 @@ type Card struct {
 	Type string `json:"type"`
 	W    int    `json:"w"`
 	H    int    `json:"h"`
-	// Variant is "compact" (default) or "tile" (ADR 0010).
+	// Variant is "compact" (default), "tile" (links) or "stat" (integration
+	// cards that offer it) (ADR 0010, 0017).
 	Variant string          `json:"variant,omitempty"`
 	Options json.RawMessage `json:"options"`
 }
@@ -168,8 +174,9 @@ func DecodeStrict(data []byte, v any) error {
 
 // marshal returns the canonical bytes of a validated doc: indented,
 // newline-terminated, empty lists as [] rather than null, and card options
-// re-encoded from their validated values. It does not modify doc.
-func marshal(doc Document) ([]byte, error) {
+// re-encoded from their validated values. It does not modify doc. reg may be
+// nil (no integration card types).
+func marshal(doc Document, reg *integration.Registry) ([]byte, error) {
 	boards := make([]Board, len(doc.Boards))
 	for i, b := range doc.Boards {
 		sections := make([]Section, len(b.Sections))
@@ -178,6 +185,12 @@ func marshal(doc Document) ([]byte, error) {
 			for k, c := range s.Cards {
 				if ct, ok := cardTypes[c.Type]; ok {
 					opts, err := ct.canonical(c.Options)
+					if err != nil {
+						return nil, err
+					}
+					c.Options = opts
+				} else if spec, _, ok := reg.Lookup(c.Type); ok {
+					opts, err := integration.CanonicalOptions(spec.Fields, c.Options)
 					if err != nil {
 						return nil, err
 					}

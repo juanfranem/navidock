@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/juanfranem/navidock/internal/atomicfile"
+	"github.com/juanfranem/navidock/internal/integration"
 )
 
 // FileName is the config file inside the data directory.
@@ -31,22 +32,36 @@ type Store struct {
 	// (e.g. the CSP) without parsing body.
 	settings Settings
 
+	// reg knows the integration card types; nil means none.
+	reg *integration.Registry
+
 	// writeFile is a seam so tests can inject write failures.
 	writeFile func(path string, data []byte) error
 }
 
+// Option configures Load.
+type Option func(*Store)
+
+// WithIntegrations lets the store accept and validate the card types of reg.
+func WithIntegrations(reg *integration.Registry) Option {
+	return func(s *Store) { s.reg = reg }
+}
+
 // Load opens (or, on first start, creates) dir/config.json. A file that
 // cannot be read or validated is an error and is never overwritten.
-func Load(dir string) (*Store, error) {
+func Load(dir string, opts ...Option) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("data dir %s: %w", dir, err)
 	}
 	s := &Store{path: filepath.Join(dir, FileName), writeFile: atomicfile.WriteFile}
+	for _, o := range opts {
+		o(s)
+	}
 
 	data, err := os.ReadFile(s.path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		body, err := marshal(Document{Version: CurrentVersion})
+		body, err := marshal(Document{Version: CurrentVersion}, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -67,11 +82,11 @@ func Load(dir string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", s.path, err)
 	}
-	if problems := Validate(doc); len(problems) > 0 {
+	if problems := ValidateWith(doc, s.reg); len(problems) > 0 {
 		return nil, fmt.Errorf("%s: %w", s.path, &ValidationError{Problems: problems})
 	}
 	// Serve the canonical form (validated values only), not the raw file.
-	body, err := marshal(doc)
+	body, err := marshal(doc, s.reg)
 	if err != nil {
 		return nil, err
 	}
@@ -119,10 +134,10 @@ func (s *Store) Replace(ifMatch string, doc Document) (body []byte, etag string,
 	if ifMatch != s.etag {
 		return nil, "", ErrStale
 	}
-	if problems := Validate(doc); len(problems) > 0 {
+	if problems := ValidateWith(doc, s.reg); len(problems) > 0 {
 		return nil, "", &ValidationError{Problems: problems}
 	}
-	body, err = marshal(doc)
+	body, err = marshal(doc, s.reg)
 	if err != nil {
 		return nil, "", err
 	}
