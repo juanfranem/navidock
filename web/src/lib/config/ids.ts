@@ -18,7 +18,7 @@ export function newId(doc: ConfigDocument): string {
 }
 
 function allIds(doc: ConfigDocument): Set<string> {
-	const ids = new Set<string>();
+	const ids = new Set<string>((doc.connections ?? []).map((c) => c.id));
 	for (const b of doc.boards) {
 		ids.add(b.id);
 		for (const s of b.sections) {

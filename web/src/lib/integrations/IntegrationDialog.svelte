@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { editMode } from '#lib/config/mode.svelte.js';
 	import FormDialog from '#lib/edit/FormDialog.svelte';
 	import type { IntegrationValue } from '#lib/edit/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
@@ -58,7 +59,23 @@
 		}
 		return out;
 	});
-	const problems = $derived(validateOptions(fields, options, 'options'));
+	// The server's unknown_connection check (ADR 0023), against the draft.
+	const connectionIds = $derived(
+		(editMode.editor?.draft.connections ?? [])
+			.filter((c) => c.integration === entry.manifest.id)
+			.map((c) => c.id)
+	);
+	const problems = $derived.by(() => {
+		const found = validateOptions(fields, options, 'options');
+		for (const f of fields) {
+			const v = options[f.key];
+			const path = `options.${f.key}`;
+			if (f.type !== 'connection' || typeof v !== 'string' || v === '') continue;
+			if (!found.some((p) => p.path === path) && !connectionIds.includes(v))
+				found.push({ path, code: 'unknown_connection' });
+		}
+		return found;
+	});
 
 	function apply(): boolean {
 		touched = true;

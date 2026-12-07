@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { canEdit } from '#lib/auth/rules.js';
+	import { sessionState } from '#lib/auth/session.svelte.js';
+	import { editMode, startEditing } from '#lib/config/mode.svelte.js';
+	import { configState } from '#lib/config/state.svelte.js';
 	import type { Card, SectionLayout } from '#lib/config/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
@@ -37,14 +41,26 @@
 	const now = $derived(result ? Date.now() : 0);
 	// No value yet because /api/values itself fails: say so instead of loading forever.
 	const unreachable = $derived(!result && valuesState.failed);
+	// A card whose connection has no key says where to set it (M4d3).
+	const missingKey = $derived(!unreachable && result?.error?.code === 'missing_secret');
+	/** The connection the card names, for the Connections button. */
+	const connection = $derived.by(() => {
+		const f = entry?.spec.fields.find((x) => x.type === 'connection');
+		const opts = card.options as Record<string, unknown> | null;
+		const v =
+			f && opts && typeof opts === 'object' && Object.hasOwn(opts, f.key) ? opts[f.key] : '';
+		return typeof v === 'string' ? v : '';
+	});
 	const errorText = $derived(
 		unreachable
 			? $t('integration.error.unknown')
-			: result?.error
-				? $t(errorKey(result.error.code), errorParams(result.error, card.type))
-				: value && !readable
-					? $t('integration.error.invalid_value')
-					: ''
+			: missingKey
+				? $t('connections.keyMissing')
+				: result?.error
+					? $t(errorKey(result.error.code), errorParams(result.error, card.type))
+					: value && !readable
+						? $t('integration.error.invalid_value')
+						: ''
 	);
 	// One row: in list sections, and in grid cells one row tall, where the full
 	// view has no room (the stat variant fits on its own).
@@ -107,6 +123,16 @@
 			<p class="error" role="status" title={errorText} data-testid="integration-error">
 				{errorText}
 			</p>
+			{#if missingKey && !oneRow && canEdit(sessionState.current)}
+				<button
+					type="button"
+					class="fix"
+					disabled={configState.status !== 'ready' || editMode.loading}
+					onclick={() => startEditing({ connection })}
+				>
+					{$t('connections.title')}
+				</button>
+			{/if}
 		{/if}
 	{/if}
 </div>
@@ -225,6 +251,17 @@
 		.bar {
 			animation: none;
 		}
+	}
+	.fix {
+		align-self: flex-start;
+		padding: 0.25rem 0.625rem;
+		border: 1px solid var(--border);
+		border-radius: 0.375rem;
+		background: var(--bg);
+		color: inherit;
+		font: inherit;
+		font-size: 0.8125rem;
+		cursor: pointer;
 	}
 	.sr-only {
 		position: absolute;

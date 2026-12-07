@@ -124,7 +124,7 @@
 			<button
 				type="button"
 				class="edit"
-				onclick={startEditing}
+				onclick={() => startEditing()}
 				disabled={configState.status !== 'ready' || editMode.loading}
 			>
 				{$t('menu.edit')}

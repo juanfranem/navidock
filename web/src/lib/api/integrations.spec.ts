@@ -62,6 +62,45 @@ describe('getCatalog', () => {
 		expect(got![0].i18n).toEqual({ en: { news: 'News' } });
 	});
 
+	it('parses the connection spec and keeps connection fields only with one', async () => {
+		const connection = {
+			labelKey: 'conn',
+			fields: [{ key: 'url', type: 'url', labelKey: 'u', required: true }],
+			urlField: 'url',
+			insecureTls: true,
+			secret: { labelKey: 'key', helpKey: 'keyHelp', in: 'header', name: 'X-Key' },
+			testable: true
+		};
+		const linked = {
+			...card,
+			type: 'demo.linked',
+			fields: [{ key: 'connection', type: 'connection', labelKey: 'c', required: true }]
+		};
+		const got = await getCatalog(
+			json({
+				contract: 1,
+				integrations: [
+					{ id: 'demo', version: '1', contract: 1, cards: [linked], i18n: {}, connection },
+					{ id: 'bare', version: '1', contract: 1, cards: [card, linked], i18n: {} },
+					{
+						id: 'odd',
+						version: '1',
+						contract: 1,
+						cards: [linked],
+						i18n: {},
+						connection: { ...connection, secret: { labelKey: 'k', in: 'cookie', name: 'x' } }
+					}
+				]
+			})
+		);
+		expect(got![0].connection).toEqual(connection);
+		expect(got![0].cards.map((c) => c.type)).toEqual(['demo.linked']);
+		expect(got![1].connection).toBeUndefined();
+		expect(got![1].cards.map((c) => c.type)).toEqual(['demo.news']);
+		expect(got![2].connection).toBeUndefined();
+		expect(got![2].cards).toEqual([]);
+	});
+
 	it('returns null on errors', async () => {
 		expect(await getCatalog(json({}, 500))).toBeNull();
 		expect(await getCatalog(json({ contract: 1 }))).toBeNull();
