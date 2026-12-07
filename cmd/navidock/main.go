@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/server"
 	"github.com/juanfranem/navidock/web"
@@ -47,6 +48,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	allowedHosts := fs.String("allowed-hosts", getenv("NAVIDOCK_ALLOWED_HOSTS"),
 		"comma-separated host names allowed besides localhost and IP addresses (env NAVIDOCK_ALLOWED_HOSTS)")
 	healthcheck := fs.Bool("healthcheck", false, "check that the local server is healthy and exit")
+	resetAuth := fs.Bool("reset-auth", false, "turn login off (users are kept, everyone is signed out) and exit; run it while the server is stopped")
+	secureCookies := fs.Bool("secure-cookies", getenv("NAVIDOCK_SECURE_COOKIES") == "true",
+		"mark the session cookie Secure even over plain http, e.g. behind a TLS proxy (env NAVIDOCK_SECURE_COOKIES=true)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -59,17 +63,38 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		return 0
 	}
 
+	if *resetAuth {
+		existed, err := auth.ResetAuth(*dataDir)
+		switch {
+		case err != nil:
+			_, _ = fmt.Fprintln(stderr, "reset-auth failed:", err)
+			return 1
+		case existed:
+			_, _ = fmt.Fprintln(stderr, "login turned off; users kept, all sessions ended")
+		default:
+			_, _ = fmt.Fprintln(stderr, "login was not set up; nothing to reset")
+		}
+		return 0
+	}
+
 	log := slog.New(slog.NewTextHandler(stderr, nil))
+	authSvc, err := auth.Load(*dataDir, auth.Options{})
+	if err != nil {
+		log.Error("cannot load auth state", "data", *dataDir, "err", err)
+		return 1
+	}
 	store, err := config.Load(*dataDir)
 	if err != nil {
 		log.Error("cannot load config", "data", *dataDir, "err", err)
 		return 1
 	}
 	opts := server.Options{
-		Version:      version,
-		Static:       web.FS(),
-		Config:       store,
-		AllowedHosts: server.ParseAllowedHosts(*allowedHosts),
+		Version:       version,
+		Static:        web.FS(),
+		Config:        store,
+		AllowedHosts:  server.ParseAllowedHosts(*allowedHosts),
+		Auth:          authSvc,
+		SecureCookies: *secureCookies,
 	}
 	if err := serve(ctx, *addr, server.New(opts), log); err != nil {
 		log.Error("server stopped", "err", err)

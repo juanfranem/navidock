@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/status"
 )
@@ -27,16 +28,34 @@ type Options struct {
 	AllowedHosts []string
 	// Status runs link status checks; nil means a default checker.
 	Status *status.Checker
-	// Gate guards protected API routes; nil allows everything (ADR 0012).
+	// Auth is the login state. When set, the auth routes are registered and,
+	// unless Gate is set, it guards the protected routes. main always sets it.
+	Auth *auth.Service
+	// SecureCookies sets the Secure flag on the session cookie even over
+	// plain http (NAVIDOCK_SECURE_COOKIES, ADR 0013 Q4).
+	SecureCookies bool
+	// Gate guards protected API routes; nil with no Auth allows everything
+	// (ADR 0012). Tests set it to a fake.
 	Gate Gate
 }
 
 // apiRoutes builds the API mux. Every route is registered as public or
 // protected; the returned list lets tests check that none is missing.
 func apiRoutes(opts Options) (*http.ServeMux, []route) {
-	t := &routeTable{mux: http.NewServeMux(), gate: opts.Gate}
+	gate := opts.Gate
+	if gate == nil && opts.Auth != nil {
+		gate = authGate{opts.Auth}
+	}
+	t := &routeTable{mux: http.NewServeMux(), gate: gate}
 	t.public("/api/health", health(opts.Version))
-	t.public("/api/auth/session", sessionHandler())
+	t.public("/api/auth/session", sessionHandler(opts.Auth))
+	if opts.Auth != nil {
+		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies}
+		t.public("/api/auth/login", a.login)
+		t.public("/api/auth/logout", a.logout)
+		t.writeOnly("/api/auth/settings", a.settings)
+		t.writeOnly("/api/auth/users/{name}/password", a.password)
+	}
 	t.protected("/api/config", configHandler(opts.Config))
 	checker := opts.Status
 	if checker == nil {

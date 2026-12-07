@@ -200,3 +200,81 @@ func TestBadFlag(t *testing.T) {
 		t.Fatalf("exit = %d, want 2", code)
 	}
 }
+
+func TestResetAuth(t *testing.T) {
+	dir := t.TempDir()
+	var out strings.Builder
+	if code := run(t.Context(), []string{"-reset-auth", "-data", dir}, noEnv, &out); code != 0 {
+		t.Fatalf("no auth.json: exit %d, output %s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "login was not set up") {
+		t.Fatalf("output = %q", out.String())
+	}
+
+	authJSON := `{"version":1,"enabled":true,"guestView":false,"users":[{"name":"admin","hash":"x"}]}`
+	if err := os.WriteFile(filepath.Join(dir, "auth.json"), []byte(authJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "sessions.json"), []byte(`{"version":1,"sessions":[]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := run(t.Context(), []string{"-reset-auth", "-data", dir}, noEnv, &out); code != 0 {
+		t.Fatalf("exit %d, output %s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "login turned off") {
+		t.Fatalf("output = %q", out.String())
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, "auth.json"))
+	if !strings.Contains(string(data), `"enabled": false`) || !strings.Contains(string(data), `"admin"`) {
+		t.Fatalf("auth.json = %s, want login off and users kept", data)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "sessions.json")); !os.IsNotExist(err) {
+		t.Fatal("sessions.json not removed")
+	}
+}
+
+func TestCorruptAuthFileStopsStartup(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "auth.json"), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if code := run(t.Context(), []string{"-addr", freeAddr(t), "-data", dir}, noEnv, &out); code != 1 {
+		t.Fatalf("exit %d, want 1; output %s", code, out.String())
+	}
+}
+
+func TestSecureCookiesFromEnv(t *testing.T) {
+	addr := freeAddr(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	env := func(k string) string {
+		if k == "NAVIDOCK_SECURE_COOKIES" {
+			return "true"
+		}
+		return ""
+	}
+	go func() { done <- run(ctx, []string{"-addr", addr, "-data", t.TempDir()}, env, io.Discard) }()
+	defer func() { cancel(); <-done }()
+
+	body := `{"enabled":true,"guestView":false,"admin":{"username":"admin","password":"password1"}}`
+	var res *http.Response
+	var err error
+	for range 50 {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPut, "http://"+addr+"/api/auth/settings", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		res, err = http.DefaultClient.Do(req)
+		if err == nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err != nil {
+		t.Fatalf("server never answered: %v", err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK || len(res.Cookies()) != 1 || !res.Cookies()[0].Secure {
+		t.Fatalf("status %d cookies %v, want a Secure session cookie over http", res.StatusCode, res.Cookies())
+	}
+}
