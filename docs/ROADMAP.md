@@ -44,7 +44,13 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M6c | Home: Frigate connection & events 🔒 | M6a | blocked (needs maintainer) |
 | M6d | Home: camera snapshots 🔒 | M6c | blocked (needs maintainer) |
 | M6e | Home: live camera view 🔒 | M6d | blocked (needs maintainer) |
-| M7 | Unraid & YouTube | M4d3 | todo |
+| M6 | Home: Home Assistant & Frigate 🔒 | M4d3 | todo |
+| M7a | YouTube: latest videos from channels (no key) | M4e | todo |
+| M7b | Unraid: connection, status view & array card 🔒 | M4d3 | todo |
+| M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | todo |
+| M7d | Unraid: start/stop containers & VMs 🔒🏛 | M7c | todo |
+| M7e | YouTube: thumbnails 🔒 | M7a | todo |
+| M7f | YouTube: import subscriptions from Google Takeout | M7a | todo |
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |
 | M8c | Plugins: runtime & loading installed plugins 🔒 | M8b | done |
@@ -122,6 +128,13 @@ Designed and split: HA is read over REST with one `GET /api/states/<id>` per ent
 
 ## M7 — Unraid & YouTube
 **Unraid** (array, disks, docker containers, VMs), **YouTube** (subscriptions feed / recommended videos).
+Designed and split: YouTube through the public channel feeds with the news parser moved to a shared `feed` package ([ADR 0040](adr/0040-youtube-channel-feeds.md); recommendations have no official API), Unraid through its GraphQL API with an `x-api-key` connection ([ADR 0041](adr/0041-unraid-graphql-api.md)), and a new `status` view for rows with a state, usage and temperature ([ADR 0042](adr/0042-status-view.md)). Security questions Q1–Q4 (thumbnails, own subscriptions/OAuth, Unraid key scope, container/VM actions) are in the [M7a spec](specs/m7a-youtube-channels.md#open-security-decisions-m7); **M7a and M7f do not depend on them**:
+- **M7a — YouTube: latest videos from channels** ([spec](specs/m7a-youtube-channels.md)): `internal/integration/feed` shared with news (no behaviour change), `youtube.videos` card (≤ 50 channel/playlist ids or URLs, `limit`, Shorts hidden by default), fixed origin `https://www.youtube.com`, ordered by `published`, `list` view + `stat` (videos in the last 24 h). No key, no images.
+- **M7b — Unraid: connection, status view & array card 🔒** (Q3): `unraid` connection (`url`, `insecureTls`, API key in `x-api-key`, Test with `info.os.hostname`), the `status` view (Go/TS checkers on shared cases, `StatusView` renderer, 7 translated states), `unraid.array` card (array state and capacity as summary, parity/data/cache disks with state, usage and temperature; `stat` = used %). Fixtures shaped by the published GraphQL schema.
+- **M7c — Unraid: Docker containers & VMs 🔒** (Q3): `unraid.docker` (state, web UI link) and `unraid.vms` cards on the `status` view, `stat` = running/total, partial GraphQL errors (VMs disabled) handled.
+- **M7d — Unraid: start/stop containers & VMs 🔒🏛** (Q4): needs a host "card action" contract (write-class route, CSRF, confirmation) shared with M6's Home Assistant toggles; designed by the architect after Q4 is answered and M6's design is known. Dropped if Q4 = A.
+- **M7e — YouTube: thumbnails 🔒** (Q1): browser-loaded behind the remote-icons setting (B) or server-proxied (C); a `list` item thumbnail or a small `videos` view, decided in its spec. Dropped if Q1 = A.
+- **M7f — YouTube: import subscriptions from Google Takeout**: read `subscriptions.csv` in the browser and fill the channels field (splitting into several cards above 50 channels); nothing uploaded but the ids. Data API key or OAuth variants only if Q2 = B/C (new sub-milestone then).
 
 ## M8 — External plugins from GitHub URL 🔒🏛
 Install cards/integrations from a GitHub repo URL (like Jellyfin plugin repositories): manifest format, versioning, sandboxing model, update flow.
