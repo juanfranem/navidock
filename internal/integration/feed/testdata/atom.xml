@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <title type="text">Example Feed</title>
+  <link href="http://example.org/"/>
+  <updated>2003-12-13T18:30:02Z</updated>
+  <id>urn:uuid:60a76c80-d399-11d9-b93C-0003939e0af6</id>
+  <entry>
+    <title>Atom-Powered Robots Run Amok</title>
+    <media:title>Wrong title from another namespace</media:title>
+    <link rel="edit" href="/edit/1"/>
+    <link href="/2003/12/13/atom03"/>
+    <id>urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a</id>
+    <updated>2003-12-13T18:30:02Z</updated>
+    <published>2003-12-01T10:00:00+01:00</published>
+    <summary>Some text.</summary>
+  </entry>
+  <entry>
+    <title type="html">Robots &lt;b&gt;win&lt;/b&gt; again</title>
+    <link rel="alternate" type="text/html" href="https://example.org/robots-win"/>
+    <id>urn:uuid:2</id>
+    <published>2003-12-14T09:00:00-05:00</published>
+    <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>First <em>paragraph</em>.</p><p>Second&#160;one.</p></div></content>
+  </entry>
+  <entry>
+    <title type="text">Plain &lt;not a tag&gt; title</title>
+    <link rel="alternate" href="http://example.org/plain"/>
+    <id>urn:uuid:3</id>
+    <updated>not a date</updated>
+    <summary type="html">&lt;p&gt;Line one&lt;br/&gt;line two&lt;/p&gt;</summary>
+  </entry>
+</feed>

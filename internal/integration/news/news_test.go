@@ -7,10 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
-	"runtime"
-	"runtime/debug"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -320,72 +317,6 @@ func TestValueStaysUnderTheCap(t *testing.T) {
 	}
 }
 
-func TestParseRSSDate(t *testing.T) {
-	cases := map[string]string{
-		"Tue, 03 Jun 2003 09:39:21 GMT":  "2003-06-03T09:39:21Z",
-		"Tue, 3 Jun 2003 09:39:21 +0200": "2003-06-03T07:39:21Z",
-		"03 Jun 2003 09:39 PST":          "2003-06-03T17:39:00Z",
-		"Sat, 07 Sep 02 00:00:01 EDT":    "2002-09-07T04:00:01Z",
-		"wed, 07 sep 2022 10:00:00 ut":   "2022-09-07T10:00:00Z",
-		"2024-01-02T03:04:05+01:00":      "2024-01-02T02:04:05Z",
-		"03 Jun 2003 09:39:21 A":         "",
-		"03 Jun 2003":                    "",
-		"yesterday":                      "",
-	}
-	for in, want := range cases {
-		got, ok := parseRSSDate(in)
-		s := ""
-		if ok {
-			s = got.UTC().Format(time.RFC3339)
-		}
-		if s != want {
-			t.Errorf("%q = %q, want %q", in, s, want)
-		}
-	}
-}
-
-func TestHTMLToText(t *testing.T) {
-	cases := map[string]string{
-		"plain":                                  "plain",
-		"a <b>bold</b> word":                     "a bold word",
-		"one<br>two<br/>three<p>four</p>":        "one two three four",
-		"x<script>alert('<p>')</script>y":        "xy",
-		"x<STYLE type='a>b'>p{}</Style>y":        "xy",
-		"a < b and c > d":                        "a < b and c > d",
-		"&lt;tag&gt; &amp;amp; &eacute; &#8364;": "<tag> &amp; é €",
-		"keep <!-- a comment --> going":          "keep going",
-		"<a href=\"x>y\">link</a>":               "link",
-		"cut <unterminated":                      "cut",
-		"  lots \n\t of   space ":                "lots of space",
-		"x<script>never closed":                  "x",
-		"İ<script>x</SCRİPT>after</script>y":     "İy",
-	}
-	for in, want := range cases {
-		if got := htmlToText(in); got != want {
-			t.Errorf("%q = %q, want %q", in, got, want)
-		}
-	}
-}
-
-func TestResolve(t *testing.T) {
-	base, _ := url.Parse("https://example.org/feeds/main.xml")
-	cases := map[string]string{
-		"/a":                     "https://example.org/a",
-		"b":                      "https://example.org/feeds/b",
-		"http://other.example/c": "http://other.example/c",
-		"javascript:alert(1)":    "",
-		"mailto:a@example.org":   "",
-		"//cdn.example/d":        "https://cdn.example/d",
-		"":                       "",
-		" \t ":                   "",
-	}
-	for in, want := range cases {
-		if got := resolve(base, in); got != want {
-			t.Errorf("%q = %q, want %q", in, got, want)
-		}
-	}
-}
-
 // An empty link is no link: it would resolve to the feed's own address, and
 // every such item would then look like a duplicate of the first.
 func TestEmptyLinks(t *testing.T) {
@@ -426,93 +357,5 @@ func TestPublicAndLocalSourcesInOneCard(t *testing.T) {
 		if len(items) != 7 {
 			t.Fatalf("got %d items, want 4 + 3: %+v", len(items), items)
 		}
-	}
-}
-
-// A hostile body stays cheap to parse: the parser keeps only what a card
-// shows (at most maxItemsPerFeed items), and the shapes encoding/xml would
-// hold all at once (thousands of attributes on a tag, deep nesting) are
-// refused before parsing. The heap is sampled during the parse, so the peak
-// is bounded, not only what is left after it.
-func TestParseMemoryIsBounded(t *testing.T) {
-	const size = 2 << 20
-	// Bodies are built inside their subtest, so only one is in memory, and
-	// the collector runs at its default pace whatever GOGC the run has.
-	defer debug.SetGCPercent(debug.SetGCPercent(100))
-	pad := func(prefix, unit, suffix string) func() []byte {
-		return func() []byte {
-			n := (size - len(prefix) - len(suffix)) / len(unit)
-			return []byte(prefix + strings.Repeat(unit, n) + suffix)
-		}
-	}
-	rss := `<rss version="2.0"><channel><title>T</title><item><title>x</title>`
-	xhtml := `<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>e</title><content type="xhtml"><div>`
-	cases := []struct {
-		name    string
-		body    func() []byte
-		refused bool
-	}{
-		{"empty elements in one item", pad(rss, `<a/>`, `</item></channel></rss>`), false},
-		{"empty items", pad(`<rss version="2.0"><channel><title>T</title>`, `<item/>`, `</channel></rss>`), false},
-		{"atom entries", pad(`<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title>`, `<entry><title>e</title></entry>`, `</feed>`), false},
-		{"wide xhtml", pad(xhtml, `<p>x</p>`, `</div></content></entry></feed>`), false},
-		{"equals signs in CDATA", pad(rss+`<description><![CDATA[`, `a=1 `, `]]></description></item></channel></rss>`), false},
-		{"many attributes", pad(`<rss version="2.0"><channel><title a="1"`, ` a="1"`, `>T</title></channel></rss>`), true},
-		{"many attributes hiding behind quoted >", pad(rss+`<a`, ` b=">"`, `/></item></channel></rss>`), true},
-		{"deep nesting", pad(rss, `<a>`, ``), true},
-		{"deep xhtml", pad(xhtml, `<a>`, ``), true},
-		{"deep nesting behind an unclosed DOCTYPE bracket", pad(`<!DOCTYPE x [>`+rss, `<a>`, `]>`), true},
-		{"many attributes behind an unclosed DOCTYPE bracket", pad(`<!DOCTYPE x [>`+rss+`<a`, ` b=">"`, `/></item></channel></rss>`), true},
-		{"deep nesting behind a comment in a DOCTYPE", pad(`<!DOCTYPE x <!-- ' -->>`+rss, `<a>`, `'>`), true},
-		{"many attributes behind a comment in a DOCTYPE", pad(`<!DOCTYPE x <!-- ' -->>`+rss+`<a`, ` b="1"`, `/><b>'></b></item></channel></rss>`), true},
-		{"markup in a DOCTYPE", pad(`<!DOCTYPE x <y> >`+rss, `<a/>`, `</item></channel></rss>`), true},
-		{"plain DOCTYPE", pad(`<!DOCTYPE rss SYSTEM "x">`+rss, `<a/>`, `</item></channel></rss>`), false},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			body := c.body()
-			runtime.GC()
-			var before runtime.MemStats
-			runtime.ReadMemStats(&before)
-			var peak atomic.Uint64
-			done := make(chan struct{})
-			go func() {
-				var m runtime.MemStats
-				for {
-					select {
-					case <-done:
-						return
-					case <-time.After(time.Millisecond):
-						runtime.ReadMemStats(&m)
-						if m.HeapAlloc > peak.Load() {
-							peak.Store(m.HeapAlloc)
-						}
-					}
-				}
-			}()
-			f, err := parse(body, nil)
-			close(done)
-			if (err != nil) != c.refused {
-				t.Fatalf("err = %v, want refused: %v", err, c.refused)
-			}
-			if len(f.items) > maxItemsPerFeed {
-				t.Fatalf("kept %d items", len(f.items))
-			}
-			if grew := int64(peak.Load()) - int64(before.HeapAlloc); grew > 24<<20 {
-				t.Fatalf("heap peaked %d MiB above the start", grew>>20)
-			}
-			runtime.KeepAlive(f)
-		})
-	}
-}
-
-// Script and style text inside Atom xhtml never reaches the card.
-func TestXHTMLDropsScriptAndStyle(t *testing.T) {
-	body := `<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><entry><title>A</title>
-		<content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Hi</p><style>p{color:red}</style><script>track()</script><p>there</p></div></content>
-		</entry></feed>`
-	f, err := parse([]byte(body), nil)
-	if err != nil || len(f.items) != 1 || f.items[0].summary != "Hi there" {
-		t.Fatalf("got %+v, %v", f.items, err)
 	}
 }
