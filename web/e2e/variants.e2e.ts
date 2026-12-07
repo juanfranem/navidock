@@ -128,7 +128,7 @@ test('card style and section layout are set in the forms', async ({ page, reques
 
 	await save(page);
 	const doc = await serverDoc(request);
-	expect(doc.version).toBe(5);
+	expect(doc.version).toBe(6);
 	expect(media(doc).layout).toBe('list');
 	expect(media(doc).cards.map((c) => c.variant)).toEqual([undefined, 'tile', undefined]);
 	expect(media(doc).cards[0]).toMatchObject({ w: 2, h: 1 });

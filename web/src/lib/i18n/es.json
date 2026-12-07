@@ -126,5 +126,9 @@
 	"form.variant.tile": "Mosaico",
 	"form.layout": "Disposición",
 	"form.layout.grid": "Cuadrícula",
-	"form.layout.list": "Lista"
+	"form.layout.list": "Lista",
+	"edit.customCss": "CSS personalizado",
+	"form.css": "CSS",
+	"form.cssHint": "Se aplica al guardar. Si rompe la página, ábrela con ?safe al final de la dirección para desactivarlo un momento.",
+	"safe.notice": "Modo seguro: tu CSS personalizado está desactivado. Recarga la página sin ?safe para volver a usarlo."
 }
