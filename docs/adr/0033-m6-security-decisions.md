@@ -73,4 +73,4 @@ ADR 0019 Q1 = A already covers "Home Assistant long-lived tokens". Confirm it ap
 - **M6e — Live view:** Q8.
 
 ## Decisions
-Pending.
+Answered in [#60](https://github.com/juanfranem/navidock/issues/60); see the status line at the top: Q1 = A, Q2 = B, Q3 = A, Q4 = B, Q5 = A, Q6 = A, Q7 = B, Q8 = A.
