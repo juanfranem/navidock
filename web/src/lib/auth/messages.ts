@@ -1,0 +1,38 @@
+import type { AuthError } from '#lib/api/auth.js';
+import type { MessageKey } from '#lib/i18n/index.js';
+
+export type Message = { key: MessageKey; params?: Record<string, number> };
+
+/** The translated message for a failed auth call. */
+export function authMessage(error: AuthError): Message {
+	switch (error.kind) {
+		case 'invalid_credentials':
+			return { key: 'auth.invalidCredentials' };
+		case 'too_many_attempts':
+			return {
+				key: 'auth.tooMany',
+				params: { minutes: Math.max(1, Math.ceil(error.retryAfter / 60)) }
+			};
+		case 'busy':
+			return { key: 'auth.busy' };
+		case 'unauthenticated':
+			return { key: 'errors.unauthenticated' };
+		case 'network':
+			return { key: 'auth.failed' };
+		default:
+			return { key: 'auth.error' };
+	}
+}
+
+/** The message for a server field code (422 details). */
+export function fieldMessage(code: string): MessageKey {
+	switch (code) {
+		case 'invalid_username':
+			return 'auth.invalidUsername';
+		case 'password_too_short':
+			return 'auth.passwordTooShort';
+		case 'password_too_long':
+			return 'auth.passwordTooLong';
+	}
+	return 'auth.error';
+}

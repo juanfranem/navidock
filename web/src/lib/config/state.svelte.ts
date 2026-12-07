@@ -1,7 +1,8 @@
 import { getConfig, putConfig, type ApiError, type ConfigResult } from '#lib/api/config.js';
 import type { ConfigDocument } from './types.js';
 
-type Status = 'loading' | 'ready' | 'error';
+/** 'unauthenticated': login is on and this visitor may not view (401). */
+type Status = 'loading' | 'ready' | 'error' | 'unauthenticated';
 
 /** The dashboard document shared by every page, loaded once on start. */
 class ConfigState {
@@ -27,7 +28,7 @@ class ConfigState {
 		this.status = 'loading';
 		const res = await getConfig();
 		if (res.ok) this.accept(res);
-		else this.status = 'error';
+		else this.status = res.error.kind === 'unauthenticated' ? 'unauthenticated' : 'error';
 	}
 
 	/** Replaces the whole document; returns the error, or null on success. */

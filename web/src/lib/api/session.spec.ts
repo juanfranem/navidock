@@ -5,16 +5,24 @@ function reply(status: number, body: string) {
 	return vi.fn(() => Promise.resolve(new Response(body, { status })));
 }
 
-const off = { enabled: false, user: null };
+const off = { enabled: false, guestView: false, user: null };
 
 describe('getSession', () => {
 	it('parses the session', async () => {
-		const f = reply(200, '{"enabled":true,"user":{"name":"ana"}}');
-		expect(await getSession(f)).toEqual({ enabled: true, user: { name: 'ana' } });
+		const f = reply(200, '{"enabled":true,"guestView":true,"user":{"name":"ana"}}');
+		expect(await getSession(f)).toEqual({ enabled: true, guestView: true, user: { name: 'ana' } });
 		expect(f).toHaveBeenCalledWith(
 			'/api/auth/session',
 			expect.objectContaining({ cache: 'no-store' })
 		);
+	});
+
+	it('reads a missing guestView as false', async () => {
+		expect(await getSession(reply(200, '{"enabled":true,"user":null}'))).toEqual({
+			enabled: true,
+			guestView: false,
+			user: null
+		});
 	});
 
 	it('parses login off', async () => {

@@ -17,6 +17,7 @@
 	import CardDialog from './CardDialog.svelte';
 	import { locate } from './paths.js';
 	import SectionDialog from './SectionDialog.svelte';
+	import LoginDialog from './LoginDialog.svelte';
 	import SettingsDialog from './SettingsDialog.svelte';
 	import ThemeDialog from './ThemeDialog.svelte';
 	import CustomCssDialog from './CustomCssDialog.svelte';
@@ -123,7 +124,8 @@
 		| { kind: 'card'; section: string; id?: string; value: CardValue }
 		| { kind: 'settings' }
 		| { kind: 'theme' }
-		| { kind: 'customCss' };
+		| { kind: 'customCss' }
+		| { kind: 'login' };
 	let form = $state<Form | null>(null);
 
 	const otherSlugs = (exceptId?: string) =>
@@ -467,6 +469,9 @@
 	<button type="button" onclick={() => (form = { kind: 'customCss' })}>
 		{$t('edit.customCss')}
 	</button>
+	<button type="button" onclick={() => (form = { kind: 'login' })}>
+		{$t('edit.usersLogin')}
+	</button>
 	<span class="spacer"></span>
 	<button type="button" onclick={cancel}>{$t('edit.cancel')}</button>
 	<button type="button" class="primary" onclick={save} disabled={!editor.dirty || editor.saving}>
@@ -642,6 +647,8 @@
 		onclose={() => (form = null)}
 		ondelete={f.id ? () => deleteCard(f.id!, f.value.options.label) : undefined}
 	/>
+{:else if form?.kind === 'login'}
+	<LoginDialog onclose={() => (form = null)} />
 {:else if form?.kind === 'settings'}
 	<SettingsDialog
 		blockRemoteIcons={draft.settings?.blockRemoteIcons === true}

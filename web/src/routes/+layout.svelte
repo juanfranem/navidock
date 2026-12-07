@@ -1,11 +1,15 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import { fetchHealth, type Health } from '#lib/api/health.js';
 	import BoardNav from '#lib/components/BoardNav.svelte';
 	import ImportExport from '#lib/components/ImportExport.svelte';
-	import { editMode, startEditing } from '#lib/config/mode.svelte.js';
+	import UserMenu from '#lib/auth/UserMenu.svelte';
+	import { canEdit, mustSignIn, showSignIn } from '#lib/auth/rules.js';
+	import { sessionState } from '#lib/auth/session.svelte.js';
+	import { editMode, startEditing, stopEditing } from '#lib/config/mode.svelte.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import { detectLocale, locale, t } from '#lib/i18n/index.js';
 	import { applyTheme } from '#lib/theme/apply.js';
@@ -17,7 +21,41 @@
 	let { children }: LayoutProps = $props();
 
 	locale.set(detectLocale(navigator.languages));
-	void configState.load();
+
+	const onLogin = $derived(page.route.id === '/login');
+	const loginHref = () =>
+		`${resolve('/login')}?next=${encodeURIComponent(location.pathname + location.search)}`;
+
+	void sessionState.load();
+
+	// The session decides first: visitors who may not view go to the sign-in
+	// page instead of loading the dashboard (ADR 0013 Q1). The dashboard is
+	// (re)loaded whenever who is signed in changes: sign in, sign out, login
+	// turned on or off.
+	let loadedFor: string | undefined;
+	$effect(() => {
+		if (!sessionState.loaded || onLogin) return;
+		const s = sessionState.current;
+		// Signed out (or login turned on) while editing: the draft belongs to
+		// the old session, so close the editor.
+		if (!canEdit(s) && editMode.editor) stopEditing();
+		if (mustSignIn(s)) {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() starts with resolve('/login')
+			void goto(loginHref(), { replaceState: true });
+			return;
+		}
+		const key = `${s.enabled}:${s.user?.name ?? ''}`;
+		if (key !== loadedFor) {
+			loadedFor = key;
+			void configState.load();
+		}
+	});
+
+	// A 401 means the session ended or login was turned on meanwhile: ask
+	// again; the effect above then redirects or reloads.
+	$effect(() => {
+		if (configState.status === 'unauthenticated') void sessionState.load();
+	});
 
 	let health = $state<Health | undefined>();
 	void fetchHealth().then((h) => (health = h));
@@ -69,40 +107,52 @@
 	<p class="safe" role="status">{$t('safe.notice')}</p>
 {/if}
 
-<header>
-	<a class="brand" href={resolve('/')}>{$t('app.title')}</a>
-	<BoardNav {boards} {activeSlug} />
-	{#if !editMode.editor}
-		<button
-			type="button"
-			class="edit"
-			onclick={startEditing}
-			disabled={configState.status !== 'ready' || editMode.loading}
-		>
-			{$t('menu.edit')}
-		</button>
-		{#if editMode.failed}
-			<p class="edit-error" role="alert">{$t('edit.loadFailed')}</p>
+{#if onLogin}
+	<main>
+		{@render children()}
+	</main>
+{:else}
+	<header>
+		<a class="brand" href={resolve('/')}>{$t('app.title')}</a>
+		<BoardNav {boards} {activeSlug} />
+		{#if !editMode.editor && canEdit(sessionState.current)}
+			<button
+				type="button"
+				class="edit"
+				onclick={startEditing}
+				disabled={configState.status !== 'ready' || editMode.loading}
+			>
+				{$t('menu.edit')}
+			</button>
+			{#if editMode.failed}
+				<p class="edit-error" role="alert">{$t('edit.loadFailed')}</p>
+			{/if}
+			<ImportExport />
 		{/if}
-		<ImportExport />
-	{/if}
-</header>
-
-<main>
-	{@render children()}
-</main>
-
-<footer>
-	<p role="status" data-testid="health">
-		{#if health === undefined}
-			{$t('health.checking')}
-		{:else if health.ok}
-			{$t('health.ok', { version: health.version })}
-		{:else}
-			{$t('health.error')}
+		{#if sessionState.current.user}
+			<UserMenu name={sessionState.current.user.name} />
+		{:else if sessionState.loaded && showSignIn(sessionState.current)}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() starts with resolve('/login') -->
+			<a class="sign-in" href={loginHref()}>{$t('auth.signIn')}</a>
 		{/if}
-	</p>
-</footer>
+	</header>
+
+	<main>
+		{@render children()}
+	</main>
+
+	<footer>
+		<p role="status" data-testid="health">
+			{#if health === undefined}
+				{$t('health.checking')}
+			{:else if health.ok}
+				{$t('health.ok', { version: health.version })}
+			{:else}
+				{$t('health.error')}
+			{/if}
+		</p>
+	</footer>
+{/if}
 
 <style>
 	:global(*, *::before, *::after) {
@@ -142,6 +192,13 @@
 		color: var(--accent-fg);
 		font: inherit;
 		cursor: pointer;
+	}
+	.sign-in {
+		padding: 0.375rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		color: inherit;
+		text-decoration: none;
 	}
 	.edit-error {
 		margin: 0;

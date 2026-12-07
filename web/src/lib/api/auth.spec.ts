@@ -1,0 +1,130 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+	changePassword,
+	getAuthSettings,
+	login,
+	logout,
+	putAuthSettings,
+	safeReturnPath
+} from './auth';
+
+function reply(status: number, body = '', headers: Record<string, string> = {}) {
+	return vi.fn(() => Promise.resolve(new Response(body || null, { status, headers })));
+}
+const offline = () => vi.fn(() => Promise.reject(new Error('offline')));
+
+describe('login', () => {
+	it('posts JSON and succeeds on 204', async () => {
+		const f = reply(204);
+		expect(await login('ana', 'pw', f)).toEqual({ ok: true });
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/login',
+			expect.objectContaining({
+				method: 'POST',
+				body: '{"username":"ana","password":"pw"}',
+				headers: { 'Content-Type': 'application/json' }
+			})
+		);
+	});
+
+	it('maps errors', async () => {
+		expect(await login('a', 'b', reply(401, '{"error":"invalid_credentials"}'))).toEqual({
+			ok: false,
+			error: { kind: 'invalid_credentials' }
+		});
+		expect(
+			await login('a', 'b', reply(429, '{"error":"too_many_attempts"}', { 'Retry-After': '900' }))
+		).toEqual({ ok: false, error: { kind: 'too_many_attempts', retryAfter: 900 } });
+		expect(await login('a', 'b', reply(409, '{"error":"login_disabled"}'))).toEqual({
+			ok: false,
+			error: { kind: 'login_disabled' }
+		});
+		expect(await login('a', 'b', offline())).toEqual({ ok: false, error: { kind: 'network' } });
+		expect(await login('a', 'b', reply(500))).toEqual({
+			ok: false,
+			error: { kind: 'http', status: 500 }
+		});
+	});
+});
+
+describe('logout', () => {
+	it('posts to logout', async () => {
+		const f = reply(204);
+		expect(await logout(f)).toEqual({ ok: true });
+		expect(f).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));
+	});
+});
+
+describe('auth settings', () => {
+	it('reads settings', async () => {
+		const f = reply(200, '{"enabled":true,"guestView":false,"hasUsers":true}');
+		expect(await getAuthSettings(f)).toEqual({
+			ok: true,
+			value: { enabled: true, guestView: false, hasUsers: true }
+		});
+		expect(await getAuthSettings(reply(401, '{"error":"unauthenticated"}'))).toEqual({
+			ok: false,
+			error: { kind: 'unauthenticated' }
+		});
+	});
+
+	it('puts settings and maps field errors', async () => {
+		const f = reply(200, '{"enabled":true,"guestView":true,"hasUsers":true}');
+		const body = { enabled: true, guestView: true, admin: { username: 'ana', password: 'pw' } };
+		expect(await putAuthSettings(body, f)).toEqual({
+			ok: true,
+			value: { enabled: true, guestView: true, hasUsers: true }
+		});
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/settings',
+			expect.objectContaining({ method: 'PUT', body: JSON.stringify(body) })
+		);
+		const bad = reply(
+			422,
+			'{"error":"invalid_settings","details":[{"path":"admin.username","code":"invalid_username"}]}'
+		);
+		expect(await putAuthSettings(body, bad)).toEqual({
+			ok: false,
+			error: { kind: 'invalid', details: [{ path: 'admin.username', code: 'invalid_username' }] }
+		});
+	});
+});
+
+describe('changePassword', () => {
+	it('puts to the user path', async () => {
+		const f = reply(204);
+		expect(await changePassword('ana.b', 'old', 'new', f)).toEqual({ ok: true });
+		expect(f).toHaveBeenCalledWith(
+			'/api/auth/users/ana.b/password',
+			expect.objectContaining({ method: 'PUT', body: '{"current":"old","new":"new"}' })
+		);
+	});
+});
+
+describe('safeReturnPath', () => {
+	it.each([
+		['/', '/'],
+		['/b/home', '/b/home'],
+		['/b/home?x=1#y', '/b/home?x=1#y'],
+		['//evil.example', '/'],
+		['/\\evil.example', '/'],
+		['https://evil.example', '/'],
+		['javascript:alert(1)', '/'],
+		['b/home', '/'],
+		['', '/'],
+		[null, '/'],
+		['/login', '/'],
+		['/login?next=/x', '/'],
+		['/\t/evil.example', '/'],
+		['/\n/evil.example', '/'],
+		['/\r\\evil.example', '/'],
+		[decodeURIComponent('%2F%09%2Fevil.example'), '/'],
+		['/%2F/evil.example', '/%2F/evil.example'],
+		['/./b/home', '/b/home'],
+		['/.//evil.example', '/'],
+		['/x/..//evil.example', '/'],
+		['/b/..//evil.example?x#y', '/']
+	])('%s → %s', (input, want) => {
+		expect(safeReturnPath(input)).toBe(want);
+	});
+});
