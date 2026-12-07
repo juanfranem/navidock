@@ -232,5 +232,6 @@
 	"auth.passwordReset": "Nueva contraseña guardada para «{name}».",
 	"auth.lastUser": "No se puede eliminar el último usuario.",
 	"auth.unknownUser": "Ese usuario ya no existe.",
-	"auth.usernameTaken": "Ese nombre de usuario ya existe."
+	"auth.usernameTaken": "Ese nombre de usuario ya existe.",
+	"edit.plugins": "Plugins"
 }
