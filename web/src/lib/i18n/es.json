@@ -207,5 +207,21 @@
 	"condition.sleet": "Aguanieve",
 	"condition.hail": "Granizo",
 	"condition.windy": "Viento",
-	"condition.unknown": "Tiempo desconocido"
+	"condition.unknown": "Tiempo desconocido",
+	"auth.users": "Usuarios",
+	"auth.you": "tú",
+	"auth.addUser": "Añadir usuario",
+	"auth.resetPassword": "Restablecer contraseña",
+	"auth.resetPasswordFor": "Nueva contraseña para {name}",
+	"auth.resetHint": "No hace falta su contraseña actual. Se cerrarán todas sus sesiones.",
+	"auth.removeUser": "Eliminar",
+	"auth.removeUserLabel": "Eliminar a {name}",
+	"auth.removeUserConfirm": "¿Eliminar al usuario «{name}»? Sus sesiones se cierran al momento.",
+	"auth.removeSelfConfirm": "¿Eliminar tu propio usuario «{name}»? Se cerrará tu sesión.",
+	"auth.userAdded": "Usuario «{name}» añadido.",
+	"auth.userRemoved": "Usuario «{name}» eliminado.",
+	"auth.passwordReset": "Nueva contraseña guardada para «{name}».",
+	"auth.lastUser": "No se puede eliminar el último usuario.",
+	"auth.unknownUser": "Ese usuario ya no existe.",
+	"auth.usernameTaken": "Ese nombre de usuario ya existe."
 }

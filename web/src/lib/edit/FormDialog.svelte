@@ -41,6 +41,8 @@
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
+		// A dialog opened from inside another one must not submit the outer form.
+		e.stopPropagation();
 		if (busy) return;
 		busy = true;
 		let ok: boolean;

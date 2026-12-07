@@ -213,3 +213,96 @@ test('a user named by the trusted proxy is signed in without a password', async 
 	await expect(page.getByRole('button', { name: 'Change password' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 });
+
+/** A second user for the M3c tests; removed first in case a run was cut short. */
+async function freshBob(page: Page) {
+	await page.request.delete('/api/auth/users/bob');
+	const res = await page.request.post('/api/auth/users', {
+		data: { username: 'bob', password: 'password2' }
+	});
+	if (!res.ok()) throw new Error(`adding bob failed: ${res.status()}`);
+}
+
+async function openUsers(page: Page) {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('button', { name: 'Users & login' }).click();
+	return page.getByRole('dialog', { name: 'Users & login' });
+}
+
+test('signed-in users add, reset and remove users', async ({ page, browser }) => {
+	await loginOn(page, false);
+	await page.request.delete('/api/auth/users/bob');
+	const dlg = await openUsers(page);
+	await expect(dlg.getByRole('listitem')).toHaveText([`${USER} (you)`]);
+	// The only user cannot be removed, and your own password is changed from the account menu.
+	await expect(dlg.getByRole('button', { name: `Remove ${USER}` })).toHaveCount(0);
+	await expect(dlg.getByRole('button', { name: `New password for ${USER}` })).toHaveCount(0);
+
+	await dlg.getByRole('button', { name: 'Add user' }).click();
+	const add = page.getByRole('dialog', { name: 'Add user' });
+	await add.getByLabel('Username').fill('Bob');
+	await add.getByLabel('Password', { exact: true }).fill('short');
+	await add.getByLabel('Repeat the new password').fill('short');
+	await add.getByRole('button', { name: 'Apply' }).click();
+	await expect(add.getByText('Use at least 8 characters.')).toBeVisible();
+	await add.getByLabel('Password', { exact: true }).fill('password2');
+	await add.getByLabel('Repeat the new password').fill('password2');
+	await add.getByRole('button', { name: 'Apply' }).click();
+	await expect(add).toBeHidden();
+	await expect(dlg.getByRole('status')).toHaveText('User "bob" added.');
+	await expect(dlg.getByRole('listitem')).toHaveCount(2);
+	await expect(dlg.getByRole('listitem').nth(1)).toContainText('bob');
+	await expect(dlg.getByRole('button', { name: `Remove ${USER}` })).toBeVisible();
+
+	await dlg.getByRole('button', { name: 'Add user' }).click();
+	await add.getByLabel('Username').fill('bob');
+	await add.getByLabel('Password', { exact: true }).fill('password2');
+	await add.getByLabel('Repeat the new password').fill('password2');
+	await add.getByRole('button', { name: 'Apply' }).click();
+	await expect(add.getByText('That username is already taken.')).toBeVisible();
+	await add.getByRole('button', { name: 'Cancel' }).click();
+	await expect(dlg).toBeVisible();
+
+	// Bob signs in elsewhere; a reset ends that session and replaces the password.
+	const other = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+	const signIn = (password: string) =>
+		other.request.post('/api/auth/login', { data: { username: 'bob', password } });
+	expect((await signIn('password2')).status()).toBe(204);
+	await dlg.getByRole('button', { name: 'New password for bob' }).click();
+	const reset = page.getByRole('dialog', { name: 'New password for bob' });
+	await reset.getByLabel('New password', { exact: true }).fill('password3');
+	await reset.getByLabel('Repeat the new password').fill('password3');
+	await reset.getByRole('button', { name: 'Apply' }).click();
+	await expect(reset).toBeHidden();
+	await expect(dlg.getByRole('status')).toHaveText('New password set for "bob".');
+	expect((await other.request.get('/api/auth/users')).status()).toBe(401);
+	expect((await signIn('password2')).status()).toBe(401);
+	expect((await signIn('password3')).status()).toBe(204);
+	await other.close();
+
+	page.once('dialog', (d) => void d.accept());
+	await dlg.getByRole('button', { name: 'Remove bob' }).click();
+	await expect(dlg.getByRole('status')).toHaveText('User "bob" removed.');
+	await expect(dlg.getByRole('listitem')).toHaveText([`${USER} (you)`]);
+});
+
+test('removing your own user signs you out', async ({ page, browser }) => {
+	await loginOn(page, false);
+	await freshBob(page);
+	const ctx = await browser.newContext({
+		baseURL: test.info().project.use.baseURL,
+		locale: 'en-US'
+	});
+	const bob = await ctx.newPage();
+	await bob.request.post('/api/auth/login', { data: { username: 'bob', password: 'password2' } });
+	const dlg = await openUsers(bob);
+	await expect(dlg.getByRole('listitem').filter({ hasText: 'bob (you)' })).toBeVisible();
+	bob.once('dialog', (d) => {
+		expect(d.message()).toBe('Remove your own user "bob"? You will be signed out.');
+		void d.accept();
+	});
+	await dlg.getByRole('button', { name: 'Remove bob' }).click();
+	await expect(bob).toHaveURL(/\/login/);
+	await ctx.close();
+});

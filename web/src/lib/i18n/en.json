@@ -207,5 +207,21 @@
 	"condition.sleet": "Sleet",
 	"condition.hail": "Hail",
 	"condition.windy": "Windy",
-	"condition.unknown": "Unknown weather"
+	"condition.unknown": "Unknown weather",
+	"auth.users": "Users",
+	"auth.you": "you",
+	"auth.addUser": "Add user",
+	"auth.resetPassword": "Reset password",
+	"auth.resetPasswordFor": "New password for {name}",
+	"auth.resetHint": "Their current password is not needed. They are signed out everywhere.",
+	"auth.removeUser": "Remove",
+	"auth.removeUserLabel": "Remove {name}",
+	"auth.removeUserConfirm": "Remove the user \"{name}\"? They are signed out at once.",
+	"auth.removeSelfConfirm": "Remove your own user \"{name}\"? You will be signed out.",
+	"auth.userAdded": "User \"{name}\" added.",
+	"auth.userRemoved": "User \"{name}\" removed.",
+	"auth.passwordReset": "New password set for \"{name}\".",
+	"auth.lastUser": "The last user cannot be removed.",
+	"auth.unknownUser": "That user no longer exists.",
+	"auth.usernameTaken": "That username is already taken."
 }

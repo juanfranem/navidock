@@ -243,7 +243,7 @@ func TestChangeOwnPassword(t *testing.T) {
 	path := "/api/auth/users/admin/password"
 	wantStatus(t, send(t, h, authReq{method: http.MethodPut, path: path, body: `{"current":"password1","new":"password2"}`}), http.StatusUnauthorized, "unauthenticated")
 	wantStatus(t, send(t, h, authReq{method: http.MethodPut, path: path, body: `{"current":"wrong-one","new":"password2"}`, cookie: cookie}), http.StatusUnauthorized, "invalid_credentials")
-	wantStatus(t, send(t, h, authReq{method: http.MethodPut, path: "/api/auth/users/bob/password", body: `{"current":"password1","new":"password2"}`, cookie: cookie}), http.StatusForbidden, "forbidden")
+	wantStatus(t, send(t, h, authReq{method: http.MethodPut, path: "/api/auth/users/bob/password", body: `{"current":"password1","new":"password2"}`, cookie: cookie}), http.StatusNotFound, "unknown_user")
 	res := send(t, h, authReq{method: http.MethodPut, path: path, body: `{"current":"password1","new":"short"}`, cookie: cookie})
 	wantStatus(t, res, http.StatusUnprocessableEntity, "invalid_password")
 	wantStatus(t, send(t, h, authReq{method: http.MethodGet, path: path, cookie: cookie}), http.StatusMethodNotAllowed, "method_not_allowed")

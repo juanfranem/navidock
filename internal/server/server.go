@@ -63,10 +63,12 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t.public("/api/health", health(opts.Version))
 	t.public("/api/auth/session", sessionHandler(opts.Auth, proxy))
 	if opts.Auth != nil {
-		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies, proxies: opts.TrustedProxies}
+		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies, proxies: opts.TrustedProxies, proxy: proxy}
 		t.public("/api/auth/login", a.login)
 		t.public("/api/auth/logout", a.logout)
 		t.writeOnly("/api/auth/settings", a.settings)
+		t.writeOnly("/api/auth/users", a.users)
+		t.writeOnly("/api/auth/users/{name}", a.user)
 		t.writeOnly("/api/auth/users/{name}/password", a.password)
 	}
 	t.protected("/api/config", configHandler(opts.Config))

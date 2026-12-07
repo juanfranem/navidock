@@ -2,6 +2,7 @@
 	import { getAuthSettings, putAuthSettings, type AuthSettings } from '#lib/api/auth.js';
 	import { authMessage, fieldMessage, type Message } from '#lib/auth/messages.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
+	import UsersPanel from '#lib/auth/UsersPanel.svelte';
 	import { t, type MessageKey } from '#lib/i18n/index.js';
 	import FormDialog from './FormDialog.svelte';
 
@@ -65,6 +66,12 @@
 		await sessionState.load();
 		return true;
 	}
+
+	// Removing your own user signed you out: the layout reacts to the new session.
+	async function removedSelf() {
+		onclose();
+		await sessionState.load();
+	}
 </script>
 
 <FormDialog title={$t('edit.usersLogin')} onapply={apply} {onclose}>
@@ -82,6 +89,12 @@
 				{$t('auth.guestView')}
 			</label>
 			<span class="hint" id="guest-hint">{$t('auth.guestViewHint')}</span>
+		{/if}
+		{#if loaded.enabled}
+			<UsersPanel
+				self={sessionState.current.user?.name.toLowerCase() ?? null}
+				onremovedself={removedSelf}
+			/>
 		{/if}
 		{#if turningOn}
 			<p class="hint">{$t(loaded.hasUsers ? 'auth.existingUser' : 'auth.firstAdmin')}</p>
