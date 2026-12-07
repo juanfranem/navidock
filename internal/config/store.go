@@ -9,8 +9,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sync"
+
+	"github.com/juanfranem/navidock/internal/atomicfile"
 )
 
 // FileName is the config file inside the data directory.
@@ -40,7 +41,7 @@ func Load(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("data dir %s: %w", dir, err)
 	}
-	s := &Store{path: filepath.Join(dir, FileName), writeFile: atomicWriteFile}
+	s := &Store{path: filepath.Join(dir, FileName), writeFile: atomicfile.WriteFile}
 
 	data, err := os.ReadFile(s.path)
 	switch {
@@ -140,47 +141,6 @@ func (s *Store) set(body []byte, settings Settings) {
 	sum := sha256.Sum256(body)
 	s.body = body
 	s.etag = `"` + hex.EncodeToString(sum[:])[:16] + `"`
-}
-
-// atomicWriteFile writes data to a temp file next to path, syncs it and
-// renames it over path, so readers see either the old or the new file.
-func atomicWriteFile(path string, data []byte) (err error) {
-	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+"-*.tmp")
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil {
-			_ = tmp.Close()
-			_ = os.Remove(tmp.Name()) //nolint:gosec // temp file we created in the data dir
-		}
-	}()
-	if _, err = tmp.Write(data); err != nil {
-		return err
-	}
-	if err = tmp.Sync(); err != nil {
-		return err
-	}
-	if err = tmp.Close(); err != nil {
-		return err
-	}
-	if err = os.Rename(tmp.Name(), path); err != nil { //nolint:gosec // both paths are inside the configured data dir
-		return err
-	}
-	syncDir(dir)
-	return nil
-}
-
-// syncDir makes the rename durable; best effort, not supported on Windows.
-func syncDir(dir string) {
-	if runtime.GOOS == "windows" {
-		return
-	}
-	if d, err := os.Open(dir); err == nil { //nolint:gosec // dir is the configured data dir
-		_ = d.Sync()
-		_ = d.Close()
-	}
 }
 
 // Settings returns the settings of the stored document.

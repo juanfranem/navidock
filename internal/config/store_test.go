@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/juanfranem/navidock/internal/atomicfile"
 )
 
 func TestLoadCreatesDefault(t *testing.T) {
@@ -143,7 +145,7 @@ func TestReplaceWriteFailureKeepsState(t *testing.T) {
 		if filepath.Base(path) == FileName {
 			return boom
 		}
-		return atomicWriteFile(path, data)
+		return atomicfile.WriteFile(path, data)
 	}
 	if _, _, err := s.Replace(etag, validDoc()); !errors.Is(err, boom) {
 		t.Fatalf("err = %v, want %v", err, boom)
@@ -154,25 +156,6 @@ func TestReplaceWriteFailureKeepsState(t *testing.T) {
 	onDisk, _ := os.ReadFile(filepath.Join(dir, FileName))
 	if !bytes.Equal(onDisk, before) {
 		t.Fatal("config.json changed after a failed write")
-	}
-}
-
-func TestAtomicWriteFileCleansUpOnFailure(t *testing.T) {
-	dir := t.TempDir()
-	// Renaming a file over a non-empty directory fails on every OS.
-	target := filepath.Join(dir, "target")
-	if err := os.Mkdir(target, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(target, "keep"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := atomicWriteFile(target, []byte("x")); err == nil {
-		t.Fatal("want error")
-	}
-	entries, _ := os.ReadDir(dir)
-	if len(entries) != 1 {
-		t.Fatalf("leftover files: %v", entries)
 	}
 }
 
