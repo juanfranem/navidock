@@ -10,10 +10,16 @@ export const editMode = $state<{
 	loading: boolean;
 	/** The editor code could not be downloaded (e.g. an old tab after an upgrade). */
 	failed: boolean;
-}>({ editor: null, View: null, loading: false, failed: false });
+	/**
+	 * Set by startEditing({ connection }): the editor opens the Connections
+	 * dialog at once, on that connection's form when it exists. Cleared by it.
+	 */
+	openConnections: string | null;
+}>({ editor: null, View: null, loading: false, failed: false, openConnections: null });
 
-export async function startEditing(): Promise<void> {
+export async function startEditing(opts: { connection?: string } = {}): Promise<void> {
 	if (editMode.editor || editMode.loading) return;
+	editMode.openConnections = opts.connection ?? null;
 	editMode.loading = true;
 	editMode.failed = false;
 	try {

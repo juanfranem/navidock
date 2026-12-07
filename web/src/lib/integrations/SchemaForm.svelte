@@ -4,6 +4,7 @@
 	import type { Problem } from '#lib/config/types.js';
 	import { tick } from 'svelte';
 	import { locale, t } from '#lib/i18n/index.js';
+	import ConnectionField from './ConnectionField.svelte';
 	import { integrationText } from './text.js';
 
 	/**
@@ -120,6 +121,16 @@
 					+ {$t('form.addItem')}
 				</button>
 			</fieldset>
+			{@render error(path, `${id}-err`)}
+		{:else if f.type === 'connection'}
+			<ConnectionField
+				label={text(f.labelKey)}
+				{manifest}
+				bind:value={values[f.key]}
+				{invalid}
+				{describedBy}
+			/>
+			{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
 			{@render error(path, `${id}-err`)}
 		{:else}
 			<label>

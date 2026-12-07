@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import LinkFace from '#lib/components/cards/LinkFace.svelte';
+	import type { ConnectionError } from '#lib/api/connections.js';
 	import { problemKey } from '#lib/config/errors.js';
 	import { newId } from '#lib/config/ids.js';
 	import { boardColumns } from '#lib/config/layout.js';
@@ -124,6 +125,19 @@
 		w: 'form.w',
 		h: 'form.h'
 	} as const;
+	/** Why a connection's key was not saved, translated. */
+	function secretReason(e: ConnectionError): string {
+		switch (e.kind) {
+			case 'unauthenticated':
+				return $t('errors.unauthenticated');
+			case 'unknown_connection':
+				return $t('problem.unknown_connection');
+			case 'invalid':
+				return $t(problemKey(e.details[0]?.code ?? e.code));
+			default:
+				return $t('edit.saveFailed', { status: e.status });
+		}
+	}
 	function fieldName(field: string): string {
 		const last = field.split('.').pop() ?? '';
 		return Object.hasOwn(FIELDS, last) ? $t(FIELDS[last as keyof typeof FIELDS]) : '';
@@ -140,8 +154,16 @@
 		| { kind: 'theme' }
 		| { kind: 'customCss' }
 		| { kind: 'login' }
-		| { kind: 'plugins' };
-	let form = $state<Form | null>(null);
+		| { kind: 'plugins' }
+		/** open: a connection whose form opens at once. */
+		| { kind: 'connections'; open?: string };
+	// Opened from a card's "Key missing" button.
+	let form = $state<Form | null>(
+		editMode.openConnections === null
+			? null
+			: { kind: 'connections', open: editMode.openConnections || undefined }
+	);
+	editMode.openConnections = null;
 
 	const otherSlugs = (exceptId?: string) =>
 		draft.boards.filter((b) => b.id !== exceptId).map((b) => b.slug);
@@ -525,6 +547,11 @@
 	<button type="button" onclick={() => (form = { kind: 'login' })}>
 		{$t('edit.usersLogin')}
 	</button>
+	{#if catalogState.manifests.some((m) => m.connection)}
+		<button type="button" onclick={() => (form = { kind: 'connections' })}>
+			{$t('connections.title')}
+		</button>
+	{/if}
 	<!-- Plugin routes need a signed-in user (Q3 = B); the server enforces it. -->
 	{#if sessionState.current.user}
 		<button type="button" onclick={() => (form = { kind: 'plugins' })}>
@@ -556,6 +583,17 @@
 	<p class="problems" role="alert">{$t('errors.unauthenticated')}</p>
 {:else if editor.failure?.kind === 'http'}
 	<p class="problems" role="alert">{$t('edit.saveFailed', { status: editor.failure.status })}</p>
+{:else if editor.failure?.kind === 'secret'}
+	{@const f = editor.failure}
+	<p class="problems" role="alert">
+		{$t('connections.secretFailed', {
+			name: draft.connections?.find((c) => c.id === f.connection)?.name ?? f.connection,
+			reason: secretReason(f.error)
+		})}
+		<button type="button" onclick={() => (form = { kind: 'connections', open: f.connection })}>
+			{$t('connections.title')}
+		</button>
+	</p>
 {/if}
 
 <p class="visually-hidden" aria-live="assertive" data-testid="live">{live}</p>
@@ -742,6 +780,11 @@
 	{/if}
 {:else if form?.kind === 'login'}
 	<LoginDialog onclose={() => (form = null)} />
+{:else if form?.kind === 'connections'}
+	{@const f = form}
+	{#await import('#lib/integrations/ConnectionsDialog.svelte') then { default: ConnectionsDialog }}
+		<ConnectionsDialog {editor} open={f.open} onclose={() => (form = null)} />
+	{/await}
 {:else if form?.kind === 'plugins'}
 	{#await import('#lib/components/PluginsDialog.svelte') then { default: PluginsDialog }}
 		<PluginsDialog onclose={() => (form = null)} />
