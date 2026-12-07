@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strconv"
 	"time"
 )
@@ -60,12 +61,29 @@ func parseItems(body []byte, base *url.URL, limit int) (listData, error) {
 	return out, nil
 }
 
+// itemID is a Jellyfin item id: 32 hex digits, or a hyphenated UUID.
+var itemID = regexp.MustCompile(`^(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})$`)
+
+// link opens the item in Jellyfin's web client, or is "" when the id is not
+// one: only the server's own address and a checked id make up a link.
+func link(base *url.URL, it item) string {
+	if base == nil || !itemID.MatchString(it.ID) {
+		return ""
+	}
+	s := base.String() + "/web/#/details?id=" + it.ID
+	if it.ServerID != "" {
+		s += "&serverId=" + url.QueryEscape(it.ServerID)
+	}
+	return s
+}
+
 // toListItem maps one item; ok is false for an item without a name.
-func toListItem(it item, _ *url.URL) (li listItem, ok bool) {
+func toListItem(it item, base *url.URL) (li listItem, ok bool) {
 	if it.Name == "" {
 		return listItem{}, false
 	}
 	li.Title = it.Name
+	li.URL = link(base, it)
 	switch it.Type {
 	case "Movie":
 		if it.ProductionYear != nil {

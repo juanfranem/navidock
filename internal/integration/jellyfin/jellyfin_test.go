@@ -419,6 +419,57 @@ func TestItemMapping(t *testing.T) {
 	}
 }
 
+func TestLinks(t *testing.T) {
+	const server = "&serverId=f0e1d2c3b4a5968778695a4b3c2d1e0f"
+	for _, path := range []string{"", "/jellyfin"} {
+		u := newUpstream(t)
+		base := u.srv.URL + path
+		v, err := New().Fetch(context.Background(), card(t, base+"/?tab=1#home", `{"connection":"c1"}`), env())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, it := range listOf(t, v) {
+			got = append(got, it.URL)
+		}
+		want := []string{
+			base + "/web/#/details?id=a1b2c3d4e5f60718293a4b5c6d7e8f90" + server,
+			base + "/web/#/details?id=0123456789abcdef0123456789abcdef" + server,
+			base + "/web/#/details?id=3f2504e0-4f89-11d3-9a0c-0305e82c3301" + server,
+			base + "/web/#/details?id=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" + server,
+			base + "/web/#/details?id=cccccccccccccccccccccccccccccccc" + server,
+			"", // malformed Id
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("base %q: links =\n%q\nwant\n%q", base, got, want)
+		}
+	}
+}
+
+func TestItemLink(t *testing.T) {
+	base, _ := url.Parse("http://192.168.1.10:8096/media")
+	const id = "0123456789abcdef0123456789abcdef"
+	tests := []struct{ id, server, want string }{
+		{id, "s1", "http://192.168.1.10:8096/media/web/#/details?id=" + id + "&serverId=s1"},
+		{id, "", "http://192.168.1.10:8096/media/web/#/details?id=" + id},
+		{id, "a b&c=#d", "http://192.168.1.10:8096/media/web/#/details?id=" + id + "&serverId=a+b%26c%3D%23d"},
+		{"3F2504E0-4F89-11D3-9A0C-0305E82C3301", "", "http://192.168.1.10:8096/media/web/#/details?id=3F2504E0-4F89-11D3-9A0C-0305E82C3301"},
+		{id[:31], "s1", ""},
+		{id + "0", "s1", ""},
+		{"gggggggggggggggggggggggggggggggg", "s1", ""},
+		{"3f2504e04f89-11d3-9a0c-0305e82c3301", "s1", ""},
+		{"3f2504e0-4f89-11d3-9a0c-0305e82c330", "s1", ""},
+		{"", "s1", ""},
+		{"javascript:alert(1)", "s1", ""},
+	}
+	for _, tt := range tests {
+		got, _ := toListItem(item{Type: "Movie", Name: "A", ID: tt.id, ServerID: tt.server}, base)
+		if got.URL != tt.want {
+			t.Errorf("id %q server %q: url = %q, want %q", tt.id, tt.server, got.URL, tt.want)
+		}
+	}
+}
+
 func TestEmptyList(t *testing.T) {
 	u := newUpstream(t)
 	u.set(func(u *upstream) { u.items = "items-empty.json" })
