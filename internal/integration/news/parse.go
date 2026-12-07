@@ -12,7 +12,18 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/textenc"
 )
 
-const atomNS = "http://www.w3.org/2005/Atom"
+const (
+	atomNS = "http://www.w3.org/2005/Atom"
+	// maxItemsPerFeed bounds what one source keeps; a card shows at most 50.
+	maxItemsPerFeed = 100
+	// maxTextBytes bounds the raw text kept of one element (a description
+	// with long markup); the view keeps far less.
+	maxTextBytes = 64 << 10
+	// maxAttrs bounds the attributes of one tag: encoding/xml holds every
+	// attribute of a tag at once, so one tag with thousands would cost far
+	// more memory than the body.
+	maxAttrs = 256
+)
 
 // feed is one parsed source.
 type feed struct {
@@ -26,41 +37,19 @@ type item struct {
 	time                        time.Time
 }
 
-// node is any child element; only the ones in the feed's own namespace are
-// read, so <itunes:title> or <media:title> never replace the real title.
-type node struct {
-	XMLName xml.Name
-	Attrs   []xml.Attr `xml:",any,attr"`
-	Text    string     `xml:",chardata"`
-	Inner   string     `xml:",innerxml"`
-}
-
-func (n node) attr(name string) string {
-	for _, a := range n.Attrs {
-		if a.Name.Space == "" && a.Name.Local == name {
-			return a.Value
-		}
-	}
-	return ""
-}
-
-// first returns the first child named local in namespace space.
-func first(nodes []node, space, local string) (node, bool) {
-	for _, n := range nodes {
-		if n.XMLName.Space == space && n.XMLName.Local == local {
-			return n, true
-		}
-	}
-	return node{}, false
-}
-
 var errNotFeed = errors.New("not an RSS 2.0 or Atom 1.0 feed")
 
 // parse reads an RSS 2.0 or Atom 1.0 document. base is the URL the body came
-// from, for relative links. DTDs are never expanded (encoding/xml does not),
-// HTML named entities are accepted and only the encodings textenc knows are.
+// from, for relative links. The document is read as a stream and only the
+// elements a card shows are kept, so a hostile body cannot make the parser
+// hold much more than the body itself. DTDs are never expanded (encoding/xml
+// does not), HTML named entities are accepted and only the encodings textenc
+// knows are.
 func parse(body []byte, base *url.URL) (feed, error) {
 	body = bytes.TrimPrefix(body, []byte("\xef\xbb\xbf"))
+	if tooManyAttrs(body) {
+		return feed{}, fmt.Errorf("a tag with more than %d attributes", maxAttrs)
+	}
 	dec := xml.NewDecoder(bytes.NewReader(body))
 	dec.Strict = true
 	dec.Entity = xml.HTMLEntity
@@ -78,116 +67,283 @@ func parse(body []byte, base *url.URL) (feed, error) {
 		case start.Name.Space == "" && start.Name.Local == "rss":
 			return parseRSS(dec, start, base)
 		case start.Name.Space == atomNS && start.Name.Local == "feed":
-			return parseAtom(dec, start, base)
+			return parseAtom(dec, base)
 		}
 		return feed{}, errNotFeed
 	}
 }
 
-func parseRSS(dec *xml.Decoder, start xml.StartElement, base *url.URL) (feed, error) {
-	if v := (node{Attrs: start.Attr}).attr("version"); !strings.HasPrefix(v, "2.") {
-		return feed{}, fmt.Errorf("RSS version %q: %w", v, errNotFeed)
+// tooManyAttrs reports a tag with more than maxAttrs attributes, counting
+// the '=' between a '<' and the next '>' (an over-count inside quoted values
+// only makes it stricter).
+func tooManyAttrs(body []byte) bool {
+	n, inTag := 0, false
+	for _, c := range body {
+		switch {
+		case c == '<':
+			n, inTag = 0, true
+		case c == '>':
+			inTag = false
+		case c == '=' && inTag:
+			if n++; n > maxAttrs {
+				return true
+			}
+		}
 	}
-	var doc struct {
-		Channel struct {
-			Children []node `xml:",any"`
-			Items    []struct {
-				Children []node `xml:",any"`
-			} `xml:"item"`
-		} `xml:"channel"`
-	}
-	if err := dec.DecodeElement(&doc, &start); err != nil {
-		return feed{}, err
-	}
-	title, _ := first(doc.Channel.Children, "", "title")
-	f := feed{title: htmlToText(title.Text)}
-	for _, raw := range doc.Channel.Items {
-		get := func(local string) (node, bool) { return first(raw.Children, "", local) }
-		var it item
-		if n, ok := get("title"); ok {
-			it.title = htmlToText(n.Text)
-		}
-		if n, ok := get("link"); ok {
-			it.url = resolve(base, n.Text)
-		}
-		if n, ok := get("guid"); ok && it.url == "" && n.attr("isPermaLink") != "false" {
-			it.url = absoluteWeb(n.Text)
-		}
-		if n, ok := get("pubDate"); ok {
-			it.time, _ = parseRSSDate(n.Text)
-		}
-		if n, ok := get("description"); ok {
-			it.summary = htmlToText(n.Text)
-		}
-		f.items = append(f.items, it)
-	}
-	return f, nil
+	return false
 }
 
-func parseAtom(dec *xml.Decoder, start xml.StartElement, base *url.URL) (feed, error) {
-	var doc struct {
-		Children []node `xml:",any"`
-		Entries  []struct {
-			Children []node `xml:",any"`
-		} `xml:"http://www.w3.org/2005/Atom entry"`
-	}
-	if err := dec.DecodeElement(&doc, &start); err != nil {
-		return feed{}, err
-	}
-	f := feed{}
-	if n, ok := first(doc.Children, atomNS, "title"); ok {
-		f.title = atomText(n)
-	}
-	for _, raw := range doc.Entries {
-		get := func(local string) (node, bool) { return first(raw.Children, atomNS, local) }
-		var it item
-		if n, ok := get("title"); ok {
-			it.title = atomText(n)
+// children calls fn for every child element of the element just opened, up
+// to its end. fn must consume the child: read it or dec.Skip().
+func children(dec *xml.Decoder, fn func(xml.StartElement) error) error {
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return err
 		}
-		for _, n := range raw.Children {
-			if n.XMLName.Space == atomNS && n.XMLName.Local == "link" {
-				if rel := n.attr("rel"); rel == "" || rel == "alternate" {
-					it.url = resolve(base, n.attr("href"))
-					break
-				}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			if err := fn(t); err != nil {
+				return err
+			}
+		case xml.EndElement:
+			return nil
+		}
+	}
+}
+
+// readText returns the character data of the element just opened (CDATA
+// included), skipping child elements and keeping at most maxTextBytes.
+func readText(dec *xml.Decoder) (string, error) {
+	var b strings.Builder
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return "", err
+		}
+		switch t := tok.(type) {
+		case xml.CharData:
+			appendCapped(&b, t)
+		case xml.StartElement:
+			if err := dec.Skip(); err != nil {
+				return "", err
+			}
+		case xml.EndElement:
+			return b.String(), nil
+		}
+	}
+}
+
+// readMarkupText returns the text of the markup inside the element just
+// opened (Atom xhtml), with a space for each block element, keeping at most
+// maxTextBytes.
+func readMarkupText(dec *xml.Decoder) (string, error) {
+	var b strings.Builder
+	depth := 0
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return "", err
+		}
+		switch t := tok.(type) {
+		case xml.CharData:
+			appendCapped(&b, t)
+		case xml.StartElement:
+			depth++
+			if breakTags[strings.ToLower(t.Name.Local)] {
+				appendCapped(&b, []byte(" "))
+			}
+		case xml.EndElement:
+			if depth == 0 {
+				return b.String(), nil
+			}
+			depth--
+			if breakTags[strings.ToLower(t.Name.Local)] {
+				appendCapped(&b, []byte(" "))
 			}
 		}
-		for _, local := range []string{"updated", "published"} {
-			if n, ok := get(local); ok {
-				if t, err := time.Parse(time.RFC3339, strings.TrimSpace(n.Text)); err == nil {
-					it.time = t
-					break
-				}
-			}
-		}
-		for _, local := range []string{"summary", "content"} {
-			if n, ok := get(local); ok {
-				if it.summary = atomText(n); it.summary != "" {
-					break
-				}
-			}
-		}
-		f.items = append(f.items, it)
 	}
-	return f, nil
+}
+
+func appendCapped(b *strings.Builder, p []byte) {
+	if room := maxTextBytes - b.Len(); room > 0 {
+		b.Write(p[:min(len(p), room)])
+	}
+}
+
+func attr(el xml.StartElement, name string) string {
+	for _, a := range el.Attr {
+		if a.Name.Space == "" && a.Name.Local == name {
+			return a.Value
+		}
+	}
+	return ""
+}
+
+func parseRSS(dec *xml.Decoder, start xml.StartElement, base *url.URL) (feed, error) {
+	if v := attr(start, "version"); !strings.HasPrefix(v, "2.") {
+		return feed{}, fmt.Errorf("RSS version %q: %w", v, errNotFeed)
+	}
+	var f feed
+	haveTitle := false
+	err := children(dec, func(el xml.StartElement) error {
+		if el.Name.Space != "" || el.Name.Local != "channel" {
+			return dec.Skip()
+		}
+		return children(dec, func(el xml.StartElement) error {
+			switch {
+			case el.Name.Space != "":
+			case el.Name.Local == "title" && !haveTitle:
+				s, err := readText(dec)
+				f.title, haveTitle = htmlToText(s), true
+				return err
+			case el.Name.Local == "item" && len(f.items) < maxItemsPerFeed:
+				it, err := rssItem(dec, base)
+				f.items = append(f.items, it)
+				return err
+			}
+			return dec.Skip()
+		})
+	})
+	return f, err
+}
+
+func rssItem(dec *xml.Decoder, base *url.URL) (item, error) {
+	var it item
+	var link, guid string
+	permaLink := true
+	seen := map[string]bool{}
+	err := children(dec, func(el xml.StartElement) error {
+		local := el.Name.Local
+		switch {
+		case el.Name.Space != "", seen[local]:
+			return dec.Skip()
+		case local != "title" && local != "link" && local != "guid" && local != "pubDate" && local != "description":
+			return dec.Skip()
+		}
+		seen[local] = true
+		s, err := readText(dec)
+		switch local {
+		case "title":
+			it.title = htmlToText(s)
+		case "link":
+			link = s
+		case "guid":
+			guid, permaLink = s, attr(el, "isPermaLink") != "false"
+		case "pubDate":
+			it.time, _ = parseRSSDate(s)
+		case "description":
+			it.summary = htmlToText(s)
+		}
+		return err
+	})
+	it.url = resolve(base, link)
+	if it.url == "" && permaLink {
+		it.url = absoluteWeb(guid)
+	}
+	return it, err
+}
+
+func parseAtom(dec *xml.Decoder, base *url.URL) (feed, error) {
+	var f feed
+	haveTitle := false
+	err := children(dec, func(el xml.StartElement) error {
+		switch {
+		case el.Name.Space != atomNS:
+		case el.Name.Local == "title" && !haveTitle:
+			s, err := atomText(dec, el)
+			f.title, haveTitle = s, true
+			return err
+		case el.Name.Local == "entry" && len(f.items) < maxItemsPerFeed:
+			it, err := atomEntry(dec, base)
+			f.items = append(f.items, it)
+			return err
+		}
+		return dec.Skip()
+	})
+	return f, err
+}
+
+func atomEntry(dec *xml.Decoder, base *url.URL) (item, error) {
+	var it item
+	var updated, published, summary, content string
+	seen := map[string]bool{}
+	err := children(dec, func(el xml.StartElement) error {
+		local := el.Name.Local
+		if el.Name.Space != atomNS {
+			return dec.Skip()
+		}
+		if local == "link" {
+			if rel := attr(el, "rel"); it.url == "" && (rel == "" || rel == "alternate") {
+				it.url = resolve(base, attr(el, "href"))
+			}
+			return dec.Skip()
+		}
+		if seen[local] {
+			return dec.Skip()
+		}
+		seen[local] = true
+		var s string
+		var err error
+		switch local {
+		case "title", "summary", "content":
+			s, err = atomText(dec, el)
+		case "updated", "published":
+			s, err = readText(dec)
+		default:
+			return dec.Skip()
+		}
+		switch local {
+		case "title":
+			it.title = s
+		case "summary":
+			summary = s
+		case "content":
+			content = s
+		case "updated":
+			updated = s
+		case "published":
+			published = s
+		}
+		return err
+	})
+	for _, s := range []string{updated, published} {
+		if t, err := time.Parse(time.RFC3339, strings.TrimSpace(s)); err == nil {
+			it.time = t
+			break
+		}
+	}
+	it.summary = summary
+	if it.summary == "" {
+		it.summary = content
+	}
+	return it, err
 }
 
 // atomText reads an Atom text construct (RFC 4287 §3.1): "text" is plain,
-// "html" is escaped HTML, "xhtml" is a <div> of markup.
-func atomText(n node) string {
-	switch n.attr("type") {
+// "html" is escaped HTML, "xhtml" is a <div> of markup whose text is kept.
+func atomText(dec *xml.Decoder, el xml.StartElement) (string, error) {
+	switch attr(el, "type") {
 	case "html":
-		return htmlToText(n.Text)
+		s, err := readText(dec)
+		return htmlToText(s), err
 	case "xhtml":
-		return htmlToText(n.Inner)
+		s, err := readMarkupText(dec)
+		return strings.Join(strings.Fields(s), " "), err
 	}
-	return strings.Join(strings.Fields(n.Text), " ")
+	s, err := readText(dec)
+	return strings.Join(strings.Fields(s), " "), err
 }
 
 // resolve returns ref resolved against base when the result is an http or
-// https URL, else "".
+// https URL, else "". An empty ref is "": resolving it would give the feed's
+// own address.
 func resolve(base *url.URL, ref string) string {
-	u, err := url.Parse(strings.TrimSpace(ref))
+	ref = strings.TrimSpace(ref)
+	if ref == "" {
+		return ""
+	}
+	u, err := url.Parse(ref)
 	if err != nil {
 		return ""
 	}

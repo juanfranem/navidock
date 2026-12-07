@@ -160,7 +160,12 @@ type Connection struct {
 // Env is what the host gives an integration to fetch with.
 type Env struct {
 	// HTTP is built by the host with the outbound rules (ADR 0018).
-	HTTP      *http.Client
+	HTTP *http.Client
+	// NewHTTP returns another client with the same rules as HTTP and state of
+	// its own, for an integration that fetches several unrelated URLs typed
+	// by the user (news sources): the "no local address after a public one"
+	// rule then follows each URL's redirects alone. Nil means use HTTP.
+	NewHTTP   func() *http.Client
 	UserAgent string
 	Now       func() time.Time
 }

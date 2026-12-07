@@ -46,6 +46,12 @@ A user adds a "News" card with one or more RSS/Atom feed URLs and sees the newes
 - Built on M4d1 (#52), which already turns on `NoLocalAfterPublic` with one client per fetch.
 - With a built-in integration, "+ Add card" on the real server now asks for the type first; `edit.e2e.ts` picks "Link".
 
+- Review fixes (PR #54):
+  - An empty `<link/>` or `href=""` is no link (it resolved to the feed's own URL and made items look like duplicates); the RSS `guid` fallback applies.
+  - The parser reads the XML as a token stream and keeps only the elements a card shows: at most 100 items per source, 64 KiB of text per element, no attributes or inner markup kept. A tag with more than 256 attributes is refused before parsing (`encoding/xml` holds all of a tag's attributes at once). A 2 MiB hostile body now leaves < 4 MiB live (it was ~160 MiB).
+  - Each source gets its own client (`Env.NewHTTP`), so "no local address after a public one" (Q3 = B) follows each typed URL's redirects: a public and a LAN feed can share a card, and neither can redirect from a public address into the LAN. This is how the rule already reads per redirect chain; sources are unrelated URLs the user typed.
+
 ## Risks / open questions
+- Private feeds (FreshRSS, Miniflux, Nextcloud News) often carry a token in the URL (`?token=`, `user:pass@`). Like link card URLs, feed URLs are plain card options in `config.json`. Moving such tokens into the secrets store is left to the connections work (M4d2/M4d3): a feed connection with a secret query parameter would be additive.
 - Some feeds are not well-formed XML; with `Strict = true` they show `invalid_response`. Relaxing later is additive.
 - The real-server Playwright test needs a local feed server; start it from the Playwright config (`webServer`) or a fixture route in the test, never an external URL.

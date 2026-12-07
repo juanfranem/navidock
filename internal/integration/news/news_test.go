@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -21,8 +22,10 @@ import (
 var now = time.Date(2003, 12, 14, 20, 0, 0, 0, time.UTC)
 
 func env() integration.Env {
-	client := outbound.NewClient(outbound.Options{Timeout: 5 * time.Second, MaxRedirects: 3, NoLocalAfterPublic: true})
-	return integration.Env{HTTP: client, UserAgent: "NaviDock-test", Now: func() time.Time { return now }}
+	newClient := func() *http.Client {
+		return outbound.NewClient(outbound.Options{Timeout: 5 * time.Second, MaxRedirects: 3, NoLocalAfterPublic: true})
+	}
+	return integration.Env{HTTP: newClient(), NewHTTP: newClient, UserAgent: "NaviDock-test", Now: func() time.Time { return now }}
 }
 
 func fixture(t *testing.T, name string) []byte {
@@ -372,10 +375,96 @@ func TestResolve(t *testing.T) {
 		"javascript:alert(1)":    "",
 		"mailto:a@example.org":   "",
 		"//cdn.example/d":        "https://cdn.example/d",
+		"":                       "",
+		" \t ":                   "",
 	}
 	for in, want := range cases {
 		if got := resolve(base, in); got != want {
 			t.Errorf("%q = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// An empty link is no link: it would resolve to the feed's own address, and
+// every such item would then look like a duplicate of the first.
+func TestEmptyLinks(t *testing.T) {
+	cases := map[string]string{
+		"rss": `<rss version="2.0"><channel><title>T</title>
+			<item><title>A</title><link/><guid>https://x.example/a</guid></item>
+			<item><title>B</title><link>  </link><guid>https://x.example/b</guid></item>
+			<item><title>C</title><link></link></item></channel></rss>`,
+		"atom": `<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title>
+			<entry><title>A</title><link rel="alternate"/><link href="https://x.example/a"/></entry>
+			<entry><title>B</title><link href=""/><link rel="alternate" href="https://x.example/b"/></entry>
+			<entry><title>C</title><link href=" "/></entry></feed>`,
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) }))
+			defer srv.Close()
+			_, items := fetch(t, card(t, []string{srv.URL + "/feed.xml"}, 0))
+			want := []listItem{
+				{Title: "A", URL: "https://x.example/a", Source: "T"},
+				{Title: "B", URL: "https://x.example/b", Source: "T"},
+				{Title: "C", Source: "T"},
+			}
+			assertItems(t, items, want)
+		})
+	}
+}
+
+// A public feed and a LAN feed in one card both work: each source has its
+// own client, so the "no local after public" rule follows one URL at a time.
+func TestPublicAndLocalSourcesInOneCard(t *testing.T) {
+	public := serve(t)
+	local := serve(t)
+	restore := outbound.SetPublicForTest(strings.TrimPrefix(public.URL, "http://"))
+	defer restore()
+	for range 5 { // the two sources run in parallel; repeat to catch ordering
+		_, items := fetch(t, card(t, []string{public.URL + "/rss2.xml", local.URL + "/atom.xml"}, 50))
+		if len(items) != 7 {
+			t.Fatalf("got %d items, want 4 + 3: %+v", len(items), items)
+		}
+	}
+}
+
+// A hostile body of empty elements, attributes or items stays cheap to parse:
+// the parser keeps only what a card shows and at most maxItemsPerFeed items.
+func TestParseMemoryIsBounded(t *testing.T) {
+	const size = 2 << 20
+	pad := func(prefix, unit, suffix string) []byte {
+		n := (size - len(prefix) - len(suffix)) / len(unit)
+		return []byte(prefix + strings.Repeat(unit, n) + suffix)
+	}
+	cases := map[string][]byte{
+		"empty elements in one item": pad(`<rss version="2.0"><channel><title>T</title><item><title>x</title>`, `<a/>`, `</item></channel></rss>`),
+		"empty items":                pad(`<rss version="2.0"><channel><title>T</title>`, `<item/>`, `</channel></rss>`),
+		"atom entries":               pad(`<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title>`, `<entry><title>e</title></entry>`, `</feed>`),
+		"many attributes":            pad(`<rss version="2.0"><channel><title a="1"`, ` a="1"`, `>T</title></channel></rss>`),
+		"deep xhtml":                 pad(`<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>e</title><content type="xhtml"><div>`, `<p>x</p>`, `</div></content></entry></feed>`),
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			var before, after runtime.MemStats
+			runtime.GC()
+			runtime.ReadMemStats(&before)
+			f, err := parse(body, nil)
+			runtime.ReadMemStats(&after)
+			// A tag with thousands of attributes is refused before parsing.
+			if wantErr := name == "many attributes"; (err != nil) != wantErr {
+				t.Fatalf("err = %v, want error: %v", err, wantErr)
+			}
+			if len(f.items) > maxItemsPerFeed {
+				t.Fatalf("kept %d items", len(f.items))
+			}
+			// Live memory after parsing: what the result holds, not the
+			// garbage of the token stream.
+			runtime.GC()
+			runtime.ReadMemStats(&after)
+			if grew := int64(after.HeapAlloc) - int64(before.HeapAlloc); grew > 4<<20 {
+				t.Fatalf("heap grew by %d bytes", grew)
+			}
+			runtime.KeepAlive(f)
+		})
 	}
 }

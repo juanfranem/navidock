@@ -126,14 +126,21 @@ func (News) Fetch(ctx context.Context, card integration.Card, env integration.En
 	return integration.Value{Stat: stat, Data: data}, nil
 }
 
-// fetchFeed downloads and parses one source.
+// fetchFeed downloads and parses one source, with a client of its own: the
+// sources are unrelated URLs the user typed, so a public one must not stop a
+// LAN one in the same card; each still cannot redirect from a public address
+// to a local one (ADR 0019 Q3 = B).
 func fetchFeed(ctx context.Context, env integration.Env, src string) (feed, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
 		return feed{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
 	}
 	req.Header.Set("Accept", "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.1")
-	resp, err := env.HTTP.Do(req)
+	client := env.HTTP
+	if env.NewHTTP != nil {
+		client = env.NewHTTP()
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return feed{}, err
 	}
