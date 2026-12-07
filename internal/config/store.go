@@ -34,6 +34,9 @@ type Store struct {
 
 	// cat knows the integration card types; nil means none.
 	cat *integration.Catalog
+	// builtin are the integration ids in cat at Load: the built-ins, whose
+	// cards are checked strictly; other "<id>.<name>" cards are external.
+	builtin map[string]bool
 
 	// writeFile is a seam so tests can inject write failures.
 	writeFile func(path string, data []byte) error
@@ -58,11 +61,12 @@ func Load(dir string, opts ...Option) (*Store, error) {
 	for _, o := range opts {
 		o(s)
 	}
+	s.builtin = builtinIDs(s.cat.Current())
 
 	data, err := os.ReadFile(s.path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		body, err := marshal(Document{Version: CurrentVersion}, nil)
+		body, err := marshal(Document{Version: CurrentVersion}, s.types())
 		if err != nil {
 			return nil, err
 		}
@@ -83,11 +87,11 @@ func Load(dir string, opts ...Option) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", s.path, err)
 	}
-	if problems := ValidateWith(doc, s.cat.Current()); len(problems) > 0 {
+	if problems := validate(doc, s.types()); len(problems) > 0 {
 		return nil, fmt.Errorf("%s: %w", s.path, &ValidationError{Problems: problems})
 	}
 	// Serve the canonical form (validated values only), not the raw file.
-	body, err := marshal(doc, s.cat.Current())
+	body, err := marshal(doc, s.types())
 	if err != nil {
 		return nil, err
 	}
@@ -135,10 +139,10 @@ func (s *Store) Replace(ifMatch string, doc Document) (body []byte, etag string,
 	if ifMatch != s.etag {
 		return nil, "", ErrStale
 	}
-	if problems := ValidateWith(doc, s.cat.Current()); len(problems) > 0 {
+	if problems := validate(doc, s.types()); len(problems) > 0 {
 		return nil, "", &ValidationError{Problems: problems}
 	}
-	body, err = marshal(doc, s.cat.Current())
+	body, err = marshal(doc, s.types())
 	if err != nil {
 		return nil, "", err
 	}
@@ -150,6 +154,11 @@ func (s *Store) Replace(ifMatch string, doc Document) (body []byte, etag string,
 	}
 	s.set(body, doc.Settings)
 	return s.body, s.etag, nil
+}
+
+// types reads the catalog: a swap applies to the next validation.
+func (s *Store) types() integrationTypes {
+	return integrationTypes{reg: s.cat.Current(), builtin: s.builtin}
 }
 
 func (s *Store) set(body []byte, settings Settings) {

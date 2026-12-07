@@ -1,0 +1,79 @@
+package config
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/integrationtest"
+)
+
+func TestExternalCards(t *testing.T) {
+	// "fake" is the only built-in; "plain" is an installed plugin.
+	builtin := integrationtest.Registry()
+	installed, err := integration.NewRegistry(integrationtest.Counter{}, plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	big := `{"text":"` + strings.Repeat("x", 8<<10) + `"}`
+	card := func(typ, rest string) string {
+		return `{"id":"c","type":"` + typ + `","w":1,"h":1` + rest + `}`
+	}
+	tests := []struct {
+		name, card string
+		want       []Problem
+	}{
+		{"not installed", card("news.feed", `,"options":{"any":{"thing":[1,"x"]}}`), nil},
+		{"installed plugin: no option checks", card("plain.card", `,"options":{"bogus":1}`), nil},
+		{"empty options", card("news.feed", `,"options":{}`), nil},
+		{"compact", card("news.feed", `,"variant":"compact","options":{}`), nil},
+		{"stat", card("news.feed", `,"variant":"stat","options":{}`), nil},
+		{"tile", card("news.feed", `,"variant":"tile","options":{}`), []Problem{{cp + ".variant", CodeInvalidFormat}}},
+		{"options not an object", card("news.feed", `,"options":[1]`), []Problem{{cp + ".options", CodeInvalidFormat}}},
+		{"options a string", card("news.feed", `,"options":"x"`), []Problem{{cp + ".options", CodeInvalidFormat}}},
+		{"options null", card("news.feed", `,"options":null`), []Problem{{cp + ".options", CodeInvalidFormat}}},
+		{"options absent", card("news.feed", ``), []Problem{{cp + ".options", CodeInvalidFormat}}},
+		{"options over 8 KiB", card("news.feed", `,"options":`+big), []Problem{{cp + ".options", CodeTooLong}}},
+		{"unknown card of a built-in", card("fake.nope", `,"options":{}`), []Problem{{cp + ".type", CodeUnknownType}}},
+		{"no dot", card("feed", `,"options":{}`), []Problem{{cp + ".type", CodeUnknownType}}},
+		{"upper case id", card("News.feed", `,"options":{}`), []Problem{{cp + ".type", CodeUnknownType}}},
+		{"one-letter id", card("n.feed", `,"options":{}`), []Problem{{cp + ".type", CodeUnknownType}}},
+		{"two dots", card("news.feed.x", `,"options":{}`), []Problem{{cp + ".type", CodeUnknownType}}},
+		{"empty name", card("news.", `,"options":{}`), []Problem{{cp + ".type", CodeUnknownType}}},
+	}
+	types := integrationTypes{reg: installed, builtin: builtinIDs(builtin)}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := validate(cardDoc(t, tt.card), types); !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("problems %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestExternalOptionsAreCanonical(t *testing.T) {
+	doc := cardDoc(t, `{"id":"c","type":"news.feed","w":1,"h":1,"options":{ "b" : 1.50, "a":{"z":true,"Y":[2, 1]}, "B":"x", "b":2 }}`)
+	types := integrationTypes{reg: integrationtest.Registry(), builtin: map[string]bool{"fake": true}}
+	if ps := validate(doc, types); ps != nil {
+		t.Fatal(ps)
+	}
+	body, err := marshal(doc, types)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `"options": {
+                "B": "x",
+                "a": {
+                  "Y": [
+                    2,
+                    1
+                  ],
+                  "z": true
+                },
+                "b": 2
+              }`
+	if !strings.Contains(string(body), want) {
+		t.Fatalf("options not canonical:\n%s", body)
+	}
+}

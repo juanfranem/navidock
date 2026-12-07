@@ -75,7 +75,7 @@ func TestThemeInDocument(t *testing.T) {
 	if doc.Settings.Theme != want {
 		t.Fatalf("theme = %+v", doc.Settings.Theme)
 	}
-	body, err := marshal(doc, nil)
+	body, err := marshal(doc, integrationTypes{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestThemeInDocument(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		body, _ := marshal(doc, nil)
+		body, _ := marshal(doc, integrationTypes{})
 		if strings.Contains(string(body), "settings") {
 			t.Errorf("%s: canonical form has settings: %s", in, body)
 		}

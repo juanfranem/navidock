@@ -119,7 +119,7 @@ func TestSettings(t *testing.T) {
 	if err != nil || !doc.Settings.BlockRemoteIcons {
 		t.Fatalf("decode: %+v, %v", doc.Settings, err)
 	}
-	body, err := marshal(doc, nil)
+	body, err := marshal(doc, integrationTypes{})
 	if err != nil || !strings.Contains(string(body), `"blockRemoteIcons": true`) {
 		t.Fatalf("marshal = %s, %v", body, err)
 	}
@@ -136,7 +136,7 @@ func TestSettings(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		body, _ := marshal(doc, nil)
+		body, _ := marshal(doc, integrationTypes{})
 		if strings.Contains(string(body), "settings") {
 			t.Errorf("%s: canonical form has settings: %s", in, body)
 		}

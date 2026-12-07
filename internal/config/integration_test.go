@@ -61,7 +61,7 @@ func TestIntegrationCards(t *testing.T) {
 			[]Problem{{cp + ".options.label", CodeInvalidFormat}}},
 		{"own rule skipped when fields fail", `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"bad","count":0}}`,
 			[]Problem{{cp + ".options.count", CodeOutOfRange}}},
-		{"unregistered type", `{"id":"c","type":"news.feed","w":1,"h":1,"options":{}}`,
+		{"unknown card of a built-in", `{"id":"c","type":"fake.nope","w":1,"h":1,"options":{}}`,
 			[]Problem{{cp + ".type", CodeUnknownType}}},
 		{"stat variant allowed", `{"id":"c","type":"fake.counter","w":1,"h":1,"variant":"stat","options":{"label":"A"}}`, nil},
 		{"compact variant", `{"id":"c","type":"fake.counter","w":1,"h":1,"variant":"compact","options":{"label":"A"}}`, nil},
@@ -82,9 +82,12 @@ func TestIntegrationCards(t *testing.T) {
 }
 
 func TestValidateWithoutRegistry(t *testing.T) {
-	doc := cardDoc(t, `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"A"}}`)
+	// Without built-ins, an "<id>.<name>" card is an external plugin card.
+	if got := Validate(cardDoc(t, `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"A"}}`)); got != nil {
+		t.Fatalf("external card: %v", got)
+	}
 	want := []Problem{{cp + ".type", CodeUnknownType}}
-	if got := Validate(doc); !reflect.DeepEqual(got, want) {
+	if got := Validate(cardDoc(t, `{"id":"c","type":"counter","w":1,"h":1,"options":{}}`)); !reflect.DeepEqual(got, want) {
 		t.Fatalf("problems %v, want %v", got, want)
 	}
 }
@@ -95,9 +98,6 @@ func TestStoreWithIntegrations(t *testing.T) {
 		`{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"urls":[],"mode":"a","label":"A"}}]}]}]}`
 	if err := os.WriteFile(filepath.Join(dir, FileName), []byte(file), 0o600); err != nil {
 		t.Fatal(err)
-	}
-	if _, err := Load(dir); err == nil {
-		t.Fatal("loaded an integration card without the registry")
 	}
 	s, err := Load(dir, WithIntegrations(integrationtest.Catalog()))
 	if err != nil {

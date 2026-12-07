@@ -177,9 +177,8 @@ func DecodeStrict(data []byte, v any) error {
 
 // marshal returns the canonical bytes of a validated doc: indented,
 // newline-terminated, empty lists as [] rather than null, and card options
-// re-encoded from their validated values. It does not modify doc. reg may be
-// nil (no integration card types).
-func marshal(doc Document, reg *integration.Registry) ([]byte, error) {
+// re-encoded from their validated values. It does not modify doc.
+func marshal(doc Document, types integrationTypes) ([]byte, error) {
 	boards := make([]Board, len(doc.Boards))
 	for i, b := range doc.Boards {
 		sections := make([]Section, len(b.Sections))
@@ -192,7 +191,13 @@ func marshal(doc Document, reg *integration.Registry) ([]byte, error) {
 						return nil, err
 					}
 					c.Options = opts
-				} else if spec, _, ok := reg.Lookup(c.Type); ok {
+				} else if types.external(c.Type) {
+					opts, err := canonicalExternal(c.Options)
+					if err != nil {
+						return nil, err
+					}
+					c.Options = opts
+				} else if spec, _, ok := types.reg.Lookup(c.Type); ok {
 					opts, err := integration.CanonicalOptions(spec.Fields, c.Options)
 					if err != nil {
 						return nil, err
