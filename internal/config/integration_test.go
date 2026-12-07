@@ -34,6 +34,7 @@ type plain struct{ integrationtest.Counter }
 func (plain) Manifest() integration.Manifest {
 	m := integrationtest.Counter{}.Manifest()
 	m.ID = "plain"
+	m.Cards, m.Connection = m.Cards[:1], nil
 	m.Cards[0].Type = "plain.card"
 	m.Cards[0].Stat = false
 	return m
