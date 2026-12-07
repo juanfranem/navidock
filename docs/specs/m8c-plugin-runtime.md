@@ -1,8 +1,7 @@
 # M8c — Plugins: runtime (declarative) & loading installed plugins (server)
 
-Design: [ADR 0022](../adr/0022-declarative-plugin-runtime.md) (proposed; valid only if **Q1 = A**), [ADR 0021](../adr/0021-external-plugins-architecture.md) Decision 3 (storage and start-up loading). Depends on M8a, M8b. Waits for the maintainer: **Q1, Q5, Q6** (and Q2 = A is assumed: nothing runs in the browser). Questions: [M8a](m8a-plugin-package.md#open-questions-for-the-maintainer).
+Design: [ADR 0022](../adr/0022-declarative-plugin-runtime.md) (proposed; valid only if **Q1 = A**), [ADR 0021](../adr/0021-external-plugins-architecture.md) Decision 3 (storage and start-up loading). Depends on M8a, M8b. Maintainer answers ([#43](https://github.com/juanfranem/navidock/issues/43)): **Q1 = A, Q2 = A, Q5 = A, Q6 = B** (no secrets until M4d is merged).
 
-If Q1 = B (WebAssembly), the architect rewrites AC2–AC6 of this spec for a wazero runtime (new ADR); AC1, AC7 and AC8 stay.
 
 ## Goal
 Plugins present in the data dir are loaded at start-up, appear in the card catalog, and their cards fetch and show values through the host views, with no third-party code running. Packages get into the data dir only by tests or by hand until M8d.
@@ -17,7 +16,7 @@ Plugins present in the data dir are loaded at start-up, appear in the card catal
 - [ ] AC3 *(Q1 = A)*: request building: placeholders substituted from canonical options; non-URL placeholders percent-escaped as path segments; `query` values query-escaped, empty/absent optional values drop the parameter; method `GET`; headers set as declared; the request goes through `Env.HTTP` (NaviDock `User-Agent` asserted on `httptest`).
 - [ ] AC4 *(Q1 = A)*: mapping: JSON Pointer (RFC 6901, `~0`/`~1` escapes) on the response or the `each` element; `const`, `text`/`int`/`time` conversions (RFC 3339, `YYYY-MM-DD`, Unix s/ms), `count`, `map` with `default`, `concat` (≤ 8 parts); missing pointers omit optional fields and skip items lacking a required field; `each.max` respected. Results pass through `CheckValue` (a mapping producing `<b>x</b>` shows it as text; a `javascript:` URL is dropped). Table tests with handcrafted response fixtures in `internal/plugin/testdata/responses/`.
 - [ ] AC5 *(Q1 = A)*: status and body handling: 401/403 → `upstream_unauthorized`, 429 → `upstream_rate_limited`, other non-2xx → `upstream_status` with the status, non-JSON or over `maxBytes` → `invalid_response`; tested on `httptest`.
-- [ ] AC6 *(Q5)*: destination enforcement (with Q5 = A): a round tripper wrapping `Env.HTTP` allows a request (and each redirect hop) only if its host matches `permissions.hosts` (exact or `*.suffix`, case-insensitive, port-insensitive for 80/443 only) or equals the origin of a `url` option of that card; anything else → `blocked_address` before any connection. `permissions.hosts` entries are syntax-checked at load (`Check`): hostnames or `*.` + hostname, no IP literals if Q5 = C, ≤ 20 entries. Tests with `httptest` and a redirect to an undeclared host.
+- [ ] AC6 *(Q5)*: destination enforcement (with Q5 = A): a round tripper wrapping `Env.HTTP` allows a request (and each redirect hop) only if its host matches `permissions.hosts` (exact or `*.suffix`, case-insensitive, port-insensitive for 80/443 only) or equals the origin of a `url` option of that card; anything else → `blocked_address` before any connection. `permissions.hosts` entries are syntax-checked at load (`Check`): hostnames or `*.` + hostname (IP literals allowed, Q5 = A), ≤ 20 entries. Tests with `httptest` and a redirect to an undeclared host.
 - [ ] AC7 *(independent)*: `-no-plugins` (and `NAVIDOCK_NO_PLUGINS=1`) starts with built-ins only; plugin cards then show `not_installed`; `state.json` is not touched.
 - [ ] AC8 *(independent)*: end-to-end in Go: a temp data dir with one valid fixture plugin (list view + stat) and one broken plugin; `server.New` with the resulting catalog; `GET /api/integrations` lists the valid plugin's manifest (with its `en` labels) and not the broken one; `GET /api/values` for a card of the valid plugin returns the mapped value fetched from `httptest`; for the broken one `plugin_error`.
 
@@ -32,7 +31,7 @@ Plugins present in the data dir are loaded at start-up, appear in the card catal
 - All requests go through `internal/outbound` (link-local/metadata always refused) plus the Q5 guard on every hop; headers that carry identity or credentials cannot be set by a plugin.
 - Values are cleaned by `CheckValue` like built-ins, so no markup reaches the page.
 - Packages are re-hashed at start-up; a modified file is not loaded.
-- Secrets: none until Q6 is answered and M4d exists.
+- Secrets: none in M8c (Q6 = B needs M4d, blocked on #35). There is no `secret` field type yet (the manifest check refuses it as `unknown_type`), so a plugin cannot ask for one.
 
 ## Test strategy
 Go table tests over package and response fixtures; `httptest` servers for request/status/redirect tests; temp data dirs for loading. No network.

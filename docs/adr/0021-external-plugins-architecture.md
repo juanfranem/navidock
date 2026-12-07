@@ -1,6 +1,16 @@
 # 0021 — External plugins: package, source, versions, storage and live catalog
 
-Status: accepted for the architecture below. Every security choice it plugs into (what a plugin may execute, browser code, who may install, trust and integrity, network and secret access, update policy, which sources) is open in the M8 questions ([spec M8a, "Open questions for the maintainer"](../specs/m8a-plugin-package.md#open-questions-for-the-maintainer)). Where a decision below depends on an answer, it says so. The declarative runtime that the recommended answer to Q1 needs is [ADR 0022](0022-declarative-plugin-runtime.md).
+Status: accepted. The maintainer answered the M8 security questions in [#43](https://github.com/juanfranem/navidock/issues/43) on 2026-12-07 with `1A 2A 3B 4A 5A 6B 7A 8A 8.1(a)`, the recommended options:
+- **Q1 = A**: declarative plugins only; no third-party code runs ([ADR 0022](0022-declarative-plugin-runtime.md) is accepted).
+- **Q2 = A**: nothing from a plugin runs in the browser; plugins render only through host views. CSP unchanged.
+- **Q3 = B**: only a signed-in user may install, update, roll back or remove plugins (`403 login_required` while nobody is signed in, even with login off). Plugin routes are write class for every method.
+- **Q4 = A**: trust on install, pinned: the user confirms the exact package SHA-256 shown in the preview; it is stored and re-checked at every start.
+- **Q5 = A**: requests reach only the hosts the plugin declares plus the origin of a `url` field the user typed in that card, on top of the `internal/outbound` rules, checked on every redirect hop.
+- **Q6 = B**: secrets only through M4d connections, injected by the host into requests to that connection's origin. Until M4d is merged (#35), plugins have no secrets, and the install preview warns that a plugin's text fields are stored in plain text in `config.json` and its export.
+- **Q7 = A**: updates are manual and on demand; the previous version is kept for one-click rollback.
+- **Q8 = A, 8.1(a)**: GitHub releases only (https), never pre-releases.
+
+The original question text is kept in [spec M8a](../specs/m8a-plugin-package.md#open-questions-for-the-maintainer).
 
 ## Context
 M8 lets users "install cards/integrations from a GitHub repo URL (like Jellyfin plugin repositories)". ADR 0014 fixed that external plugins use **the same contract as built-ins**: the manifest JSON, field schema (ADR 0015), host views and value validation (ADR 0017), cache and values API (ADR 0016), outbound client and access classes (ADR 0018). M8 only adds an adapter `Integration` plus loading. ADR 0014 also left open "whether uninstalled plugin types are kept as placeholders".

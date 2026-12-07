@@ -1,6 +1,6 @@
 # M8d — Plugins: install, update, roll back & remove from GitHub (server)
 
-Design: [ADR 0021](../adr/0021-external-plugins-architecture.md) Decisions 1, 3 and 4. Depends on M8c. Waits for the maintainer: **Q3** (who), **Q4** (trust/integrity), **Q7** (updates), **Q8** (sources). Questions: [M8a](m8a-plugin-package.md#open-questions-for-the-maintainer). The ACs are written for the recommended answers (`3B 4A 7A 8A 8.1(a)`); ACs marked *(independent)* hold for any answer.
+Design: [ADR 0021](../adr/0021-external-plugins-architecture.md) Decisions 1, 3 and 4. Depends on M8c. Maintainer answers ([#43](https://github.com/juanfranem/navidock/issues/43)): **Q3 = B, Q4 = A, Q7 = A, Q8 = A, 8.1(a)**, the answers the ACs below were written for.
 
 ## Goal
 Through the API, an authorised user can preview a plugin from a GitHub repository URL, install the exact version they previewed, check for and apply updates, roll back to the previous version and remove a plugin, all without restarting NaviDock.
