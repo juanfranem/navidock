@@ -29,7 +29,7 @@ type oidcHandlers struct {
 func (h oidcHandlers) setFlowCookie(w http.ResponseWriter, r *http.Request, state string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows the session cookie rule, ADR 0013 Q4
 		Name: flowCookieName, Value: state, Path: flowCookiePath, MaxAge: maxAge,
-		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: h.secure || h.proxies.isHTTPS(r),
+		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: h.secure || h.proxies.isHTTPS(r) || h.o.SecureCookies(),
 	})
 }
 
@@ -41,11 +41,21 @@ func redirect(w http.ResponseWriter, page string) {
 	w.WriteHeader(http.StatusSeeOther)
 }
 
+// maxIDPError is how much of the provider's error value is logged: it
+// comes from the query string, so anyone can put anything there.
+const maxIDPError = 64
+
 // refuse logs why a sign-in or link failed (never codes or tokens) and
-// sends the browser to the page that explains it.
+// sends the browser to the page that explains it: the dashboard for a link
+// flow and while login is off (the sign-in page would only redirect there),
+// the sign-in page otherwise.
 func (h oidcHandlers) refuse(w http.ResponseWriter, r *http.Request, link bool, code string) {
-	slog.Warn("auth: SSO refused", "code", code, "ip", h.proxies.clientIP(r), "idp_error", r.URL.Query().Get("error"))
-	if link {
+	idpErr := r.URL.Query().Get("error")
+	if len(idpErr) > maxIDPError {
+		idpErr = strings.ToValidUTF8(idpErr[:maxIDPError], "")
+	}
+	slog.Warn("auth: SSO refused", "code", code, "ip", h.proxies.clientIP(r), "idp_error", idpErr)
+	if link || code == "login_disabled" {
 		redirect(w, "/?sso_error="+code)
 		return
 	}
@@ -62,8 +72,14 @@ func (h oidcHandlers) login(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, r, false, "login_disabled")
 		return
 	}
-	target, state, err := h.o.Start(r.Context(), auth.Flow{Next: safeReturnPath(r.URL.Query().Get("next"))})
-	if err != nil {
+	target, state, err := h.o.Start(r.Context(), auth.Flow{
+		Next: safeReturnPath(r.URL.Query().Get("next")), ClientIP: h.proxies.clientIP(r),
+	})
+	switch {
+	case errors.Is(err, auth.ErrOIDCRateLimited):
+		h.refuse(w, r, false, "too_many_attempts")
+		return
+	case err != nil:
 		h.refuse(w, r, false, "unavailable")
 		return
 	}
@@ -99,7 +115,7 @@ func (h oidcHandlers) link(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodDelete {
-		if err := h.svc.UnlinkOIDC(name); err != nil {
+		if err := h.svc.UnlinkOIDC(name, sessionToken(r)); err != nil {
 			writeAuthError(w, err, "bad_request", "")
 			return
 		}
@@ -107,8 +123,15 @@ func (h oidcHandlers) link(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	target, state, err := h.o.Start(r.Context(), auth.Flow{Next: "/", LinkUser: name, Session: sessionToken(r)})
-	if err != nil {
+	target, state, err := h.o.Start(r.Context(), auth.Flow{
+		Next: "/", LinkUser: name, Session: sessionToken(r), ClientIP: h.proxies.clientIP(r),
+	})
+	switch {
+	case errors.Is(err, auth.ErrOIDCRateLimited):
+		w.Header().Set("Retry-After", "6")
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", nil)
+		return
+	case err != nil:
 		writeError(w, http.StatusServiceUnavailable, "sso_unavailable", nil)
 		return
 	}

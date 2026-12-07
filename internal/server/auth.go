@@ -378,6 +378,9 @@ func (a authHandlers) notSignedIn(w http.ResponseWriter) {
 
 type userJSON struct {
 	Name string `json:"name"`
+	// Linked: the user has a single sign-on link (to any issuer), so other
+	// users can see and remove it (M3e).
+	Linked bool `json:"linked"`
 }
 
 // users answers GET /api/auth/users (the list) and POST (add a user).
@@ -395,7 +398,7 @@ func (a authHandlers) users(w http.ResponseWriter, r *http.Request) {
 		}
 		list := make([]userJSON, len(names))
 		for i, n := range names {
-			list[i] = userJSON{Name: n}
+			list[i] = userJSON{Name: n, Linked: a.svc.HasLink(n)}
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, http.StatusOK, struct {
@@ -425,6 +428,31 @@ func (a authHandlers) users(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "GET, HEAD, POST")
 		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
 	}
+}
+
+// userOIDC answers DELETE /api/auth/users/{name}/oidc: any signed-in user
+// may remove a user's single sign-on link (ADR 0013 Q1), which also ends
+// that user's sessions except the caller's own current one.
+func (a authHandlers) userOIDC(w http.ResponseWriter, r *http.Request) {
+	if !onlyMethod(w, r, http.MethodDelete) {
+		return
+	}
+	caller, via, ok := a.caller(r)
+	if !ok {
+		a.notSignedIn(w)
+		return
+	}
+	name := strings.ToLower(r.PathValue("name"))
+	keep := ""
+	if name == caller && via == bySession {
+		keep = sessionToken(r)
+	}
+	if err := a.svc.UnlinkOIDC(name, keep); err != nil {
+		writeAuthError(w, err, "invalid_user", "")
+		return
+	}
+	a.logChange(r, "single sign-on unlinked", name, caller, via)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // user answers DELETE /api/auth/users/{name}. Deleting yourself also clears

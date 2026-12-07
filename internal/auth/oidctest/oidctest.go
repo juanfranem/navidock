@@ -70,6 +70,9 @@ type Knobs struct {
 	DiscoveryIssuer string
 	// Huge makes discovery answer more than 1 MiB.
 	Huge bool
+	// Stall makes discovery wait this long (or until the client gives up)
+	// before answering.
+	Stall time.Duration
 }
 
 type grant struct {
@@ -142,6 +145,13 @@ func (p *Provider) count(r *http.Request) Knobs {
 
 func (p *Provider) discovery(w http.ResponseWriter, r *http.Request) {
 	k := p.count(r)
+	if k.Stall > 0 {
+		select {
+		case <-time.After(k.Stall):
+		case <-r.Context().Done():
+			return
+		}
+	}
 	if k.DiscoveryDown {
 		http.Error(w, "down", http.StatusServiceUnavailable)
 		return

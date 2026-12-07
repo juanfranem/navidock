@@ -193,7 +193,7 @@ func TestSSOLoginStart(t *testing.T) {
 	}
 	c := cookieNamed(res, "navidock_oidc")
 	if c == nil || c.Value != q.Get("state") || !c.HttpOnly || c.SameSite != http.SameSiteLaxMode ||
-		c.Path != "/api/auth/oidc/" || c.MaxAge != 600 {
+		c.Path != "/api/auth/oidc/" || c.MaxAge != 600 || !c.Secure {
 		t.Fatalf("flow cookie = %+v", c)
 	}
 }
@@ -332,7 +332,11 @@ func TestSSOCallbackRefusals(t *testing.T) {
 			e := ssoServer(t)
 			wantRedirect(t, e.linkAdmin(t), "/?sso=linked")
 			res := tc.run(t, e)
-			wantRedirect(t, res, "/login?sso_error="+tc.want)
+			want := "/login?sso_error=" + tc.want
+			if tc.want == "login_disabled" { // the sign-in page would only redirect
+				want = "/?sso_error=login_disabled"
+			}
+			wantRedirect(t, res, want)
 			if cookieNamed(res, "navidock_session") != nil {
 				t.Fatal("a refused callback set a session")
 			}
@@ -354,7 +358,7 @@ func TestSSOStartRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	res = off.do(t, http.MethodGet, "/api/auth/oidc/login", "")
-	if res.Header().Get("Location") != "/login?sso_error=login_disabled" {
+	if res.Header().Get("Location") != "/?sso_error=login_disabled" {
 		t.Fatalf("login off: %q", res.Header().Get("Location"))
 	}
 }

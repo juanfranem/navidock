@@ -1,10 +1,14 @@
 package auth
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"fmt"
+	"io"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -83,8 +87,8 @@ func TestOIDCKeepsAtMost100Flows(t *testing.T) {
 	clock := newClock()
 	o := testOIDC(p, clock.Now)
 	var states []string
-	for range 101 {
-		_, s, err := o.Start(t.Context(), Flow{})
+	for i := range 101 {
+		_, s, err := o.Start(t.Context(), Flow{ClientIP: fmt.Sprintf("10.0.%d.%d", i/200, i%200)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -134,5 +138,108 @@ func TestOIDCExchangeUsesTheFlow(t *testing.T) {
 	}
 	if id.Iss != p.Issuer || p.Verifier() != f.verifier {
 		t.Fatalf("identity %+v, verifier sent %q", id, p.Verifier())
+	}
+}
+
+func TestOIDCFlowsPerAddress(t *testing.T) {
+	p := oidctest.New(t)
+	clock := newClock()
+	o := testOIDC(p, clock.Now)
+	_, other, err := o.Start(t.Context(), Flow{ClientIP: "192.168.1.9"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mine []string
+	for range 10 {
+		clock.Advance(6 * time.Second) // keep within the rate
+		_, s, err := o.Start(t.Context(), Flow{ClientIP: "10.0.0.1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		mine = append(mine, s)
+	}
+	clock.Advance(6 * time.Second)
+	if _, _, err := o.Start(t.Context(), Flow{ClientIP: "10.0.0.1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := o.Take(mine[0]); !errors.Is(err, ErrOIDCExpired) {
+		t.Fatal("an address kept more than 10 flows")
+	}
+	if _, err := o.Take(other); err != nil {
+		t.Fatalf("another address's flow was evicted: %v", err)
+	}
+}
+
+func TestOIDCStartIsRateLimited(t *testing.T) {
+	p := oidctest.New(t)
+	clock := newClock()
+	o := testOIDC(p, clock.Now)
+	for range 10 {
+		if _, _, err := o.Start(t.Context(), Flow{ClientIP: "10.0.0.1"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := o.Start(t.Context(), Flow{ClientIP: "10.0.0.1"}); !errors.Is(err, ErrOIDCRateLimited) {
+		t.Fatalf("11th start err = %v, want ErrOIDCRateLimited", err)
+	}
+	if _, _, err := o.Start(t.Context(), Flow{ClientIP: "10.0.0.2"}); err != nil {
+		t.Fatalf("another address: %v", err)
+	}
+	clock.Advance(6 * time.Second)
+	if _, _, err := o.Start(t.Context(), Flow{ClientIP: "10.0.0.1"}); err != nil {
+		t.Fatalf("after 6 s: %v", err)
+	}
+}
+
+func TestOIDCDiscoveryIgnoresACancelledRequest(t *testing.T) {
+	p := oidctest.New(t)
+	o := testOIDC(p, newClock().Now)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := o.discover(ctx); err != nil {
+		t.Fatalf("discovery for a request that went away: %v", err)
+	}
+	if !o.failedAt.IsZero() {
+		t.Fatal("a cancelled request recorded a discovery failure")
+	}
+}
+
+func TestOIDCCallDeadline(t *testing.T) {
+	old := oidcCallTimeout
+	oidcCallTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { oidcCallTimeout = old })
+	p := oidctest.New(t)
+	p.Set(oidctest.Knobs{Stall: 5 * time.Second})
+	o := testOIDC(p, time.Now)
+	if o.client.Timeout != 200*time.Millisecond {
+		t.Fatalf("client timeout = %v", o.client.Timeout)
+	}
+	start := time.Now()
+	if _, err := o.discover(t.Context()); !errors.Is(err, ErrOIDCUnavailable) {
+		t.Fatalf("err = %v, want ErrOIDCUnavailable", err)
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Fatalf("a stalled provider held the call for %v", d)
+	}
+}
+
+// emptyReads returns (0, nil) forever.
+type emptyReads struct{}
+
+func (emptyReads) Read([]byte) (int, error) { return 0, nil }
+func (emptyReads) Close() error             { return nil }
+
+func TestCappedBodyFailsWithoutProof(t *testing.T) {
+	b := &limitedBody{rc: io.NopCloser(strings.NewReader("abc")), left: 3}
+	if data, err := io.ReadAll(b); err != nil || string(data) != "abc" {
+		t.Fatalf("exactly at the cap: %q %v", data, err)
+	}
+	b = &limitedBody{rc: io.NopCloser(strings.NewReader("abcd")), left: 3}
+	if _, err := io.ReadAll(b); !errors.Is(err, errTooLarge) {
+		t.Fatalf("over the cap: %v", err)
+	}
+	b = &limitedBody{rc: emptyReads{}, left: 0}
+	if n, err := b.Read(make([]byte, 8)); n != 0 || err == nil {
+		t.Fatalf("an empty probe read %d, %v; want an error", n, err)
 	}
 }

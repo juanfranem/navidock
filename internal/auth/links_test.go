@@ -69,7 +69,7 @@ func TestLinkOIDCRules(t *testing.T) {
 	if _, err := s.LoginOIDC(Identity{Iss: "https://evil.example", Sub: ana.Sub}); !errors.Is(err, ErrNotLinked) {
 		t.Fatalf("other issuer err = %v, want ErrNotLinked", err)
 	}
-	if err := s.UnlinkOIDC("bob"); err != nil {
+	if err := s.UnlinkOIDC("bob", ""); err != nil {
 		t.Fatal(err)
 	}
 	if s.Linked("bob", testIss) {
@@ -133,5 +133,88 @@ func TestFileWithoutLinksIsUnchanged(t *testing.T) {
 	}
 	if strings.Contains(string(data), "oidc") {
 		t.Fatalf("auth.json without links mentions oidc:\n%s", data)
+	}
+}
+
+func TestResetPasswordClearsTheLink(t *testing.T) {
+	s, adminTok := enabled(t, t.TempDir(), newClock())
+	if _, err := s.AddUser("bob", "password2"); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"admin", "bob"} {
+		if err := s.LinkOIDC(name, Identity{Iss: testIss, Sub: name}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.SetPassword("bob", "password3"); err != nil {
+		t.Fatal(err)
+	}
+	if s.HasLink("bob") {
+		t.Fatal("a password reset kept bob's link")
+	}
+	if err := s.ChangePassword("10.0.0.1", "admin", "password1", "password4", adminTok); err != nil {
+		t.Fatal(err)
+	}
+	if !s.HasLink("admin") {
+		t.Fatal("changing your own password removed your link")
+	}
+}
+
+func TestUnlinkEndsSessions(t *testing.T) {
+	clock := newClock()
+	s, adminTok := enabled(t, t.TempDir(), clock)
+	other, err := s.Login("10.0.0.1", "admin", "password1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.LinkOIDC("admin", ana); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UnlinkOIDC("admin", adminTok); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := s.SessionUser(adminTok); !ok {
+		t.Fatal("the caller's own session ended")
+	}
+	if _, ok := s.SessionUser(other); ok {
+		t.Fatal("another session of the unlinked user survived")
+	}
+	// Unlinking someone else (no session kept) ends all of theirs.
+	if err := s.LinkOIDC("admin", ana); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UnlinkOIDC("admin", ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := s.SessionUser(adminTok); ok {
+		t.Fatal("session survived an unlink by another user")
+	}
+}
+
+func TestFailedUnlinkWriteKeepsSessions(t *testing.T) {
+	dir := t.TempDir()
+	s, tok := enabled(t, dir, newClock())
+	if err := s.LinkOIDC("admin", ana); err != nil {
+		t.Fatal(err)
+	}
+	s.dir = filepath.Join(dir, "missing")
+	if err := s.UnlinkOIDC("admin", ""); err == nil {
+		t.Fatal("UnlinkOIDC succeeded without writing")
+	}
+	if _, ok := s.SessionUser(tok); !ok || !s.HasLink("admin") {
+		t.Fatal("a failed unlink changed state")
+	}
+}
+
+func TestHasLinkSeesAnyIssuer(t *testing.T) {
+	s, _ := enabled(t, t.TempDir(), newClock())
+	if s.HasLink("admin") || s.HasLink("nobody") {
+		t.Fatal("HasLink without a link")
+	}
+	if err := s.LinkOIDC("admin", Identity{Iss: "https://old.example", Sub: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	if !s.HasLink("admin") {
+		t.Fatal("a link to another issuer is hidden")
 	}
 }

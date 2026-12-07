@@ -52,6 +52,7 @@ func TestRouteAccessClasses(t *testing.T) {
 		"/api/auth/users":                 "write",
 		"/api/auth/users/{name}":          "write",
 		"/api/auth/users/{name}/password": "write",
+		"/api/auth/users/{name}/oidc":     "write",
 		"/api/auth/oidc/link":             "write",
 		"/api/plugins":                    "write",
 		"/api/plugins/preview":            "write",

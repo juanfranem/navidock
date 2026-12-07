@@ -77,6 +77,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		t.writeOnly("/api/auth/users", a.users)
 		t.writeOnly("/api/auth/users/{name}", a.user)
 		t.writeOnly("/api/auth/users/{name}/password", a.password)
+		t.writeOnly("/api/auth/users/{name}/oidc", a.userOIDC)
 		if opts.OIDC == nil {
 			t.public("/api/auth/oidc/login", ssoNotConfigured)
 			t.public("/api/auth/oidc/callback", ssoNotConfigured)

@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -29,14 +30,26 @@ var (
 	ErrOIDCFailed = errors.New("auth: OIDC sign-in failed")
 	// ErrOIDCExpired means the flow is unknown, already used or too old.
 	ErrOIDCExpired = errors.New("auth: OIDC flow expired")
+	// ErrOIDCRateLimited means the client address started too many flows.
+	ErrOIDCRateLimited = errors.New("auth: too many OIDC sign-in attempts")
 )
 
+// oidcCallTimeout bounds every provider call (a variable so tests can
+// shorten it).
+var oidcCallTimeout = 10 * time.Second
+
 const (
-	oidcCallTimeout   = 10 * time.Second
 	oidcMaxBody       = 1 << 20
 	oidcDiscoverPause = 30 * time.Second
 	oidcFlowTTL       = 10 * time.Minute
 	oidcMaxFlows      = 100
+	// Each client address (throttle key) may hold 10 pending flows and
+	// start a flow every 6 s on average, in bursts of up to 10, so one
+	// address cannot push everyone else's flows out of the table.
+	oidcFlowsPerIP = 10
+	oidcStartBurst = 10
+	oidcStartEvery = 6 * time.Second
+	oidcMaxBuckets = 1000
 )
 
 // OIDCConfig is the operator's provider setup.
@@ -69,6 +82,13 @@ type OIDC struct {
 
 	flowMu  sync.Mutex
 	pending map[string]*Flow
+	buckets map[string]*startBucket
+}
+
+// startBucket is a token bucket of flow starts for one client address.
+type startBucket struct {
+	tokens float64
+	at     time.Time
 }
 
 // Flow is one sign-in or link round trip, kept in memory between the
@@ -80,8 +100,12 @@ type Flow struct {
 	// Session is the session token that started it, which must still be
 	// valid at the callback.
 	LinkUser, Session string
+	// ClientIP is the address that started the flow, for the per-address
+	// limits.
+	ClientIP string
 
 	nonce, verifier string
+	ipKey           string
 	started         time.Time
 }
 
@@ -97,7 +121,7 @@ func NewOIDC(cfg OIDCConfig, client *http.Client, now func() time.Time) *OIDC {
 		base = http.DefaultTransport
 	}
 	capped.Transport = capBody{base}
-	return &OIDC{cfg: cfg, client: &capped, now: now, pending: map[string]*Flow{}}
+	return &OIDC{cfg: cfg, client: &capped, now: now, pending: map[string]*Flow{}, buckets: map[string]*startBucket{}}
 }
 
 // Name is the provider's display name.
@@ -116,11 +140,20 @@ func (o *OIDC) oauth2Config(p *oidc.Provider) oauth2.Config {
 	}
 }
 
+// SecureCookies reports whether the redirect URL is https: the browser then
+// reaches NaviDock over https, so the flow cookie can be Secure.
+func (o *OIDC) SecureCookies() bool { return strings.HasPrefix(o.cfg.RedirectURL, "https://") }
+
 // Start keeps f as a new flow and returns the provider URL to send the
 // browser to and the flow's state, which the caller binds to the browser
 // with a cookie. The state and nonce carry 256 random bits each; the PKCE
-// verifier never leaves the server.
+// verifier never leaves the server. A client address over its rate gets
+// ErrOIDCRateLimited.
 func (o *OIDC) Start(ctx context.Context, f Flow) (authURL, state string, err error) {
+	f.ipKey = ipKey(f.ClientIP)
+	if !o.allowStart(f.ipKey) {
+		return "", "", ErrOIDCRateLimited
+	}
 	p, err := o.discover(ctx)
 	if err != nil {
 		return "", "", err
@@ -137,17 +170,65 @@ func (o *OIDC) Start(ctx context.Context, f Flow) (authURL, state string, err er
 			delete(o.pending, s)
 		}
 	}
-	for len(o.pending) >= oidcMaxFlows {
-		oldest := ""
-		for s, old := range o.pending {
-			if oldest == "" || old.started.Before(o.pending[oldest].started) {
-				oldest = s
-			}
-		}
-		delete(o.pending, oldest)
+	// This address's oldest flow goes first; only then the oldest of all.
+	for o.evictOldest(func(g *Flow) bool { return g.ipKey == f.ipKey }, oidcFlowsPerIP) {
+	}
+	for o.evictOldest(func(*Flow) bool { return true }, oidcMaxFlows) {
 	}
 	o.pending[state] = &f
 	return authURL, state, nil
+}
+
+// evictOldest removes the oldest flow among those matching when they are
+// at least limit, and reports whether it did; called with flowMu held.
+func (o *OIDC) evictOldest(match func(*Flow) bool, limit int) bool {
+	oldest, n := "", 0
+	for s, g := range o.pending {
+		if !match(g) {
+			continue
+		}
+		n++
+		if oldest == "" || g.started.Before(o.pending[oldest].started) {
+			oldest = s
+		}
+	}
+	if n < limit {
+		return false
+	}
+	delete(o.pending, oldest)
+	return true
+}
+
+// allowStart takes a token from the address's bucket.
+func (o *OIDC) allowStart(key string) bool {
+	o.flowMu.Lock()
+	defer o.flowMu.Unlock()
+	now := o.now()
+	refill := func(b *startBucket) {
+		b.tokens = min(oidcStartBurst, b.tokens+float64(now.Sub(b.at))/float64(oidcStartEvery))
+		b.at = now
+	}
+	if len(o.buckets) >= oidcMaxBuckets {
+		for k, b := range o.buckets {
+			if refill(b); b.tokens >= oidcStartBurst {
+				delete(o.buckets, k)
+			}
+		}
+	}
+	b := o.buckets[key]
+	if b == nil {
+		if len(o.buckets) >= oidcMaxBuckets {
+			return false // every tracked address is busy: refuse newcomers too
+		}
+		b = &startBucket{tokens: oidcStartBurst, at: now}
+		o.buckets[key] = b
+	}
+	refill(b)
+	if b.tokens < 1 {
+		return false
+	}
+	b.tokens--
+	return true
 }
 
 // Take removes and returns the flow of state: each flow is used once, and
@@ -186,7 +267,9 @@ func randomToken() string {
 // discover returns the provider, fetching its discovery document once. A
 // failure is not cached, but the next attempt waits 30 s so reloads do not
 // hammer a provider that is down. go-oidc refuses a document whose issuer
-// differs from the configured one in any way.
+// differs from the configured one in any way. The fetch does not follow
+// the request's cancellation (only the 10 s deadline), so a visitor who
+// goes away cannot make the provider look down for everyone.
 func (o *OIDC) discover(ctx context.Context) (*oidc.Provider, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -196,7 +279,7 @@ func (o *OIDC) discover(ctx context.Context) (*oidc.Provider, error) {
 	if !o.failedAt.IsZero() && o.now().Sub(o.failedAt) < oidcDiscoverPause {
 		return nil, ErrOIDCUnavailable
 	}
-	ctx, cancel := context.WithTimeout(oidc.ClientContext(ctx, o.client), oidcCallTimeout)
+	ctx, cancel := context.WithTimeout(oidc.ClientContext(context.WithoutCancel(ctx), o.client), oidcCallTimeout)
 	defer cancel()
 	p, err := oidc.NewProvider(ctx, o.cfg.Issuer)
 	if err != nil {
@@ -279,12 +362,14 @@ var errTooLarge = errors.New("auth: OIDC provider answer over 1 MiB")
 
 func (b *limitedBody) Read(p []byte) (int, error) {
 	if b.left <= 0 {
-		// Anything past the cap is an error, not a silent cut.
+		// Anything past the cap is an error, not a silent cut; a probe that
+		// reads nothing without an error proves nothing, so it fails too.
 		var one [1]byte
-		if n, _ := b.rc.Read(one[:]); n > 0 {
+		n, err := b.rc.Read(one[:])
+		if n > 0 || err == nil {
 			return 0, errTooLarge
 		}
-		return b.rc.Read(p)
+		return 0, err
 	}
 	if int64(len(p)) > b.left {
 		p = p[:b.left]

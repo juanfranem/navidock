@@ -43,8 +43,12 @@ func (s *Service) LinkOIDC(name string, id Identity) error {
 	return s.commitAuth(next)
 }
 
-// UnlinkOIDC removes the user's link, if any.
-func (s *Service) UnlinkOIDC(name string) error {
+// UnlinkOIDC removes the user's link, if any, and ends that user's sessions
+// but the one with the token keep (the caller's own, when unlinking
+// themselves; empty when another user unlinks them): a session may have
+// come from the provider. As in SetPassword, sessions end before the link
+// change is written.
+func (s *Service) UnlinkOIDC(name, keep string) error {
 	name = strings.ToLower(name)
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -55,9 +59,22 @@ func (s *Service) UnlinkOIDC(name string) error {
 	if s.doc.Users[i].OIDC == nil {
 		return nil
 	}
+	if err := s.endSessionsOf(name, keep); err != nil {
+		return err
+	}
 	next := s.copyDoc()
 	next.Users[i].OIDC = nil
 	return s.commitAuth(next)
+}
+
+// HasLink reports whether the user has a stored link to any issuer, so
+// other users can see and remove it (also one left from an earlier
+// provider).
+func (s *Service) HasLink(name string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := s.userIndex(strings.ToLower(name))
+	return i >= 0 && s.doc.Users[i].OIDC != nil
 }
 
 // Linked reports whether the user has a link to issuer: a link to another
