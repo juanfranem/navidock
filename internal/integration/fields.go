@@ -24,6 +24,11 @@ const (
 	FieldConnection = "connection"
 )
 
+// ImportYouTubeTakeout is the only Field.Import value: the card form offers
+// to fill the list with the channel ids of a Google Takeout
+// subscriptions.csv, read in the browser (M7f).
+const ImportYouTubeTakeout = "youtube-takeout"
+
 // connectionIDPattern is the config id pattern a connection field's value
 // must match; whether the id exists is a document rule (config).
 var connectionIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
@@ -60,6 +65,7 @@ type Field struct {
 	Choices   []Choice        `json:"choices,omitempty"`   // select
 	Items     string          `json:"items,omitempty"`     // list: "text" or "url"
 	MaxItems  int             `json:"maxItems,omitempty"`  // list
+	Import    string          `json:"import,omitempty"`    // list of text: ImportYouTubeTakeout
 	Default   json.RawMessage `json:"default,omitempty"`
 }
 

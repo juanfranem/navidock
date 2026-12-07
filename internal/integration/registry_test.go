@@ -156,6 +156,11 @@ func TestCheckManifestProblems(t *testing.T) {
 			}
 		})
 	}
+	takeout := goodManifest()
+	takeout.Cards[0].Fields[3].Items, takeout.Cards[0].Fields[3].Import = "text", ImportYouTubeTakeout
+	if ps := CheckManifest(takeout, both); len(ps) != 0 {
+		t.Fatalf("import on a list of text: %v", ps)
+	}
 	if ps := CheckManifest(goodManifest(), both); len(ps) != 0 {
 		t.Fatalf("valid manifest: %v", ps)
 	}
