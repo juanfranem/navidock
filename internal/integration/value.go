@@ -1,0 +1,242 @@
+package integration
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+)
+
+// Fetch error codes, translated by the UI (ADR 0017).
+const (
+	CodeNotConfigured        = "not_configured"
+	CodeUpstreamUnreachable  = "upstream_unreachable"
+	CodeUpstreamTimeout      = "upstream_timeout"
+	CodeUpstreamStatus       = "upstream_status"
+	CodeUpstreamUnauthorized = "upstream_unauthorized"
+	CodeUpstreamRateLimited  = "upstream_rate_limited"
+	CodeInvalidResponse      = "invalid_response"
+	CodeBlockedAddress       = "blocked_address"
+	CodeInvalidValue         = "invalid_value"
+)
+
+// Conditions is the weather vocabulary the UI translates and draws
+// (ADR 0017); integrations map their upstream codes onto it.
+var Conditions = []string{
+	"clear", "partly-cloudy", "cloudy", "overcast", "fog", "drizzle", "rain",
+	"showers", "thunderstorm", "snow", "sleet", "hail", "windy", "unknown",
+}
+
+// View limits (ADR 0017).
+const (
+	maxListItems    = 50
+	maxForecastDays = 7
+	minTemperature  = -90
+	maxTemperature  = 70
+)
+
+func invalidValue(format string, args ...any) error {
+	return &Error{Code: CodeInvalidValue, Err: fmt.Errorf(format, args...)}
+}
+
+// CheckValue checks a fetched value against the card's view and returns a
+// cleaned copy: plain text only (control characters other than newlines
+// removed, trimmed, cut to its limit), http/https links only, RFC 3339 times
+// in UTC. Things that are wrong but optional are dropped; a value the view
+// cannot show is an *Error with code invalid_value. The stat summary is kept
+// only if the card type allows it.
+func CheckValue(view string, stat bool, v Value) (Value, error) {
+	var out Value
+	var err error
+	switch view {
+	case "list":
+		out.Data, err = checkList(v.Data)
+	case "forecast":
+		out.Data, err = checkForecast(v.Data)
+	default:
+		return Value{}, invalidValue("unknown view %q", view)
+	}
+	if err != nil {
+		return Value{}, err
+	}
+	if stat && v.Stat != nil {
+		out.Stat = checkStat(*v.Stat)
+	}
+	return out, nil
+}
+
+// decodeData decodes view data strictly: unknown keys are refused.
+func decodeData(raw json.RawMessage, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		return invalidValue("data: %v", err)
+	}
+	return nil
+}
+
+type listItem struct {
+	Title   string `json:"title"`
+	URL     string `json:"url,omitempty"`
+	Source  string `json:"source,omitempty"`
+	Time    string `json:"time,omitempty"`
+	Summary string `json:"summary,omitempty"`
+}
+
+func checkList(raw json.RawMessage) (json.RawMessage, error) {
+	var in struct {
+		Items *[]listItem `json:"items"`
+	}
+	if err := decodeData(raw, &in); err != nil {
+		return nil, err
+	}
+	if in.Items == nil {
+		return nil, invalidValue("list: no items")
+	}
+	items := make([]listItem, 0, min(len(*in.Items), maxListItems))
+	for _, it := range *in.Items {
+		if len(items) == maxListItems {
+			break
+		}
+		it.Title = cleanText(it.Title, 300)
+		if it.Title == "" {
+			continue
+		}
+		it.Source = cleanText(it.Source, 100)
+		it.Summary = cleanText(it.Summary, 500)
+		if !IsWebURL(it.URL) || len(it.URL) > maxURLLength {
+			it.URL = ""
+		}
+		it.Time = cleanTime(it.Time)
+		items = append(items, it)
+	}
+	return json.Marshal(struct {
+		Items []listItem `json:"items"`
+	}{items})
+}
+
+type forecastDay struct {
+	Date       string `json:"date"`
+	Condition  string `json:"condition"`
+	Min        int64  `json:"min"`
+	Max        int64  `json:"max"`
+	PrecipProb *int64 `json:"precipProb,omitempty"`
+}
+
+func checkForecast(raw json.RawMessage) (json.RawMessage, error) {
+	var in struct {
+		Place    string `json:"place"`
+		IssuedAt string `json:"issuedAt"`
+		Days     []struct {
+			Date       string          `json:"date"`
+			Condition  string          `json:"condition"`
+			Min        json.RawMessage `json:"min"`
+			Max        json.RawMessage `json:"max"`
+			PrecipProb json.RawMessage `json:"precipProb"`
+		} `json:"days"`
+	}
+	if err := decodeData(raw, &in); err != nil {
+		return nil, err
+	}
+	if len(in.Days) == 0 {
+		return nil, invalidValue("forecast: no days")
+	}
+	days := make([]forecastDay, 0, maxForecastDays)
+	for i, d := range in.Days {
+		if i == maxForecastDays {
+			break
+		}
+		if _, err := time.Parse(time.DateOnly, d.Date); err != nil {
+			return nil, invalidValue("forecast day %d: date %q", i, d.Date)
+		}
+		if !slices.Contains(Conditions, d.Condition) {
+			return nil, invalidValue("forecast day %d: condition %q", i, d.Condition)
+		}
+		lo, okLo := boundedInt(d.Min, minTemperature, maxTemperature)
+		hi, okHi := boundedInt(d.Max, minTemperature, maxTemperature)
+		if !okLo || !okHi {
+			return nil, invalidValue("forecast day %d: temperatures", i)
+		}
+		day := forecastDay{Date: d.Date, Condition: d.Condition, Min: lo, Max: hi}
+		if len(d.PrecipProb) > 0 && string(d.PrecipProb) != "null" {
+			p, ok := boundedInt(d.PrecipProb, 0, 100)
+			if !ok {
+				return nil, invalidValue("forecast day %d: precipProb", i)
+			}
+			day.PrecipProb = &p
+		}
+		days = append(days, day)
+	}
+	return json.Marshal(struct {
+		Place    string        `json:"place"`
+		IssuedAt string        `json:"issuedAt,omitempty"`
+		Days     []forecastDay `json:"days"`
+	}{cleanText(in.Place, 100), cleanTime(in.IssuedAt), days})
+}
+
+// boundedInt reads a whole JSON number within [lo, hi].
+func boundedInt(raw json.RawMessage, lo, hi int64) (int64, bool) {
+	if len(raw) == 0 {
+		return 0, false
+	}
+	n, ok := integer(raw)
+	return n, ok && n >= lo && n <= hi
+}
+
+func checkStat(s Stat) *Stat {
+	s.Value = cleanText(s.Value, 16)
+	if s.Value == "" {
+		return nil
+	}
+	s.Unit = cleanText(s.Unit, 8)
+	s.Label = cleanText(s.Label, 100)
+	if !slices.Contains(Conditions, s.Condition) {
+		s.Condition = ""
+	}
+	return &s
+}
+
+// cleanText removes control characters other than newlines, trims, and cuts
+// to maxRunes.
+func cleanText(s string, maxRunes int) string {
+	s = strings.TrimSpace(strings.Map(func(r rune) rune {
+		if r != '\n' && unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, s))
+	if r := []rune(s); len(r) > maxRunes {
+		s = strings.TrimSpace(string(r[:maxRunes]))
+	}
+	return s
+}
+
+// cleanTime returns s as RFC 3339 in UTC, or "" if it is not RFC 3339.
+func cleanTime(s string) string {
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
+}
+
+// ReadBody reads at most max bytes of a response body and always closes it.
+// A larger body is an *Error with code invalid_response, so an upstream
+// cannot make NaviDock hold more than the integration expects.
+func ReadBody(resp *http.Response, max int64) ([]byte, error) {
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, max+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(body)) > max {
+		return nil, &Error{Code: CodeInvalidResponse, Err: errors.New("response body too large")}
+	}
+	return body, nil
+}

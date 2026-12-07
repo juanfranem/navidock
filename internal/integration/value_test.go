@@ -1,0 +1,170 @@
+package integration
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func TestCheckValueList(t *testing.T) {
+	long := strings.Repeat("ñ", 400)
+	tests := []struct {
+		name, data string
+		want       string // cleaned data; "" means invalid_value
+	}{
+		{"valid", `{"items":[{"title":"A","url":"https://a.lan/x","source":"S","time":"2026-12-07T10:00:00+01:00","summary":"Sum"}]}`,
+			`{"items":[{"title":"A","url":"https://a.lan/x","source":"S","time":"2026-12-07T09:00:00Z","summary":"Sum"}]}`},
+		{"empty list", `{"items":[]}`, `{"items":[]}`},
+		{"control characters and spaces", "{\"items\":[{\"title\":\"  A\\u0007B\\nC \",\"summary\":\"x\\ty\"}]}",
+			"{\"items\":[{\"title\":\"AB\\nC\",\"summary\":\"xy\"}]}"},
+		{"long text is truncated", `{"items":[{"title":"` + long + `","source":"` + long + `","summary":"` + long + `"}]}`,
+			`{"items":[{"title":"` + long[:600] + `","source":"` + long[:200] + `","summary":"` + long[:800] + `"}]}`},
+		{"unsafe or bad urls and times are dropped", `{"items":[{"title":"A","url":"javascript:alert(1)","time":"yesterday"},{"title":"B","url":"/rel"}]}`,
+			`{"items":[{"title":"A"},{"title":"B"}]}`},
+		{"items without a title are dropped", `{"items":[{"title":"  "},{"title":"B"}]}`, `{"items":[{"title":"B"}]}`},
+		{"unknown key", `{"items":[{"title":"A","html":"<b>"}]}`, ""},
+		{"unknown top-level key", `{"items":[],"extra":1}`, ""},
+		{"not an object", `[1]`, ""},
+		{"missing items", `{}`, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := CheckValue("list", false, Value{Data: json.RawMessage(tt.data)})
+			checkValueResult(t, got, err, tt.want)
+		})
+	}
+
+	var items []string
+	for range 60 {
+		items = append(items, `{"title":"A"}`)
+	}
+	got, err := CheckValue("list", false, Value{Data: json.RawMessage(`{"items":[` + strings.Join(items, ",") + `]}`)})
+	if err != nil || strings.Count(string(got.Data), "title") != 50 {
+		t.Fatalf("60 items → %s, %v; want the first 50", got.Data, err)
+	}
+}
+
+func TestCheckValueForecast(t *testing.T) {
+	day := func(extra string) string {
+		return `{"date":"2026-12-07","condition":"rain","min":-2,"max":9` + extra + `}`
+	}
+	tests := []struct {
+		name, data string
+		want       string
+	}{
+		{"valid", `{"place":"Madrid","issuedAt":"2026-12-07T08:00:00Z","days":[` + day(`,"precipProb":40`) + `]}`,
+			`{"place":"Madrid","issuedAt":"2026-12-07T08:00:00Z","days":[` + day(`,"precipProb":40`) + `]}`},
+		{"integral numbers in other notation", `{"place":"M","days":[{"date":"2026-12-07","condition":"clear","min":1e1,"max":12.0}]}`,
+			`{"place":"M","days":[{"date":"2026-12-07","condition":"clear","min":10,"max":12}]}`},
+		{"bad issuedAt is dropped", `{"place":"M","issuedAt":"x","days":[` + day("") + `]}`, `{"place":"M","days":[` + day("") + `]}`},
+		{"no days", `{"place":"M","days":[]}`, ""},
+		{"bad date", `{"place":"M","days":[{"date":"2026-13-01","condition":"rain","min":1,"max":2}]}`, ""},
+		{"unknown condition", `{"place":"M","days":[{"date":"2026-12-07","condition":"lluvia","min":1,"max":2}]}`, ""},
+		{"temperature out of range", `{"place":"M","days":[{"date":"2026-12-07","condition":"rain","min":-91,"max":2}]}`, ""},
+		{"fractional temperature", `{"place":"M","days":[{"date":"2026-12-07","condition":"rain","min":1.5,"max":2}]}`, ""},
+		{"temperature as text", `{"place":"M","days":[{"date":"2026-12-07","condition":"rain","min":"1","max":2}]}`, ""},
+		{"missing max", `{"place":"M","days":[{"date":"2026-12-07","condition":"rain","min":1}]}`, ""},
+		{"precipitation out of range", `{"place":"M","days":[` + day(`,"precipProb":101`) + `]}`, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := CheckValue("forecast", false, Value{Data: json.RawMessage(tt.data)})
+			checkValueResult(t, got, err, tt.want)
+		})
+	}
+
+	var days []string
+	for range 9 {
+		days = append(days, day(""))
+	}
+	got, err := CheckValue("forecast", false, Value{Data: json.RawMessage(`{"place":"M","days":[` + strings.Join(days, ",") + `]}`)})
+	if err != nil || strings.Count(string(got.Data), "date") != 7 {
+		t.Fatalf("9 days → %s, %v; want the first 7", got.Data, err)
+	}
+}
+
+func TestCheckValueStat(t *testing.T) {
+	data := json.RawMessage(`{"items":[]}`)
+	tests := []struct {
+		name    string
+		allowed bool
+		stat    *Stat
+		want    *Stat
+	}{
+		{"kept", true, &Stat{Value: "24", Unit: "°C", Label: "Madrid", Condition: "clear"}, &Stat{Value: "24", Unit: "°C", Label: "Madrid", Condition: "clear"}},
+		{"dropped when the card has no stat", false, &Stat{Value: "24"}, nil},
+		{"empty value drops it", true, &Stat{Value: " "}, nil},
+		{"truncated", true, &Stat{Value: strings.Repeat("9", 20), Unit: "1234567890", Label: strings.Repeat("l", 120)},
+			&Stat{Value: strings.Repeat("9", 16), Unit: "12345678", Label: strings.Repeat("l", 100)}},
+		{"unknown condition is dropped", true, &Stat{Value: "1", Condition: "sunny"}, &Stat{Value: "1"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := CheckValue("list", tt.allowed, Value{Stat: tt.stat, Data: data})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (got.Stat == nil) != (tt.want == nil) || got.Stat != nil && *got.Stat != *tt.want {
+				t.Fatalf("stat %+v, want %+v", got.Stat, tt.want)
+			}
+		})
+	}
+}
+
+func TestCheckValueUnknownView(t *testing.T) {
+	_, err := CheckValue("table", false, Value{Data: json.RawMessage(`{}`)})
+	checkValueResult(t, Value{}, err, "")
+}
+
+func checkValueResult(t *testing.T, got Value, err error, want string) {
+	t.Helper()
+	if want == "" {
+		var e *Error
+		if !errors.As(err, &e) || e.Code != CodeInvalidValue {
+			t.Fatalf("err = %v (data %s), want invalid_value", err, got.Data)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got.Data) != want {
+		t.Fatalf("data\n %s\nwant\n %s", got.Data, want)
+	}
+}
+
+// closeTracker records whether the body was closed.
+type closeTracker struct {
+	io.Reader
+	closed bool
+}
+
+func (c *closeTracker) Close() error { c.closed = true; return nil }
+
+func TestReadBody(t *testing.T) {
+	for _, tt := range []struct {
+		body string
+		max  int64
+		ok   bool
+	}{
+		{"hello", 5, true},
+		{"hello!", 5, false},
+		{"", 5, true},
+	} {
+		b := &closeTracker{Reader: strings.NewReader(tt.body)}
+		got, err := ReadBody(&http.Response{Body: b}, tt.max)
+		var e *Error
+		switch {
+		case tt.ok && (err != nil || string(got) != tt.body):
+			t.Errorf("%q: %q, %v", tt.body, got, err)
+		case !tt.ok && (!errors.As(err, &e) || e.Code != CodeInvalidResponse):
+			t.Errorf("%q: err = %v, want invalid_response", tt.body, err)
+		}
+		if !b.closed {
+			t.Errorf("%q: body not closed", tt.body)
+		}
+	}
+}
