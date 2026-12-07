@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -133,5 +134,58 @@ func TestNoLocalAfterPublic(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSetPublicForTest(t *testing.T) {
+	check := noLocalAfterPublic(new(atomic.Bool))
+	restore := SetPublicForTest("127.0.0.1:8080")
+	if err := check("tcp", "127.0.0.1:8080", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := check("tcp", "127.0.0.1:9090", nil); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("local after a test-public address: %v", err)
+	}
+	restore()
+	check = noLocalAfterPublic(new(atomic.Bool))
+	for _, hop := range []string{"127.0.0.1:8080", "127.0.0.1:9090"} {
+		if err := check("tcp", hop, nil); err != nil {
+			t.Fatalf("after restore, %s: %v", hop, err)
+		}
+	}
+}
+
+// InsecureTLSFor limits skipping certificate checks to the URLs it accepts:
+// a redirect to another server is verified.
+func TestInsecureTLSFor(t *testing.T) {
+	other := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) }))
+	defer other.Close()
+	self := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/away" {
+			http.Redirect(w, r, other.URL+"/", http.StatusFound)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer self.Close()
+	client := NewClient(Options{Timeout: 5 * time.Second, MaxRedirects: 3, InsecureTLS: true, NoLocalAfterPublic: true,
+		InsecureTLSFor: func(u *url.URL) bool { return u.Host == self.Listener.Addr().String() }})
+	defer client.CloseIdleConnections()
+	get := func(u string) error {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, u, nil)
+		res, err := client.Do(req)
+		if err == nil {
+			_ = res.Body.Close()
+		}
+		return err
+	}
+	if err := get(self.URL + "/"); err != nil {
+		t.Fatalf("the accepted server: %v", err)
+	}
+	if err := get(other.URL + "/"); err == nil {
+		t.Fatal("another server was not verified")
+	}
+	if err := get(self.URL + "/away"); err == nil {
+		t.Fatal("a redirect to another server was not verified")
 	}
 }

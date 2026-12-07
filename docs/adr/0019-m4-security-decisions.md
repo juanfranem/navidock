@@ -1,6 +1,6 @@
 # 0019 — M4 security decisions (integrations)
 
-Status: **proposed** — waiting for the maintainer. Each question is a security decision reserved to the maintainer (CLAUDE.md "When to STOP": how integration secrets are stored, outbound requests to user URLs, loading remote content). Nothing here is decided. The architecture these answers plug into is in ADRs [0014](0014-integration-contract.md)–[0018](0018-integration-network-and-access.md); sub-milestones M4a–M4c do not depend on any answer.
+Status: accepted. The maintainer answered in [#35](https://github.com/juanfranem/navidock/issues/35) on 2026-12-07 with `1A 2A 3B 4A(a) 5A 6A`, the recommended options (see Decisions).
 
 ## Context
 - Integrations need credentials: AEMET OpenData requires an API key on every request (header `api_key` or query parameter), and since October 2026 new keys expire after 3 months ([AEMET OpenData notices](https://opendata.aemet.es/centrodedescargas/feeds.rss), [API docs](https://opendata.aemet.es/dist/index.html)). M5–M7 add Jellyfin/\*arr API keys, Home Assistant long-lived tokens and Unraid keys, which grant much more power than a weather key.
@@ -53,4 +53,10 @@ Already fixed elsewhere and not reopened: secrets never live in `config.json` or
 - **M4f — AEMET forecast:** Q1, Q2 (through M4d). AEMET's host is fixed, so Q3 does not apply.
 
 ## Decisions
-_Pending the maintainer's answer in #35 (one line like `1A 2A 3B 4A(a) 5A 6A`)._
+Maintainer's answer in #35: `1A 2A 3B 4A(a) 5A 6A`.
+- **Q1 = A**: secrets in `<data>/secrets.json`, mode 0600, plain JSON (like `auth.json`); never in `config.json` or its export.
+- **Q2 = A**: write-only; the API and panel only say a secret is saved (Saved · Replace · Remove), never return it.
+- **Q3 = B**: the link-status rules (LAN allowed; link-local and cloud metadata refused), plus "no local after public": a request that started at a public address may not be redirected into the LAN.
+- **Q4 = A, 4.1(a)**: a secret is bound to the origin it was entered for; when the URL's host changes (edit or config import) it is not sent until re-entered. Plain http is allowed with a warning.
+- **Q5 = A**: feed content is shown as plain text only, no images.
+- **Q6 = A**: skipping TLS verification is a per-connection opt-in (LAN services); never for feeds or AEMET.

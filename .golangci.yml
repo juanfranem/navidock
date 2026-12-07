@@ -30,6 +30,11 @@ linters:
         - pattern: ^tls\.(Dial\w*|Dialer)$
           pkg: ^crypto/tls$
           msg: integrations must not open connections themselves (ADR 0018)
+        # Everywhere but tests: it makes NoLocalAfterPublic count an address
+        # as public, so a real caller could weaken the rule (ADR 0019 Q3).
+        - pattern: ^outbound\.SetPublicForTest$
+          pkg: ^github\.com/juanfranem/navidock/internal/outbound$
+          msg: SetPublicForTest is for tests only (ADR 0019 Q3)
   exclusions:
     paths:
       - web/node_modules
@@ -40,13 +45,17 @@ linters:
       # The network rule applies to integration and plugin code only; the
       # contract and the host's fetcher are where the client is declared and
       # built. The plugin runtime sends requests only through env.HTTP.
+      # Matched by message, so the SetPublicForTest rule applies everywhere.
       - path-except: ^internal/(integration|plugin)/
         linters: [forbidigo]
+        text: ADR 0018
       - path: ^internal/integration/(integration|fetcher)\.go$
         linters: [forbidigo]
+        text: ADR 0018
       # The plugin runtime wraps the host's client with its destination guard.
       - path: ^internal/plugin/guard\.go$
         linters: [forbidigo]
+        text: ADR 0018
 
 formatters:
   enable:

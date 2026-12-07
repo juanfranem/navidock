@@ -105,6 +105,10 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 	var doc config.Document
 	// The stored body is canonical and validated; on error nothing is fetched.
 	if json.Unmarshal(body, &doc) == nil {
+		conns := make(map[string]config.Connection, len(doc.Connections))
+		for _, c := range doc.Connections {
+			conns[c.ID] = c
+		}
 		for _, b := range doc.Boards {
 			for _, s := range b.Sections {
 				for _, c := range s.Cards {
@@ -112,7 +116,7 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 					if !ok {
 						continue // a link card
 					}
-					ic := ci.indexCard(reg, id, c)
+					ic := ci.indexCard(reg, id, c, conns)
 					if ic.code == "" {
 						keep[integration.Key(ic.card, reg.Version(c.Type))] = true
 					}
@@ -128,8 +132,9 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 
 // indexCard decides how a stored integration card is served. Built-in
 // cards passed these checks on save; cards of external plugins are checked
-// here, against the schema of the plugin installed now.
-func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Card) indexedCard {
+// here, against the schema of the plugin installed now. A card with a
+// connection field gets the stored connection it names (ADR 0023).
+func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Card, conns map[string]config.Connection) indexedCard {
 	spec, impl, ok := reg.Lookup(c.Type)
 	if !ok {
 		if _, broken := ci.cat.Broken(id); broken {
@@ -144,5 +149,34 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 	if err != nil {
 		return indexedCard{code: integration.CodeInvalidOptions}
 	}
-	return indexedCard{card: integration.Card{Type: c.Type, Options: opts}}
+	card := integration.Card{Type: c.Type, Options: opts}
+	for _, f := range spec.Fields {
+		if f.Type != integration.FieldConnection {
+			continue
+		}
+		conn, ok := connectionOf(reg, id, opts, f.Key, conns)
+		if !ok {
+			return indexedCard{code: integration.CodeInvalidOptions}
+		}
+		card.Connection = &conn
+	}
+	return indexedCard{card: card}
+}
+
+// connectionOf resolves the connection a card of integration id names in
+// its option key: a stored connection of the same integration, valid for
+// the integration's connection spec.
+func connectionOf(reg *integration.Registry, id string, opts json.RawMessage, key string, conns map[string]config.Connection) (integration.Connection, bool) {
+	var values map[string]json.RawMessage
+	var ref string
+	if json.Unmarshal(opts, &values) != nil || json.Unmarshal(values[key], &ref) != nil {
+		return integration.Connection{}, false
+	}
+	stored, ok := conns[ref]
+	m, _, found := reg.Integration(id)
+	if !ok || !found || m.Connection == nil || stored.Integration != id {
+		return integration.Connection{}, false
+	}
+	conn, err := integration.ResolveConnection(m.Connection, stored.ID, stored.Options, stored.InsecureTLS)
+	return conn, err == nil
 }

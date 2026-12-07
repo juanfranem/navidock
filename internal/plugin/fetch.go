@@ -93,8 +93,10 @@ func (c *cardFetch) origins(opts map[string]string) []string {
 		if f.Type != integration.FieldURL || opts[f.Key] == "" {
 			continue
 		}
-		if u, err := url.Parse(opts[f.Key]); err == nil && u.Host != "" {
-			out = append(out, origin(u))
+		if u, err := url.Parse(opts[f.Key]); err == nil {
+			if o, ok := origin(u); ok {
+				out = append(out, o)
+			}
 		}
 	}
 	return out

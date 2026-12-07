@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -18,7 +19,14 @@ const (
 	FieldBoolean = "boolean"
 	FieldSelect  = "select"
 	FieldList    = "list"
+	// FieldConnection's value is the id of a connection of the same
+	// integration (ADR 0023).
+	FieldConnection = "connection"
 )
+
+// connectionIDPattern is the config id pattern a connection field's value
+// must match; whether the id exists is a document rule (config).
+var connectionIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
 
 // Problem codes, the same strings as config's (ADR 0005).
 const (
@@ -30,6 +38,8 @@ const (
 	codeDuplicate     = "duplicate"
 	codeTooMany       = "too_many"
 	codeUnknownField  = "unknown_field"
+	// codeNonASCIIHost: a url's host must be typed in punycode (xn--...).
+	codeNonASCIIHost = "non_ascii_host"
 )
 
 const (
@@ -175,6 +185,18 @@ func checkField(f Field, raw json.RawMessage, path string) (any, []Problem) {
 			return nil, []Problem{{path, code}}
 		}
 		return s, nil
+	case FieldConnection:
+		var s string
+		if json.Unmarshal(raw, &s) != nil {
+			return nil, bad
+		}
+		if strings.TrimSpace(s) == "" {
+			return missing()
+		}
+		if !connectionIDPattern.MatchString(s) {
+			return nil, bad
+		}
+		return s, nil
 	case FieldNumber:
 		n, ok := integer(raw)
 		if !ok {
@@ -239,6 +261,8 @@ func checkString(f Field, kind, s string) string {
 		switch {
 		case len(s) > maxURLLength:
 			return codeTooLong
+		case !ASCIIHost(s):
+			return codeNonASCIIHost
 		case !IsWebURL(s):
 			return codeInvalidURL
 		}

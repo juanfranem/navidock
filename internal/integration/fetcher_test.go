@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/juanfranem/navidock/internal/outbound"
 )
 
 // fake is an integration whose Fetch a test controls.
@@ -428,7 +430,7 @@ func TestFetcherClientTimeoutIsABackstop(t *testing.T) {
 		return listValue("A"), nil
 	}}
 	fr, _ := newTestFetcher(t, g)
-	fr.client.Timeout = 100 * time.Millisecond
+	fr.clientTimeout = 100 * time.Millisecond
 	res := wait(t, fr.Start(card))
 	if res.Error == nil || res.Error.Code != CodeUpstreamTimeout {
 		t.Fatalf("slow body: %+v", res.Error)
@@ -518,5 +520,112 @@ func TestFetcherStartInSkipsAStaleRegistry(t *testing.T) {
 	}
 	if res := wait(t, p); res.Value == nil {
 		t.Fatalf("result = %v", res)
+	}
+}
+
+// getFetch is a fake fetch that GETs the URL in its options' "url".
+func getFetch(ctx context.Context, c Card, env Env) (Value, error) {
+	var o struct{ URL string }
+	_ = json.Unmarshal(c.Options, &o)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, o.URL, nil)
+	if err != nil {
+		return Value{}, err
+	}
+	resp, err := env.HTTP.Do(req) //nolint:bodyclose // ReadBody closes it
+	if err != nil {
+		return Value{}, err
+	}
+	if _, err := ReadBody(resp, 10); err != nil {
+		return Value{}, err
+	}
+	return listValue("A"), nil
+}
+
+func TestFetcherTLSFollowsTheConnection(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`ok`)) }))
+	defer srv.Close()
+	fr, _ := newTestFetcher(t, &fake{fetch: getFetch})
+	opts := json.RawMessage(`{"url":"` + srv.URL + `"}`)
+	tests := []struct {
+		name string
+		conn *Connection
+		ok   bool
+	}{
+		{"no connection", nil, false},
+		{"connection checking certificates", &Connection{ID: "k1", Origin: srv.URL}, false},
+		{"connection with insecureTls", &Connection{ID: "k2", Origin: srv.URL, InsecureTLS: true}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res := wait(t, fr.Start(Card{Type: "fake.card", Options: opts, Connection: tt.conn}))
+			if (res.Error == nil) != tt.ok {
+				t.Fatalf("error %+v, want ok=%v", res.Error, tt.ok)
+			}
+		})
+	}
+}
+
+func TestFetcherRefusesLocalAfterPublic(t *testing.T) {
+	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`ok`)) }))
+	defer local.Close()
+	public := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, local.URL+"/", http.StatusFound)
+	}))
+	defer public.Close()
+	f := &fake{fetch: getFetch}
+	card := Card{Type: "fake.card", Options: json.RawMessage(`{"url":"` + public.URL + `"}`)}
+
+	// Both on loopback: a LAN service redirecting within the LAN works.
+	fr, _ := newTestFetcher(t, f)
+	if res := wait(t, fr.Start(card)); res.Error != nil {
+		t.Fatalf("local → local: %+v", res.Error)
+	}
+
+	// The first server counted as public: its redirect into the LAN is refused.
+	defer outbound.SetPublicForTest(public.Listener.Addr().String())()
+	fr, _ = newTestFetcher(t, f)
+	if res := wait(t, fr.Start(card)); res.Error == nil || res.Error.Code != CodeBlockedAddress {
+		t.Fatalf("public → local: %+v", res.Error)
+	}
+}
+
+func TestFetcherSkipsTLSChecksOnlyForTheConnectionsOrigin(t *testing.T) {
+	other := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`ok`)) }))
+	defer other.Close()
+	self := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/away" {
+			http.Redirect(w, r, other.URL+"/", http.StatusFound)
+			return
+		}
+		_, _ = w.Write([]byte(`ok`))
+	}))
+	defer self.Close()
+	fr, _ := newTestFetcher(t, &fake{fetch: getFetch})
+	conn := &Connection{ID: "k1", Origin: self.URL, InsecureTLS: true}
+	for _, tt := range []struct {
+		url string
+		ok  bool
+	}{{self.URL + "/", true}, {self.URL + "/away", false}, {other.URL + "/", false}} {
+		res := wait(t, fr.Start(Card{Type: "fake.card", Options: json.RawMessage(`{"url":"` + tt.url + `"}`), Connection: conn}))
+		if (res.Error == nil) != tt.ok {
+			t.Errorf("%s: error %+v, want ok=%v", tt.url, res.Error, tt.ok)
+		}
+	}
+}
+
+// closer counts CloseIdleConnections calls.
+type closer struct {
+	http.RoundTripper
+	n int
+}
+
+func (c *closer) CloseIdleConnections() { c.n++ }
+
+func TestUserAgentPassesCloseIdleConnections(t *testing.T) {
+	base := &closer{}
+	client := &http.Client{Transport: userAgent{base: base, ua: "t"}}
+	client.CloseIdleConnections()
+	if base.n != 1 {
+		t.Fatalf("CloseIdleConnections reached the transport %d times", base.n)
 	}
 }

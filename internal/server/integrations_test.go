@@ -1,6 +1,8 @@
 package server
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
@@ -74,5 +76,54 @@ func TestPutConfigWithIntegrationCard(t *testing.T) {
 	res = put(t, h, putReq{body: card("stat"), contentType: "application/json", ifMatch: etag})
 	if res.Code != http.StatusOK {
 		t.Fatalf("stat: %d %s", res.Code, res.Body)
+	}
+}
+
+// testableCounter is the fake integration with a connection tester.
+type testableCounter struct{ integrationtest.Counter }
+
+func (testableCounter) TestConnection(context.Context, integration.Connection, integration.Env) error {
+	return nil
+}
+
+// noConn is an integration without a connection.
+type noConn struct{ integrationtest.Counter }
+
+func (noConn) Manifest() integration.Manifest {
+	m := integrationtest.Counter{}.Manifest()
+	m.ID, m.Cards, m.Connection = "noconn", m.Cards[:1], nil
+	m.Cards[0].Type = "noconn.counter"
+	return m
+}
+
+func TestIntegrationsCatalogServesConnections(t *testing.T) {
+	reg, err := integration.NewRegistry(testableCounter{}, noConn{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := New(Options{Version: "t", Static: builtUI, Config: testStore(t), Integrations: integration.NewCatalog(reg)})
+	res := do(t, h, http.MethodGet, "/api/integrations")
+	var body struct {
+		Integrations []map[string]json.RawMessage `json:"integrations"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &body); err != nil || len(body.Integrations) != 2 {
+		t.Fatalf("%v: %s", err, res.Body)
+	}
+	got := map[string]string{}
+	for _, m := range body.Integrations {
+		var id string
+		_ = json.Unmarshal(m["id"], &id)
+		got[id] = string(m["connection"])
+	}
+	want := `{"labelKey":"conn","fields":[{"key":"url","type":"url","labelKey":"url","required":true}],"urlField":"url",` +
+		`"insecureTls":true,"secret":{"labelKey":"apiKey","in":"header","name":"X-Api-Key"},"testable":true}`
+	if got["fake"] != want {
+		t.Errorf("fake connection\n got %s\nwant %s", got["fake"], want)
+	}
+	if c, ok := got["noconn"]; !ok || c != "" {
+		t.Errorf("noconn connection = %q, want it left out", c)
+	}
+	if !strings.Contains(res.Body.String(), `{"key":"connection","type":"connection","labelKey":"connection","required":true}`) {
+		t.Errorf("card field missing: %s", res.Body)
 	}
 }

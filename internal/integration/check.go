@@ -84,15 +84,23 @@ func checkManifest(m Manifest, o CheckOptions) []issue {
 			continue
 		}
 		types[c.Type] = true
-		for _, is := range checkCard(c, p, o.Views, label) {
+		for _, is := range checkCard(c, p, o.Views, label, m.Connection != nil) {
 			is.msg = fmt.Sprintf("card %q: %s", c.Type, is.msg)
+			out = append(out, is)
+		}
+	}
+	if m.Connection != nil {
+		for _, is := range checkConnection(*m.Connection, label) {
+			is.msg = "connection: " + is.msg
 			out = append(out, is)
 		}
 	}
 	return out
 }
 
-func checkCard(c CardSpec, p string, views []string, label labelCheck) []issue {
+// checkCard checks a card spec; hasConn says whether the manifest declares
+// a connection, which a "connection" field needs.
+func checkCard(c CardSpec, p string, views []string, label labelCheck, hasConn bool) []issue {
 	var out []issue
 	add := func(is *issue) {
 		if is != nil {
@@ -109,21 +117,44 @@ func checkCard(c CardSpec, p string, views []string, label labelCheck) []issue {
 		add(newIssue(p+".h", codeOutOfRange, "size must be 1–4 grid units"))
 	}
 	add(label(p+".labelKey", c.LabelKey))
-	keys := map[string]bool{}
+	out = append(out, checkFields(c.Fields, p, label)...)
+	conns := 0
 	for j, f := range c.Fields {
+		if f.Type != FieldConnection {
+			continue
+		}
+		fp := fmt.Sprintf("%s.fields[%d]", p, j)
+		conns++
+		switch {
+		case !hasConn:
+			add(newIssue(fp+".type", CodeUnknownType, "field %q: a connection field needs a manifest connection", f.Key))
+		case conns > 1:
+			add(newIssue(fp+".type", codeDuplicate, "field %q: at most one connection field per card", f.Key))
+		case !f.Required:
+			add(newIssue(fp+".required", codeInvalidFormat, "field %q: a connection field is required", f.Key))
+		}
+	}
+	return out
+}
+
+// checkFields checks the declarations of a list of fields at p.fields[i].
+func checkFields(fields []Field, p string, label labelCheck) []issue {
+	var out []issue
+	keys := map[string]bool{}
+	for j, f := range fields {
 		fp := fmt.Sprintf("%s.fields[%d]", p, j)
 		if !fieldKeyPattern.MatchString(f.Key) {
-			add(newIssue(fp+".key", codeInvalidFormat, "field key %q must match %s", f.Key, fieldKeyPattern))
+			out = append(out, *newIssue(fp+".key", codeInvalidFormat, "field key %q must match %s", f.Key, fieldKeyPattern))
 			continue
 		}
 		if keys[f.Key] {
-			add(newIssue(fp+".key", codeDuplicate, "duplicate field key %q", f.Key))
+			out = append(out, *newIssue(fp+".key", codeDuplicate, "duplicate field key %q", f.Key))
 			continue
 		}
 		keys[f.Key] = true
 		if is := checkDeclaration(f, fp, label); is != nil {
 			is.msg = fmt.Sprintf("field %q: %s", f.Key, is.msg)
-			add(is)
+			out = append(out, *is)
 		}
 	}
 	return out
@@ -133,7 +164,7 @@ func checkCard(c CardSpec, p string, views []string, label labelCheck) []issue {
 // value) and returns its first issue.
 func checkDeclaration(f Field, p string, label labelCheck) *issue {
 	switch f.Type {
-	case FieldText, FieldURL, FieldBoolean:
+	case FieldText, FieldURL, FieldBoolean, FieldConnection:
 	case FieldNumber:
 		if f.Min == nil || f.Max == nil || *f.Min > *f.Max {
 			return newIssue(p+".min", codeOutOfRange, "number needs min ≤ max")

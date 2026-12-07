@@ -38,6 +38,53 @@ type Manifest struct {
 	Cards    []CardSpec `json:"cards"`
 	// I18n is locale → key → text; every label key exists in "en" and "es".
 	I18n map[string]map[string]string `json:"i18n"`
+	// Connection, when set, lets the integration's cards share a connection
+	// (ADR 0023): a card spec refers to one through a "connection" field.
+	Connection *ConnectionSpec `json:"connection,omitempty"`
+}
+
+// ConnectionSpec describes the connection an integration's cards share.
+type ConnectionSpec struct {
+	LabelKey string `json:"labelKey"`
+	// Fields are the connection's non-secret options (0–10, ADR 0015 types
+	// except "connection").
+	Fields []Field `json:"fields"`
+	// URLField is the key of a required "url" field whose origin is the
+	// connection's origin. Exactly one of URLField and Origin is set.
+	URLField string `json:"urlField,omitempty"`
+	// Origin is a fixed upstream origin, "https://host[:port]".
+	Origin string `json:"origin,omitempty"`
+	// InsecureTLS lets a connection skip certificate checks (ADR 0019 Q6 = A);
+	// only with URLField, never for fixed upstreams.
+	InsecureTLS bool        `json:"insecureTls"`
+	Secret      *SecretSpec `json:"secret,omitempty"`
+	// Testable is set by the registry when the integration implements
+	// ConnectionTester; a manifest does not declare it.
+	Testable bool `json:"testable"`
+}
+
+// SecretSpec says where the host puts a connection's secret (ADR 0023).
+type SecretSpec struct {
+	LabelKey string `json:"labelKey"`
+	HelpKey  string `json:"helpKey,omitempty"`
+	// In is "header" or "query".
+	In string `json:"in"`
+	// Name is the header name or the query parameter.
+	Name string `json:"name"`
+	// Prefix goes before the value, header only (e.g. "Bearer ").
+	Prefix string `json:"prefix,omitempty"`
+}
+
+// Where a secret goes.
+const (
+	SecretInHeader = "header"
+	SecretInQuery  = "query"
+)
+
+// ConnectionTester is implemented by integrations whose connection can be
+// checked with one cheap request (ADR 0023 Decision 4).
+type ConnectionTester interface {
+	TestConnection(ctx context.Context, conn Connection, env Env) error
 }
 
 // CardSpec is one card type an integration offers.
@@ -91,6 +138,23 @@ func (c *CardSpec) UnmarshalJSON(data []byte) error {
 type Card struct {
 	Type    string
 	Options json.RawMessage
+	// Connection is the connection the card's "connection" field names; nil
+	// for card specs without one.
+	Connection *Connection
+}
+
+// Connection is a stored connection as Fetch receives it.
+type Connection struct {
+	ID string
+	// Options are canonical, validated against ConnectionSpec.Fields.
+	Options     json.RawMessage
+	InsecureTLS bool
+	// Origin is derived by the host: the URLField value's origin or the
+	// spec's fixed Origin (see Origin).
+	Origin string
+	// SecretRev is the revision of the bound secret, "" if none (M4d2); it
+	// only takes part in the cache key.
+	SecretRev string
 }
 
 // Env is what the host gives an integration to fetch with.

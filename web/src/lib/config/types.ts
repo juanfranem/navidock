@@ -1,11 +1,22 @@
-// Mirrors the config document schema v7 (docs/adr/0004, 0009, 0010, 0011). Kept by hand: the
+// Mirrors the config document schema v9 (docs/adr/0004, 0009, 0010, 0011, 0023). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
 import type { Theme } from '#lib/theme/tokens.js';
 
 export interface ConfigDocument {
 	version: number;
 	settings?: Settings;
+	/** Connections shared by integration cards (schema v9, ADR 0023). */
+	connections?: Connection[];
 	boards: Board[];
+}
+
+/** A named connection to a service; its secret is never part of the document. */
+export interface Connection {
+	id: string;
+	integration: string;
+	name: string;
+	insecureTls?: boolean;
+	options: Record<string, unknown>;
 }
 
 export interface Settings {

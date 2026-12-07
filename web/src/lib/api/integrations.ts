@@ -2,7 +2,15 @@
 // The server is the source of truth; parsing here only drops what the UI
 // could not use, so one odd entry never breaks the whole board.
 
-export type FieldType = 'text' | 'url' | 'number' | 'boolean' | 'select' | 'list';
+export type FieldType =
+	| 'text'
+	| 'url'
+	| 'number'
+	| 'boolean'
+	| 'select'
+	| 'list'
+	/** Value: the id of a connection of the same integration (ADR 0023). */
+	| 'connection';
 
 export interface Choice {
 	value: string;
@@ -52,6 +60,8 @@ export interface Manifest {
 /** The contract version this UI understands (ADR 0014). */
 export const CONTRACT_VERSION = 1;
 
+// "connection" is left out until the form can edit it (M4d3): a card type
+// using it is dropped rather than shown with a field the form cannot fill.
 const FIELD_TYPES: readonly string[] = ['text', 'url', 'number', 'boolean', 'select', 'list'];
 
 function isObject(v: unknown): v is Record<string, unknown> {
