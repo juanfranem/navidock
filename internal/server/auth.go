@@ -66,6 +66,9 @@ func sessionHandler(svc *auth.Service, proxy headerAuth, sso *auth.OIDC) http.Ha
 		Name string `json:"name"`
 		// Source is "proxy" (header from a trusted proxy) or "session" (cookie).
 		Source string `json:"source"`
+		// Linked is set for session users when single sign-on is configured:
+		// whether their account is linked to the provider.
+		Linked *bool `json:"linked,omitempty"`
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -94,6 +97,10 @@ func sessionHandler(svc *auth.Service, proxy headerAuth, sso *auth.OIDC) http.Ha
 					body.User = &userJSON{Name: name, Source: "proxy"}
 				} else if name, ok := requestUser(svc, r); ok {
 					body.User = &userJSON{Name: name, Source: "session"}
+					if sso != nil {
+						linked := svc.Linked(name, sso.Issuer())
+						body.User.Linked = &linked
+					}
 				}
 			}
 		}

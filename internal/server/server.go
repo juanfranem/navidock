@@ -78,11 +78,14 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		t.writeOnly("/api/auth/users/{name}", a.user)
 		t.writeOnly("/api/auth/users/{name}/password", a.password)
 		if opts.OIDC == nil {
-			// The sign-in and link flows are registered here once the
-			// open questions of M3e1 (#42) are answered.
 			t.public("/api/auth/oidc/login", ssoNotConfigured)
 			t.public("/api/auth/oidc/callback", ssoNotConfigured)
 			t.writeOnly("/api/auth/oidc/link", ssoNotConfigured)
+		} else {
+			o := oidcHandlers{authHandlers: a, o: opts.OIDC}
+			t.public("/api/auth/oidc/login", o.login)
+			t.public("/api/auth/oidc/callback", o.callback)
+			t.writeOnly("/api/auth/oidc/link", o.link)
 		}
 	}
 	t.protected("/api/config", configHandler(opts.Config))

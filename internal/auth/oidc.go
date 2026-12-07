@@ -2,7 +2,9 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/subtle"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -15,10 +17,9 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// OIDC sign-in (M3e1, ADR 0020). This file holds the parts that hold under
-// every answer to the open questions (#42): lazy discovery and the checks on
-// the code exchange and the ID token. How flows are started and kept, and
-// how identities map to users, come with those answers.
+// OIDC sign-in (M3e1, ADR 0020): lazy discovery, flows kept in memory
+// (Q5 = A) and the checks on the code exchange and the ID token. Identities
+// map to users through links (links.go).
 
 var (
 	// ErrOIDCUnavailable means the provider could not be discovered (down,
@@ -26,12 +27,16 @@ var (
 	ErrOIDCUnavailable = errors.New("auth: OIDC provider unavailable")
 	// ErrOIDCFailed means the code exchange or an ID token check failed.
 	ErrOIDCFailed = errors.New("auth: OIDC sign-in failed")
+	// ErrOIDCExpired means the flow is unknown, already used or too old.
+	ErrOIDCExpired = errors.New("auth: OIDC flow expired")
 )
 
 const (
 	oidcCallTimeout   = 10 * time.Second
 	oidcMaxBody       = 1 << 20
 	oidcDiscoverPause = 30 * time.Second
+	oidcFlowTTL       = 10 * time.Minute
+	oidcMaxFlows      = 100
 )
 
 // OIDCConfig is the operator's provider setup.
@@ -61,6 +66,23 @@ type OIDC struct {
 	mu       sync.Mutex
 	provider *oidc.Provider
 	failedAt time.Time
+
+	flowMu  sync.Mutex
+	pending map[string]*Flow
+}
+
+// Flow is one sign-in or link round trip, kept in memory between the
+// redirect to the provider and the callback.
+type Flow struct {
+	// Next is the page to return to after signing in (already checked).
+	Next string
+	// LinkUser is set when the flow links an identity to this user, and
+	// Session is the session token that started it, which must still be
+	// valid at the callback.
+	LinkUser, Session string
+
+	nonce, verifier string
+	started         time.Time
 }
 
 // NewOIDC uses client for every provider call, capped at 10 s and 1 MiB per
@@ -75,11 +97,91 @@ func NewOIDC(cfg OIDCConfig, client *http.Client, now func() time.Time) *OIDC {
 		base = http.DefaultTransport
 	}
 	capped.Transport = capBody{base}
-	return &OIDC{cfg: cfg, client: &capped, now: now}
+	return &OIDC{cfg: cfg, client: &capped, now: now, pending: map[string]*Flow{}}
 }
 
 // Name is the provider's display name.
 func (o *OIDC) Name() string { return o.cfg.Name }
+
+// Issuer is the configured issuer: a link counts only for this one.
+func (o *OIDC) Issuer() string { return o.cfg.Issuer }
+
+func (o *OIDC) oauth2Config(p *oidc.Provider) oauth2.Config {
+	return oauth2.Config{
+		ClientID:     o.cfg.ClientID,
+		ClientSecret: o.cfg.ClientSecret,
+		RedirectURL:  o.cfg.RedirectURL,
+		Endpoint:     p.Endpoint(),
+		Scopes:       []string{oidc.ScopeOpenID},
+	}
+}
+
+// Start keeps f as a new flow and returns the provider URL to send the
+// browser to and the flow's state, which the caller binds to the browser
+// with a cookie. The state and nonce carry 256 random bits each; the PKCE
+// verifier never leaves the server.
+func (o *OIDC) Start(ctx context.Context, f Flow) (authURL, state string, err error) {
+	p, err := o.discover(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	state, f.nonce, f.verifier = randomToken(), randomToken(), oauth2.GenerateVerifier()
+	f.started = o.now()
+	conf := o.oauth2Config(p)
+	authURL = conf.AuthCodeURL(state, oidc.Nonce(f.nonce), oauth2.S256ChallengeOption(f.verifier))
+
+	o.flowMu.Lock()
+	defer o.flowMu.Unlock()
+	for s, old := range o.pending {
+		if o.now().Sub(old.started) >= oidcFlowTTL {
+			delete(o.pending, s)
+		}
+	}
+	for len(o.pending) >= oidcMaxFlows {
+		oldest := ""
+		for s, old := range o.pending {
+			if oldest == "" || old.started.Before(o.pending[oldest].started) {
+				oldest = s
+			}
+		}
+		delete(o.pending, oldest)
+	}
+	o.pending[state] = &f
+	return authURL, state, nil
+}
+
+// Take removes and returns the flow of state: each flow is used once, and
+// only within 10 minutes.
+func (o *OIDC) Take(state string) (*Flow, error) {
+	o.flowMu.Lock()
+	defer o.flowMu.Unlock()
+	f := o.pending[state]
+	if f == nil {
+		return nil, ErrOIDCExpired
+	}
+	delete(o.pending, state)
+	if o.now().Sub(f.started) >= oidcFlowTTL {
+		return nil, ErrOIDCExpired
+	}
+	return f, nil
+}
+
+func (o *OIDC) pendingCount() int {
+	o.flowMu.Lock()
+	defer o.flowMu.Unlock()
+	return len(o.pending)
+}
+
+// Exchange redeems code for the flow and returns the verified identity.
+func (o *OIDC) Exchange(ctx context.Context, f *Flow, code string) (Identity, error) {
+	return o.finish(ctx, code, f.verifier, f.nonce)
+}
+
+func randomToken() string {
+	b := make([]byte, 32)
+	_, _ = rand.Read(b) // crypto/rand.Read never fails (Go 1.24+)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
 
 // discover returns the provider, fetching its discovery document once. A
 // failure is not cached, but the next attempt waits 30 s so reloads do not
@@ -116,13 +218,7 @@ func (o *OIDC) finish(ctx context.Context, code, verifier, nonce string) (Identi
 	}
 	ctx, cancel := context.WithTimeout(oidc.ClientContext(ctx, o.client), oidcCallTimeout)
 	defer cancel()
-	conf := oauth2.Config{
-		ClientID:     o.cfg.ClientID,
-		ClientSecret: o.cfg.ClientSecret,
-		RedirectURL:  o.cfg.RedirectURL,
-		Endpoint:     p.Endpoint(),
-		Scopes:       []string{oidc.ScopeOpenID},
-	}
+	conf := o.oauth2Config(p)
 	tok, err := conf.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
 		return Identity{}, failed("code exchange", err)
