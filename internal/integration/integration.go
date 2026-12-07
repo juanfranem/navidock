@@ -157,6 +157,22 @@ type Connection struct {
 	SecretRev string
 }
 
+// Secret is a connection's stored secret as the host injects it (ADR 0023):
+// bound to the integration and origin it was saved for. Integrations never
+// receive it; only the fetcher's transport does.
+type Secret struct {
+	Integration string
+	Origin      string
+	Value       string
+	// Rev changes on every save; it takes part in the cache key.
+	Rev string
+}
+
+// SecretSource looks up the secret saved for a connection id.
+type SecretSource interface {
+	Secret(connID string) (Secret, bool)
+}
+
 // Env is what the host gives an integration to fetch with.
 type Env struct {
 	// HTTP is built by the host with the outbound rules (ADR 0018).

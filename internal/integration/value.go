@@ -25,6 +25,9 @@ const (
 	CodeInvalidResponse      = "invalid_response"
 	CodeBlockedAddress       = "blocked_address"
 	CodeInvalidValue         = "invalid_value"
+	// CodeMissingSecret: the card's connection needs a secret and none is
+	// saved, or it was saved for another integration or address (ADR 0023).
+	CodeMissingSecret = "missing_secret"
 	// Cards of external plugins, never fetched (ADR 0021): the plugin is
 	// not installed, failed to load, or refuses the stored options.
 	CodeNotInstalled   = "not_installed"
