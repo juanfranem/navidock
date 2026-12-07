@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -308,5 +309,55 @@ func TestRequest(t *testing.T) {
 				t.Errorf("query = %v, want %v", got.query, tt.wantQuery)
 			}
 		})
+	}
+}
+
+// errCase is an upstream answer and the error it maps to.
+type errCase struct {
+	name    string
+	status  int
+	fixture string
+	body    []byte
+	code    string
+	upCode  int
+}
+
+// errorCases are the answers both Fetch and TestConnection map to errors.
+var errorCases = []errCase{
+	{"401", http.StatusUnauthorized, "items-empty.json", nil, integration.CodeUpstreamUnauthorized, 401},
+	{"403", http.StatusForbidden, "items-empty.json", nil, integration.CodeUpstreamUnauthorized, 403},
+	{"404", http.StatusNotFound, "items-empty.json", nil, integration.CodeUpstreamStatus, 404},
+	{"500", http.StatusInternalServerError, "items-empty.json", nil, integration.CodeUpstreamStatus, 500},
+	{"login page with 200", http.StatusOK, "login-page.html", nil, integration.CodeInvalidResponse, 0},
+	{"JSON array", http.StatusOK, "", []byte(`[]`), integration.CodeInvalidResponse, 0},
+	{"body over 1 MiB", http.StatusOK, "", []byte(`{"Items":[]` + strings.Repeat(" ", maxBodyBytes) + `}`), integration.CodeInvalidResponse, 0},
+}
+
+func TestFetchErrors(t *testing.T) {
+	cases := append(errorCases, errCase{"no Items array", http.StatusOK, "items-no-array.json", nil, integration.CodeInvalidResponse, 0})
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			u := newUpstream(t)
+			u.set(func(u *upstream) { u.status, u.items, u.body = tt.status, tt.fixture, tt.body })
+			_, err := New().Fetch(context.Background(), card(t, u.srv.URL, `{"connection":"c1"}`), env())
+			if c, s := code(err); c != tt.code || s != tt.upCode {
+				t.Errorf("err = %v (%s %d), want %s %d", err, c, s, tt.code, tt.upCode)
+			}
+		})
+	}
+}
+
+func TestEmptyList(t *testing.T) {
+	u := newUpstream(t)
+	u.set(func(u *upstream) { u.items = "items-empty.json" })
+	v, err := New().Fetch(context.Background(), card(t, u.srv.URL, `{"connection":"c1"}`), env())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(v.Data) != `{"items":[]}` || v.Stat != nil {
+		t.Errorf("value = %s %+v", v.Data, v.Stat)
+	}
+	if _, err := integration.CheckValue("list", false, v); err != nil {
+		t.Errorf("CheckValue: %v", err)
 	}
 }
