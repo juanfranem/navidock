@@ -18,9 +18,9 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M2c | Theming: custom CSS 🔒 | M2a | done |
 | M2d | Theming: themes from a URL 🔒 | M2a | done |
 | M3a | Auth: access-control seam | M1a | doing |
-| M3b | Auth: login, sessions & first admin 🔒 | M3a | blocked (needs maintainer) #TBD |
-| M3c | Auth: manage users 🔒 | M3b | blocked (needs maintainer) #TBD |
-| M3d | Auth: reverse-proxy header auth 🔒 | M3b | blocked (needs maintainer) #TBD |
+| M3b | Auth: login, sessions & first admin 🔒 | M3a | blocked (needs maintainer) #28 |
+| M3c | Auth: manage users 🔒 | M3b | blocked (needs maintainer) #28 |
+| M3d | Auth: reverse-proxy header auth 🔒 | M3b | blocked (needs maintainer) #28 |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |
 | M5 | Media: Jellyfin & *arr | M4 | todo |
 | M6 | Home: Home Assistant & Frigate 🔒 | M4 | todo |
