@@ -43,6 +43,9 @@ type Options struct {
 	TrustedProxies TrustedProxies
 	// Integrations is the integration catalog; nil serves an empty one.
 	Integrations *integration.Registry
+	// Values fetches integration card values; nil means a default fetcher
+	// for Integrations.
+	Values *integration.Fetcher
 	// Gate guards protected API routes; nil with no Auth allows everything
 	// (ADR 0012). Tests set it to a fake.
 	Gate Gate
@@ -75,6 +78,11 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t.protected("/api/custom.css", customCSSHandler(opts.Config))
 	t.protected("/api/theme/import", themeImportHandler("NaviDock/"+opts.Version))
 	t.protected("/api/integrations", integrationsHandler(opts.Integrations))
+	values := opts.Values
+	if values == nil {
+		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version})
+	}
+	t.protected("/api/values", valuesHandler(opts.Config, opts.Integrations, values))
 	t.public("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", nil)
 	})

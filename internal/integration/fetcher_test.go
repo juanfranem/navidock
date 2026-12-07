@@ -1,0 +1,459 @@
+package integration
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// fake is an integration whose Fetch a test controls.
+type fake struct {
+	stat  bool
+	ttl   time.Duration
+	fetch func(ctx context.Context, card Card, env Env) (Value, error)
+}
+
+func (f *fake) Manifest() Manifest {
+	texts := map[string]string{"card": "Card"}
+	return Manifest{
+		ID: "fake", Version: "1", Contract: ContractVersion,
+		Cards: []CardSpec{{Type: "fake.card", LabelKey: "card", View: "list", Stat: f.stat, TTL: f.ttl, W: 1, H: 1}},
+		I18n:  map[string]map[string]string{"en": texts, "es": texts},
+	}
+}
+
+func (f *fake) Fetch(ctx context.Context, card Card, env Env) (Value, error) {
+	return f.fetch(ctx, card, env)
+}
+
+// clock is a fake time source.
+type clock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func (c *clock) now() time.Time { c.mu.Lock(); defer c.mu.Unlock(); return c.t }
+func (c *clock) add(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.t = c.t.Add(d)
+}
+
+func listValue(title string) Value {
+	return Value{Data: json.RawMessage(`{"items":[{"title":"` + title + `"}]}`)}
+}
+
+func newTestFetcher(t *testing.T, f *fake) (*Fetcher, *clock) {
+	t.Helper()
+	if f.ttl == 0 {
+		f.ttl = 30 * time.Minute
+	}
+	reg, err := NewRegistry(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clk := &clock{t: time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
+	return NewFetcher(reg, FetcherOptions{UserAgent: "NaviDock/test", Now: clk.now}), clk
+}
+
+var card = Card{Type: "fake.card", Options: json.RawMessage(`{}`)}
+
+func wait(t *testing.T, p Pending) Result {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	res, ok := p.Wait(ctx)
+	if !ok {
+		t.Fatal("fetch did not finish")
+	}
+	return res
+}
+
+func TestFetcherCachesForTTL(t *testing.T) {
+	var calls atomic.Int32
+	f := &fake{fetch: func(context.Context, Card, Env) (Value, error) {
+		calls.Add(1)
+		return listValue("A"), nil
+	}}
+	fr, clk := newTestFetcher(t, f)
+	res := wait(t, fr.Start(card))
+	if res.Value == nil || res.Stale || res.Error != nil || !res.FetchedAt.Equal(clk.now()) {
+		t.Fatalf("first result %+v", res)
+	}
+	clk.add(29 * time.Minute)
+	if res := wait(t, fr.Start(card)); res.Value == nil || res.Stale {
+		t.Fatalf("cached result %+v", res)
+	}
+	if n := calls.Load(); n != 1 {
+		t.Fatalf("fetched %d times within the TTL", n)
+	}
+	other := Card{Type: "fake.card", Options: json.RawMessage(`{"x":1}`)}
+	wait(t, fr.Start(other))
+	if n := calls.Load(); n != 2 {
+		t.Fatalf("other options shared a cache entry (%d calls)", n)
+	}
+}
+
+func TestFetcherSingleFlightAndConcurrency(t *testing.T) {
+	release := make(chan struct{})
+	var running, peak atomic.Int32
+	var calls sync.Map
+	f := &fake{fetch: func(_ context.Context, c Card, _ Env) (Value, error) {
+		n, _ := calls.LoadOrStore(string(c.Options), new(atomic.Int32))
+		n.(*atomic.Int32).Add(1)
+		cur := running.Add(1)
+		for {
+			p := peak.Load()
+			if cur <= p || peak.CompareAndSwap(p, cur) {
+				break
+			}
+		}
+		<-release
+		running.Add(-1)
+		return listValue("A"), nil
+	}}
+	fr, _ := newTestFetcher(t, f)
+	var pending []Pending
+	for i := range 6 {
+		c := Card{Type: "fake.card", Options: json.RawMessage(`{"n":` + string(rune('0'+i)) + `}`)}
+		for range 3 { // three starts per key
+			pending = append(pending, fr.Start(c))
+		}
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for running.Load() < 4 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	time.Sleep(50 * time.Millisecond) // a 5th fetch would have started by now
+	if n := running.Load(); n != 4 {
+		t.Fatalf("%d fetches running, want 4", n)
+	}
+	close(release)
+	for _, p := range pending {
+		wait(t, p)
+	}
+	if p := peak.Load(); p > 4 {
+		t.Fatalf("peak %d concurrent fetches", p)
+	}
+	calls.Range(func(k, v any) bool {
+		if n := v.(*atomic.Int32).Load(); n != 1 {
+			t.Errorf("key %v fetched %d times", k, n)
+		}
+		return true
+	})
+}
+
+func TestFetcherStaleWhileRevalidate(t *testing.T) {
+	title := atomic.Value{}
+	title.Store("old")
+	refreshed := make(chan struct{}, 1)
+	f := &fake{fetch: func(context.Context, Card, Env) (Value, error) {
+		defer func() { refreshed <- struct{}{} }()
+		return listValue(title.Load().(string)), nil
+	}}
+	fr, clk := newTestFetcher(t, f)
+	wait(t, fr.Start(card))
+	<-refreshed
+	clk.add(31 * time.Minute)
+	title.Store("new")
+	res := wait(t, fr.Start(card))
+	if !res.Stale || !strings.Contains(string(res.Value.Data), "old") {
+		t.Fatalf("past the TTL: %+v (data %s), want the old value marked stale", res, res.Value.Data)
+	}
+	<-refreshed
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		res = wait(t, fr.Start(card))
+		if strings.Contains(string(res.Value.Data), "new") && !res.Stale {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("refreshed value never served: %s", res.Value.Data)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func TestFetcherErrorsKeepLastValueAndBackOff(t *testing.T) {
+	var fail atomic.Bool
+	var calls atomic.Int32
+	f := &fake{ttl: time.Hour, fetch: func(context.Context, Card, Env) (Value, error) {
+		calls.Add(1)
+		if fail.Load() {
+			return Value{}, &Error{Code: CodeUpstreamStatus, Status: 503}
+		}
+		return listValue("A"), nil
+	}}
+	fr, clk := newTestFetcher(t, f)
+	wait(t, fr.Start(card))
+	fail.Store(true)
+	clk.add(time.Hour)
+	wait(t, fr.Start(card)) // stale answer; the refresh fails in the background
+	res := waitFor(t, fr, func(r Result) bool { return r.Error != nil })
+	if res.Value == nil || res.Error.Code != CodeUpstreamStatus || res.Error.Status != 503 || !res.Error.At.Equal(clk.now()) {
+		t.Fatalf("after a failed refresh: %+v %+v", res, res.Error)
+	}
+
+	// Back-off: 5 min after the 1st error, 10 after the 2nd, capped at the TTL.
+	for _, step := range []time.Duration{5 * time.Minute, 10 * time.Minute, 20 * time.Minute, 40 * time.Minute, time.Hour} {
+		before := calls.Load()
+		clk.add(step - time.Second)
+		wait(t, fr.Start(card))
+		if calls.Load() != before {
+			t.Fatalf("retried before %v", step)
+		}
+		clk.add(time.Second)
+		wait(t, fr.Start(card))
+		waitFor(t, fr, func(Result) bool { return calls.Load() == before+1 })
+	}
+
+	fail.Store(false)
+	clk.add(time.Hour)
+	wait(t, fr.Start(card))
+	res = waitFor(t, fr, func(r Result) bool { return r.Error == nil && !r.Stale })
+	if res.Value == nil {
+		t.Fatal("success did not clear the error")
+	}
+
+	// The success reset the count: the next error waits 5 min again.
+	fail.Store(true)
+	clk.add(time.Hour)
+	wait(t, fr.Start(card))
+	waitFor(t, fr, func(r Result) bool { return r.Error != nil })
+	before := calls.Load()
+	clk.add(5*time.Minute - time.Second)
+	wait(t, fr.Start(card))
+	if calls.Load() != before {
+		t.Fatal("retried before 5 min after a recovery")
+	}
+	clk.add(time.Second)
+	wait(t, fr.Start(card))
+	waitFor(t, fr, func(Result) bool { return calls.Load() == before+1 })
+}
+
+// waitFor polls the cached result until ok (background refreshes).
+func waitFor(t *testing.T, fr *Fetcher, ok func(Result) bool) Result {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		fr.mu.Lock()
+		idle := len(fr.inflight) == 0
+		fr.mu.Unlock()
+		res := fr.peek(card)
+		if idle && ok(res) {
+			return res
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("condition not reached; last %+v", res)
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
+func TestFetcherErrorCodes(t *testing.T) {
+	item := `{"title":"x","summary":"` + strings.Repeat("<", 500) + `"}`
+	big := `{"items":[` + strings.Repeat(item+",", 49) + item + `]}`
+	for _, tt := range []struct {
+		name  string
+		fetch func(ctx context.Context) (Value, error)
+		code  string
+	}{
+		{"plain error", func(context.Context) (Value, error) { return Value{}, errors.New("boom") }, CodeUpstreamUnreachable},
+		{"deadline", func(ctx context.Context) (Value, error) { <-ctx.Done(); return Value{}, ctx.Err() }, CodeUpstreamTimeout},
+		{"bad value", func(context.Context) (Value, error) { return Value{Data: json.RawMessage(`{"nope":1}`)}, nil }, CodeInvalidValue},
+		{"panic", func(context.Context) (Value, error) { panic("bug") }, CodeInvalidValue},
+		// Within every per-field limit, but "<" is stored as <: 50 items ×
+		// 500 × 6 bytes is over 64 KiB.
+		{"too big", func(context.Context) (Value, error) { return Value{Data: json.RawMessage(big)}, nil }, CodeInvalidValue},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := &fake{fetch: func(ctx context.Context, _ Card, _ Env) (Value, error) { return tt.fetch(ctx) }}
+			fr, _ := newTestFetcher(t, f)
+			fr.deadline = 50 * time.Millisecond
+			res := wait(t, fr.Start(card))
+			if res.Error == nil || res.Error.Code != tt.code || res.Value != nil {
+				t.Fatalf("result %+v %+v, want %s", res, res.Error, tt.code)
+			}
+		})
+	}
+}
+
+func TestFetcherRetain(t *testing.T) {
+	f := &fake{fetch: func(context.Context, Card, Env) (Value, error) { return listValue("A"), nil }}
+	fr, _ := newTestFetcher(t, f)
+	other := Card{Type: "fake.card", Options: json.RawMessage(`{"x":1}`)}
+	wait(t, fr.Start(card))
+	wait(t, fr.Start(other))
+	fr.Retain(map[string]bool{Key(card): true})
+	fr.mu.Lock()
+	defer fr.mu.Unlock()
+	if _, ok := fr.cache[Key(card)]; !ok || len(fr.cache) != 1 {
+		t.Fatalf("cache after Retain has %d entries", len(fr.cache))
+	}
+}
+
+func TestFetcherUsesHostClient(t *testing.T) {
+	var ua atomic.Value
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ua.Store(r.Header.Get("User-Agent"))
+		_, _ = w.Write([]byte(`ok`))
+	}))
+	defer srv.Close()
+	get := func(ctx context.Context, env Env, url string) error {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return err
+		}
+		resp, err := env.HTTP.Do(req) //nolint:bodyclose // ReadBody closes it
+		if err != nil {
+			return err
+		}
+		_, err = ReadBody(resp, 10)
+		return err
+	}
+	f := &fake{fetch: func(ctx context.Context, _ Card, env Env) (Value, error) {
+		if err := get(ctx, env, srv.URL); err != nil {
+			return Value{}, err
+		}
+		return listValue("A"), nil
+	}}
+	fr, _ := newTestFetcher(t, f)
+	if res := wait(t, fr.Start(card)); res.Error != nil {
+		t.Fatalf("fetch failed: %+v", res.Error)
+	}
+	if got := ua.Load(); got != "NaviDock/test" {
+		t.Fatalf("User-Agent = %v", got)
+	}
+
+	// The outbound rules apply: a link-local address is refused.
+	f.fetch = func(ctx context.Context, _ Card, env Env) (Value, error) {
+		return Value{}, get(ctx, env, "http://169.254.169.254/latest/meta-data/")
+	}
+	fr, _ = newTestFetcher(t, f)
+	if res := wait(t, fr.Start(card)); res.Error == nil || res.Error.Code != CodeBlockedAddress {
+		t.Fatalf("metadata address: %+v", res.Error)
+	}
+}
+
+func TestFetcherUnknownType(t *testing.T) {
+	fr, _ := newTestFetcher(t, &fake{fetch: func(context.Context, Card, Env) (Value, error) { return listValue("A"), nil }})
+	res := wait(t, fr.Start(Card{Type: "nope.card"}))
+	if res.Error == nil || res.Error.Code != CodeNotConfigured {
+		t.Fatalf("unknown type: %+v", res.Error)
+	}
+}
+
+func TestFetcherKeyHeadersDoNotFollowRedirectsToOtherHosts(t *testing.T) {
+	var gotOther, gotSame atomic.Value
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotOther.Store(r.Header.Get("X-Api-Key") + "|" + r.Header.Get("User-Agent"))
+		_, _ = w.Write([]byte(`ok`))
+	}))
+	defer other.Close()
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/away":
+			http.Redirect(w, r, other.URL+"/", http.StatusFound)
+		case "/here":
+			http.Redirect(w, r, srv.URL+"/final", http.StatusFound)
+		default:
+			gotSame.Store(r.Header.Get("X-Api-Key"))
+			_, _ = w.Write([]byte(`ok`))
+		}
+	}))
+	defer srv.Close()
+	f := &fake{fetch: func(ctx context.Context, c Card, env Env) (Value, error) {
+		var path string
+		_ = json.Unmarshal(c.Options, &struct{ Path *string }{&path})
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+path, nil)
+		req.Header.Set("X-Api-Key", "secret")
+		resp, err := env.HTTP.Do(req) //nolint:bodyclose // ReadBody closes it
+		if err != nil {
+			return Value{}, err
+		}
+		if _, err := ReadBody(resp, 10); err != nil {
+			return Value{}, err
+		}
+		return listValue("A"), nil
+	}}
+	fr, _ := newTestFetcher(t, f)
+	wait(t, fr.Start(Card{Type: "fake.card", Options: json.RawMessage(`{"path":"/away"}`)}))
+	if got := gotOther.Load(); got != "|NaviDock/test" {
+		t.Fatalf("other host got %q, want no key and the User-Agent", got)
+	}
+	wait(t, fr.Start(Card{Type: "fake.card", Options: json.RawMessage(`{"path":"/here"}`)}))
+	if got := gotSame.Load(); got != "secret" {
+		t.Fatalf("same host got %q, want the key", got)
+	}
+}
+
+func TestFetcherClientTimeoutIsABackstop(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		for range 100 { // one byte at a time
+			_, _ = w.Write([]byte("x"))
+			w.(http.Flusher).Flush()
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(20 * time.Millisecond):
+			}
+		}
+	}))
+	defer srv.Close()
+	// This integration ignores its context.
+	g := &fake{fetch: func(_ context.Context, _ Card, env Env) (Value, error) {
+		req, _ := http.NewRequest(http.MethodGet, srv.URL, nil) //nolint:noctx // the point of the test
+		resp, err := env.HTTP.Do(req)                           //nolint:bodyclose // ReadBody closes it
+		if err != nil {
+			return Value{}, err
+		}
+		if _, err := ReadBody(resp, 1<<10); err != nil {
+			return Value{}, err
+		}
+		return listValue("A"), nil
+	}}
+	fr, _ := newTestFetcher(t, g)
+	fr.client.Timeout = 100 * time.Millisecond
+	res := wait(t, fr.Start(card))
+	if res.Error == nil || res.Error.Code != CodeUpstreamTimeout {
+		t.Fatalf("slow body: %+v", res.Error)
+	}
+}
+
+func TestFetcherDoesNotCacheRemovedCards(t *testing.T) {
+	release := make(chan struct{})
+	f := &fake{fetch: func(context.Context, Card, Env) (Value, error) {
+		<-release
+		return listValue("A"), nil
+	}}
+	fr, _ := newTestFetcher(t, f)
+	p := fr.Start(card)
+	fr.Retain(map[string]bool{}) // the card was removed while it was fetched
+	close(release)
+	if res := wait(t, p); res.Value == nil {
+		t.Fatal("waiting callers lost the value")
+	}
+	fr.mu.Lock()
+	defer fr.mu.Unlock()
+	if len(fr.cache) != 0 {
+		t.Fatalf("removed card cached again (%d entries)", len(fr.cache))
+	}
+}
+
+func TestKeyIgnoresLayout(t *testing.T) {
+	a := Key(Card{Type: "fake.card", Options: json.RawMessage(`{"a":1}`)})
+	b := Key(Card{Type: "fake.card", Options: json.RawMessage("{\n  \"a\": 1\n}")})
+	c := Key(Card{Type: "fake.card", Options: json.RawMessage(`{"a":2}`)})
+	if a != b || a == c {
+		t.Fatalf("keys %s %s %s", a, b, c)
+	}
+}

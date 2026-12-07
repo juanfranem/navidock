@@ -118,6 +118,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		AuthHeader:     *authHeader,
 		TrustedProxies: proxies,
 		Integrations:   integrations,
+		Values:         integration.NewFetcher(integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + version}),
 	}
 	if err := serve(ctx, *addr, server.New(opts), log); err != nil {
 		log.Error("server stopped", "err", err)
