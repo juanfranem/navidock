@@ -28,6 +28,21 @@ export function authMessage(error: AuthError): Message {
 	}
 }
 
+const ssoErrors: Record<string, MessageKey> = {
+	expired: 'auth.ssoExpired',
+	denied: 'auth.ssoDenied',
+	failed: 'auth.ssoFailed',
+	not_linked: 'auth.ssoNotLinked',
+	already_linked: 'auth.ssoAlreadyLinked',
+	login_disabled: 'auth.ssoLoginDisabled',
+	unavailable: 'auth.ssoUnavailable'
+};
+
+/** The message for a `sso_error` code from the sign-on callback (M3e). */
+export function ssoErrorMessage(code: string): MessageKey {
+	return Object.hasOwn(ssoErrors, code) ? ssoErrors[code] : 'auth.ssoFailed';
+}
+
 /** The message for a server field code (422 details). */
 export function fieldMessage(code: string): MessageKey {
 	switch (code) {

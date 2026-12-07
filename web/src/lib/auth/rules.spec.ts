@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { canEdit, mustSignIn, showSignIn } from './rules';
 
-const off = { enabled: false, guestView: false, user: null };
-const guest = { enabled: true, guestView: true, user: null };
-const closed = { enabled: true, guestView: false, user: null };
+const off = { enabled: false, guestView: false, user: null, sso: null };
+const guest = { enabled: true, guestView: true, user: null, sso: null };
+const closed = { enabled: true, guestView: false, user: null, sso: null };
 const signedIn = {
 	enabled: true,
 	guestView: false,
-	user: { name: 'ana', source: 'session' as const }
+	user: { name: 'ana', source: 'session' as const, linked: false },
+	sso: null
 };
 
 describe('session rules', () => {

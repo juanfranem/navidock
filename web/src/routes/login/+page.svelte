@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
-	import { login, safeReturnPath } from '#lib/api/auth.js';
-	import { authMessage, type Message } from '#lib/auth/messages.js';
+	import { login, safeReturnPath, ssoLoginURL } from '#lib/api/auth.js';
+	import { authMessage, ssoErrorMessage, type Message } from '#lib/auth/messages.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
 	import { t } from '#lib/i18n/index.js';
 
@@ -11,8 +11,20 @@
 	let password = $state('');
 	let busy = $state(false);
 	let usernameInput: HTMLInputElement;
-	onMount(() => usernameInput.focus());
 	let message = $state<Message | null>(null);
+	onMount(() => {
+		usernameInput.focus();
+		// A failed single sign-on comes back here with a code (M3e): show it
+		// once, then drop it from the address bar.
+		const code = page.url.searchParams.get('sso_error');
+		if (code !== null) {
+			message = { key: ssoErrorMessage(code) };
+			const url = new URL(page.url.href);
+			url.searchParams.delete('sso_error');
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- the current page, minus one parameter
+			void replaceState(url, page.state);
+		}
+	});
 
 	const next = $derived(safeReturnPath(page.url.searchParams.get('next')));
 
@@ -71,6 +83,12 @@
 		<p class="error" role="alert">{$t(message.key, message.params)}</p>
 	{/if}
 	<button type="submit" disabled={busy}>{$t('auth.signIn')}</button>
+	{#if sessionState.current.sso}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a server route, not a page -->
+		<a class="sso" href={ssoLoginURL(next)} data-sveltekit-reload>
+			{$t('auth.ssoSignIn', { name: sessionState.current.sso.name })}
+		</a>
+	{/if}
 </form>
 
 <style>
@@ -114,6 +132,17 @@
 		color: var(--accent-fg);
 		font: inherit;
 		cursor: pointer;
+	}
+	.sso {
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		color: inherit;
+		text-align: center;
+		text-decoration: none;
+	}
+	.sso:hover {
+		border-color: var(--accent);
 	}
 	button:disabled {
 		opacity: 0.5;
