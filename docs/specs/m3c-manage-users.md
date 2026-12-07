@@ -17,7 +17,7 @@ A signed-in user can see who has an account, add users, remove them and set a ne
 - [x] AC5 (Go): users added, removed or changed are written atomically to `auth.json` before the change takes effect (a failed write changes nothing), like the other auth changes.
 - [x] AC6 (Vitest): API client functions `listUsers`, `addUser`, `deleteUser`, `resetPassword` with their error mapping (`409 last_user`, `404`, `422` details).
 - [x] AC7 (Playwright): with login on, "Users & login" lists the users (yours marked "you"); "Add user" with name, password and repeat adds one (field errors as for the first admin); "Reset password" sets a new one for another user (that user can sign in with it, their old password fails); "Remove" asks to confirm and removes the user; removing the only user is not offered. Removing yourself signs you out.
-- [ ] AC8: every new string in `en` and `es`; lint, check, Go and web tests pass; `security-reviewer` and `ui-verifier` pass.
+- [x] AC8: every new string in `en` and `es`; lint, check, Go and web tests pass; `security-reviewer` and `ui-verifier` pass.
 
 ## Design notes
 - `internal/auth`: `Users() []string`, `AddUser(name, password)`, `DeleteUser(name)`, `SetPassword(name, password)`; errors `ErrUnknownUser`, `ErrLastUser`, `ErrLoginDisabled`; `InputError{username, username_taken}`. Hashing happens outside the lock (as in `Enable`); the write goes through `commitAuth`.
