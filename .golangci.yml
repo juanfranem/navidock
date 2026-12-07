@@ -5,18 +5,44 @@ linters:
   enable:
     - bodyclose
     - errorlint
+    - forbidigo
     - gosec
     - misspell
     - noctx
     - revive
     - unconvert
+  settings:
+    forbidigo:
+      # Integrations reach the network only through env.HTTP, the client the
+      # host builds with the outbound rules (ADR 0018). Scoped below. Types
+      # are analysed so an import alias does not hide a call.
+      analyze-types: true
+      forbid:
+        - pattern: ^http\.(DefaultClient|DefaultTransport|Get|Head|Post|PostForm)$
+          pkg: ^net/http$
+          msg: integrations fetch only through env.HTTP (ADR 0018)
+        - pattern: ^http\.(Client|Transport)$
+          pkg: ^net/http$
+          msg: integrations must not build their own HTTP client (ADR 0018)
+        - pattern: ^net\.(Dial\w*|Dialer)$
+          pkg: ^net$
+          msg: integrations must not open connections themselves (ADR 0018)
+        - pattern: ^tls\.(Dial\w*|Dialer)$
+          pkg: ^crypto/tls$
+          msg: integrations must not open connections themselves (ADR 0018)
   exclusions:
     paths:
       - web/node_modules
     rules:
       # Tests read files from t.TempDir(); file-inclusion checks don't apply.
       - path: _test\.go
-        linters: [gosec]
+        linters: [gosec, forbidigo]
+      # The network rule applies to integration code only; the contract and
+      # the host's fetcher are where the client is declared and built.
+      - path-except: ^internal/integration/
+        linters: [forbidigo]
+      - path: ^internal/integration/(integration|fetcher)\.go$
+        linters: [forbidigo]
 
 formatters:
   enable:

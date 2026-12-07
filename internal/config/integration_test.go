@@ -1,0 +1,144 @@
+package config
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/integrationtest"
+)
+
+// cardDoc is a current-version document with one card.
+func cardDoc(t *testing.T, card string) Document {
+	t.Helper()
+	doc, err := Decode(strings.NewReader(`{"version":7,"boards":[{"id":"b","slug":"home","title":"Home","sections":[` +
+		`{"id":"s","title":"","span":1,"cards":[` + card + `]}]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+const cp = "boards[0].sections[0].cards[0]"
+
+// plain is an integration card type without the stat summary.
+type plain struct{ integrationtest.Counter }
+
+func (plain) Manifest() integration.Manifest {
+	m := integrationtest.Counter{}.Manifest()
+	m.ID = "plain"
+	m.Cards[0].Type = "plain.card"
+	m.Cards[0].Stat = false
+	return m
+}
+
+func (plain) Fetch(context.Context, integration.Card, integration.Env) (integration.Value, error) {
+	return integration.Value{}, nil
+}
+
+func TestIntegrationCards(t *testing.T) {
+	reg, err := integration.NewRegistry(integrationtest.Counter{}, plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name, card string
+		want       []Problem
+	}{
+		{"valid", `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"A"}}`, nil},
+		{"field problems at full paths", `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"count":11,"urls":["x"]}}`,
+			[]Problem{{cp + ".options.label", CodeRequired}, {cp + ".options.count", CodeOutOfRange}, {cp + ".options.urls[0]", CodeInvalidURL}}},
+		{"unknown option", `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"A","Label":"B"}}`,
+			[]Problem{{cp + ".options", CodeUnknownField}}},
+		{"integration's own rule", `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"bad one"}}`,
+			[]Problem{{cp + ".options.label", CodeInvalidFormat}}},
+		{"own rule skipped when fields fail", `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"bad","count":0}}`,
+			[]Problem{{cp + ".options.count", CodeOutOfRange}}},
+		{"unregistered type", `{"id":"c","type":"news.feed","w":1,"h":1,"options":{}}`,
+			[]Problem{{cp + ".type", CodeUnknownType}}},
+		{"stat variant allowed", `{"id":"c","type":"fake.counter","w":1,"h":1,"variant":"stat","options":{"label":"A"}}`, nil},
+		{"compact variant", `{"id":"c","type":"fake.counter","w":1,"h":1,"variant":"compact","options":{"label":"A"}}`, nil},
+		{"tile is link-only", `{"id":"c","type":"fake.counter","w":1,"h":1,"variant":"tile","options":{"label":"A"}}`,
+			[]Problem{{cp + ".variant", CodeInvalidFormat}}},
+		{"stat needs a stat card", `{"id":"c","type":"plain.card","w":1,"h":1,"variant":"stat","options":{"label":"A"}}`,
+			[]Problem{{cp + ".variant", CodeInvalidFormat}}},
+		{"no stat on links", `{"id":"c","type":"link","w":1,"h":1,"variant":"stat","options":{"label":"A","url":"https://a.lan"}}`,
+			[]Problem{{cp + ".variant", CodeInvalidFormat}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := ValidateWith(cardDoc(t, tt.card), reg); !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("problems %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestValidateWithoutRegistry(t *testing.T) {
+	doc := cardDoc(t, `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"A"}}`)
+	want := []Problem{{cp + ".type", CodeUnknownType}}
+	if got := Validate(doc); !reflect.DeepEqual(got, want) {
+		t.Fatalf("problems %v, want %v", got, want)
+	}
+}
+
+func TestStoreWithIntegrations(t *testing.T) {
+	dir := t.TempDir()
+	file := `{"version":6,"boards":[{"id":"b","slug":"home","title":"Home","sections":[{"id":"s","title":"","span":1,"cards":[` +
+		`{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"urls":[],"mode":"a","label":"A"}}]}]}]}`
+	if err := os.WriteFile(filepath.Join(dir, FileName), []byte(file), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(dir); err == nil {
+		t.Fatal("loaded an integration card without the registry")
+	}
+	s, err := Load(dir, WithIntegrations(integrationtest.Registry()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, etag := s.Get()
+	if !strings.Contains(string(body), `"options": {
+                "label": "A",
+                "mode": "a"
+              }`) {
+		t.Fatalf("options not canonical: %s", body)
+	}
+
+	doc := cardDoc(t, `{"id":"c","type":"fake.counter","w":1,"h":1,"options":{"label":"bad"}}`)
+	var ve *ValidationError
+	if _, _, err := s.Replace(etag, doc); !errors.As(err, &ve) {
+		t.Fatalf("Replace = %v, want a validation error", err)
+	}
+}
+
+func TestV6FileLoadsUnchangedExceptVersion(t *testing.T) {
+	raw, err := os.ReadFile("testdata/v6.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, FileName), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Load(dir, WithIntegrations(integrationtest.Registry()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := s.Get()
+	var before, after map[string]any
+	_ = json.Unmarshal(raw, &before)
+	_ = json.Unmarshal(body, &after)
+	if after["version"] != float64(7) {
+		t.Fatalf("version %v", after["version"])
+	}
+	before["version"] = float64(7)
+	if !reflect.DeepEqual(before, after) {
+		t.Fatalf("content changed:\n%s\nfrom\n%s", body, raw)
+	}
+}

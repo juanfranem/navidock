@@ -344,3 +344,26 @@ func TestProxyHeaderFromEnv(t *testing.T) {
 		t.Fatalf("config via trusted proxy header = %d, want 200", res.StatusCode)
 	}
 }
+
+func TestStartupMigratesV6Config(t *testing.T) {
+	dir := t.TempDir()
+	v6 := `{"version":6,"boards":[]}`
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(v6), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	go func() { done <- run(ctx, []string{"-addr", freeAddr(t), "-data", dir}, noEnv, io.Discard) }()
+	defer func() { cancel(); <-done }()
+	for range 100 {
+		// The backup is written first, then the migrated file.
+		if body, _ := os.ReadFile(filepath.Join(dir, "config.json")); strings.Contains(string(body), `"version": 7`) {
+			if bak, err := os.ReadFile(filepath.Join(dir, "config.v6.bak")); err != nil || string(bak) != v6 {
+				t.Fatalf("backup = %s, %v", bak, err)
+			}
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("config.json was not migrated")
+}

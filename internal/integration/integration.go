@@ -1,0 +1,118 @@
+// Package integration is the contract every integration implements (built-in
+// now, external plugins in M8): a manifest describing its card types and
+// their options, and one Fetch call returning plain data the host draws
+// (ADR 0014–0018).
+package integration
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"time"
+)
+
+// ContractVersion is the contract this host implements; manifests with
+// another number are refused (ADR 0014).
+const ContractVersion = 1
+
+// Integration is one integration: what it offers and how it fetches a value.
+type Integration interface {
+	Manifest() Manifest
+	// Fetch returns the value of one card. All network access goes through
+	// env.HTTP (ADR 0018).
+	Fetch(ctx context.Context, card Card, env Env) (Value, error)
+}
+
+// OptionsValidator is implemented by integrations with option rules the
+// field schema cannot express. It runs only after the field checks passed.
+type OptionsValidator interface {
+	ValidateOptions(cardType string, options json.RawMessage, path string) []Problem
+}
+
+// Manifest describes an integration (ADR 0014).
+type Manifest struct {
+	ID       string     `json:"id"`
+	Version  string     `json:"version"`
+	Contract int        `json:"contract"`
+	Cards    []CardSpec `json:"cards"`
+	// I18n is locale → key → text; every label key exists in "en" and "es".
+	I18n map[string]map[string]string `json:"i18n"`
+}
+
+// CardSpec is one card type an integration offers.
+type CardSpec struct {
+	Type     string  `json:"type"` // "<manifest id>.<name>"
+	LabelKey string  `json:"labelKey"`
+	Fields   []Field `json:"fields"`
+	View     string  `json:"view"` // "list" | "forecast" (ADR 0017)
+	// Stat means values carry a stat summary, so the "stat" variant is allowed.
+	Stat bool `json:"stat"`
+	// TTL is how long a value is cached (ADR 0016), clamped by the registry.
+	TTL time.Duration `json:"-"`
+	// W and H are the default size of a new card, in grid units (1–4).
+	W int `json:"-"`
+	H int `json:"-"`
+}
+
+// MarshalJSON serves TTL in seconds and the default size as "w"/"h".
+func (c CardSpec) MarshalJSON() ([]byte, error) {
+	type plain CardSpec // without this method
+	return json.Marshal(struct {
+		plain
+		TTLSec int64 `json:"ttlSec"`
+		W      int   `json:"w"`
+		H      int   `json:"h"`
+	}{plain(c), int64(c.TTL / time.Second), c.W, c.H})
+}
+
+// Card is what Fetch receives: the card type and its canonical options,
+// already validated against the card's fields.
+type Card struct {
+	Type    string
+	Options json.RawMessage
+}
+
+// Env is what the host gives an integration to fetch with.
+type Env struct {
+	// HTTP is built by the host with the outbound rules (ADR 0018).
+	HTTP      *http.Client
+	UserAgent string
+	Now       func() time.Time
+}
+
+// Value is what a card shows; Data has the shape of the card's view.
+type Value struct {
+	Stat *Stat           `json:"stat,omitempty"`
+	Data json.RawMessage `json:"data"`
+}
+
+// Stat is the summary the "stat" variant shows (ADR 0017).
+type Stat struct {
+	Value     string `json:"value"`
+	Unit      string `json:"unit,omitempty"`
+	Label     string `json:"label,omitempty"`
+	Condition string `json:"condition,omitempty"`
+}
+
+// Error is a fetch failure with a stable code the UI translates (ADR 0017).
+type Error struct {
+	Code   string
+	Status int // upstream HTTP status, for "upstream_status"
+	Err    error
+}
+
+func (e *Error) Error() string {
+	if e.Err != nil {
+		return e.Code + ": " + e.Err.Error()
+	}
+	return e.Code
+}
+
+func (e *Error) Unwrap() error { return e.Err }
+
+// Problem is one invalid option: full JSON path and a stable code, the same
+// codes config uses (ADR 0005).
+type Problem struct {
+	Path string `json:"path"`
+	Code string `json:"code"`
+}

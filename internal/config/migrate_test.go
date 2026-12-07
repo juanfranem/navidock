@@ -26,8 +26,9 @@ func TestDecodeVersions(t *testing.T) {
 		{"v3 is migrated", `{"version":3,"boards":[]}`, "", CurrentVersion},
 		{"v4 is migrated", `{"version":4,"boards":[]}`, "", CurrentVersion},
 		{"v5 is migrated", `{"version":5,"boards":[]}`, "", CurrentVersion},
-		{"current", `{"version":6,"boards":[]}`, "", CurrentVersion},
-		{"newer", `{"version":7,"boards":[]}`, CodeUnsupportedVersion, 0},
+		{"v6 is migrated", `{"version":6,"boards":[]}`, "", CurrentVersion},
+		{"current", `{"version":7,"boards":[]}`, "", CurrentVersion},
+		{"newer", `{"version":8,"boards":[]}`, CodeUnsupportedVersion, 0},
 		{"zero", `{"version":0,"boards":[]}`, CodeUnsupportedVersion, 0},
 		{"missing", `{"boards":[]}`, CodeUnsupportedVersion, 0},
 	}
@@ -117,7 +118,7 @@ func TestSettings(t *testing.T) {
 	if err != nil || !doc.Settings.BlockRemoteIcons {
 		t.Fatalf("decode: %+v, %v", doc.Settings, err)
 	}
-	body, err := marshal(doc)
+	body, err := marshal(doc, nil)
 	if err != nil || !strings.Contains(string(body), `"blockRemoteIcons": true`) {
 		t.Fatalf("marshal = %s, %v", body, err)
 	}
@@ -134,7 +135,7 @@ func TestSettings(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		body, _ := marshal(doc)
+		body, _ := marshal(doc, nil)
 		if strings.Contains(string(body), "settings") {
 			t.Errorf("%s: canonical form has settings: %s", in, body)
 		}

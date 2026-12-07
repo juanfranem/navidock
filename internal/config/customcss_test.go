@@ -30,7 +30,7 @@ func TestCustomCSS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if body, _ := marshal(doc); strings.Contains(string(body), "settings") {
+	if body, _ := marshal(doc, nil); strings.Contains(string(body), "settings") {
 		t.Errorf("empty CSS kept: %s", body)
 	}
 }

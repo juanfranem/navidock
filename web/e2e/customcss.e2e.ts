@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fixture, seed, test } from './helpers';
+import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -66,7 +66,7 @@ test('custom CSS is edited in a dialog and removed when emptied', async ({ page,
 		version: number;
 		settings?: unknown;
 	};
-	expect(doc.version).toBe(6);
+	expect(doc.version).toBe(SCHEMA_VERSION);
 	expect(doc.settings).toEqual({ customCss: CSS });
 
 	await editButton(page).click();

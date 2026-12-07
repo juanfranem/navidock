@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fixture, seed, test } from './helpers';
+import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -93,7 +93,7 @@ test('the theme dialog previews, saves and cancels', async ({ page, request }) =
 		version: number;
 		settings?: unknown;
 	};
-	expect(doc.version).toBe(6);
+	expect(doc.version).toBe(SCHEMA_VERSION);
 	expect(doc.settings).toEqual({ theme: { light: { bg: '#ff0000' } } });
 	await page.reload();
 	await expect.poll(() => bodyBg(page)).toBe(RED);

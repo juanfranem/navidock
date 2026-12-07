@@ -1,0 +1,26 @@
+{
+  "version": 6,
+  "settings": {
+    "blockRemoteIcons": true,
+    "theme": {"mode": "dark"},
+    "customCss": ".card { border-radius: 0; }"
+  },
+  "boards": [
+    {
+      "id": "home",
+      "slug": "home",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "media",
+          "title": "Media",
+          "span": 2,
+          "layout": "list",
+          "cards": [
+            {"id": "jf", "type": "link", "w": 1, "h": 1, "variant": "tile", "options": {"label": "Jellyfin", "url": "https://jf.lan", "icon": "🎬", "newTab": true, "status": true}}
+          ]
+        }
+      ]
+    }
+  ]
+}

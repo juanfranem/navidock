@@ -36,6 +36,7 @@ Everything else (architecture, dependencies, UI design) you decide; record non-t
 - Integrations are tested **only with mocks**: recorded/handcrafted JSON fixtures in `testdata/` built from each service's official API docs, served via `httptest`. Never call real services or the network in tests.
 - Go: table-driven tests, `go test ./... -race`. Frontend: Vitest for logic, Playwright for key flows.
 - No secrets anywhere in the repo. `.env*` files are never read or committed.
+- A config schema bump (`config.CurrentVersion`) also bumps `SCHEMA_VERSION` in `web/e2e/helpers.ts`; tests never repeat the number.
 
 ## Conventions
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`).

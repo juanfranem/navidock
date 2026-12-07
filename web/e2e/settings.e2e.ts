@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fixture, seed, test } from './helpers';
+import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -53,7 +53,7 @@ test('blocking remote icons shows the letter and makes no request', async ({ pag
 		version: number;
 		settings?: { blockRemoteIcons?: boolean };
 	};
-	expect(doc.version).toBe(6);
+	expect(doc.version).toBe(SCHEMA_VERSION);
 	expect(doc.settings).toEqual({ blockRemoteIcons: true });
 
 	iconRequests = 0;
