@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -129,9 +130,9 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	if len(env.Manifest) == 0 || string(env.Manifest) == "null" {
 		return Package{}, fail("manifest", CodeRequired)
 	}
-	var m integration.Manifest
-	if err := json.Unmarshal(env.Manifest, &m); err != nil {
-		return Package{}, fail(typeErrorPath("manifest", err), CodeInvalidJSON)
+	m, rawCards, perr := decodeManifest(env.Manifest)
+	if perr != nil {
+		return Package{}, perr
 	}
 	if m.Contract != integration.ContractVersion {
 		// Another contract may mean another manifest shape: check nothing else.
@@ -187,10 +188,7 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	if len(ps) > 0 {
 		return Package{}, &Error{Problems: ps}
 	}
-	fetch, err := fetchBlocks(env.Manifest)
-	if err != nil {
-		return Package{}, fail(typeErrorPath("manifest", err), CodeInvalidJSON)
-	}
+	fetch := fetchBlocks(rawCards)
 	if ps := rt.Check(env.Permissions, fetch, m); len(ps) > 0 {
 		return Package{}, &Error{Problems: ps}
 	}
@@ -211,22 +209,41 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	}, nil
 }
 
+// decodeManifest decodes the manifest card by card, so a type error inside a
+// card (CardSpec has its own UnmarshalJSON) gets its full path.
+func decodeManifest(raw json.RawMessage) (integration.Manifest, []json.RawMessage, *Error) {
+	var shape struct {
+		Cards []json.RawMessage `json:"cards"`
+	}
+	if err := json.Unmarshal(raw, &shape); err != nil {
+		return integration.Manifest{}, nil, fail(typeErrorPath("manifest", err), CodeInvalidJSON)
+	}
+	for i, c := range shape.Cards {
+		var spec integration.CardSpec
+		if err := json.Unmarshal(c, &spec); err != nil {
+			return integration.Manifest{}, nil, fail(typeErrorPath(fmt.Sprintf("manifest.cards[%d]", i), err), CodeInvalidJSON)
+		}
+	}
+	var m integration.Manifest
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return integration.Manifest{}, nil, fail(typeErrorPath("manifest", err), CodeInvalidJSON)
+	}
+	return m, shape.Cards, nil
+}
+
 // fetchBlocks maps each card type to its raw "fetch" block (nil if absent).
-func fetchBlocks(manifest json.RawMessage) (map[string]json.RawMessage, error) {
-	var raw struct {
-		Cards []struct {
+// The cards were already decoded, so errors cannot happen here.
+func fetchBlocks(cards []json.RawMessage) map[string]json.RawMessage {
+	out := make(map[string]json.RawMessage, len(cards))
+	for _, raw := range cards {
+		var c struct {
 			Type  string          `json:"type"`
 			Fetch json.RawMessage `json:"fetch"`
-		} `json:"cards"`
-	}
-	if err := json.Unmarshal(manifest, &raw); err != nil {
-		return nil, err
-	}
-	out := make(map[string]json.RawMessage, len(raw.Cards))
-	for _, c := range raw.Cards {
+		}
+		_ = json.Unmarshal(raw, &c)
 		out[c.Type] = c.Fetch
 	}
-	return out, nil
+	return out
 }
 
 // checkTexts limits every i18n text to maxText characters, and the plugin
@@ -248,14 +265,24 @@ func checkTexts(i18n map[string]map[string]string, nameKey string) []Problem {
 	return ps
 }
 
-// typeErrorPath is the JSON path of a type mismatch, or base.
+// typeErrorPath is the JSON path of a type mismatch below base, or base.
+// encoding/json writes array indexes as segments ("fields.1.min"); they
+// become "fields[1].min".
 func typeErrorPath(base string, err error) string {
 	var te *json.UnmarshalTypeError
 	if !errors.As(err, &te) || te.Field == "" {
 		return base
 	}
-	if base == "" {
-		return te.Field
+	path := base
+	for _, seg := range strings.Split(te.Field, ".") {
+		switch {
+		case allDigits(seg):
+			path += "[" + seg + "]"
+		case path == "":
+			path = seg
+		default:
+			path += "." + seg
+		}
 	}
-	return base + "." + te.Field
+	return path
 }
