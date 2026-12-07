@@ -4,9 +4,32 @@
 package plugin
 
 import (
+	"encoding/json"
+	"errors"
+	"slices"
 	"strings"
 
 	"github.com/juanfranem/navidock/internal/integration"
+)
+
+// Package format limits (ADR 0021 Decision 2).
+const (
+	MaxSize = 256 << 10 // bytes of navidock-plugin.json
+	Format  = 1
+)
+
+// Problem codes of a package; manifest problems use integration's codes.
+const (
+	CodeTooLarge            = "too_large"
+	CodeInvalidJSON         = "invalid_json"
+	CodeUnsupportedFormat   = "unsupported_format"
+	CodeUnknownField        = "unknown_field"
+	CodeRequired            = "required"
+	CodeInvalidFormat       = "invalid_format"
+	CodeVersionMismatch     = "version_mismatch"
+	CodeUnsupportedContract = integration.CodeUnsupportedContract
+	CodeHostTooOld          = "host_too_old"
+	CodeUnsupportedRuntime  = "unsupported_runtime"
 )
 
 // Problem is one thing wrong with a package: a JSON path and a stable code.
@@ -38,4 +61,111 @@ func (e *Error) Code() string {
 		return ""
 	}
 	return e.Problems[0].Code
+}
+
+// Expect is what the caller knows about a package before parsing it.
+type Expect struct {
+	Source      string // the GitHub repository, any form ParseSource accepts
+	Version     string // the release version or tag ("v" prefix allowed)
+	HostVersion string // this NaviDock's version; not semver for a dev build
+	BuiltinIDs  []string
+	Runtimes    map[string]Runtime // by Runtime.Name
+}
+
+// Package is a parsed and fully checked navidock-plugin.json.
+type Package struct {
+	Manifest integration.Manifest
+}
+
+var topLevelKeys = []string{"format", "runtime", "minHost", "nameKey", "descriptionKey", "permissions", "manifest"}
+
+// envelope is format 1 of navidock-plugin.json.
+type envelope struct {
+	Runtime        string          `json:"runtime"`
+	MinHost        *string         `json:"minHost"`
+	NameKey        string          `json:"nameKey"`
+	DescriptionKey string          `json:"descriptionKey"`
+	Permissions    json.RawMessage `json:"permissions"`
+	Manifest       json.RawMessage `json:"manifest"`
+}
+
+// Parse checks a package's bytes against expect and returns it. Every
+// failure is an *Error whose problems carry package paths
+// ("manifest.cards[0].view") and stable codes.
+func Parse(data []byte, expect Expect) (Package, error) {
+	if len(data) > MaxSize {
+		return Package{}, fail("", CodeTooLarge)
+	}
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(data, &top); err != nil || top == nil {
+		return Package{}, fail("", CodeInvalidJSON)
+	}
+	var format int
+	if err := json.Unmarshal(top["format"], &format); err != nil || format != Format {
+		return Package{}, fail("format", CodeUnsupportedFormat)
+	}
+	var env envelope
+	if err := json.Unmarshal(data, &env); err != nil {
+		return Package{}, fail(typeErrorPath("", err), CodeInvalidJSON)
+	}
+	if len(env.Manifest) == 0 || string(env.Manifest) == "null" {
+		return Package{}, fail("manifest", CodeRequired)
+	}
+	var m integration.Manifest
+	if err := json.Unmarshal(env.Manifest, &m); err != nil {
+		return Package{}, fail(typeErrorPath("manifest", err), CodeInvalidJSON)
+	}
+	if m.Contract != integration.ContractVersion {
+		// Another contract may mean another manifest shape: check nothing else.
+		return Package{}, fail("manifest.contract", CodeUnsupportedContract)
+	}
+
+	var ps []Problem
+	add := func(path, code string) { ps = append(ps, Problem{Path: path, Code: code}) }
+	keys := make([]string, 0, len(top))
+	for k := range top {
+		if !slices.Contains(topLevelKeys, k) {
+			keys = append(keys, k)
+		}
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		add(k, CodeUnknownField)
+	}
+	if v, err := ParseVersion(expect.Version); err != nil || m.Version != v.String() {
+		add("manifest.version", CodeVersionMismatch)
+	}
+	if env.MinHost != nil {
+		minHost, err := ParseVersion(*env.MinHost)
+		if err != nil {
+			add("minHost", CodeInvalidFormat)
+		} else if host, err := ParseVersion(expect.HostVersion); err == nil && Compare(minHost, host) > 0 {
+			add("minHost", CodeHostTooOld)
+		}
+	}
+	if _, ok := expect.Runtimes[env.Runtime]; !ok {
+		add("runtime", CodeUnsupportedRuntime)
+	}
+	for _, p := range integration.CheckManifest(m, integration.CheckOptions{
+		RequireLocales: []string{"en"},
+		Views:          integration.Views(),
+	}) {
+		add("manifest."+p.Path, p.Code)
+	}
+	if len(ps) > 0 {
+		return Package{}, &Error{Problems: ps}
+	}
+	return Package{Manifest: m}, nil
+}
+
+// typeErrorPath is the JSON path of a type mismatch, or base.
+func typeErrorPath(base string, err error) string {
+	var te *json.UnmarshalTypeError
+	if !errors.As(err, &te) || te.Field == "" {
+		return base
+	}
+	if base == "" {
+		return te.Field
+	}
+	return base + "." + te.Field
 }

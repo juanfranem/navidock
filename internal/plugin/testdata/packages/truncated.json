@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "runtime": "fake",
+  "nameKey": "name",
+  "descriptionKey": "description",
+  "manifest": {
+    "id": "mini",
+    "version": "1.2.0",
+    "contract": 1,
+    "cards": [
+      {"type":
