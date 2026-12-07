@@ -17,7 +17,10 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M2b | Theming: card variants & list sections | M2a | done |
 | M2c | Theming: custom CSS 🔒 | M2a | done |
 | M2d | Theming: themes from a URL 🔒 | M2a | done |
-| M3 | Optional authentication 🔒🏛 | M1a | todo |
+| M3a | Auth: access-control seam | M1a | doing |
+| M3b | Auth: login, sessions & first admin 🔒 | M3a | blocked (needs maintainer) #TBD |
+| M3c | Auth: manage users 🔒 | M3b | blocked (needs maintainer) #TBD |
+| M3d | Auth: reverse-proxy header auth 🔒 | M3b | blocked (needs maintainer) #TBD |
 | M4 | Integration framework + weather & news 🔒🏛 | M1c | todo |
 | M5 | Media: Jellyfin & *arr | M4 | todo |
 | M6 | Home: Home Assistant & Frigate 🔒 | M4 | todo |
@@ -50,6 +53,12 @@ Designed and split (ADRs 0009–0010); the non-security parts come first and do 
 
 ## M3 — Optional authentication 🔒🏛
 Auth on/off from the control panel, local users, sessions; optionally reverse-proxy header auth / OIDC. Design must be approved first.
+Designed and split: architecture in [ADR 0012](adr/0012-auth-architecture.md) (auth state in separate `auth.json`, off by default, per-route access classes, HTTP contract); the security choices are **open** in [ADR 0013](adr/0013-m3-security-decisions.md) (Q1–Q6). Only M3a is independent of the answers:
+- **M3a — Access-control seam** ([spec](specs/m3a-access-control-seam.md)): shared atomic file writer, every `/api/` route classified public/read/write behind one gate (always allows until M3b), `GET /api/auth/session` (`enabled:false`), UI handling of `401`. No behaviour change.
+- **M3b — Login, sessions & first admin 🔒** (Q1–Q4): `auth.json`, password hashing, login/logout, session cookie and throttling, turning login on/off from the panel with the first admin, change own password, `-reset-auth` recovery, `/login` page and user menu.
+- **M3c — Manage users 🔒** (Q1, Q3): add/remove users and reset another user's password in the "Users & login" dialog.
+- **M3d — Reverse-proxy header auth 🔒** (Q5): trusted header + trusted proxies; dropped if Q5 = A.
+- OIDC (Q6): not planned unless the maintainer picks Q6 = B or C, then it becomes M3e.
 
 ## M4 — Integration framework + weather & news 🔒🏛
 Integration interface used by **all** built-in integrations (same contract external plugins will use in M8), per-integration settings form generated from a schema, server-side polling/caching, secret handling (🔒). First integrations: **AEMET forecast**, **news (RSS/Atom, multiple sources)**. Adds the **stat (glance) card variant** together with the integration value contract (moved from M2b, ADR 0010). Create the `new-integration` skill (recipe: contract, fixtures, settings schema, card) once the interface exists.
