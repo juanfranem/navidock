@@ -38,11 +38,22 @@ type entry struct {
 // NewRegistry checks every manifest and fails on the first problem; a bad
 // built-in manifest is a programming error a unit test catches.
 func NewRegistry(list ...Integration) (*Registry, error) {
+	return NewRegistryWithPlugins(list, nil)
+}
+
+// NewRegistryWithPlugins is NewRegistry for the built-ins plus installed
+// plugins, whose manifests need labels in "en" only (ADR 0021): the UI
+// falls back to "en". Ids are unique across both lists.
+func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) {
 	r := &Registry{byType: map[string]entry{}}
 	ids := map[string]bool{}
-	for _, impl := range list {
+	for i, impl := range slices.Concat(builtins, plugins) {
 		m := impl.Manifest()
-		if is := checkManifest(m, CheckOptions{RequireLocales: locales, Views: views}); len(is) > 0 {
+		o := CheckOptions{RequireLocales: locales, Views: views}
+		if i >= len(builtins) {
+			o.RequireLocales = locales[:1]
+		}
+		if is := checkManifest(m, o); len(is) > 0 {
 			return nil, fmt.Errorf("integration %q: %s", m.ID, is[0].msg)
 		}
 		if ids[m.ID] {

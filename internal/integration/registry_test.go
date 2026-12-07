@@ -269,3 +269,36 @@ func TestManifestsSortedByID(t *testing.T) {
 		t.Fatalf("order %s, %s", ms[0].ID, ms[1].ID)
 	}
 }
+
+// enOnly is a plugin-like integration labelled only in English.
+type enOnly struct{ id string }
+
+func (e enOnly) Manifest() Manifest {
+	return Manifest{
+		ID: e.id, Version: "1.0.0", Contract: ContractVersion,
+		Cards: []CardSpec{{Type: e.id + ".card", LabelKey: "card", View: "list", TTL: time.Minute, W: 1, H: 1}},
+		I18n:  map[string]map[string]string{"en": {"card": "Card"}},
+	}
+}
+
+func (enOnly) Fetch(context.Context, Card, Env) (Value, error) { return Value{}, nil }
+
+func TestNewRegistryWithPlugins(t *testing.T) {
+	if _, err := NewRegistry(enOnly{"plug"}); err == nil {
+		t.Fatal("a built-in without es labels was accepted")
+	}
+	if _, err := NewRegistryWithPlugins([]Integration{enOnly{"plug"}}, nil); err == nil {
+		t.Fatal("a built-in without es labels was accepted")
+	}
+	r, err := NewRegistryWithPlugins(nil, []Integration{enOnly{"plug"}, enOnly{"other"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec, _, ok := r.Lookup("plug.card")
+	if !ok || spec.TTL != MinTTL {
+		t.Fatalf("lookup = %+v %v, want the TTL clamped", spec, ok)
+	}
+	if _, err := NewRegistryWithPlugins(nil, []Integration{enOnly{"plug"}, enOnly{"plug"}}); err == nil {
+		t.Fatal("duplicate plugin ids accepted")
+	}
+}
