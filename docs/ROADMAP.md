@@ -38,7 +38,12 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | todo |
 | M5e | Media: Radarr & Lidarr | M5d | todo |
 | M5f | Media: Prowlarr & Bazarr | M5c, M5d | todo |
-| M6 | Home: Home Assistant & Frigate 🔒 | M4d3 | todo |
+| M5 | Media: Jellyfin & *arr | M4d3 | todo |
+| M6a | Home: Home Assistant entities (read-only) | M4d3 | todo |
+| M6b | Home: Home Assistant toggles & actions 🔒 | M6a | blocked (needs maintainer) |
+| M6c | Home: Frigate connection & events 🔒 | M6a | blocked (needs maintainer) |
+| M6d | Home: camera snapshots 🔒 | M6c | blocked (needs maintainer) |
+| M6e | Home: live camera view 🔒 | M6d | blocked (needs maintainer) |
 | M7 | Unraid & YouTube | M4d3 | todo |
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |
@@ -106,8 +111,14 @@ Designed and split: new views `progress` and `counts`, an optional `level` on `l
 - **M5f — Prowlarr & Bazarr**: `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing); `bazarr.health`, `bazarr.wanted` (`counts` with `labelKey`s, from `/api/badges`).
 - **Open security question — artwork (posters, album covers):** M5 shows text only. Showing images needs either the browser to load them from the media server's URL or NaviDock to proxy them (STOP list: proxying to user URLs). To be asked in a `needs-maintainer` issue; nothing above waits for it. If the answer allows images, a sub-milestone adds an optional image field to `list`/`progress`.
 
-## M6 — Home 🔒
+## M6 — Home 🔒🏛
 **Home Assistant** (entities, toggles, sensors, HA-like cards), **Frigate** cameras (snapshots/live, events). Camera proxying is a security decision.
+Designed and split: HA is read over REST with one `GET /api/states/<id>` per entity through the M4d connection and host-injected bearer token ([ADR 0030](adr/0030-home-assistant-access.md)); a new host view `entities` with closed state/icon vocabularies ([ADR 0031](adr/0031-entities-view.md)); built-in LAN integrations may use TTLs down to 10 s and the UI polls values at the shortest shown TTL (10–60 s), plugins keep the 5 min floor ([ADR 0032](adr/0032-short-ttl-for-built-in-integrations.md)). Security questions Q1–Q8 (token power, actions and who may trigger them, Frigate auth, camera image proxying and limits, guests, live view) are in [ADR 0033](adr/0033-m6-security-decisions.md), *proposed* until the maintainer answers; M6a does not wait for them:
+- **M6a — Home Assistant entities, read-only** ([spec](specs/m6a-home-assistant-entities.md)): `homeassistant` connection (URL, token as `Authorization: Bearer`, TLS opt-in, Test via `GET /api/`), `homeassistant.entities` card (1–20 entity ids, TTL 15 s), `entities` view (Go + TS validation, 14 icons, translated state words, locale number formatting), domain/device-class mapping, 10 s built-in TTL floor and TTL-aware polling.
+- **M6b — Home Assistant toggles & actions 🔒** (Q2, Q3): `POST /api/cards/{cardId}/action` with `{entity, action}` checked against the card's saved entities and a per-domain allow-list; the host calls `POST /api/services/<domain>/<service>`, refreshes the card's cache entry after success, rate-limits; `toggle` rows become clickable. Spec written once Q2/Q3 are answered (dropped if Q2 = A).
+- **M6c — Frigate connection & events 🔒** (Q4, Q7): `frigate` connection (URL, secret per Q4), `frigate.events` card (camera/label filters; `list` view: label, camera, zones, time; stat = events in the last 24 h) from `GET /api/events`; no images.
+- **M6d — Camera snapshots 🔒** (Q5, Q6, Q7): `frigate.camera` card and event thumbnails through the image route and limits chosen in Q5/Q6 (recommended: same-origin proxy `GET /api/cards/{cardId}/image`, JPEG/PNG/WebP checked by magic bytes, ≤ 2 MiB, short shared cache); HA camera entities can reuse the route.
+- **M6e — Live camera view 🔒** (Q8): camera dialog with the snapshot refreshed every 2 s (recommended) or a proxied stream, per the answer.
 
 ## M7 — Unraid & YouTube
 **Unraid** (array, disks, docker containers, VMs), **YouTube** (subscriptions feed / recommended videos).
