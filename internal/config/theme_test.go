@@ -30,17 +30,15 @@ func TestSharedThemeCases(t *testing.T) {
 			got := map[string]string{}
 			var th Theme
 			var de *DecodeError
-			switch err := decodeStrict(body, &th); {
+			switch err := DecodeStrict(body, &th); {
 			case errors.As(err, &de) && de.Code == CodeUnknownField:
 				// encoding/json names the field but not where it is.
 				got[unknownPath(c.Theme, de.Field)] = CodeUnknownField
 			case err != nil:
 				t.Fatal(err)
 			default:
-				v := validator{}
-				v.theme("t", th)
-				for _, p := range v.problems {
-					got[strings.TrimPrefix(p.Path, "t.")] = p.Code
+				for _, p := range ValidateTheme(th) {
+					got[p.Path] = p.Code
 				}
 			}
 			if !reflect.DeepEqual(got, c.Problems) {

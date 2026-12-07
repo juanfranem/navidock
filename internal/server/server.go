@@ -40,6 +40,7 @@ func New(opts Options) http.Handler {
 	}
 	api.HandleFunc("/api/status", statusHandler(opts.Config, checker))
 	api.HandleFunc("/api/custom.css", customCSSHandler(opts.Config))
+	api.HandleFunc("/api/theme/import", themeImportHandler("NaviDock/"+opts.Version))
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", nil)
 	})

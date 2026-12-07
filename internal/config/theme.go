@@ -31,12 +31,21 @@ type Palette struct {
 	Ok          string `json:"ok,omitempty"`
 }
 
-func (v *validator) theme(path string, t Theme) {
+// ValidateTheme checks a theme on its own (an imported theme file, M2d);
+// problem paths are relative to it, e.g. "light.bg".
+func ValidateTheme(t Theme) []Problem {
+	v := validator{}
+	v.theme("", t)
+	return v.problems
+}
+
+// theme checks t; prefix is its path followed by a dot, or "" at the top.
+func (v *validator) theme(prefix string, t Theme) {
 	if t.Mode != "" && t.Mode != "light" && t.Mode != "dark" {
-		v.add(path+".mode", CodeInvalidFormat)
+		v.add(prefix+"mode", CodeInvalidFormat)
 	}
-	v.palette(path+".light", t.Light)
-	v.palette(path+".dark", t.Dark)
+	v.palette(prefix+"light", t.Light)
+	v.palette(prefix+"dark", t.Dark)
 }
 
 func (v *validator) palette(path string, p Palette) {

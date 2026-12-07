@@ -63,7 +63,7 @@ func Validate(doc Document) []Problem {
 	if doc.Version != CurrentVersion {
 		v.add("version", CodeUnsupportedVersion)
 	}
-	v.theme("settings.theme", doc.Settings.Theme)
+	v.theme("settings.theme.", doc.Settings.Theme)
 	if len(doc.Settings.CustomCSS) > MaxCustomCSS {
 		v.add("settings.customCss", CodeTooLong)
 	}
@@ -179,7 +179,7 @@ func canonicalLink(raw json.RawMessage) (json.RawMessage, error) {
 func validateLink(raw json.RawMessage, path string) []Problem {
 	var o LinkOptions
 	if len(raw) > 0 && string(raw) != "null" {
-		if err := decodeStrict(raw, &o); err != nil {
+		if err := DecodeStrict(raw, &o); err != nil {
 			var de *DecodeError
 			if errors.As(err, &de) && de.Code == CodeUnknownField {
 				return []Problem{{path, CodeUnknownField}}

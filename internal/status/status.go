@@ -1,7 +1,8 @@
 // Package status checks whether a link card's URL is reachable (M1d).
 //
-// Security rules (ADR 0007): only URLs already stored in the config are
-// checked (callers pass them by card id), redirects are not followed, bodies
+// Security rules (ADR 0007; the address rules live in internal/outbound):
+// only URLs already stored in the config are checked (callers pass them by
+// card id), redirects are not followed, bodies
 // are never read, every check has a timeout, at most four run at once,
 // results are cached, TLS is verified unless the card opts out, and
 // link-local / cloud-metadata addresses (also via NAT64) are refused after
@@ -10,14 +11,12 @@ package status
 
 import (
 	"context"
-	"crypto/tls"
-	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"sync"
-	"syscall"
 	"time"
+
+	"github.com/juanfranem/navidock/internal/outbound"
 )
 
 // States of a Result.
@@ -73,8 +72,8 @@ type call struct {
 // New returns a Checker that identifies itself with userAgent.
 func New(userAgent string) *Checker {
 	return &Checker{
-		secure:    newClient(false),
-		insecure:  newClient(true),
+		secure:    outbound.NewClient(outbound.Options{Timeout: defaultTimeout}),
+		insecure:  outbound.NewClient(outbound.Options{Timeout: defaultTimeout, InsecureTLS: true}),
 		userAgent: userAgent,
 		timeout:   defaultTimeout,
 		now:       time.Now,
@@ -82,99 +81,6 @@ func New(userAgent string) *Checker {
 		cache:     map[string]entry{},
 		inflight:  map[string]*call{},
 	}
-}
-
-func newClient(insecureTLS bool) *http.Client {
-	dialer := &net.Dialer{Timeout: defaultTimeout, Control: control}
-	transport := &http.Transport{
-		// No proxy: the destination rule must apply to the real target.
-		Proxy:                 nil,
-		DialContext:           dialer.DialContext,
-		TLSHandshakeTimeout:   defaultTimeout,
-		ResponseHeaderTimeout: defaultTimeout,
-		MaxIdleConnsPerHost:   1,
-		IdleConnTimeout:       90 * time.Second,
-		TLSClientConfig: &tls.Config{
-			MinVersion: tls.VersionTLS12,
-			// The card owner opted out of verification for a self-signed
-			// homelab certificate (ADR 0007, S1).
-			InsecureSkipVerify: insecureTLS, //nolint:gosec // per-card opt-in, off by default
-		},
-	}
-	return &http.Client{
-		Transport: transport,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
-}
-
-var errBlocked = errors.New("destination address is not allowed")
-
-// control runs after DNS resolution, right before each connection, so a
-// name that resolves (or re-resolves) to a blocked address is refused.
-func control(_, address string, _ syscall.RawConn) error {
-	host, _, err := net.SplitHostPort(address)
-	if err != nil {
-		return err
-	}
-	ip := net.ParseIP(host)
-	if ip == nil {
-		return fmt.Errorf("%w: %s", errBlocked, host)
-	}
-	if blocked(ip) {
-		return fmt.Errorf("%w: %s", errBlocked, ip)
-	}
-	return nil
-}
-
-var (
-	// awsIPv6Metadata is the EC2 instance metadata service's IPv6 address.
-	// 169.254.0.0/16 and fe80::/10 are covered by IsLinkLocalUnicast.
-	awsIPv6Metadata = net.ParseIP("fd00:ec2::254")
-	// alibabaMetadata sits in CGNAT (100.64.0.0/10, also Tailscale's
-	// range), so only this one address is refused (#17).
-	alibabaMetadata = net.ParseIP("100.100.100.200")
-
-	nat64WellKnown = mustCIDR("64:ff9b::/96")
-	nat64LocalUse  = mustCIDR("64:ff9b:1::/48")
-	// Byte positions of the embedded IPv4 address for each RFC 6052
-	// prefix length a 64:ff9b:1::/48 network may use (byte 8 is skipped).
-	nat64Positions = [][4]int{{6, 7, 9, 10}, {7, 9, 10, 11}, {9, 10, 11, 12}, {12, 13, 14, 15}}
-)
-
-func mustCIDR(s string) *net.IPNet {
-	_, n, err := net.ParseCIDR(s)
-	if err != nil {
-		panic(err)
-	}
-	return n
-}
-
-// blocked reports whether ip is link-local or a cloud metadata address,
-// also when reached through NAT64 (#17).
-func blocked(ip net.IP) bool {
-	if ip.IsLinkLocalUnicast() || ip.Equal(awsIPv6Metadata) || ip.Equal(alibabaMetadata) {
-		return true
-	}
-	ip16 := ip.To16()
-	if ip.To4() != nil || ip16 == nil {
-		return false
-	}
-	var positions [][4]int
-	switch {
-	case nat64WellKnown.Contains(ip16):
-		positions = nat64Positions[3:]
-	case nat64LocalUse.Contains(ip16):
-		positions = nat64Positions
-	}
-	for _, p := range positions {
-		v4 := net.IPv4(ip16[p[0]], ip16[p[1]], ip16[p[2]], ip16[p[3]])
-		if v4.IsLinkLocalUnicast() || v4.Equal(alibabaMetadata) {
-			return true
-		}
-	}
-	return false
 }
 
 // Check is Start + Wait without a deadline.
@@ -189,6 +95,13 @@ type Pending struct{ c *call }
 // Wait returns the result, or false if ctx ends first. The check itself
 // keeps running and its result is cached for the next caller.
 func (p Pending) Wait(ctx context.Context) (Result, bool) {
+	// A finished check is always returned, even once ctx is done (select
+	// would pick at random between two ready cases).
+	select {
+	case <-p.c.done:
+		return p.c.result, true
+	default:
+	}
 	select {
 	case <-p.c.done:
 		return p.c.result, true
