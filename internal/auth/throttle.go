@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"net/netip"
 	"sync"
 	"time"
 )
@@ -12,6 +13,9 @@ import (
 // An attempt counts as a failure from the moment it starts (and is forgiven
 // on success), and one IP may have only one attempt in progress, so parallel
 // requests cannot get more than 5 password checks past the block.
+//
+// "One IP" is the key from ipKey: a global IPv6 address counts for its whole
+// /64, since one attacker usually owns all of it (#32).
 const (
 	throttleWindow     = 15 * time.Minute
 	ipMaxFailures      = 5
@@ -54,6 +58,7 @@ func newThrottle(now func() time.Time) *throttle {
 
 // blocked reports whether ip may not try to log in, and for how long.
 func (t *throttle) blocked(ip string) (time.Duration, bool) {
+	ip = ipKey(ip)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.blockedLocked(ip, t.now())
@@ -80,6 +85,7 @@ const (
 // recorded as a failure right away and settled by done. It fails with a
 // BlockedError while ip is blocked or already has an attempt in progress.
 func (t *throttle) begin(ip, user string) (done func(outcome), err error) {
+	ip = ipKey(ip)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	now := t.now()
@@ -148,6 +154,7 @@ func (t *throttle) delay(user string) time.Duration {
 
 // fail records a failed login (tests; logins use begin).
 func (t *throttle) fail(ip, user string) {
+	ip = ipKey(ip)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.failLocked(ip, user, t.now())
@@ -175,6 +182,7 @@ func (t *throttle) failLocked(ip, user string, now time.Time) {
 
 // success forgets the failures of user and ip after a correct password.
 func (t *throttle) success(ip, user string) {
+	ip = ipKey(ip)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.successLocked(ip, user)
@@ -216,4 +224,21 @@ func (t *throttle) entry(m map[string]*failures, key string, now time.Time) *fai
 	f := &failures{}
 	m[key] = f
 	return f
+}
+
+// ipKey is the throttle key for a client address (#32, option C): IPv4
+// (also IPv4-mapped IPv6) and private or local IPv6 (ULA fc00::/7,
+// link-local, loopback) count per address, so LAN devices keep separate
+// budgets; any other IPv6 address counts for its /64. Text that is not an
+// address is its own key.
+func ipKey(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	a = a.Unmap()
+	if a.Is4() || a.IsPrivate() || a.IsLinkLocalUnicast() || a.IsLoopback() {
+		return a.WithZone("").String()
+	}
+	return netip.PrefixFrom(a.WithZone(""), 64).Masked().String()
 }

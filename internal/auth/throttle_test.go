@@ -231,3 +231,30 @@ func TestBusyDoesNotCountAsFailure(t *testing.T) {
 		t.Fatalf("login after busy answers: %v (IP should not be blocked)", err)
 	}
 }
+
+// #32 (C): global IPv6 addresses share one budget per /64; private, local and
+// IPv4 addresses keep their own.
+func TestThrottleCountsGlobalIPv6PerPrefix(t *testing.T) {
+	tests := []struct {
+		name, first, other string
+		shared             bool
+	}{
+		{"global IPv6 in one /64", "2001:db8:1:2::1", "2001:db8:1:2:ffff::9", true},
+		{"global IPv6, other /64", "2001:db8:1:2::1", "2001:db8:1:3::1", false},
+		{"unique local IPv6", "fd00:1:2:3::1", "fd00:1:2:3::2", false},
+		{"link-local IPv6", "fe80::1", "fe80::2", false},
+		{"IPv4", "10.0.0.1", "10.0.0.2", false},
+		{"IPv4-mapped IPv6 is the IPv4 address", "::ffff:10.0.0.1", "10.0.0.1", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			th := newThrottle(newClock().Now)
+			for i := range ipMaxFailures {
+				th.fail(tt.first, fmt.Sprintf("user%d", i))
+			}
+			if _, blocked := th.blocked(tt.other); blocked != tt.shared {
+				t.Fatalf("%s blocked = %v after %s failed %d times, want %v", tt.other, blocked, tt.first, ipMaxFailures, tt.shared)
+			}
+		})
+	}
+}
