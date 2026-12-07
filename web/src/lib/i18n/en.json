@@ -230,5 +230,6 @@
 	"auth.passwordReset": "New password set for \"{name}\".",
 	"auth.lastUser": "The last user cannot be removed.",
 	"auth.unknownUser": "That user no longer exists.",
-	"auth.usernameTaken": "That username is already taken."
+	"auth.usernameTaken": "That username is already taken.",
+	"edit.plugins": "Plugins"
 }
