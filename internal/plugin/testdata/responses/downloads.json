@@ -1,0 +1,9 @@
+{
+  "updated": 1765101600,
+  "jobs": [
+    {"name": "harbor.lights.s02e05.mkv", "client": "qBittorrent", "pct": 41.6, "status": "downloading", "ends": "2026-12-07T21:30:00+01:00", "page": "https://downloads.lan/jobs/1"},
+    {"name": "quiet.tides.flac", "client": "SABnzbd", "pct": "100", "status": "complete"},
+    {"name": "paper.planets.iso", "pct": 250, "status": "stalled"},
+    {"client": "qBittorrent", "pct": 3}
+  ]
+}
