@@ -96,7 +96,9 @@ test('link single sign-on from the user menu, with the password', async ({ page 
 	await expect(page.getByRole('button', { name: 'Unlink single sign-on' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Link single sign-on' }).click();
 	const dlg = page.getByRole('dialog');
-	await expect(dlg.getByText('Enter your password to link your account to Authentik.')).toBeVisible();
+	await expect(
+		dlg.getByText('Enter your password to link your account to Authentik.')
+	).toBeVisible();
 	await dlg.getByLabel('Current password').fill('not-it');
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await expect(dlg.getByText('The current password is wrong.')).toBeVisible();
