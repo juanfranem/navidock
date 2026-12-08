@@ -7,8 +7,10 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
+	"github.com/juanfranem/navidock/internal/integration/lidarr"
 	"github.com/juanfranem/navidock/internal/integration/news"
 	"github.com/juanfranem/navidock/internal/integration/prowlarr"
+	"github.com/juanfranem/navidock/internal/integration/radarr"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/youtube"
@@ -19,5 +21,7 @@ import (
 func All() []integration.Integration {
 	return []integration.Integration{news.New(), aemet.New(), jellyfin.New(), youtube.New(), unraid.New(),
 		sonarr.New(), homeassistant.New(),
-		prowlarr.New(), bazarr.New()}
+		radarr.New(), lidarr.New(),
+		prowlarr.New(), bazarr.New(),
+	}
 }
