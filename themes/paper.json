@@ -1,0 +1,17 @@
+{
+  "navidockTheme": 1,
+  "mode": "light",
+  "light": {
+    "bg": "#f4ecdc",
+    "fg": "#3b2f20",
+    "muted": "#75654f",
+    "border": "#dccfb6",
+    "cardBg": "#fbf6ea",
+    "cardBgHover": "#f1e7d2",
+    "iconBg": "#eadfc8",
+    "accent": "#9a4b12",
+    "accentFg": "#ffffff",
+    "danger": "#b3261e",
+    "ok": "#4a7a2c"
+  }
+}

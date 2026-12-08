@@ -18,6 +18,58 @@ Close the dialog with **Apply**, then **Save** the dashboard to keep the changes
 
 ![The Theme dialog: import from a web address, colour scheme, and the light and dark colours](../images/theme-editor.png)
 
+## Ready-made themes
+NaviDock's repository has ten themes ready to import, in its [`themes/`](https://github.com/juanfranem/navidock/tree/main/themes) folder. To use one, follow [Importing a theme](#importing-a-theme) with this address, putting the theme's file name at the end:
+
+```text
+https://raw.githubusercontent.com/juanfranem/navidock/main/themes/amethyst.json
+```
+
+Each theme always uses one scheme, light or dark, whatever the visitor's device prefers, and sets every [colour](#colours) of it. All of them keep text at the WCAG AA contrast level. They are also a good starting point for [your own theme](#creating-a-theme).
+
+| Theme | Scheme | File | Look |
+|---|---|---|---|
+| [Amethyst](#amethyst) | dark | `themes/amethyst.json` | deep purple with a lilac accent |
+| [Arctic](#arctic) | dark | `themes/arctic.json` | cool blue-grey with an ice-blue accent |
+| [Deep Sea](#deep-sea) | dark | `themes/deep-sea.json` | navy with a turquoise accent |
+| [Ember](#ember) | dark | `themes/ember.json` | warm brown with an orange accent |
+| [Forest](#forest) | dark | `themes/forest.json` | dark green with a leaf-green accent |
+| [Mint](#mint) | light | `themes/mint.json` | fresh green on white cards |
+| [Paper](#paper) | light | `themes/paper.json` | sepia, like an old book |
+| [Rose](#rose) | light | `themes/rose.json` | soft pink with a raspberry accent |
+| [Synthwave](#synthwave) | dark | `themes/synthwave.json` | violet with a neon pink accent |
+| [Terminal](#terminal) | dark | `themes/terminal.json` | black with phosphor green |
+
+### Amethyst
+![The demo board in the Amethyst theme: deep purple background, lilac buttons and bars](../images/theme-amethyst.png)
+
+### Arctic
+![The demo board in the Arctic theme: blue-grey background, ice-blue buttons and bars](../images/theme-arctic.png)
+
+### Deep Sea
+![The demo board in the Deep Sea theme: navy background, turquoise buttons and bars](../images/theme-deep-sea.png)
+
+### Ember
+![The demo board in the Ember theme: warm dark brown background, orange buttons and bars](../images/theme-ember.png)
+
+### Forest
+![The demo board in the Forest theme: dark green background, leaf-green buttons and bars](../images/theme-forest.png)
+
+### Mint
+![The demo board in the Mint theme: pale green background, white cards, green buttons and bars](../images/theme-mint.png)
+
+### Paper
+![The demo board in the Paper theme: sepia background, cream cards, brown buttons and bars](../images/theme-paper.png)
+
+### Rose
+![The demo board in the Rose theme: pale pink background, white cards, raspberry buttons and bars](../images/theme-rose.png)
+
+### Synthwave
+![The demo board in the Synthwave theme: dark violet background, neon pink buttons and bars](../images/theme-synthwave.png)
+
+### Terminal
+![The demo board in the Terminal theme: black background, bright green text accents, buttons and bars](../images/theme-terminal.png)
+
 ## Colours
 A theme sets any of these eleven colours, separately for the light and the dark scheme. A colour it leaves out keeps NaviDock's default.
 
