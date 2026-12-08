@@ -16,7 +16,7 @@ process.env.NAVIDOCK_SHOTS_DATA ??= mkdtempSync(path.join(os.tmpdir(), 'navidock
 
 export default defineConfig({
 	testDir: 'screenshots',
-	testMatch: ['shots.ts', 'cards.ts'],
+	testMatch: ['shots.ts', 'cards.ts', 'styles.ts', 'views.ts'],
 	workers: 1,
 	fullyParallel: false,
 	retries: 0,
