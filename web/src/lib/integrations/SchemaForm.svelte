@@ -51,6 +51,38 @@
 		values[key] = rows(key).filter((_, j) => j !== i);
 		void focusRow(key, i > 0 ? i - 1 : 0);
 	}
+
+	/** Result of the last file import, per list field (M7f). */
+	let imported = $state<Record<string, string>>({});
+	const pickers: Record<string, HTMLInputElement> = {};
+
+	/** Fills a list from a Takeout subscriptions.csv read in the browser. */
+	async function importFile(f: Field, input: HTMLInputElement) {
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		try {
+			const { mergeChannels, readTakeout } = await import('./takeout.js');
+			const { ids, skipped } = await readTakeout(file);
+			const max = f.maxItems ?? 0;
+			const m = mergeChannels(rows(f.key), ids, max);
+			values[f.key] = m.rows;
+			const parts = [$t('form.takeout.added', { n: m.added })];
+			if (m.duplicates) parts.push($t('form.takeout.duplicates', { n: m.duplicates }));
+			if (skipped) parts.push($t('form.takeout.skipped', { n: skipped }));
+			if (m.overflow) parts.push($t('form.takeout.overflow', { n: m.overflow, max }));
+			imported[f.key] = parts.join(' ');
+		} catch (e) {
+			const code = e instanceof Error ? e.message : '';
+			imported[f.key] = $t(
+				code === 'too_large'
+					? 'form.takeout.tooLarge'
+					: code === 'no_ids'
+						? 'form.takeout.noIds'
+						: 'form.takeout.unreadable'
+			);
+		}
+	}
 </script>
 
 {#snippet error(path: string, id: string)}
@@ -120,6 +152,28 @@
 				>
 					+ {$t('form.addItem')}
 				</button>
+				{#if f.items === 'text' && f.import === 'youtube-takeout'}
+					<div class="import">
+						<button
+							type="button"
+							aria-describedby="{id}-import-help"
+							onclick={() => pickers[f.key]?.click()}
+						>
+							{$t('form.takeout.import')}
+						</button>
+						<input
+							type="file"
+							accept=".csv,text/csv"
+							hidden
+							tabindex="-1"
+							aria-label={$t('form.takeout.import')}
+							bind:this={pickers[f.key]}
+							onchange={(e) => importFile(f, e.currentTarget)}
+						/>
+						<p class="hint" id="{id}-import-help">{$t('form.takeout.hint')}</p>
+						<p class="import-status" role="status">{imported[f.key] ?? ''}</p>
+					</div>
+				{/if}
 			</fieldset>
 			{@render error(path, `${id}-err`)}
 		{:else if f.type === 'connection'}
@@ -216,6 +270,15 @@
 		color: inherit;
 		font: inherit;
 		cursor: pointer;
+	}
+	.import {
+		margin-top: 0.75rem;
+	}
+	.import .hint {
+		margin: 0.25rem 0 0;
+	}
+	.import-status {
+		margin: 0.25rem 0 0;
 	}
 	button:disabled {
 		opacity: 0.5;

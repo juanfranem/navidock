@@ -31,6 +31,8 @@ export interface Field {
 	/** List items: "text" or "url". */
 	items?: 'text' | 'url';
 	maxItems?: number;
+	/** List of text: the form offers to fill it from a file (M7f). */
+	import?: 'youtube-takeout';
 	default?: unknown;
 }
 

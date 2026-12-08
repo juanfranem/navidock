@@ -60,7 +60,7 @@ func (YouTube) Manifest() integration.Manifest {
 			TTL: 30 * time.Minute, W: 2, H: 4,
 			Fields: []integration.Field{
 				{Key: "channels", Type: integration.FieldList, Items: integration.FieldText, MaxItems: maxChannels,
-					LabelKey: "channels", HelpKey: "channelsHelp", Required: true},
+					LabelKey: "channels", HelpKey: "channelsHelp", Required: true, Import: integration.ImportYouTubeTakeout},
 				{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &fifty,
 					Default: json.RawMessage(strconv.Itoa(defaultLimit))},
 				{Key: "hideShorts", Type: integration.FieldBoolean, LabelKey: "hideShorts",

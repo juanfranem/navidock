@@ -145,6 +145,11 @@ func TestCheckManifestProblems(t *testing.T) {
 		{"field label", func(m *Manifest) { m.Cards[0].Fields[1].LabelKey = "nope" }, Problem{"cards[0].fields[1].labelKey", "missing_label"}},
 		{"help label", func(m *Manifest) { delete(m.I18n["es"], "f.help") }, Problem{"cards[0].fields[0].helpKey", "missing_label"}},
 		{"default", func(m *Manifest) { m.Cards[0].Fields[1].Default = json.RawMessage(`30`) }, Problem{"cards[0].fields[1].default", "invalid_default"}},
+		{"import value", func(m *Manifest) { m.Cards[0].Fields[3].Items, m.Cards[0].Fields[3].Import = "text", "foo" }, Problem{"cards[0].fields[3].import", "unknown_type"}},
+		{"import on url list", func(m *Manifest) {
+			m.Cards[0].Fields[3].Items, m.Cards[0].Fields[3].Import = "url", ImportYouTubeTakeout
+		}, Problem{"cards[0].fields[3].import", "unknown_type"}},
+		{"import on text field", func(m *Manifest) { m.Cards[0].Fields[0].Import = ImportYouTubeTakeout }, Problem{"cards[0].fields[0].import", "unknown_type"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -155,6 +160,11 @@ func TestCheckManifestProblems(t *testing.T) {
 				t.Fatalf("problems %v, want %v", ps, tt.want)
 			}
 		})
+	}
+	takeout := goodManifest()
+	takeout.Cards[0].Fields[3].Items, takeout.Cards[0].Fields[3].Import = "text", ImportYouTubeTakeout
+	if ps := CheckManifest(takeout, both); len(ps) != 0 {
+		t.Fatalf("import on a list of text: %v", ps)
 	}
 	if ps := CheckManifest(goodManifest(), both); len(ps) != 0 {
 		t.Fatalf("valid manifest: %v", ps)

@@ -29,7 +29,7 @@ func TestManifestIsValid(t *testing.T) {
 	for _, f := range spec.Fields {
 		fields[f.Key] = f
 	}
-	if f := fields["channels"]; f.Type != integration.FieldList || f.Items != integration.FieldText || !f.Required || f.MaxItems != 50 {
+	if f := fields["channels"]; f.Type != integration.FieldList || f.Items != integration.FieldText || !f.Required || f.MaxItems != 50 || f.Import != integration.ImportYouTubeTakeout {
 		t.Errorf("channels = %+v", f)
 	}
 	if f := fields["limit"]; f.Type != integration.FieldNumber || *f.Min != 1 || *f.Max != 50 || string(f.Default) != "15" {
