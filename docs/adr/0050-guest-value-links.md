@@ -9,14 +9,14 @@ Options (#87): **A** drop, for callers without write access, item links that poi
 
 ## Decision
 A. For callers `canWrite` refuses, every value of a card with a connection is rewritten before it is sent:
-- **Links.** Every `url` (at any depth of the view data) whose host is the connection's host is removed. The host is compared, not the origin: Unraid web-UI links use the same host on other ports, and they reveal the address just as well. Hosts are normalised like `integration.Origin` (ASCII case, trailing dot, IP form). Links to other hosts stay.
-- **Host-name text.** Any display text (`name`, `title`, `label`, `subtitle`, `summary`, `source`, `alt`, `place`; never ids, `titleKey`/`labelKey` or images, which actions and translations depend on) that is exactly the connection's host, and a stat label or value equal to it, becomes the connection's name. Guests already get that name from `/api/config` (ADR 0049), and it is what the admin chose to call the server.
+- **Links.** Every `url` (at any depth of the view data) is removed when its host is the connection's host, a LAN host (private, loopback, link-local or unspecified IP; a single-label name; a `.local`, `.lan`, `.internal` or `.home.arpa` name), or a host `integration.Origin` cannot normalise (fail closed: full-width or numeric hosts a browser would still open). The host is compared, not the origin: Unraid web-UI links use the same host on other ports. Links to other public hosts stay. LAN links are dropped too because the same server often answers under another name (the connection uses `tower.lan`, Unraid returns links with its LAN IP), and a container on its own network has its own LAN IP.
+- **Text.** In display text (`name`, `title`, `label`, `subtitle`, `summary`, `source`, `alt`, `place`, and the stat label and value; never ids, `titleKey`/`labelKey` or images, which actions and translations depend on), the connection's host as a whole token, with an optional port, becomes the connection's name, and LAN IPv4 addresses (with an optional port) become `…`. This covers the Unraid host-name fallback and *arr health messages such as "Unable to communicate with qBittorrent (192.168.1.10:8080)". Guests already get the connection name from `/api/config` (ADR 0049).
 - The walk is generic, not per view: views only carry links in `url` keys (`CheckValue` refuses unknown keys), and plugins get the same treatment as built-ins.
 
 The cached result is shared by every caller, so the rewrite works on a copy. Link cards are unchanged: the admin chose to show those URLs.
 
 ## Consequences
 - Guests see the same titles, counts and states, without links to the server.
-- A link built from the connection but on another host (e.g. a separate public address) is not caught; no built-in integration does this.
-- Text that only *contains* the host (e.g. "tower.lan is down") is not rewritten; built-in integrations show the host only as a whole name.
+- A link or text naming the server by a public name other than the connection host is not caught.
+- Hostile plugins are not contained: a non-private plugin receives the connection origin and can spell it in any form. This protects against honest integrations leaking the address, not against a malicious one (plugins are trusted at install, ADR 0021).
 - One decode and encode per guest card per poll; small values, cheap enough for the guest view.

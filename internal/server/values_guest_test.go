@@ -52,10 +52,22 @@ func TestGuestValue(t *testing.T) {
 			want:   `{}`,
 		},
 		{
-			name:   "text that only contains the host stays",
+			name:   "the host inside text becomes the name; longer names stay",
 			origin: "https://tower.lan",
-			data:   `{"items":[{"title":"tower.lan is up","url":"https://example.com/"}]}`,
-			want:   `{"items":[{"title":"tower.lan is up","url":"https://example.com/"}]}`,
+			data:   `{"items":[{"title":"TOWER.lan:8080 is down. Ask tower.lan.","summary":"mytower.lan and tower.lan.example","url":"https://example.com/"}]}`,
+			want:   `{"items":[{"title":"NAS is down. Ask NAS.","summary":"mytower.lan and tower.lan.example","url":"https://example.com/"}]}`,
+		},
+		{
+			name:   "LAN addresses in text are masked, public ones stay",
+			origin: "https://tower.example.com",
+			data:   `{"items":[{"title":"Unable to reach qBittorrent (192.168.1.10:8080), 127.0.0.1 and 8.8.8.8"}]}`,
+			want:   `{"items":[{"title":"Unable to reach qBittorrent (…), … and 8.8.8.8"}]}`,
+		},
+		{
+			name:   "links to LAN hosts and to hosts that cannot be normalised go",
+			origin: "https://tower.example.com",
+			data:   `{"items":[{"title":"a","url":"http://192.168.1.10:8096/"},{"title":"b","url":"http://plex.local/"},{"title":"c","url":"http://tower./"},{"title":"d","url":"http://ｎａｓ.example.com/"},{"title":"e","url":"http://media/"},{"title":"f","url":"https://example.com/"}]}`,
+			want:   `{"items":[{"title":"a"},{"title":"b"},{"title":"c"},{"title":"d"},{"title":"e"},{"title":"f","url":"https://example.com/"}]}`,
 		},
 	}
 	for _, c := range cases {

@@ -8,15 +8,15 @@ With login on and the guest view enabled, a guest still sees integration cards (
 - Out: link cards, cards without a connection, private cards (already hidden, ADR 0045), any UI change.
 
 ## Acceptance criteria
-- [x] AC1: `guestValue` removes every `url` whose host is the connection's host, on any port and scheme, compared like `integration.Origin` (case, trailing dot, IPv6), at any depth; other links stay (`TestGuestValue`).
-- [x] AC2: `guestValue` replaces any text that is exactly the connection's host, and a stat label or value equal to it, with the connection's name; numbers and other fields are unchanged; the input value is not modified (`TestGuestValue`).
+- [x] AC1: `guestValue` removes every `url` whose host is the connection's host (any port and scheme, compared like `integration.Origin`), a LAN host, or a host that cannot be normalised, at any depth; public links stay (`TestGuestValue`).
+- [x] AC2: in display text and the stat, the connection's host as a whole token (optional port) becomes the connection's name and LAN IPv4 addresses become `…`; ids, keys and numbers are unchanged; undecodable data becomes `{}`; the input value is not modified (`TestGuestValue`).
 - [x] AC3: through `/api/values`, a guest gets the card's items without links to the connection host while a signed-in caller gets them unchanged (`TestValuesGuestLinks`).
 
 ## Design notes
 `internal/server/values_guest.go`: `guestValue(v, origin, name)` decodes `Data` with `UseNumber`, walks it, and encodes it again. `indexCard` keeps the connection name in `indexedCard`. `valuesHandler` applies it when `canWrite` refuses and the card has a connection.
 
 ## Security considerations
-Implements the maintainer's answer to #87; no new decision. The cached result is shared by all callers, so the rewrite works on a copy.
+Implements the maintainer's answer to #87. Dropping LAN links and masking LAN IPs in text goes slightly beyond the issue's wording; it follows from security review of the first version (the same server under another name) and is recorded in ADR 0050. The cached result is shared by all callers, so the rewrite works on a copy.
 
 ## Risks / open questions
 None for this fix.

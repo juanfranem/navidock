@@ -3,31 +3,35 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"net"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
 
 // guestValue returns a copy of v for a caller without write access (ADR 0050,
-// #87 = A): every `url` whose host is the host of origin (the card's
-// connection) is removed, and text that is exactly that host becomes name,
-// the connection's name. v is not modified; on a decode error nothing of the
-// data is sent.
+// #87 = A). In the view data:
+//   - a `url` is removed when its host is the connection's host, a LAN host
+//     (private, loopback or link-local IP; single-label, .local, .lan,
+//     .internal or .home.arpa name), or a host that cannot be normalised;
+//   - in display text, the connection's host as a whole token (with an
+//     optional port) becomes name, the connection's name, and private,
+//     loopback and link-local IPv4 addresses become "…".
+//
+// The stat label and value get the same text rewrite. v is not modified; on
+// a decode error nothing of the data is sent.
 func guestValue(v *integration.Value, origin, name string) *integration.Value {
 	host := hostOf(origin)
 	if v == nil || host == "" {
 		return v
 	}
+	g := guestRedactor{host: host, name: name, hostRE: regexp.MustCompile(`(?i)\[?` + regexp.QuoteMeta(host) + `\]?(?::\d{1,5})?`)}
 	out := &integration.Value{}
 	if v.Stat != nil {
 		s := *v.Stat
-		if isHostText(s.Label, host) {
-			s.Label = name
-		}
-		if isHostText(s.Value, host) {
-			s.Value = name
-		}
+		s.Label, s.Value = g.text(s.Label), g.text(s.Value)
 		out.Stat = &s
 	}
 	dec := json.NewDecoder(bytes.NewReader(v.Data))
@@ -37,7 +41,7 @@ func guestValue(v *integration.Value, origin, name string) *integration.Value {
 		out.Data = json.RawMessage(`{}`)
 		return out
 	}
-	b, err := json.Marshal(redactGuest(data, host, name))
+	b, err := json.Marshal(g.walk(data))
 	if err != nil {
 		b = []byte(`{}`)
 	}
@@ -53,44 +57,96 @@ var guestTextKeys = map[string]bool{
 	"summary": true, "source": true, "alt": true, "place": true,
 }
 
-// redactGuest walks decoded view data; see guestValue.
-func redactGuest(v any, host, name string) any {
+type guestRedactor struct {
+	host, name string
+	hostRE     *regexp.Regexp
+}
+
+// walk rewrites decoded view data in place; see guestValue.
+func (g guestRedactor) walk(v any) any {
 	switch t := v.(type) {
 	case map[string]any:
 		for k, e := range t {
-			if s, ok := e.(string); ok && k == "url" && hostOf(s) == host {
-				delete(t, k)
-				continue
-			}
-			if !guestTextKeys[k] {
-				if _, isText := e.(string); isText {
-					continue // ids, keys and image refs are not display text
+			s, isText := e.(string)
+			switch {
+			case isText && k == "url":
+				if h := hostOf(s); h == "" || h == g.host || lanHost(h) {
+					delete(t, k)
 				}
+			case isText && guestTextKeys[k]:
+				t[k] = g.text(s)
+			case !isText:
+				t[k] = g.walk(e)
 			}
-			t[k] = redactGuest(e, host, name)
 		}
 	case []any:
 		for i, e := range t {
-			t[i] = redactGuest(e, host, name)
-		}
-	case string:
-		if isHostText(t, host) {
-			return name
+			t[i] = g.walk(e)
 		}
 	}
 	return v
 }
 
-// isHostText reports whether s, as a whole, names host.
-func isHostText(s, host string) bool {
-	s = strings.TrimSpace(s)
-	if s == "" || strings.ContainsAny(s, "/@ ") {
-		return false
+// text replaces the connection's host, as a whole token, with the
+// connection's name, and masks LAN IPv4 addresses.
+func (g guestRedactor) text(s string) string {
+	var b strings.Builder
+	last := 0
+	for _, m := range g.hostRE.FindAllStringIndex(s, -1) {
+		if !tokenStart(s, m[0]) || !tokenEnd(s, m[1]) {
+			continue
+		}
+		b.WriteString(s[last:m[0]])
+		b.WriteString(g.name)
+		last = m[1]
 	}
-	if strings.Contains(s, ":") && !strings.HasPrefix(s, "[") && strings.Count(s, ":") > 1 {
-		s = "[" + s + "]" // a bare IPv6 address
+	b.WriteString(s[last:])
+	return ipv4Text.ReplaceAllStringFunc(b.String(), func(m string) string {
+		addr, _, _ := strings.Cut(m, ":")
+		if ip := net.ParseIP(addr); ip != nil && lanIP(ip) {
+			return "…"
+		}
+		return m
+	})
+}
+
+// ipv4Text finds IPv4 addresses, with an optional port, in text.
+var ipv4Text = regexp.MustCompile(`\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?\b`)
+
+func hostChar(c byte) bool {
+	return c == '.' || c == '-' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
+// tokenStart: the match at i is not inside a longer name ("mynas.lan").
+func tokenStart(s string, i int) bool { return i == 0 || !hostChar(s[i-1]) }
+
+// tokenEnd: the match ending at i is not followed by more of a name
+// ("nas.lan.example"); a sentence's full stop is fine.
+func tokenEnd(s string, i int) bool {
+	if i < len(s) && s[i] == '.' {
+		i++
 	}
-	return hostOf("http://"+s) == host
+	return i >= len(s) || !hostChar(s[i])
+}
+
+// lanHost reports a host only reachable on the local network.
+func lanHost(h string) bool {
+	if ip := net.ParseIP(h); ip != nil {
+		return lanIP(ip)
+	}
+	if !strings.Contains(h, ".") {
+		return true
+	}
+	for _, suffix := range []string{".local", ".lan", ".internal", ".home.arpa"} {
+		if strings.HasSuffix(h, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
+func lanIP(ip net.IP) bool {
+	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified()
 }
 
 // hostOf returns the host of a URL as integration.Origin normalises it, or
