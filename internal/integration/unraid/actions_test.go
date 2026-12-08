@@ -270,14 +270,30 @@ func TestActThroughHost(t *testing.T) {
 // The key help keeps the read-only command and names what actions need.
 func TestKeyHelpNamesActionPermissions(t *testing.T) {
 	for lang, words := range map[string][]string{
-		"en": {"DOCKER:UPDATE_ANY", "VMS:UPDATE_ANY", "signed-in", "login is on"},
-		"es": {"DOCKER:UPDATE_ANY", "VMS:UPDATE_ANY", "sesión iniciada", "inicio de sesión"},
+		"en": {"DOCKER:UPDATE_ANY", "VMS:UPDATE_ANY", "signed-in", "login is on", "keep the key read-only"},
+		"es": {"DOCKER:UPDATE_ANY", "VMS:UPDATE_ANY", "sesión iniciada", "inicio de sesión", "deja la clave de solo lectura"},
 	} {
 		help := New().Manifest().I18n[lang]["keyHelp"]
 		for _, w := range append(words, keyCommand) {
 			if !strings.Contains(help, w) {
 				t.Errorf("%s keyHelp lacks %q", lang, w)
 			}
+		}
+	}
+}
+
+// The stop confirmations say what Unraid does, in both languages.
+func TestStopNotes(t *testing.T) {
+	for lang, want := range map[string][2]string{
+		"en": {"10 seconds", "forces it off"},
+		"es": {"10 segundos", "fuerza a apagarse"},
+	} {
+		texts := New().Manifest().I18n[lang]
+		if !strings.Contains(texts["unraid.docker.confirm.stop"], want[0]) {
+			t.Errorf("%s: container stop note = %q", lang, texts["unraid.docker.confirm.stop"])
+		}
+		if !strings.Contains(texts["unraid.vms.confirm.stop"], want[1]) {
+			t.Errorf("%s: VM stop note = %q", lang, texts["unraid.vms.confirm.stop"])
 		}
 	}
 }

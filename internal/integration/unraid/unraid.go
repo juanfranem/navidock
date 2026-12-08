@@ -72,7 +72,7 @@ func (Unraid) Manifest() integration.Manifest {
 				"urlHelp":    "The address your browser ends at when you open the Unraid web UI, e.g. https://tower.local or https://192-168-1-10.<hash>.myunraid.net. Needs Unraid 7.2 or later (or the Unraid Connect plugin).",
 				"key":        "API key",
 				"keyHelp": "Create a read-only key: in the Unraid terminal run " + keyCommand +
-					" — or in the web UI: Settings → Management Access → API Keys → Create, name it navidock and give it read access (READ_ANY) to Array, Disk, Docker, VMs and Info only. To start and stop containers and VMs from the dashboard, also give it DOCKER:UPDATE_ANY and VMS:UPDATE_ANY (update access to Docker and VMs); those buttons only appear for signed-in users while login is on. NaviDock accepts any key: a key with more rights can do more if it leaks.",
+					" — or in the web UI: Settings → Management Access → API Keys → Create, name it navidock and give it read access (READ_ANY) to Array, Disk, Docker, VMs and Info only. DOCKER:UPDATE_ANY and VMS:UPDATE_ANY (update access to Docker and VMs) are only needed for the Start and Stop buttons on containers and VMs, which only appear for signed-in users while login is on; keep the key read-only if you do not want them. NaviDock accepts any key: a key with more rights can do more if it leaks.",
 				"array":      "Unraid: array",
 				"server":     "Unraid server",
 				"cardHelp":   "Shows the array state, its used space and every parity, data and cache disk with its state, used space and temperature.",
@@ -80,6 +80,9 @@ func (Unraid) Manifest() integration.Manifest {
 				"dockerHelp": "Shows every Docker container with its state and a link to its web UI when it has one; the stat is running/total.",
 				"vms":        "Unraid: virtual machines",
 				"vmsHelp":    "Shows every virtual machine with its state; the stat is running/total.",
+				// Shown under the stop confirmation (M7d).
+				"unraid.docker.confirm.stop": "Docker gives the container 10 seconds to stop, then kills it.",
+				"unraid.vms.confirm.stop":    "Unraid asks the VM to shut down and forces it off if it is still running after about 10 seconds.",
 			},
 			"es": {
 				"connection": "Servidor Unraid",
@@ -87,14 +90,16 @@ func (Unraid) Manifest() integration.Manifest {
 				"urlHelp":    "La dirección en la que acaba tu navegador al abrir la interfaz web de Unraid, p. ej. https://tower.local o https://192-168-1-10.<hash>.myunraid.net. Necesita Unraid 7.2 o posterior (o el plugin Unraid Connect).",
 				"key":        "Clave de la API",
 				"keyHelp": "Crea una clave de solo lectura: en el terminal de Unraid ejecuta " + keyCommand +
-					" — o en la interfaz web: Settings → Management Access → API Keys → Create, llámala navidock y dale solo lectura (READ_ANY) de Array, Disk, Docker, VMs e Info. Para iniciar y detener contenedores y máquinas virtuales desde el panel, dale además DOCKER:UPDATE_ANY y VMS:UPDATE_ANY (acceso de actualización a Docker y VMs); esos botones solo aparecen a usuarios con la sesión iniciada y con el inicio de sesión activado. NaviDock acepta cualquier clave: una clave con más permisos puede hacer más si se filtra.",
-				"array":      "Unraid: array",
-				"server":     "Servidor Unraid",
-				"cardHelp":   "Muestra el estado del array, su espacio usado y cada disco de paridad, datos y caché con su estado, espacio usado y temperatura.",
-				"docker":     "Unraid: contenedores Docker",
-				"dockerHelp": "Muestra cada contenedor Docker con su estado y un enlace a su interfaz web si la tiene; la estadística es en marcha/total.",
-				"vms":        "Unraid: máquinas virtuales",
-				"vmsHelp":    "Muestra cada máquina virtual con su estado; la estadística es en marcha/total.",
+					" — o en la interfaz web: Settings → Management Access → API Keys → Create, llámala navidock y dale solo lectura (READ_ANY) de Array, Disk, Docker, VMs e Info. DOCKER:UPDATE_ANY y VMS:UPDATE_ANY (acceso de actualización a Docker y VMs) solo hacen falta para los botones Iniciar y Detener de contenedores y máquinas virtuales, que solo aparecen a usuarios con la sesión iniciada y con el inicio de sesión activado; deja la clave de solo lectura si no los quieres. NaviDock acepta cualquier clave: una clave con más permisos puede hacer más si se filtra.",
+				"array":                      "Unraid: array",
+				"server":                     "Servidor Unraid",
+				"cardHelp":                   "Muestra el estado del array, su espacio usado y cada disco de paridad, datos y caché con su estado, espacio usado y temperatura.",
+				"docker":                     "Unraid: contenedores Docker",
+				"dockerHelp":                 "Muestra cada contenedor Docker con su estado y un enlace a su interfaz web si la tiene; la estadística es en marcha/total.",
+				"vms":                        "Unraid: máquinas virtuales",
+				"vmsHelp":                    "Muestra cada máquina virtual con su estado; la estadística es en marcha/total.",
+				"unraid.docker.confirm.stop": "Docker da al contenedor 10 segundos para detenerse y después lo mata.",
+				"unraid.vms.confirm.stop":    "Unraid pide a la máquina virtual que se apague y la fuerza a apagarse si sigue en marcha tras unos 10 segundos.",
 			},
 		},
 	}
