@@ -43,6 +43,8 @@ func TestScanMarkdown(t *testing.T) {
 		"[ref link][guide] and [collapsed][] and - [ ] task [IP]\n" +
 		"<img src=\"a.png\"> <img alt=\"Hi\" src=\"b.png\">\n" +
 		"[external](https://example.com) <https://example.com>\n" +
+		"<video poster=\"p.png\" controls><source src=\"v.mp4\" type=\"video/mp4\"><a href=\"v.mp4#t=2\">Watch</a></video>\n" +
+		"<a href=\"https://example.com/x\">out</a> <video src=\"w.webm\"></video> `<a href=\"code.md\">`\n" +
 		"## Second `code` heading ##\n" +
 		"[guide]: docs/guide.md#start\n" +
 		"[collapsed]: other.md\n"
@@ -57,7 +59,8 @@ func TestScanMarkdown(t *testing.T) {
 		targets = append(targets, l.target)
 	}
 	wantTargets := []string{"install.md#docker", "#title", "img/logo.png", "img/no-alt.png",
-		"https://example.com", "docs/guide.md#start", "other.md"}
+		"https://example.com", "p.png", "v.mp4", "v.mp4#t=2", "https://example.com/x", "w.webm",
+		"docs/guide.md#start", "other.md"}
 	if !reflect.DeepEqual(targets, wantTargets) {
 		t.Errorf("targets = %q, want %q", targets, wantTargets)
 	}
