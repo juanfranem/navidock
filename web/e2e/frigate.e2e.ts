@@ -269,7 +269,8 @@ test('the camera snapshot and event thumbnails come from NaviDock (M6d)', async 
 
 	const camera = page.locator('[data-view="image"]');
 	await expect(camera.getByRole('heading')).toHaveText('Frigate camera');
-	const snap = camera.getByRole('img', { name: 'Snapshot of front_door' });
+	// The snapshot is inside the live view button (M6e).
+	const snap = camera.locator('img[alt="Snapshot of front_door"]');
 	await expect(snap).toHaveAttribute('src', '/api/cards/fCam/image?target=front_door&v=0');
 	await expect(snap).toHaveAttribute('loading', 'lazy');
 	await expectLoaded(camera.locator('img'));
@@ -336,14 +337,109 @@ test('a snapshot that cannot be fetched says so', async ({ page, request }) => {
 	await page.goto('/');
 	const camera = page.locator('[data-view="image"]');
 	await expect(camera.getByRole('status')).toHaveText('Image not available');
-	await expect(camera.getByRole('img', { name: 'Snapshot of back_yard' })).toHaveCSS(
-		'opacity',
-		'0'
-	);
+	await expect(camera.locator('img[alt="Snapshot of back_yard"]')).toHaveCSS('opacity', '0');
+	// The live view says so too (M6e).
+	await camera.getByRole('button', { name: 'Live view of back_yard' }).click();
+	const dlg = page.getByRole('dialog', { name: 'back_yard' });
+	await expect(dlg.getByRole('status')).toHaveText('Image not available');
+	await expect(dlg).not.toContainText('Updated');
+});
+
+/** The live view requests the page sends (M6e), in order. */
+function liveRequests(page: Page): string[] {
+	const out: string[] = [];
+	page.on('request', (r) => {
+		const u = new URL(r.url());
+		if (u.pathname === '/api/cards/fCam/image' && u.searchParams.get('live') === '1')
+			out.push(u.search);
+	});
+	return out;
+}
+
+test('the camera opens a live view refreshed every 2 s (M6e)', async ({ page, request }) => {
+	await seedCards(request, false, { camera: true });
+	await page.clock.install();
+	const live = liveRequests(page);
+	await page.goto('/');
+	const camera = page.locator('[data-view="image"]');
+	await expectLoaded(camera.locator('img'));
+	const open = camera.getByRole('button', { name: 'Live view of front_door' });
+	await expect(open).toHaveAttribute('aria-haspopup', 'dialog');
+	expect(live).toEqual([]);
+
+	await open.click();
+	const dlg = page.getByRole('dialog', { name: 'front_door' });
+	await expect(dlg).toBeVisible();
+	// Modal: the browser keeps focus inside and makes the page inert.
+	expect(await dlg.evaluate((d) => d.matches(':modal'))).toBe(true);
+	const frame = dlg.locator('img[alt="Snapshot of front_door"]');
+	await expect(frame).toHaveAttribute('src', '/api/cards/fCam/image?target=front_door&live=1&v=0');
+	await expectLoaded(frame);
+	await expect(dlg).toContainText('Updated');
+
+	// A new frame 2 s after the previous one loaded, one request at a time.
+	await page.clock.runFor(2000);
+	await expect(frame).toHaveAttribute('src', /&v=1$/);
+	await expectLoaded(frame);
+	await page.clock.runFor(2000);
+	await expect(frame).toHaveAttribute('src', /&v=2$/);
+	await expectLoaded(frame);
+	expect(live).toEqual([
+		'?target=front_door&live=1&v=0',
+		'?target=front_door&live=1&v=1',
+		'?target=front_door&live=1&v=2'
+	]);
+
+	// Pause stops it, Resume asks for a frame at once.
+	await dlg.getByRole('button', { name: 'Pause' }).click();
+	await expect(dlg.getByRole('status')).toHaveText('Paused');
+	await page.clock.runFor(6000);
+	expect(live).toHaveLength(3);
+	await dlg.getByRole('button', { name: 'Resume' }).click();
+	await expect(frame).toHaveAttribute('src', /&v=3$/);
+	await expectLoaded(frame);
+	await expect(dlg.getByRole('status')).toHaveCount(0);
+
+	// Escape closes it, focus goes back to the snapshot, no more requests.
+	await page.keyboard.press('Escape');
+	await expect(dlg).toHaveCount(0);
+	await expect(open).toBeFocused();
+	const n = live.length;
+	await page.clock.runFor(10_000);
+	expect(live).toHaveLength(n);
+
+	// The keyboard opens it; the Close button closes it.
+	await page.keyboard.press('Enter');
+	await expect(dlg).toBeVisible();
+	await dlg.getByRole('button', { name: 'Close' }).click();
+	await expect(dlg).toHaveCount(0);
+	await expect(open).toBeFocused();
+	const m = live.length;
+	await page.clock.runFor(10_000);
+	expect(live).toHaveLength(m);
+
+	// No live view in edit mode.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Live view of front_door' })).toHaveCount(0);
 });
 
 test.describe('in Spanish', () => {
 	test.use({ locale: 'es-ES' });
+
+	test('the live view is translated (M6e)', async ({ page, request }) => {
+		await seedCards(request, false, { camera: true });
+		await page.goto('/');
+		await page.getByRole('button', { name: 'Vista en directo de front_door' }).click();
+		const dlg = page.getByRole('dialog', { name: 'front_door' });
+		await expectLoaded(dlg.locator('img[alt="Imagen de front_door"]'));
+		await expect(dlg).toContainText('Actualizado a las');
+		await dlg.getByRole('button', { name: 'Pausar' }).click();
+		await expect(dlg.getByRole('status')).toHaveText('En pausa');
+		await expect(dlg.getByRole('button', { name: 'Reanudar' })).toBeVisible();
+		await dlg.getByRole('button', { name: 'Cerrar' }).click();
+		await expect(dlg).toHaveCount(0);
+	});
 
 	test('labels are translated and the stat counts the events', async ({ page, request }) => {
 		await seedCards(request);

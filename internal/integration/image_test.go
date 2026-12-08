@@ -53,6 +53,15 @@ func (f imgFake) ImageTargets(card Card, last *Value) []string {
 	return out
 }
 
+// LiveTarget: only the saved "label" target is live; item images are not.
+func (f imgFake) LiveTarget(card Card, target string) bool {
+	var o struct {
+		Label string `json:"label"`
+	}
+	_ = json.Unmarshal(card.Options, &o)
+	return target == o.Label
+}
+
 func (f imgFake) ImageURL(card Card, target string) (*url.URL, error) {
 	if f.url != nil {
 		return f.url(card, target)
@@ -563,6 +572,184 @@ func TestFetcherImageCacheBounded(t *testing.T) {
 	s.image(t, "cam")
 	if got := s.f.ImageEntries(); got != 1 {
 		t.Errorf("%d entries after expiry, want 1", got)
+	}
+}
+
+// M6e AC1: a live request gets a frame whose fetch started < 2 s ago, else
+// one new fetch replaces the shared entry; normal requests keep the 5 s cache.
+func TestFetcherLiveImage(t *testing.T) {
+	var n atomic.Int32
+	srv := counting(jpegBytes, "image/jpeg", &n)
+	defer srv.Close()
+	s := newImageSetup(t, srv, nil, nil, imgFake{})
+	live := func() {
+		t.Helper()
+		if _, info := s.f.LiveImage(t.Context(), s.reg, s.card, "cam"); info != nil {
+			t.Fatal(info)
+		}
+	}
+	steps := []struct {
+		name    string
+		advance time.Duration
+		live    bool
+		want    int32
+	}{
+		{"first live request fetches", 0, true, 1},
+		{"live within 2 s is cached", liveImageInterval - time.Millisecond, true, 1},
+		{"live after 2 s fetches again", time.Millisecond, true, 2},
+		{"normal request gets the live frame", time.Second, false, 2},
+		{"normal request keeps the 5 s cache", imageCacheTTL - time.Second - time.Millisecond, false, 2},
+		{"live after 2 s again", 0, true, 3},
+		{"normal request after 5 s fetches", imageCacheTTL, false, 4},
+		{"live right after a normal fetch is cached", time.Second, true, 4},
+	}
+	for _, st := range steps {
+		s.clk.add(st.advance)
+		if st.live {
+			live()
+		} else if _, info := s.image(t, "cam"); info != nil {
+			t.Fatal(info)
+		}
+		if got := n.Load(); got != st.want {
+			t.Fatalf("%s: %d upstream requests, want %d", st.name, got, st.want)
+		}
+	}
+	// Targets the card does not offer are not_found, without a request.
+	if _, info := s.f.LiveImage(t.Context(), s.reg, s.card, "other"); info == nil || info.Code != CodeNotFound {
+		t.Fatalf("other target: %+v", info)
+	}
+	if n.Load() != 4 {
+		t.Fatalf("not_found sent a request")
+	}
+}
+
+// M6e AC1: live is only honoured for targets the Imager reports as live; an
+// item image (an event thumbnail) keeps the 5 s cache, and so does every
+// target of an Imager without LiveTarget.
+func TestFetcherLiveImageOnlyLiveTargets(t *testing.T) {
+	var n atomic.Int32
+	srv := counting(jpegBytes, "image/jpeg", &n)
+	defer srv.Close()
+	s := newImageSetup(t, srv, nil, nil, imgFake{})
+	wait(t, s.f.Start(s.card)) // offers the item image "evt-1"
+	for range 2 {
+		if _, info := s.f.LiveImage(t.Context(), s.reg, s.card, "evt-1"); info != nil {
+			t.Fatal(info)
+		}
+		s.clk.add(imageCacheTTL - liveImageInterval/2 - time.Millisecond)
+	}
+	if n.Load() != 1 {
+		t.Fatalf("live on a non-live target: %d upstream requests within 5 s, want 1", n.Load())
+	}
+
+	// An Imager without LiveTarget: never live.
+	var m atomic.Int32
+	srv2 := counting(jpegBytes, "image/jpeg", &m)
+	defer srv2.Close()
+	s2 := newImageSetup(t, srv2, nil, nil, imgFake{})
+	reg, err := NewRegistry(plainImager{s2.reg.byType["demo.card"].impl.(imgFake)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, info := s2.f.LiveImage(t.Context(), reg, s2.card, "cam"); info != nil {
+			t.Fatal(info)
+		}
+		s2.clk.add(liveImageInterval)
+	}
+	if m.Load() != 1 {
+		t.Fatalf("Imager without LiveTarget: %d upstream requests within 5 s, want 1", m.Load())
+	}
+}
+
+// plainImager is imgFake without LiveTarget.
+type plainImager struct{ f imgFake }
+
+func (p plainImager) Manifest() Manifest { return p.f.Manifest() }
+func (p plainImager) Fetch(ctx context.Context, c Card, e Env) (Value, error) {
+	return p.f.Fetch(ctx, c, e)
+}
+func (p plainImager) ImageTargets(c Card, last *Value) []string   { return p.f.ImageTargets(c, last) }
+func (p plainImager) ImageURL(c Card, t string) (*url.URL, error) { return p.f.ImageURL(c, t) }
+
+// M6e AC1: concurrent live viewers share one running fetch.
+func TestFetcherLiveImageShared(t *testing.T) {
+	var n atomic.Int32
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		n.Add(1)
+		<-release
+		_, _ = w.Write(jpegBytes)
+	}))
+	defer srv.Close()
+	s := newImageSetup(t, srv, nil, nil, imgFake{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		if _, info := s.f.LiveImage(t.Context(), s.reg, s.card, "cam"); info != nil {
+			t.Error(info)
+		}
+	})
+	for n.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	// A running fetch is shared even once it started ≥ 2 s ago: this caller
+	// waits for it (and gives up) instead of starting another.
+	s.clk.add(3 * liveImageInterval)
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	if _, info := s.f.LiveImage(ctx, s.reg, s.card, "cam"); info == nil || info.Code != CodeUpstreamTimeout {
+		t.Errorf("caller waiting on the running fetch: %+v", info)
+	}
+	close(release)
+	wg.Wait()
+	if n.Load() != 1 {
+		t.Fatalf("%d upstream requests, want 1", n.Load())
+	}
+}
+
+// M6e AC1: at the cap, a live fetch replaces its own entry and never evicts
+// another fresh image.
+func TestFetcherLiveImageAtCap(t *testing.T) {
+	var n atomic.Int32
+	srv := counting(jpegBytes, "image/jpeg", &n)
+	defer srv.Close()
+	titles := make([]string, maxImageEntries-1)
+	for i := range titles {
+		titles[i] = fmt.Sprintf(`{"title":"t%d"}`, i)
+	}
+	s := newImageSetup(t, srv, nil, nil, imgFake{connFake: connFake{fetch: func(context.Context, Card, Env) (Value, error) {
+		return Value{Data: json.RawMessage(`{"items":[` + strings.Join(titles, ",") + `]}`)}, nil
+	}}})
+	wait(t, s.f.Start(s.card))
+	// The other images are older than "cam": evicting the oldest finished
+	// entry at the cap would drop one of them, not "cam".
+	for i := range titles {
+		if _, info := s.image(t, fmt.Sprintf("t%d", i)); info != nil {
+			t.Fatal(info)
+		}
+		s.clk.add(time.Millisecond)
+	}
+	s.image(t, "cam")
+	if got := s.f.ImageEntries(); got != maxImageEntries {
+		t.Fatalf("%d entries, want %d", got, maxImageEntries)
+	}
+	s.clk.add(liveImageInterval)
+	before := n.Load()
+	if _, info := s.f.LiveImage(t.Context(), s.reg, s.card, "cam"); info != nil {
+		t.Fatalf("live refetch at the cap: %+v", info)
+	}
+	if got := n.Load(); got != before+1 {
+		t.Fatalf("live refetch at the cap: %d upstream requests, want 1", got-before)
+	}
+	if got := s.f.ImageEntries(); got != maxImageEntries {
+		t.Fatalf("%d entries after the live refetch, want %d", got, maxImageEntries)
+	}
+	before = n.Load()
+	for i := range titles {
+		s.image(t, fmt.Sprintf("t%d", i))
+	}
+	if got := n.Load(); got != before {
+		t.Errorf("%d images refetched: the live fetch evicted another entry", got-before)
 	}
 }
 

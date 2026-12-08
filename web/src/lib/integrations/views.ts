@@ -45,10 +45,12 @@ export const CARD_IMAGE = /^card-image:([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
 
 /**
  * The same-origin URL of a card's image target (ADR 0047); `v` changes it to
- * load a fresh image (the route answers `no-store`).
+ * load a fresh image (the route answers `no-store`); `live` asks for a frame
+ * fetched less than 2 s ago (ADR 0048).
  */
-export function cardImageURL(cardId: string, target: string, v?: number): string {
+export function cardImageURL(cardId: string, target: string, v?: number, live = false): string {
 	const q = new URLSearchParams({ target });
+	if (live) q.set('live', '1');
 	if (v !== undefined) q.set('v', String(v));
 	return `/api/cards/${encodeURIComponent(cardId)}/image?${q}`;
 }
