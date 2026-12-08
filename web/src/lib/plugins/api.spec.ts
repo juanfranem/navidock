@@ -73,6 +73,7 @@ const previewBody = {
 				fields: []
 			}
 		],
+		savedSecrets: [] as unknown[],
 		i18n: { en: { 'plugin.name': 'Demo' } }
 	}
 };
@@ -95,19 +96,6 @@ describe('listPlugins', () => {
 				i18n: listBody.i18n
 			}
 		});
-	});
-
-	// #75: where the installed version sends its connection's secret.
-	it('keeps a valid secret placement only', async () => {
-		const plugins = [
-			{ ...listBody.plugins[0], secret: { in: 'query', name: 'key' } },
-			{ ...listBody.plugins[0], id: 'odd', secret: { in: 'cookie', name: 'key' } }
-		];
-		const res = await listPlugins(reply(200, { plugins, i18n: {} }));
-		expect(res.ok && res.value.plugins.map((p) => p.secret)).toEqual([
-			{ in: 'query', name: 'key' },
-			undefined
-		]);
 	});
 
 	it('reports login_required', async () => {
@@ -183,6 +171,28 @@ describe('previewPlugin', () => {
 			labelKey: 'conn',
 			urlField: { key: 'url', labelKey: 'c.url' }
 		});
+	});
+
+	// #75: where saved secrets were sent; anything odd counts as unknown.
+	it('parses the saved secrets, odd ones as unknown', async () => {
+		const plugin = {
+			...previewBody.plugin,
+			savedSecrets: [{ in: 'header', name: 'x-api-key' }, {}, { in: 'cookie', name: 'k' }, 3]
+		};
+		const res = await previewPlugin('acme/demo', undefined, reply(200, { ...previewBody, plugin }));
+		expect(res.ok && res.value.plugin.savedSecrets).toEqual([
+			{ in: 'header', name: 'x-api-key' },
+			{},
+			{},
+			{}
+		]);
+		const without = { ...previewBody.plugin, savedSecrets: undefined };
+		const res2 = await previewPlugin(
+			'acme/demo',
+			undefined,
+			reply(200, { ...previewBody, plugin: without })
+		);
+		expect(res2.ok && res2.value.plugin.savedSecrets).toEqual([]);
 	});
 
 	it('returns package problems, refused versions and the rate-limit reset', async () => {

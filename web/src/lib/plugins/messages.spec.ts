@@ -10,7 +10,7 @@ import {
 	pluginText,
 	PROBLEM_CODES,
 	problemMessage,
-	secretMoved
+	secretWarnings
 } from './messages';
 
 const api = (status: number, code: string, resetAt?: string) => ({
@@ -174,33 +174,42 @@ describe('connectionSends', () => {
 	});
 });
 
-// #75 (D's warning): an update that moves the saved secret says so.
-describe('secretMoved', () => {
+// #75 (D's warning): a preview warns when a saved secret would go elsewhere.
+describe('secretWarnings', () => {
 	const tr = (loc: 'en' | 'es') => (key: string, params?: Record<string, string | number>) =>
 		translate(loc, key, params);
-	const header = { in: 'header' as const, name: 'X-Api-Key' };
+	// Saved places come lower-cased for headers.
+	const header = { in: 'header' as const, name: 'x-api-key' };
 	const query = { in: 'query' as const, name: 'apikey' };
 
-	it('says nothing when the secret stays where it was', () => {
-		expect(secretMoved(header, header, tr('en'))).toBeNull();
-		// Header names are case-insensitive.
-		expect(secretMoved(header, { in: 'header', name: 'x-api-key' }, tr('en'))).toBeNull();
-		// No secret before or after: nothing saved is moved.
-		expect(secretMoved(undefined, header, tr('en'))).toBeNull();
-		expect(secretMoved(header, undefined, tr('en'))).toBeNull();
+	it('says nothing when the saved secret stays where it was, or nothing is saved or sent', () => {
+		expect(secretWarnings([header], { in: 'header', name: 'X-Api-Key' }, tr('en'))).toEqual([]);
+		expect(secretWarnings([query], query, tr('en'))).toEqual([]);
+		expect(secretWarnings([], query, tr('en'))).toEqual([]);
+		// A version without a secret sends nothing saved.
+		expect(secretWarnings([header, {}], undefined, tr('en'))).toEqual([]);
 	});
 
-	it('warns when the secret moves to the query or another name', () => {
-		expect(secretMoved(header, query, tr('en'))).toBe(
-			'This version changes how your saved secret is sent: before in the X-Api-Key header, now as the apikey query parameter. Update only if you trust this change.'
-		);
-		expect(secretMoved(header, query, tr('es'))).toBe(
-			'Esta versión cambia cómo se envía tu secreto guardado: antes en la cabecera X-Api-Key, ahora como parámetro apikey de la consulta. Actualiza solo si confías en este cambio.'
-		);
-		expect(secretMoved(header, { in: 'header', name: 'Authorization' }, tr('en'))).toContain(
-			'now in the Authorization header'
-		);
+	it('warns when the saved secret would go to the query or another name', () => {
+		expect(secretWarnings([header], query, tr('en'))).toEqual([
+			'Your saved secret was typed to be sent in the x-api-key header; this version sends it as the apikey query parameter. Continue only if you trust this change.'
+		]);
+		expect(secretWarnings([header], query, tr('es'))).toEqual([
+			'Tu secreto guardado se escribió para enviarse en la cabecera x-api-key; esta versión lo envía como parámetro apikey de la consulta. Continúa solo si confías en este cambio.'
+		]);
+		expect(
+			secretWarnings([header], { in: 'header', name: 'Authorization' }, tr('en'))[0]
+		).toContain('sends it in the Authorization header');
 		// Query parameter names are case-sensitive.
-		expect(secretMoved(query, { in: 'query', name: 'ApiKey' }, tr('en'))).not.toBeNull();
+		expect(secretWarnings([query], { in: 'query', name: 'ApiKey' }, tr('en'))).toHaveLength(1);
+	});
+
+	it('warns about a saved secret whose place is unknown, once', () => {
+		expect(secretWarnings([{}, {}, query], query, tr('en'))).toEqual([
+			'You have a saved secret for this plugin; this version sends it as the apikey query parameter. Continue only if you trust where it goes.'
+		]);
+		expect(secretWarnings([{}], query, tr('es'))).toEqual([
+			'Tienes un secreto guardado para este plugin; esta versión lo envía como parámetro apikey de la consulta. Continúa solo si confías en adónde va.'
+		]);
 	});
 });

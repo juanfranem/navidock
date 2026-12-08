@@ -127,7 +127,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t.writeOnly("/api/connections/{id}/test", conns.test)
 	if opts.Plugins != nil {
 		t.plugins(&pluginHandlers{
-			store: opts.Plugins.Store, github: opts.Plugins.GitHub, catalog: opts.Integrations,
+			store: opts.Plugins.Store, github: opts.Plugins.GitHub, catalog: opts.Integrations, secrets: sec,
 			svc: opts.Auth, proxy: proxy, proxies: opts.TrustedProxies,
 		})
 	}

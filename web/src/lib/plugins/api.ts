@@ -19,8 +19,6 @@ export interface InstalledPlugin {
 	error?: string;
 	/** The installed version's permissions.hosts. */
 	hosts: string[];
-	/** Where the installed version sends its connection's secret (#75). */
-	secret?: SecretPlacement;
 }
 
 /** Where the host puts a connection's secret: a header or a query parameter. */
@@ -28,6 +26,9 @@ export interface SecretPlacement {
 	in: 'header' | 'query';
 	name: string;
 }
+
+/** Where a saved secret was sent when it was typed; empty when unknown (#75). */
+export type SavedPlacement = Partial<SecretPlacement>;
 
 /** Texts by locale, then key. */
 export type Texts = Record<string, Record<string, string>>;
@@ -88,6 +89,11 @@ export interface PluginPreview {
 	hostRisks: Record<string, string>;
 	cards: PreviewCard[];
 	connection?: PreviewConnection;
+	/**
+	 * Where the secrets saved for this plugin id and repository were sent
+	 * when they were typed (#75); unknown places are `{}`.
+	 */
+	savedSecrets: SavedPlacement[];
 	i18n: Texts;
 }
 
@@ -189,6 +195,13 @@ function connection(v: unknown): PreviewConnection | null {
 	return out;
 }
 
+/** A saved secret's place; anything odd is unknown, so it still warns. */
+function savedPlacement(v: unknown): SavedPlacement {
+	return isObject(v) && str(v.name) && (v.in === 'header' || v.in === 'query')
+		? { in: v.in, name: v.name }
+		: {};
+}
+
 function installed(v: unknown): InstalledPlugin | null {
 	if (!isObject(v) || !str(v.id) || !str(v.source) || !str(v.version)) return null;
 	const out: InstalledPlugin = {
@@ -201,9 +214,6 @@ function installed(v: unknown): InstalledPlugin | null {
 	if (str(v.previousVersion)) out.previousVersion = v.previousVersion;
 	if (str(v.nameKey)) out.nameKey = v.nameKey;
 	if (str(v.error)) out.error = v.error;
-	const s = v.secret;
-	if (isObject(s) && str(s.name) && (s.in === 'header' || s.in === 'query'))
-		out.secret = { in: s.in, name: s.name };
 	return out;
 }
 
@@ -232,6 +242,7 @@ function parsePreview(b: Obj): Preview | null {
 		cards: Array.isArray(p.cards)
 			? p.cards.map(card).filter((c): c is PreviewCard => c !== null)
 			: [],
+		savedSecrets: Array.isArray(p.savedSecrets) ? p.savedSecrets.map(savedPlacement) : [],
 		i18n: texts(p.i18n)
 	};
 	if (str(p.publishedAt)) plugin.publishedAt = p.publishedAt;

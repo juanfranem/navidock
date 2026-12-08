@@ -109,7 +109,14 @@ func secretSource(impl Integration, builtin bool) (string, bool) {
 	if !ok || s.Source() == "" {
 		return "", false
 	}
-	return "plugin:" + strings.ToLower(s.Source()), true
+	return PluginSecretSource(s.Source()), true
+}
+
+// PluginSecretSource is the SecretSource of a plugin installed from source
+// (github.com/<owner>/<repo>): owner and repository names are
+// case-insensitive.
+func PluginSecretSource(source string) string {
+	return "plugin:" + strings.ToLower(source)
 }
 
 // SecretSource returns what a secret saved for integration id is bound to

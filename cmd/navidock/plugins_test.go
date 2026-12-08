@@ -349,6 +349,11 @@ func TestPluginConnectionEndToEnd(t *testing.T) {
 				if res := h.send(t, http.MethodPut, "/api/connections/k1/secret", `{"value":"`+token+`"}`); res.Code != http.StatusOK {
 					t.Fatalf("PUT secret = %d %s", res.Code, res.Body)
 				}
+				// Where the plugin sends it is recorded for previews (#75).
+				saved, err := os.ReadFile(filepath.Join(dir, secrets.FileName))
+				if err != nil || !bytes.Contains(saved, []byte(`"in": "header"`)) || !bytes.Contains(saved, []byte(`"name": "authorization"`)) {
+					t.Fatalf("secrets file = %s %v", saved, err)
+				}
 			}
 			// Restart with runFrom installed, as after an update or a reinstall.
 			h = startConnected(t, dir, pkg, tt.runFrom)

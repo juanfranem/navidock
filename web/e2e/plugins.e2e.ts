@@ -615,17 +615,22 @@ test.describe('plugins dialog', () => {
 	});
 });
 
-/** A preview of `version` whose connection sends its secret in `secret` ("in" and "name"). */
+/**
+ * A preview of `version` whose connection sends its secret in `secret` ("in"
+ * and "name"), with `savedSecrets` (where saved secrets were sent, #75).
+ */
 function connectionPreview(
 	version = '1.0.0',
 	sha256 = SHA,
-	secret: { in: string; name: string } = { in: 'header', name: 'X-Api-Key' }
+	secret: { in: string; name: string } = { in: 'header', name: 'X-Api-Key' },
+	savedSecrets: object[] = []
 ) {
 	const base = preview(version, sha256);
 	return {
 		...base,
 		plugin: {
 			...base.plugin,
+			savedSecrets,
 			hosts: [],
 			hostRisks: {},
 			cards: [
@@ -684,38 +689,76 @@ test.describe('plugin connections (M8f)', () => {
 		await expect(page.getByTestId('plugin-secret-moved')).toHaveCount(0);
 	});
 
-	// #75 (D's warning): an update that sends the saved secret another way says so.
-	test('the update preview warns only when the secret is sent another way', async ({ page }) => {
-		const list = installed();
-		list.plugins[0] = {
-			...list.plugins[0],
-			secret: { in: 'header', name: 'X-Api-Key' }
-		} as never;
-		const s = await mock(page, { installed: true, list });
+	// #75 (D's warning): the previews compare with where the saved secrets were
+	// sent when typed, not with the installed version.
+	const savedHeader = { in: 'header', name: 'x-api-key' };
+	const moved =
+		'Your saved secret was typed to be sent in the x-api-key header; this version sends it as the apikey query parameter. Continue only if you trust this change.';
+
+	test('(a) an update re-adding a dropped secret in the query warns; the same header does not', async ({
+		page
+	}) => {
+		// The installed version dropped the secret: nothing to compare with there.
+		const s = await mock(page, { installed: true });
 		s.answers['POST /api/plugins/rss/check'] = {
 			status: 200,
 			json: { id: 'rss', version: '1.0.0', versions: [{ version: '1.2.0' }, { version: '1.1.0' }] }
 		};
 		s.answers['POST /api/plugins/preview'] = {
 			status: 200,
-			json: connectionPreview('1.2.0', SHA2, { in: 'query', name: 'apikey' })
+			json: connectionPreview('1.2.0', SHA2, { in: 'query', name: 'apikey' }, [savedHeader])
 		};
 		const dlg = await openPlugins(page);
 		await dlg.getByRole('button', { name: 'Check for updates of RSS reader' }).click();
 		const upd = page.getByRole('dialog', { name: 'Update RSS reader' });
 		await upd.getByRole('button', { name: 'Review 1.2.0' }).click();
-		await expect(upd.getByTestId('plugin-secret-moved')).toHaveText(
-			'This version changes how your saved secret is sent: before in the X-Api-Key header, now as the apikey query parameter. Update only if you trust this change.'
-		);
+		await expect(upd.getByTestId('plugin-secret-moved')).toHaveText(moved);
 
 		// Same header, other letter case: no warning.
 		s.answers['POST /api/plugins/preview'] = {
 			status: 200,
-			json: connectionPreview('1.1.0', SHA, { in: 'header', name: 'x-api-key' })
+			json: connectionPreview('1.1.0', SHA, { in: 'header', name: 'X-Api-Key' }, [savedHeader])
 		};
 		await upd.getByRole('button', { name: 'Review 1.1.0' }).click();
-		await expect(upd.getByTestId('plugin-preview')).toBeVisible();
 		await expect(upd.getByTestId('plugin-version')).toContainText('1.1.0');
 		await expect(upd.getByTestId('plugin-secret-moved')).toHaveCount(0);
+	});
+
+	test('(b) updating a broken plugin still warns', async ({ page }) => {
+		const list = installed();
+		list.plugins[0] = { ...list.plugins[0], hosts: [], error: 'checksum_mismatch' } as never;
+		const s = await mock(page, { installed: true, list });
+		s.answers['POST /api/plugins/rss/check'] = {
+			status: 200,
+			json: { id: 'rss', version: '1.0.0', versions: [{ version: '1.2.0' }] }
+		};
+		s.answers['POST /api/plugins/preview'] = {
+			status: 200,
+			json: connectionPreview('1.2.0', SHA2, { in: 'query', name: 'apikey' }, [savedHeader])
+		};
+		const dlg = await openPlugins(page);
+		await dlg.getByRole('button', { name: 'Check for updates of RSS reader' }).click();
+		const upd = page.getByRole('dialog', { name: 'Update RSS reader' });
+		await upd.getByRole('button', { name: 'Review 1.2.0' }).click();
+		await expect(upd.getByTestId('plugin-secret-moved')).toHaveText(moved);
+	});
+
+	test('(c) reinstalling after a remove warns in the install preview; an unknown place too', async ({
+		page
+	}) => {
+		const s = await mock(page);
+		s.answers['POST /api/plugins/preview'] = {
+			status: 200,
+			json: connectionPreview('1.0.0', SHA, { in: 'query', name: 'apikey' }, [savedHeader, {}])
+		};
+		await openPlugins(page);
+		await page.getByRole('button', { name: /Add plugin/ }).click();
+		const add = page.getByRole('dialog', { name: 'Add plugin' });
+		await add.getByLabel('GitHub repository').fill('acme/navidock-rss');
+		await add.getByRole('button', { name: 'Review' }).click();
+		await expect(add.getByTestId('plugin-secret-moved')).toHaveText([
+			moved,
+			'You have a saved secret for this plugin; this version sends it as the apikey query parameter. Continue only if you trust where it goes.'
+		]);
 	});
 });

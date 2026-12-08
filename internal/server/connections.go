@@ -145,9 +145,9 @@ func (h connectionHandlers) secret(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, "no_secret", nil)
 			return
 		}
-		// The origin and source come from the stored connection and the
-		// installed integration, never from the client.
-		if err := h.secrets.SetFrom(c.ID, c.Integration, source, conn.Origin, conn.InsecureTLS, *body.Value); err != nil {
+		// The origin, source and placement come from the stored connection
+		// and the installed integration, never from the client.
+		if err := h.secrets.SetFrom(c.ID, c.Integration, source, conn.Origin, conn.InsecureTLS, secrets.PlacementOf(spec), *body.Value); err != nil {
 			slog.Error("saving a connection secret", "err", err)
 			writeError(w, http.StatusInternalServerError, "internal", nil)
 			return

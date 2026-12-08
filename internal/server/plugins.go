@@ -18,6 +18,7 @@ import (
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/plugin"
+	"github.com/juanfranem/navidock/internal/secrets"
 )
 
 // pluginDeadline bounds each operation that talks to GitHub (M8d AC9).
@@ -35,7 +36,8 @@ type pluginHandlers struct {
 	store   *plugin.Store
 	github  plugin.GitHub
 	catalog *integration.Catalog
-	svc     *auth.Service // nil: nobody can sign in
+	secrets *secrets.Store // where saved secrets were sent, for previews (#75)
+	svc     *auth.Service  // nil: nobody can sign in
 	proxy   headerAuth
 	proxies TrustedProxies
 	busy    sync.Mutex // one change at a time
@@ -126,15 +128,6 @@ type pluginJSON struct {
 	// Hosts are the installed version's permissions.hosts, so the UI can
 	// mark the hosts an update adds (M8e AC6).
 	Hosts []string `json:"hosts,omitempty"`
-	// Secret is where the installed version sends its connection's secret,
-	// so the UI can warn when an update changes it (#75).
-	Secret *secretPlacement `json:"secret,omitempty"`
-}
-
-// secretPlacement is where the host puts a connection's secret.
-type secretPlacement struct {
-	In   string `json:"in"`
-	Name string `json:"name"`
 }
 
 // codeNotLoaded marks an installed plugin the catalog does not serve
@@ -164,9 +157,6 @@ func (p *pluginHandlers) writeList(w http.ResponseWriter, status int) {
 		if pkg, ok := loaded.Packages[e.ID]; ok {
 			item.NameKey = pkg.NameKey
 			item.Hosts = plugin.Hosts(pkg)
-			if c := pkg.Manifest.Connection; c != nil && c.Secret != nil {
-				item.Secret = &secretPlacement{In: c.Secret.In, Name: c.Secret.Name}
-			}
 			names[e.ID] = textsOf(pkg.Manifest.I18n, pkg.NameKey)
 		}
 		switch code, broken := p.catalog.Broken(e.ID); {
@@ -210,8 +200,13 @@ type previewJSON struct {
 	HostRisks      map[string]string `json:"hostRisks"`
 	Cards          []previewCard     `json:"cards"`
 	// Connection is the plugin's connection, if it declares one (M8f).
-	Connection *previewConnection           `json:"connection,omitempty"`
-	I18n       map[string]map[string]string `json:"i18n"`
+	Connection *previewConnection `json:"connection,omitempty"`
+	// SavedSecrets are where the secrets saved for this plugin id and
+	// source were sent when they were typed ({} when unknown), so the
+	// install and update previews warn when this version sends them
+	// elsewhere (#75). A secret is kept when the plugin is removed.
+	SavedSecrets []secrets.Placement          `json:"savedSecrets"`
+	I18n         map[string]map[string]string `json:"i18n"`
 }
 
 // previewConnection says where a plugin connection's requests and secret go:
@@ -293,7 +288,7 @@ func describe(f *plugin.Fetched) previewJSON {
 	return previewJSON{
 		ID: pkg.Manifest.ID, Version: pkg.Version, PublishedAt: f.Release.PublishedAt, SHA256: pkg.SHA256,
 		NameKey: pkg.NameKey, DescriptionKey: pkg.DescriptionKey, Hosts: hosts, HostRisks: plugin.HostRisks(hosts),
-		Cards: cards, Connection: conn, I18n: textsOf(pkg.Manifest.I18n, keys...),
+		Cards: cards, Connection: conn, SavedSecrets: []secrets.Placement{}, I18n: textsOf(pkg.Manifest.I18n, keys...),
 	}
 }
 
@@ -338,7 +333,11 @@ func (p *pluginHandlers) preview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, map[string]any{"source": source, "versions": cands, "plugin": describe(f)})
+	desc := describe(f)
+	if p.secrets != nil {
+		desc.SavedSecrets = p.secrets.Placements(desc.ID, integration.PluginSecretSource(source))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"source": source, "versions": cands, "plugin": desc})
 }
 
 type versionDigest struct {
