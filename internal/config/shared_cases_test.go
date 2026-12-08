@@ -10,6 +10,49 @@ import (
 	"testing"
 )
 
+// TestSharedHostCases runs the clock and note option table that the web UI
+// also runs (web/src/lib/config/testdata/host-cases.json). "LONG<n>" stands
+// for n letters "a" and "RUNE<n>" for n letters "é", as in the TS spec.
+func TestSharedHostCases(t *testing.T) {
+	raw, err := os.ReadFile("../../web/src/lib/config/testdata/host-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Name     string            `json:"name"`
+		Type     string            `json:"type"`
+		Options  map[string]any    `json:"options"`
+		Problems map[string]string `json:"problems"`
+	}
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	token := regexp.MustCompile(`^(LONG|RUNE)(\d+)$`)
+	for _, c := range cases {
+		t.Run(c.Name, func(t *testing.T) {
+			for k, v := range c.Options {
+				if s, ok := v.(string); ok {
+					if m := token.FindStringSubmatch(s); m != nil {
+						n, _ := strconv.Atoi(m[2])
+						c.Options[k] = strings.Repeat(map[string]string{"LONG": "a", "RUNE": "é"}[m[1]], n)
+					}
+				}
+			}
+			opts, err := json.Marshal(c.Options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]string{}
+			for _, p := range cardTypes[c.Type].validate(opts, "o") {
+				got[strings.TrimPrefix(p.Path, "o.")] = p.Code
+			}
+			if !reflect.DeepEqual(got, c.Problems) {
+				t.Errorf("got %v, want %v", got, c.Problems)
+			}
+		})
+	}
+}
+
 // TestSharedLinkCases runs the link-option table that the web UI's
 // client-side validation also runs (web/src/lib/config/validate.spec.ts), so
 // both sides agree on what the form accepts.

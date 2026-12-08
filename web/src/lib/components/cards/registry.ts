@@ -1,8 +1,12 @@
 import type { Component } from 'svelte';
+import ClockCard from './ClockCard.svelte';
 import LinkCard from './LinkCard.svelte';
+import NoteCard from './NoteCard.svelte';
 
-/** Card type → component. Unknown types render a placeholder (Section.svelte). */
+/** Card type → component (the host card types, ADR 0058). Unknown types render a placeholder (Section.svelte). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each card narrows its own options
 export const cardComponents: Record<string, Component<{ id: string; options: any }>> = {
-	link: LinkCard
+	link: LinkCard,
+	clock: ClockCard,
+	note: NoteCard
 };

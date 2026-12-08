@@ -1,4 +1,5 @@
 import { getCatalog, type CardSpec, type Manifest } from '#lib/api/integrations.js';
+import { isHostType } from '#lib/config/hostTypes.js';
 import { pluginId } from './views.js';
 
 export interface CardEntry {
@@ -35,9 +36,9 @@ class CatalogState {
 		return !!this.lookup(type) || (this.loaded && pluginId(type) !== null);
 	}
 
-	/** Whether a non-link card's type is known to be absent from the loaded catalog. */
+	/** Whether a non-host card's type is known to be absent from the loaded catalog. */
 	missing(type: string): boolean {
-		return this.loaded && type !== 'link' && !this.lookup(type);
+		return this.loaded && !isHostType(type) && !this.lookup(type);
 	}
 
 	/** Loads the catalog; on failure keeps what it had (cards then show as unsupported). */
