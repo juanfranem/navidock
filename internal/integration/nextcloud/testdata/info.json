@@ -1,0 +1,25 @@
+{
+  "ocs": {
+    "meta": {"status": "ok", "statuscode": 200, "message": "OK"},
+    "data": {
+      "nextcloud": {
+        "system": {
+          "version": "30.0.0.1",
+          "memcache.local": "\\OC\\Memcache\\APCu",
+          "freespace": 48472944640,
+          "cpuload": [0.85, 1.04, 1.17],
+          "cpunum": 4,
+          "mem_total": 8183664,
+          "mem_free": 5877156,
+          "swap_total": 2097148,
+          "swap_free": 2097148,
+          "apps": {"num_installed": 53, "num_updates_available": 2, "app_updates": {"calendar": "5.0.1"}}
+        },
+        "storage": {"num_users": 7, "num_files": 708860, "num_storages": 125},
+        "shares": {"num_shares": 31, "num_shares_user": 12, "num_shares_groups": 4, "num_shares_link": 15, "num_fed_shares_sent": 0, "num_fed_shares_received": 0}
+      },
+      "server": {"webserver": "Apache/2.4", "php": {"version": "8.3.9", "memory_limit": 536870912}, "database": {"type": "mysql", "version": "10.11.8"}},
+      "activeUsers": {"last5minutes": 2, "last1hour": 3, "last24hours": 5}
+    }
+  }
+}
