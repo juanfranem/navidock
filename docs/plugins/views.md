@@ -6,7 +6,7 @@ NaviDock cleans every value before showing it: texts are cut to their lengths an
 
 Each view can also fill the compact **Glance** style when the card sets `"stat": true` ([The stat](README.md#the-stat)).
 
-- [`list`](#list) · [`forecast`](#forecast) · [`progress`](#progress) · [`counts`](#counts)
+- [`list`](#list) · [`forecast`](#forecast) · [`progress`](#progress) · [`counts`](#counts) · [`gauge`](#gauge) · [`chart`](#chart)
 
 ## `list`
 
@@ -134,3 +134,59 @@ A few big numbers with a label. Use it for totals per library, per state or per 
 ```
 
 Limits: up to 20 tiles; `value` is a whole number of 0 or more and is required. Give the text as `label`, or as `labelKey`, a key of your own `i18n` so it is translated; never both. The example uses `label` because a `labelKey` needs the plugin's texts to show.
+
+## `gauge`
+
+![The gauge view: four round meters, each with a ring, a text in the middle and a label; the memory and disk rings carry a warning and an error mark](../images/views/gauge.png)
+
+Round meters. Use it for how full or how busy something is: CPU, memory, a disk, a blocked-requests rate. Available from NaviDock 1.2.0.
+
+```json
+{
+	"data": {
+		"items": [
+			{ "label": "CPU", "percent": 37 },
+			{ "label": "Memory", "percent": 82, "value": 13.1, "unit": "GB", "level": "warning" },
+			{ "label": "Disk", "percent": 97, "level": "error" },
+			{ "label": "Network", "percent": 12, "value": 4.2, "unit": "MB/s" }
+		]
+	}
+}
+```
+
+Limits: up to 8 meters; `percent` is a whole number from 0 to 100 and is required, and a number outside that range makes the whole value `invalid_value`. Give the name as `label` (up to 100 characters), or as `labelKey`, a key of your own `i18n`; never both. `value` is an optional number shown in the middle instead of the percentage, with `unit` (up to 16 characters). `level` is `info`, `warning` or `error` and colours the ring; NaviDock never works it out from `percent`, so map it yourself.
+
+## `chart`
+
+![The chart view: one small line of room temperature over two hours, broken where a reading is missing, with the last value beside its name](../images/views/chart.png)
+
+One small history line with its last value. Use it when the service already returns its history, as readings with times; a plugin cannot record readings itself. Available from NaviDock 1.2.0.
+
+```json
+{
+	"data": {
+		"series": [
+			{
+				"label": "Living room",
+				"unit": "°C",
+				"points": [
+					{ "t": "2026-12-07T08:00:00Z", "v": 18.5 },
+					{ "t": "2026-12-07T08:10:00Z", "v": 18.8 },
+					{ "t": "2026-12-07T08:20:00Z", "v": 19.4 },
+					{ "t": "2026-12-07T08:30:00Z", "v": 20.1 },
+					{ "t": "2026-12-07T08:40:00Z", "v": 21.0 },
+					{ "t": "2026-12-07T08:50:00Z", "v": 22.3 },
+					{ "t": "2026-12-07T09:00:00Z", "v": null },
+					{ "t": "2026-12-07T09:10:00Z", "v": 22.0 },
+					{ "t": "2026-12-07T09:20:00Z", "v": 21.4 },
+					{ "t": "2026-12-07T09:30:00Z", "v": 20.9 },
+					{ "t": "2026-12-07T09:40:00Z", "v": 21.2 },
+					{ "t": "2026-12-07T09:50:00Z", "v": 21.9 }
+				]
+			}
+		]
+	}
+}
+```
+
+This is the value the host shows; a plugin maps one line with flat `label`, `unit`, `min`, `max` and a `points` array (each with `t` and `v`), and NaviDock wraps it as one series. Limits: up to 150 points, of a longer history the last ones are kept; a point without `t` or `v` is skipped, and a plugin cannot mark holes (the `null` above is what a built-in integration may send). `min` and `max` fix the scale when both are given and `min` is lower; without them the line uses the range of the data. The line follows time, so uneven readings are drawn as they were.

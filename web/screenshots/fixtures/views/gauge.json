@@ -1,0 +1,10 @@
+{
+	"data": {
+		"items": [
+			{ "label": "CPU", "percent": 37 },
+			{ "label": "Memory", "percent": 82, "value": 13.1, "unit": "GB", "level": "warning" },
+			{ "label": "Disk", "percent": 97, "level": "error" },
+			{ "label": "Network", "percent": 12, "value": 4.2, "unit": "MB/s" }
+		]
+	}
+}

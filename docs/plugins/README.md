@@ -191,7 +191,7 @@ Each view has its own keys ([reference](reference.md#views)) and a picture with 
 - **`gauge`**: up to 8 round meters with a `percent` (0–100, required), a label (`label` or `labelKey`, never both) and optionally a `value` and `unit` for the middle and a `level` mark that colours the ring. Use it for how full or how busy something is: CPU, memory, a disk, a blocked-requests rate. NaviDock does not turn a percentage into a level; map it yourself.
 - **`chart`**: one small history line: an optional label, `unit`, fixed `min`/`max` scale, and up to 150 `points`, each with a time `t` and a number `v`. Use it when the service already returns its history (readings with times); a plugin cannot record readings itself, so a service that only gives the current number is not a fit. Of a longer history the last 150 points are kept. For several lines, add several cards.
 
-`gauge` and `chart` exist from the NaviDock release after 1.1.1; older versions refuse a package that uses them with `unsupported_view`.
+`gauge` and `chart` exist from NaviDock 1.2.0; older versions refuse a package that uses them with `unsupported_view`.
 
 ## The stat
 

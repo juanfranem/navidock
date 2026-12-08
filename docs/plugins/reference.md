@@ -204,7 +204,7 @@ A tile without a label is skipped.
 
 ### `gauge`
 
-Round meters: one ring per item, with the label and either the percentage or a value with its unit in the middle (NaviDock versions up to 1.1.1 refuse a package that declares `gauge` or `chart`, with `unsupported_view`).
+Round meters: one ring per item, with the label and either the percentage or a value with its unit in the middle (NaviDock versions before 1.2.0 refuse a package that declares `gauge` or `chart`, with `unsupported_view`).
 
 <!-- ref:view-gauge -->
 | Key | Type | Required | Meaning |
