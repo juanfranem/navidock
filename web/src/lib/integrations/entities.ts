@@ -94,7 +94,8 @@ function row(v: unknown): Entity | null {
 	const id = text(v.id, 255);
 	const name = text(v.name, 100);
 	if (!id || !name || !oneOf(STATUSES, v.status) || !oneOf(KINDS, v.kind)) return null;
-	if (v.on !== undefined && typeof v.on !== 'boolean') return null;
+	// null is no value, as in Go.
+	if (v.on !== undefined && v.on !== null && typeof v.on !== 'boolean') return null;
 	const e: Entity = {
 		id,
 		name,

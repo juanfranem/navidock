@@ -1,5 +1,33 @@
 [
   {
+    "name": "on null is like no on",
+    "data": {
+      "items": [
+        {
+          "id": "light.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "toggle",
+          "on": null,
+          "stateKey": "on",
+          "icon": "light"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "light.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "toggle",
+          "stateKey": "on",
+          "icon": "light"
+        }
+      ]
+    }
+  },
+  {
     "name": "full value",
     "data": {
       "items": [
