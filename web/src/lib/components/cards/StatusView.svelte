@@ -23,25 +23,29 @@
 	<span class="state" data-state={row.state}>
 		<span class="dot" aria-hidden="true"></span>{$t(stateKey(row.state))}
 	</span>
-	{#if row.temp !== undefined}
-		{@const temp = formatTemp(row.temp, $locale)}
-		<span class="temp" title={$t('status.temp', { temp })}>{temp}</span>
-	{/if}
-	{#if row.usage}
-		{@const usage = formatUsage(row.usage, $locale)}
-		{@const pct = usagePercent(row.usage)}
-		<span
-			class="meter"
-			role="meter"
-			aria-label={row.name}
-			aria-valuemin={0}
-			aria-valuemax={100}
-			aria-valuenow={pct}
-			aria-valuetext={$t('status.usage', { usage })}
-		>
-			<span class="fill" style:width="{pct}%"></span>
+	{#if row.usage || row.temp !== undefined}
+		<span class="line">
+			{#if row.usage}
+				{@const usage = formatUsage(row.usage, $locale)}
+				{@const pct = usagePercent(row.usage)}
+				<span
+					class="meter"
+					role="meter"
+					aria-label={row.name}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={pct}
+					aria-valuetext={$t('status.usage', { usage })}
+				>
+					<span class="fill" style:width="{pct}%"></span>
+				</span>
+				<span class="meta">{usage}</span>
+			{/if}
+			{#if row.temp !== undefined}
+				{@const temp = formatTemp(row.temp, $locale)}
+				<span class="meta temp" title={$t('status.temp', { temp })}>{temp}</span>
+			{/if}
 		</span>
-		<span class="usage">{usage}</span>
 	{/if}
 {/snippet}
 
@@ -93,7 +97,7 @@
 	}
 	.row {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		column-gap: 0.5rem;
 		row-gap: 0.125rem;
@@ -101,6 +105,9 @@
 	.summary {
 		padding-bottom: 0.375rem;
 		border-bottom: 1px solid var(--border);
+	}
+	.name {
+		grid-area: 1 / 1;
 	}
 	.name,
 	.title {
@@ -124,6 +131,8 @@
 	}
 	.state {
 		display: inline-flex;
+		grid-area: 1 / 2;
+		justify-self: end;
 		align-items: center;
 		gap: 0.25rem;
 		color: var(--muted);
@@ -156,13 +165,16 @@
 		border: 1px solid var(--muted);
 		background: transparent;
 	}
-	.temp {
-		grid-column: 3;
-		color: var(--muted);
-		white-space: nowrap;
+	/* Second line: usage bar, "used / total" and temperature. */
+	.line {
+		display: flex;
+		grid-column: 1 / -1;
+		align-items: center;
+		gap: 0.5rem;
 	}
 	.meter {
-		grid-column: 1 / 3;
+		flex: 1;
+		min-width: 2rem;
 		height: 0.375rem;
 		border-radius: 0.1875rem;
 		background: var(--border);
@@ -173,9 +185,12 @@
 		height: 100%;
 		background: var(--accent);
 	}
-	.usage {
-		grid-column: 3;
+	.meta {
 		color: var(--muted);
 		white-space: nowrap;
+	}
+	/* Without a bar the temperature sits at the end of the line. */
+	.temp {
+		margin-left: auto;
 	}
 </style>
