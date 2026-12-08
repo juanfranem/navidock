@@ -12,6 +12,12 @@ interface CardFixture {
 	/** Rows tall (default: the card type's own default height). */
 	h?: number;
 	options: Record<string, unknown>;
+	/**
+	 * Integrations whose connection the card names through its own fields
+	 * (ADR 0060): one connection is seeded for each, with the id of the
+	 * integration.
+	 */
+	connections?: string[];
 	/** What /api/values answers for the card (see values.json). */
 	result?: Record<string, unknown>;
 	/** What /api/status answers for a link card. */
@@ -60,18 +66,30 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 		const manifest = catalog.integrations.find((m) => type.startsWith(`${m.id}.`));
 		const spec = manifest?.cards.find((c) => c.type === type);
 		const urlField = manifest?.connection?.urlField;
+		const named = (fixture.connections ?? []).map((id) => {
+			const field = catalog.integrations.find((m) => m.id === id)?.connection?.urlField;
+			return {
+				id,
+				integration: id,
+				name: id,
+				options: field ? { [field]: `http://${id}.home.lan:8080` } : {}
+			};
+		});
 		const doc = {
 			version: SCHEMA_VERSION,
-			connections: manifest?.connection
-				? [
-						{
-							id: 'conn',
-							integration: manifest.id,
-							name: manifest.id,
-							options: urlField ? { [urlField]: 'http://server.home.lan:8080' } : {}
-						}
-					]
-				: [],
+			connections: [
+				...(manifest?.connection
+					? [
+							{
+								id: 'conn',
+								integration: manifest.id,
+								name: manifest.id,
+								options: urlField ? { [urlField]: 'http://server.home.lan:8080' } : {}
+							}
+						]
+					: []),
+				...named
+			],
 			boards: [
 				{
 					id: 'bShot',
