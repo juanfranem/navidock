@@ -70,6 +70,12 @@ func TestGuestValue(t *testing.T) {
 			want:   `{"items":[{"title":"a"},{"title":"b"},{"title":"c"},{"title":"d"},{"title":"e"},{"title":"f","url":"https://example.com/"},{"title":"g"},{"title":"h"},{"title":"i"}]}`,
 		},
 		{
+			name:   "gauge and chart labels are text; numbers, holes and units stay",
+			origin: "https://tower.example.com",
+			data:   `{"items":[{"label":"tower.example.com disk","percent":82,"value":13.1,"unit":"GB"}],"series":[{"label":"192.168.1.10 load","unit":"%","points":[{"t":"2026-12-08T09:00:00Z","v":1.5},{"t":"2026-12-08T09:10:00Z","v":null}]}]}`,
+			want:   `{"items":[{"label":"NAS disk","percent":82,"value":13.1,"unit":"GB"}],"series":[{"label":"… load","unit":"%","points":[{"t":"2026-12-08T09:00:00Z","v":1.5},{"t":"2026-12-08T09:10:00Z","v":null}]}]}`,
+		},
+		{
 			name:   "entity states are text",
 			origin: "https://ha.example.com",
 			data:   `{"items":[{"id":"sensor.ip","name":"Local IP","state":"192.168.1.20"}]}`,
