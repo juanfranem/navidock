@@ -188,27 +188,48 @@ func textsOf(i18n map[string]map[string]string, keys ...string) map[string]map[s
 }
 
 type previewJSON struct {
-	ID             string                       `json:"id"`
-	Version        string                       `json:"version"`
-	PublishedAt    string                       `json:"publishedAt,omitempty"`
-	SHA256         string                       `json:"sha256"`
-	NameKey        string                       `json:"nameKey"`
-	DescriptionKey string                       `json:"descriptionKey"`
-	Hosts          []string                     `json:"hosts"`
-	HostRisks      map[string]string            `json:"hostRisks"`
-	Cards          []previewCard                `json:"cards"`
-	I18n           map[string]map[string]string `json:"i18n"`
+	ID             string            `json:"id"`
+	Version        string            `json:"version"`
+	PublishedAt    string            `json:"publishedAt,omitempty"`
+	SHA256         string            `json:"sha256"`
+	NameKey        string            `json:"nameKey"`
+	DescriptionKey string            `json:"descriptionKey"`
+	Hosts          []string          `json:"hosts"`
+	HostRisks      map[string]string `json:"hostRisks"`
+	Cards          []previewCard     `json:"cards"`
+	// Connection is the plugin's connection, if it declares one (M8f).
+	Connection *previewConnection           `json:"connection,omitempty"`
+	I18n       map[string]map[string]string `json:"i18n"`
+}
+
+// previewConnection says where a plugin connection's requests and secret go:
+// the address the user types in its url field (ADR 0021 Q6 = B).
+type previewConnection struct {
+	LabelKey string         `json:"labelKey"`
+	URLField previewField   `json:"urlField"`
+	Secret   *previewSecret `json:"secret,omitempty"`
+}
+
+// previewSecret is where the host puts the secret: header or query name.
+type previewSecret struct {
+	LabelKey string `json:"labelKey"`
+	In       string `json:"in"`
+	Name     string `json:"name"`
 }
 
 // previewCard is a card type and where its requests go (M8c review): a
-// fixed host or the card's url field, with the other fields sent there.
+// fixed host, the card's url field or its connection's url field, with the
+// other fields sent there.
 type previewCard struct {
-	Type     string         `json:"type"`
-	LabelKey string         `json:"labelKey"`
-	Host     string         `json:"host,omitempty"`
-	Scheme   string         `json:"scheme,omitempty"` // of host: "http" or "https"
-	URLField *previewField  `json:"urlField,omitempty"`
-	Fields   []previewField `json:"fields"`
+	Type       string         `json:"type"`
+	LabelKey   string         `json:"labelKey"`
+	Host       string         `json:"host,omitempty"`
+	Scheme     string         `json:"scheme,omitempty"` // of host: "http" or "https"
+	URLField   *previewField  `json:"urlField,omitempty"`
+	Connection bool           `json:"connection,omitempty"`
+	Fields     []previewField `json:"fields"`
+	// ConnectionFields are the connection's fields sent (M8f).
+	ConnectionFields []previewField `json:"connectionFields"`
 }
 
 type previewField struct {
@@ -220,6 +241,19 @@ func describe(f *plugin.Fetched) previewJSON {
 	pkg := f.Package
 	keys := []string{pkg.NameKey, pkg.DescriptionKey}
 	targets := plugin.Targets(pkg)
+	connLabels := map[string]string{}
+	var conn *previewConnection
+	if cs := pkg.Manifest.Connection; cs != nil {
+		for _, f := range cs.Fields {
+			connLabels[f.Key] = f.LabelKey
+		}
+		conn = &previewConnection{LabelKey: cs.LabelKey, URLField: previewField{Key: cs.URLField, LabelKey: connLabels[cs.URLField]}}
+		keys = append(keys, cs.LabelKey, connLabels[cs.URLField])
+		if sec := cs.Secret; sec != nil {
+			conn.Secret = &previewSecret{LabelKey: sec.LabelKey, In: sec.In, Name: sec.Name}
+			keys = append(keys, sec.LabelKey)
+		}
+	}
 	cards := make([]previewCard, len(pkg.Manifest.Cards))
 	for i, c := range pkg.Manifest.Cards {
 		t := targets[c.Type]
@@ -227,7 +261,8 @@ func describe(f *plugin.Fetched) previewJSON {
 		for _, f := range c.Fields {
 			labels[f.Key] = f.LabelKey
 		}
-		cards[i] = previewCard{Type: c.Type, LabelKey: c.LabelKey, Host: t.Host, Scheme: t.Scheme, Fields: []previewField{}}
+		cards[i] = previewCard{Type: c.Type, LabelKey: c.LabelKey, Host: t.Host, Scheme: t.Scheme, Connection: t.Connection,
+			Fields: []previewField{}, ConnectionFields: []previewField{}}
 		keys = append(keys, c.LabelKey)
 		if t.URLField != "" {
 			cards[i].URLField = &previewField{Key: t.URLField, LabelKey: labels[t.URLField]}
@@ -237,12 +272,16 @@ func describe(f *plugin.Fetched) previewJSON {
 			cards[i].Fields = append(cards[i].Fields, previewField{Key: k, LabelKey: labels[k]})
 			keys = append(keys, labels[k])
 		}
+		for _, k := range t.ConnectionFields {
+			cards[i].ConnectionFields = append(cards[i].ConnectionFields, previewField{Key: k, LabelKey: connLabels[k]})
+			keys = append(keys, connLabels[k])
+		}
 	}
 	hosts := plugin.Hosts(pkg)
 	return previewJSON{
 		ID: pkg.Manifest.ID, Version: pkg.Version, PublishedAt: f.Release.PublishedAt, SHA256: pkg.SHA256,
 		NameKey: pkg.NameKey, DescriptionKey: pkg.DescriptionKey, Hosts: hosts, HostRisks: plugin.HostRisks(hosts),
-		Cards: cards, I18n: textsOf(pkg.Manifest.I18n, keys...),
+		Cards: cards, Connection: conn, I18n: textsOf(pkg.Manifest.I18n, keys...),
 	}
 }
 

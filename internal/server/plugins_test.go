@@ -575,6 +575,52 @@ func TestPluginPreviewMarksHostsAndTargets(t *testing.T) {
 	}
 }
 
+// M8f AC6: the preview says where a plugin connection's requests and secret go.
+func TestPluginPreviewShowsTheConnection(t *testing.T) {
+	e := newPluginEnv(t, Options{}, true)
+	pkg := string(demoPackage("demo", "1.0.0", "/v1"))
+	pkg = strings.Replace(pkg, `"fields":[{"key":"server","type":"url","labelKey":"f.server","required":true}]`,
+		`"fields":[{"key":"server","type":"connection","labelKey":"f.conn","required":true}]`, 1)
+	pkg = strings.Replace(pkg, `"url":"{{options.server}}/v1"`, `"url":"{{connection.url}}/v1","headers":{"X-Site":"{{connection.site}}"}`, 1)
+	pkg = strings.Replace(pkg, `"i18n":{"en":{`, `"connection":{"labelKey":"conn","urlField":"url","fields":[`+
+		`{"key":"url","type":"url","labelKey":"c.url","required":true},{"key":"site","type":"text","labelKey":"c.site"}],`+
+		`"secret":{"labelKey":"c.key","in":"header","name":"X-Api-Key"}},"i18n":{"en":{"conn":"Demo server","c.url":"Address","c.site":"Site","c.key":"API key","f.conn":"Server",`, 1)
+	e.gh.set("acme/demo", "1.0.0", []byte(pkg))
+
+	res := e.do(t, http.MethodPost, "/api/plugins/preview", `{"source":"acme/demo"}`)
+	wantStatus(t, res, http.StatusOK, "")
+	var body struct {
+		Plugin struct {
+			Cards []struct {
+				Connection       bool           `json:"connection"`
+				URLField         *previewField  `json:"urlField"`
+				Fields           []previewField `json:"fields"`
+				ConnectionFields []previewField `json:"connectionFields"`
+			} `json:"cards"`
+			Connection *previewConnection           `json:"connection"`
+			I18n       map[string]map[string]string `json:"i18n"`
+		} `json:"plugin"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	p := body.Plugin
+	want := previewConnection{LabelKey: "conn", URLField: previewField{Key: "url", LabelKey: "c.url"},
+		Secret: &previewSecret{LabelKey: "c.key", In: "header", Name: "X-Api-Key"}}
+	if p.Connection == nil || p.Connection.LabelKey != want.LabelKey || p.Connection.URLField != want.URLField || p.Connection.Secret == nil || *p.Connection.Secret != *want.Secret {
+		t.Fatalf("connection = %s", res.Body)
+	}
+	if len(p.Cards) != 1 || !p.Cards[0].Connection || p.Cards[0].URLField != nil || len(p.Cards[0].Fields) != 0 ||
+		len(p.Cards[0].ConnectionFields) != 1 || p.Cards[0].ConnectionFields[0] != (previewField{Key: "site", LabelKey: "c.site"}) {
+		t.Fatalf("cards = %s", res.Body)
+	}
+	for _, k := range []string{"conn", "c.url", "c.site", "c.key"} {
+		if p.I18n["en"][k] == "" {
+			t.Fatalf("i18n lacks %s: %v", k, p.I18n)
+		}
+	}
+}
+
 func TestPluginListHasHosts(t *testing.T) {
 	e := newPluginEnv(t, Options{}, true)
 	e.gh.set("acme/demo", "1.0.0", demoPackage("demo", "1.0.0", "/v1"))
