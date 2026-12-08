@@ -83,6 +83,10 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 	switch view {
 	case "counts":
 		out.Data, err = checkCounts(v.Data, texts)
+	case "gauge":
+		out.Data, err = checkGauge(v.Data, texts)
+	case "chart":
+		out.Data, err = checkChart(v.Data, texts)
 	case "list":
 		out.Data, err = checkList(v.Data, texts)
 	case "forecast":
