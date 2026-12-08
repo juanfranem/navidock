@@ -17,7 +17,7 @@ import (
 // relative to the repository root.
 var skipDirs = []string{
 	".git", "web/node_modules", "web/build", "web/.svelte-kit", "web/test-results",
-	"web/playwright-report", "bin", "dist", "data", ".claude/worktrees", ".playwright-cli",
+	"web/playwright-report", "bin", "dist", "data", "site", ".venv-docs", ".claude/worktrees", ".playwright-cli",
 }
 
 // repoRoot walks up from the test's directory to the one holding go.mod.

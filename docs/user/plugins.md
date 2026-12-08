@@ -55,4 +55,4 @@ A dashboard can hold cards of plugins that are not installed, for example after 
 Installed plugins live in `plugins/` inside the data directory (never in `config.json`). Each one is re-checked at start-up; one that fails is left out and its cards show an error. If a plugin gets in the way, start with `-no-plugins` (or `NAVIDOCK_NO_PLUGINS=1`): only the built-in integrations load and nothing in `plugins/` changes at start-up (you can still remove the plugin; changes load at the next start without the flag).
 
 ## Writing a plugin
-See the [plugin author guide](../plugins/README.md), the [reference](../plugins/reference.md) of every key, limit and problem code, and the tested [example packages](../plugins/examples/). `navidock -check-plugin navidock-plugin.json` checks a package offline (see [Configuration](configuration.md#plugins)).
+See the [plugin author guide](../plugins/README.md), the [reference](../plugins/reference.md) of every key, limit and problem code, and the tested [example packages](../plugins/examples/README.md). `navidock -check-plugin navidock-plugin.json` checks a package offline (see [Configuration](configuration.md#plugins)).

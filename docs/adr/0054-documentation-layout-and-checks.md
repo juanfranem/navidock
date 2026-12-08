@@ -1,6 +1,6 @@
 # 0054 — Documentation: Markdown in the repository, checked by tests
 
-Status: accepted (M9 design).
+Status: accepted (M9 design). Amended by [0055](0055-documentation-site.md): the same Markdown is also published as a site on GitHub Pages.
 
 ## Context
 M9 ships 1.0 with "user docs, plugin author guide, screenshots". Today all user documentation is the README (19 kB, one long integrations list, login, host names, privacy). The plugin package format is only described in ADRs 0021–0023 and specs M8a–M8f, which are written for implementers, not plugin authors.

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help web-deps web-build build run dev test test-go test-web e2e screenshots lint lint-go lint-web lint-actions fmt vuln audit docker dist release-prepare release-tag
+.PHONY: help web-deps web-build build run dev test test-go test-web e2e screenshots lint lint-go lint-web lint-actions fmt vuln audit docker docs docs-serve dist release-prepare release-tag
 
 # Embedded version (ADR 0051): the exact vX.Y.Z[-pre] tag at HEAD without the
 # "v" on a clean tree (a stable tag wins over a pre-release on the same
@@ -69,6 +69,20 @@ vuln: ## govulncheck on the Go code
 
 audit: ## npm audit (high and above)
 	cd web && npm audit --audit-level=high
+
+# Docs site (ADR 0055): Zensical in its own virtualenv, hash-pinned.
+DOCS_VENV ?= .venv-docs
+
+$(DOCS_VENV)/.installed: .github/docs/requirements.txt
+	python3 -m venv $(DOCS_VENV)
+	$(DOCS_VENV)/bin/pip install --require-hashes --only-binary :all: -r .github/docs/requirements.txt
+	touch $@
+
+docs: $(DOCS_VENV)/.installed ## Build the docs site into site/ (fails on broken links)
+	$(DOCS_VENV)/bin/zensical build --clean --strict
+
+docs-serve: $(DOCS_VENV)/.installed ## Preview the docs site on http://127.0.0.1:8000
+	$(DOCS_VENV)/bin/zensical serve
 
 docker: ## Build the Docker image for the local platform
 	docker build --build-arg VERSION=$(VERSION) -t navidock:dev .

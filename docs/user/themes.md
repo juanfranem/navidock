@@ -1,0 +1,130 @@
+# Themes
+
+NaviDock's look has two layers:
+
+1. **The theme**: the colour scheme (light, dark or automatic) and the colours of each scheme. You change it with a colour picker, and you can share it as a small JSON file that anyone imports from a web address.
+2. **Custom CSS**: your own stylesheet for everything the theme does not cover (sizes, spacing, fonts, backgrounds).
+
+Both are saved in the dashboard, so they travel with [export and import](dashboards.md#import-and-export).
+
+## Changing the theme
+**Edit** → **Theme** opens the theme dialog, with a live preview behind it:
+
+- **Colour scheme**: **Automatic (follow the system)** uses the light or dark colours to match each visitor's device; **Light** or **Dark** always uses one of them.
+- **Light colours** and **Dark colours**: one colour picker per [colour](#colours). **Default** puts one colour back to NaviDock's own.
+- **Import from a web address** loads a published theme file (see [Importing a theme](#importing-a-theme)).
+
+Close the dialog with **Apply**, then **Save** the dashboard to keep the changes. **Cancel** in edit mode throws them away.
+
+![The Theme dialog: import from a web address, colour scheme, and the light and dark colours](../images/theme-editor.png)
+
+## Colours
+A theme sets any of these eleven colours, separately for the light and the dark scheme. A colour it leaves out keeps NaviDock's default.
+
+| Key | Name in the dialog | Used for | Light default | Dark default |
+|---|---|---|---|---|
+| `bg` | Background | the page | `#f6f7f9` | `#121418` |
+| `fg` | Text | titles and labels | `#1b1f24` | `#e6e8eb` |
+| `muted` | Secondary text | descriptions, hints, times | `#6b7280` | `#9aa1ab` |
+| `border` | Borders | card and field borders, separators | `#d6d9de` | `#2c3138` |
+| `cardBg` | Card | card and dialog background | `#ffffff` | `#1c2026` |
+| `cardBgHover` | Card (hover) | a card under the pointer | `#eef1f5` | `#262b33` |
+| `iconBg` | Icon background | behind card icons and letters | `#e6eaf0` | `#2a3038` |
+| `accent` | Accent | buttons, links, focus rings | `#2f6fed` | `#2f6fed` |
+| `accentFg` | Text on accent | text on accent buttons | `#ffffff` | `#ffffff` |
+| `danger` | Error | errors, "offline" | `#c62828` | `#ff7b72` |
+| `ok` | Online | "online" status dots | `#2e7d32` | `#2e7d32` |
+
+Keep enough contrast between `fg` and `bg`/`cardBg`, and between `accentFg` and `accent`: aim for at least 4.5:1, the [WCAG AA](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) level for text.
+
+## Creating a theme
+A theme file is a small JSON document:
+
+```json
+{
+  "navidockTheme": 1,
+  "mode": "dark",
+  "light": {
+    "accent": "#7c3aed"
+  },
+  "dark": {
+    "bg": "#0f0b1a",
+    "fg": "#ece8f5",
+    "muted": "#a49cb8",
+    "border": "#2d2640",
+    "cardBg": "#1a1429",
+    "cardBgHover": "#241c38",
+    "iconBg": "#2a2240",
+    "accent": "#a78bfa",
+    "accentFg": "#0f0b1a"
+  }
+}
+```
+
+The rules, all checked on import:
+
+- `navidockTheme` is required and must be `1` (the version of the format).
+- `mode` is optional: `"light"` or `"dark"` forces that scheme; leave it out to follow each visitor's device.
+- `light` and `dark` are optional; each holds any of the [colour keys](#colours).
+- Every colour is written `#rrggbb` (six hex digits). Names (`red`), short forms (`#fff`), `rgb()`, transparency and anything else are refused.
+- **No other keys** are allowed, not even a name or an author: put those in the repository or page that hosts the file.
+- At most 64 KiB.
+
+A theme carries colours only, never CSS. To pass on CSS as well, publish it next to the theme and ask people to paste it into [Custom CSS](#custom-css).
+
+The easiest way to build one: pick the colours in the theme dialog with the live preview, then copy each value into the file (your browser's colour picker shows the `#rrggbb` code, in some browsers after switching it to HEX). Leave out the colours you did not change.
+
+### Publishing a theme
+Put the file anywhere NaviDock can download it with a plain `GET` that answers `200` with the JSON:
+
+- a file in a public GitHub repository, using its **raw** address: `https://raw.githubusercontent.com/<owner>/<repo>/main/my-theme.json`;
+- a public GitHub Gist (the **Raw** button gives the address);
+- any web server, including one in your own network (`http://192.168.1.10/themes/my-theme.json`).
+
+A page that shows the file (like GitHub's normal file view) is not the file itself: use the raw address. Tell people which NaviDock version you tested it with and add a screenshot.
+
+## Importing a theme
+1. **Edit** → **Theme** → **Import from a web address**.
+2. Paste the theme's address and choose **Import**. The colours appear in the preview; nothing is stored yet.
+3. Adjust any colour if you like, then **Apply** and **Save**.
+
+Importing replaces the whole theme (mode and both palettes) with the file's. When login is on, only a signed-in user can import.
+
+How the download works, for the curious or the cautious: the NaviDock server downloads the file once, with a 10-second limit and at most 3 redirects. Link-local and cloud-metadata addresses are refused, and so is a public address that redirects into your own network. The dashboard never loads anything from the theme's address afterwards: the colours are copied into your dashboard.
+
+If the import fails, the dialog says why: the address is not a web address, NaviDock could not download it (it is down, not `200`, or NaviDock cannot reach it), the file is too large, or it is not a valid theme (see the [rules](#creating-a-theme)).
+
+## Custom CSS
+**Edit** → **Custom CSS** takes your own stylesheet, up to 64 KiB, to restyle the dashboard beyond the theme colours. It applies after you save.
+
+The CSS is served by NaviDock itself under the page's Content-Security-Policy, so:
+
+- it cannot run scripts;
+- `@import` of other stylesheets and fonts from other sites are blocked: use fonts installed on the visitor's device;
+- background images from other sites load only while **Load icons from other sites** is on (see [Icons and privacy](dashboards.md#icons-and-privacy)).
+
+The safest thing to change is the colour variables, which the theme sets too: `--bg`, `--fg`, `--muted`, `--border`, `--card-bg`, `--card-bg-hover`, `--icon-bg`, `--accent`, `--accent-fg`, `--danger` and `--ok`. Some examples:
+
+```css
+/* A system font for the whole page */
+body {
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+/* A background picture, darkened so text stays readable */
+body {
+  background:
+    linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55)),
+    url("https://example.com/wallpaper.jpg") center / cover fixed;
+}
+
+/* Lower rows of cards (the height of one grid row) */
+:root {
+  --row-h: 4rem;
+}
+```
+
+Class names and the page structure are not a stable interface: a NaviDock upgrade may change them, so CSS that targets them can need fixing after an upgrade. The browser's developer tools (right click → **Inspect**) show the current names.
+
+### Broken custom CSS
+If your CSS breaks the page, open it with `?safe` at the end of the address (`http://navidock.home.lan:8080/?safe`): the custom CSS is turned off while a notice is shown, and edit mode still works so you can fix it.

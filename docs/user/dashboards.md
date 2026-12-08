@@ -37,24 +37,8 @@ Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** 
 - Each card has a **Style**: **Compact** (icon beside the label, the default), **Tile** (icon above the label), or, for integration cards that summarise a number, **Glance** (one big value, e.g. new news items in the last 24 hours).
 - A section's **Layout** can be **Grid** (cards in cells) or **List** (one dense row per card, full width). Switching a list back to a grid restores each card's size.
 
-## Themes
-**Edit** → **Theme** sets the colour scheme (**Automatic** follows your device, or always **Light** or **Dark**) and the colours of each scheme (background, text, cards, accent…), with a live preview behind the dialog. **Default** resets one colour. The theme is saved in the dashboard and travels with export and import.
-
-![The Theme dialog: import from a web address, colour scheme, and the light and dark colours](../images/theme-editor.png)
-
-### Themes from a web address
-In the same dialog, **Import from a web address** downloads a theme file someone published, previews it, and keeps it only when you apply and save. Importing needs a signed-in user when login is on. A theme file looks like this:
-
-```json
-{ "navidockTheme": 1, "mode": "dark", "light": { "accent": "#2f6fed" }, "dark": { "bg": "#0b0d10" } }
-```
-
-Only colours in `#rrggbb` form and the known names are accepted; a theme never carries CSS. The NaviDock server downloads it once (at most 64 KiB, up to 3 redirects); link-local and cloud-metadata addresses are refused, and so is a public address that redirects into your own network.
-
-## Custom CSS
-**Edit** → **Custom CSS** takes your own stylesheet (up to 64 KiB) to restyle the dashboard beyond the theme colours. It applies after you save. It cannot run scripts or load anything the page's Content-Security-Policy forbids.
-
-If your CSS breaks the page, open it with `?safe` at the end of the address (`http://navidock.home.lan:8080/?safe`): the custom CSS is turned off while a notice is shown, and edit mode still works so you can fix it.
+## Themes and custom CSS
+**Edit** → **Theme** sets the colour scheme (automatic, light or dark) and the colours of each scheme, with a live preview; it can also import a theme someone published at a web address. **Edit** → **Custom CSS** restyles the dashboard beyond the colours. Both are explained, with how to create and publish your own theme, in [Themes](themes.md).
 
 ## Icons and privacy
 A card icon given as a web address (`https://…`) is downloaded by each visitor's browser straight from that site, so that site sees the visitor's IP address. To avoid this, turn off **Edit → Dashboard settings → Load icons from other sites**: those cards then show the first letter of their label instead, and no request is made. Every page is also served with a strict Content-Security-Policy (only NaviDock's own scripts run; images may come from any `http`/`https` site so icons keep working).

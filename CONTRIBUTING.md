@@ -7,7 +7,7 @@ Thanks for helping! What is done and what comes next is in the [roadmap](docs/RO
 - Keep it lightweight: prefer the Go standard library and small frontend dependencies. Justify every new dependency in the PR.
 - Every change comes with tests. Integrations are tested with mocked HTTP fixtures only — never real services.
 - Never commit secrets, tokens or `.env` files.
-- User-visible changes update the [user guide](docs/user/README.md). Tests fail when a flag, a `NAVIDOCK_*` variable or a built-in card type is not documented, or when a link or anchor in any Markdown file is broken.
+- User-visible changes update the [user guide](docs/user/README.md); a new page also goes into the `nav` of `zensical.toml`, and a new ADR into the [ADR index](docs/adr/README.md). Tests fail when a flag, a `NAVIDOCK_*` variable or a built-in card type is not documented, or when a link or anchor in any Markdown file is broken.
 
 ## Workflow
 1. Open an issue first for anything bigger than a small fix.
@@ -26,6 +26,7 @@ Build, test and lint commands are targets of the `Makefile` (`make help` lists t
 | `make e2e` | builds the UI, then runs the Playwright tests against the real binary |
 | `make vuln`, `make audit` | `govulncheck` and `npm audit` |
 | `make docker`, `make fmt` | builds the image; formats Go and web code |
+| `make docs`, `make docs-serve` | builds the [documentation site](https://juanfranem.github.io/navidock/) into `site/` (fails on broken links); previews it on :8000. Needs Python 3 |
 | `make dist`, `make release-prepare`, `make release-tag` | release binaries; changelog section; release tag (see Releasing) |
 
 Without `make` (Windows): `go test ./...`, `cd web && npm run test:unit`, `cd web && npm run lint && npm run check`, `cd web && npm ci && npm run build`, `go build -o bin/navidock ./cmd/navidock`.
@@ -40,6 +41,8 @@ Versions are SemVer tags `vX.Y.Z` on `main` ([ADR 0051](docs/adr/0051-versioning
 3. The tag starts `.github/workflows/release.yml`: CI again, six binaries + `SHA256SUMS`, the image `ghcr.io/juanfranem/navidock` (`X.Y.Z`, plus `X.Y`, `X`, `latest` when it is the newest of its line), and the GitHub Release with the changelog section as notes.
 
 A pre-release skips step 1: `make release-tag RELEASE_VERSION=1.1.0-rc.1` (its notes are generated from the commits). To try the pipeline without publishing anything: `gh workflow run release.yml --ref main -f version=0.0.0-dryrun.1 -f dry-run=true`. If a release fails after the tag was pushed, fix the cause and re-run the failed jobs, or dispatch it on the tag: `gh workflow run release.yml --ref vX.Y.Z -f version=X.Y.Z -f dry-run=false`.
+
+The release also publishes the [documentation site](https://juanfranem.github.io/navidock/) when it becomes `latest` ([ADR 0055](docs/adr/0055-documentation-site.md)). One-time setup: Pages uses **GitHub Actions** as its source, and the `github-pages` environment allows deployments from `main` and from tags `v*`. To publish docs fixes between releases: `gh workflow run docs.yml --ref main` (only while `main` has no unreleased user-visible changes).
 
 `go run ./cmd/release next` prints the version the next release would get; `navidock -version` prints a binary's version (`dev-<sha>` for builds that are not a release).
 

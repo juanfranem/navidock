@@ -237,3 +237,14 @@ jobs:
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
           if [ "$LATEST" = true ]; then flags+=(--latest); else flags+=(--latest=false); fi
           gh release create "$tag" "${flags[@]}" "${files[@]}"
+
+  docs:
+    name: Docs site
+    needs: [prepare, publish]
+    # The site describes the newest stable release only (ADR 0055).
+    if: needs.prepare.outputs.latest == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml

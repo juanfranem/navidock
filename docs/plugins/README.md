@@ -1,6 +1,6 @@
 # Writing a NaviDock plugin
 
-A NaviDock plugin adds card types for a service that NaviDock does not support out of the box. This guide takes you from an empty GitHub repository to a plugin people can install, without reading NaviDock's code. Every key, limit and problem code is listed in the [reference](reference.md); complete, tested packages are in [examples](examples/):
+A NaviDock plugin adds card types for a service that NaviDock does not support out of the box. This guide takes you from an empty GitHub repository to a plugin people can install, without reading NaviDock's code. Every key, limit and problem code is listed in the [reference](reference.md); complete, tested packages are in [examples](examples/README.md):
 
 | Example | Shows |
 |---|---|
@@ -25,7 +25,7 @@ If the service you want needs more than that, open an issue: it may fit a built-
 ## Quick start
 
 1. Create a public GitHub repository, e.g. `you/navidock-weather`.
-2. Write `navidock-plugin.json` at its root. Start from an [example](examples/) close to what you need and change the id, texts, address and mapping.
+2. Write `navidock-plugin.json` at its root. Start from an [example](examples/README.md) close to what you need and change the id, texts, address and mapping.
 3. Check it offline with any NaviDock binary or image of the version you target:
 
    ```sh

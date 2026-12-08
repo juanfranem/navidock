@@ -52,6 +52,7 @@ Everything else (architecture, dependencies, UI design) you decide; record non-t
 - `make e2e` → build the UI, then `cd web && npm run test:e2e` (Playwright starts the Go binary on 127.0.0.1:4173; set `NAVIDOCK_E2E_PORT` to give each parallel checkout or worktree its own port and data dir, or a run reuses another checkout's server)
 - `make screenshots` → build the UI, then `cd web && npm run screenshots` (regenerates `docs/images/` from canned data on its own port, e2e port + 2000; `NAVIDOCK_SHOTS_DIR` writes elsewhere)
 - `make vuln`, `make audit`, `make docker`, `make fmt`
+- `make docs` → hash-pinned Zensical in `.venv-docs`, then `zensical build --clean --strict` (site in `site/`, published to GitHub Pages by `release.yml`, ADR 0055); `make docs-serve` previews it
 - Releases: `make release-prepare [RELEASE_VERSION=X.Y.Z]` (CHANGELOG section), `make release-tag`, `make dist VERSION=X.Y.Z` (binaries + `SHA256SUMS`); `make lint` also runs `make lint-actions` (actionlint).
 - Dev with hot reload: `go run ./cmd/navidock -data ./data` (API :8080; `./data` is gitignored) + `cd web && npm run dev` (UI :5173, proxies `/api`).
 - Frontend imports use `#lib/<path>.js` (SvelteKit 3 subpath imports need the extension).
