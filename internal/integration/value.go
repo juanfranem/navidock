@@ -99,12 +99,17 @@ func decodeData(raw json.RawMessage, v any) error {
 	return nil
 }
 
+// Levels is the vocabulary of the optional `level` of `list` items
+// (ADR 0024), translated and drawn by the UI; anything else is dropped.
+var Levels = []string{"info", "warning", "error"}
+
 type listItem struct {
 	Title   string `json:"title"`
 	URL     string `json:"url,omitempty"`
 	Source  string `json:"source,omitempty"`
 	Time    string `json:"time,omitempty"`
 	Summary string `json:"summary,omitempty"`
+	Level   string `json:"level,omitempty"`
 }
 
 func checkList(raw json.RawMessage) (json.RawMessage, error) {
@@ -132,6 +137,9 @@ func checkList(raw json.RawMessage) (json.RawMessage, error) {
 			it.URL = ""
 		}
 		it.Time = cleanTime(it.Time)
+		if !slices.Contains(Levels, it.Level) {
+			it.Level = ""
+		}
 		items = append(items, it)
 	}
 	return json.Marshal(struct {

@@ -10,7 +10,14 @@ export interface ListItem {
 	source?: string;
 	time?: string;
 	summary?: string;
+	level?: Level;
 }
+
+/** The `level` of `list` items (ADR 0024), in the order the Go side lists them. */
+export const LEVELS = ['info', 'warning', 'error'] as const;
+export type Level = (typeof LEVELS)[number];
+
+export const levelKey = (l: Level): MessageKey => `integration.level.${l}`;
 
 export interface ForecastDay {
 	date: string;
@@ -31,7 +38,11 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const str = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined);
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
-/** `list` data, or null when it is not a list. Items without a title are dropped. */
+/**
+ * `list` data, or null when it is not a list. Items without a title are
+ * dropped. Shared cases with the Go check:
+ * internal/integration/testdata/list-cases.json.
+ */
 export function readList(data: unknown): ListItem[] | null {
 	if (!isObject(data) || !Array.isArray(data.items)) return null;
 	const out: ListItem[] = [];
@@ -42,6 +53,7 @@ export function readList(data: unknown): ListItem[] | null {
 			const v = str(raw[k]);
 			if (v) item[k] = v;
 		}
+		if ((LEVELS as readonly unknown[]).includes(raw.level)) item.level = raw.level as Level;
 		out.push(item);
 	}
 	return out;
