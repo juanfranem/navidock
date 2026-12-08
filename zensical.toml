@@ -31,6 +31,7 @@ nav = [
   ] },
   { "Plugin authors" = [
     { "Writing a plugin" = "plugins/README.md" },
+    { "Views gallery" = "plugins/views.md" },
     { "Reference" = "plugins/reference.md" },
     { "Examples" = "plugins/examples/README.md" },
   ] },

@@ -8,7 +8,7 @@ A NaviDock plugin adds card types for a service that NaviDock does not support o
 | [`with-connection.json`](examples/with-connection.json) | A self-hosted service (Paperless-ngx) through a connection: the user's address and API token, `{{connection.url}}`, a `counts` view. |
 | [`forecast.json`](examples/forecast.json) | A `forecast` view (wttr.in) with `map` onto the weather conditions, a placeholder in the path, array indexes in pointers. |
 
-Each example has a `<name>.response.json` next to it: the upstream answer NaviDock's tests map with it.
+Each example has a `<name>.response.json` next to it: the upstream answer NaviDock's tests map with it. To see what each view looks like before you choose one, read the [views gallery](views.md).
 
 ## What a plugin can and cannot do
 
@@ -182,7 +182,7 @@ The `fetch` block builds one `GET` request ([reference](reference.md#fetch)):
 
 ## Views
 
-Each view has its own keys ([reference](reference.md#views)), and NaviDock cleans every value before showing it: texts are cut to their lengths and lose control characters, addresses must be `http`/`https`, times must be RFC 3339, vocabularies are checked.
+Each view has its own keys ([reference](reference.md#views)) and a picture with an example value in the [views gallery](views.md), and NaviDock cleans every value before showing it: texts are cut to their lengths and lose control characters, addresses must be `http`/`https`, times must be RFC 3339, vocabularies are checked.
 
 - **`list`**: rows with `title` (required), `url`, `source`, `time`, `summary` and a `level` mark (`info`, `warning`, `error`). Up to 50 rows. News, releases, alerts, search results.
 - **`forecast`**: `place`, `issuedAt` and up to 7 `days`, each with `date`, `condition`, `min` and `max` (°C, integers) and an optional `precipProb` (0–100). `condition` must be one of NaviDock's conditions: `clear`, `partly-cloudy`, `cloudy`, `overcast`, `fog`, `drizzle`, `rain`, `showers`, `thunderstorm`, `snow`, `sleet`, `hail`, `windy`, `unknown`. Map the service's codes onto them with `map` and `"default": "unknown"`, as [forecast.json](examples/forecast.json) does; any other value makes the whole value `invalid_value`.

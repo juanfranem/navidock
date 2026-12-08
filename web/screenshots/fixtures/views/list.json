@@ -1,0 +1,31 @@
+{
+	"data": {
+		"items": [
+			{
+				"title": "Version 2.4 is out",
+				"url": "https://example.com/releases/2.4",
+				"source": "Releases",
+				"time": "2026-12-07T09:35:00Z",
+				"summary": "Faster start-up and a new dark theme."
+			},
+			{
+				"title": "Scheduled maintenance tonight",
+				"source": "Status",
+				"time": "2026-12-07T08:00:00Z",
+				"level": "warning"
+			},
+			{
+				"title": "Backup failed on the second try",
+				"source": "Backups",
+				"time": "2026-12-07T05:00:00Z",
+				"level": "error"
+			},
+			{
+				"title": "All services are running",
+				"source": "Status",
+				"time": "2026-12-06T22:00:00Z",
+				"level": "info"
+			}
+		]
+	}
+}

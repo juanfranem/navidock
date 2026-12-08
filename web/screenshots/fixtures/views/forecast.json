@@ -1,0 +1,12 @@
+{
+	"data": {
+		"place": "Madrid",
+		"issuedAt": "2026-12-07T09:00:00Z",
+		"days": [
+			{ "date": "2026-12-07", "condition": "partly-cloudy", "min": 4, "max": 13, "precipProb": 10 },
+			{ "date": "2026-12-08", "condition": "clear", "min": 2, "max": 12, "precipProb": 0 },
+			{ "date": "2026-12-09", "condition": "rain", "min": 5, "max": 10, "precipProb": 80 },
+			{ "date": "2026-12-10", "condition": "cloudy", "min": 6, "max": 11, "precipProb": 30 }
+		]
+	}
+}

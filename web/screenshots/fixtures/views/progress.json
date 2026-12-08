@@ -1,0 +1,30 @@
+{
+	"data": {
+		"items": [
+			{
+				"title": "Holiday photos",
+				"subtitle": "Backup to the NAS",
+				"state": "active",
+				"progress": 64,
+				"eta": "2026-12-07T10:12:00Z"
+			},
+			{
+				"title": "Documents",
+				"subtitle": "Backup to the cloud",
+				"state": "paused",
+				"progress": 30
+			},
+			{
+				"title": "Music library",
+				"subtitle": "Waiting for a free slot",
+				"state": "queued"
+			},
+			{
+				"title": "Old archive",
+				"subtitle": "Finished this morning",
+				"state": "done",
+				"progress": 100
+			}
+		]
+	}
+}

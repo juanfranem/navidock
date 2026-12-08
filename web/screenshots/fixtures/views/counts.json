@@ -1,0 +1,10 @@
+{
+	"data": {
+		"items": [
+			{ "value": 128, "label": "Movies" },
+			{ "value": 42, "label": "Series" },
+			{ "value": 560, "label": "Albums" },
+			{ "value": 7, "label": "Playlists" }
+		]
+	}
+}

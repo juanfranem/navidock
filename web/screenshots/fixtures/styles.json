@@ -1,0 +1,144 @@
+{
+	"compact": {
+		"title": "Compact",
+		"cards": [
+			{
+				"id": "c1",
+				"type": "link",
+				"w": 4,
+				"h": 1,
+				"options": {
+					"label": "Router",
+					"url": "http://router.home.lan",
+					"icon": "ICON:router",
+					"status": true
+				},
+				"status": { "state": "up", "code": 200, "latencyMs": 3, "checkedAt": "@now" }
+			},
+			{
+				"id": "c2",
+				"type": "link",
+				"w": 4,
+				"h": 1,
+				"options": {
+					"label": "Files",
+					"url": "http://files.home.lan",
+					"icon": "ICON:files",
+					"status": true
+				},
+				"status": { "state": "up", "code": 200, "latencyMs": 5, "checkedAt": "@now" }
+			}
+		]
+	},
+	"tile": {
+		"title": "Tile",
+		"cards": [
+			{
+				"id": "t1",
+				"type": "link",
+				"variant": "tile",
+				"w": 2,
+				"h": 2,
+				"options": {
+					"label": "Router",
+					"url": "http://router.home.lan",
+					"icon": "ICON:router",
+					"status": true
+				},
+				"status": { "state": "up", "code": 200, "latencyMs": 3, "checkedAt": "@now" }
+			},
+			{
+				"id": "t2",
+				"type": "link",
+				"variant": "tile",
+				"w": 2,
+				"h": 2,
+				"options": {
+					"label": "Files",
+					"url": "http://files.home.lan",
+					"icon": "ICON:files",
+					"status": true
+				},
+				"status": { "state": "up", "code": 200, "latencyMs": 5, "checkedAt": "@now" }
+			}
+		]
+	},
+	"stat": {
+		"title": "Glance",
+		"cards": [
+			{
+				"id": "s1",
+				"type": "news.feed",
+				"variant": "stat",
+				"w": 2,
+				"h": 2,
+				"options": { "sources": ["https://news.example.com/feed.xml"] },
+				"result": {
+					"value": {
+						"data": { "items": [{ "title": "Community garden opens", "time": "@now-25m" }] },
+						"stat": { "value": "5", "unit": "new", "label": "Headlines" }
+					}
+				}
+			},
+			{
+				"id": "s2",
+				"type": "news.feed",
+				"variant": "stat",
+				"w": 2,
+				"h": 2,
+				"options": { "sources": ["https://blog.example.com/feed.xml"] },
+				"result": {
+					"value": {
+						"data": { "items": [{ "title": "Version 2.4 is out", "time": "@now-2h" }] },
+						"stat": { "value": "12", "unit": "new", "label": "Releases" }
+					}
+				}
+			}
+		]
+	},
+	"list-section": {
+		"title": "List section",
+		"layout": "list",
+		"cards": [
+			{
+				"id": "l1",
+				"type": "link",
+				"w": 4,
+				"h": 1,
+				"options": {
+					"label": "Router",
+					"url": "http://router.home.lan",
+					"icon": "ICON:router",
+					"status": true
+				},
+				"status": { "state": "up", "code": 200, "latencyMs": 3, "checkedAt": "@now" }
+			},
+			{
+				"id": "l2",
+				"type": "link",
+				"w": 4,
+				"h": 1,
+				"options": {
+					"label": "Files",
+					"url": "http://files.home.lan",
+					"icon": "ICON:files",
+					"status": true
+				},
+				"status": { "state": "up", "code": 200, "latencyMs": 5, "checkedAt": "@now" }
+			},
+			{
+				"id": "l3",
+				"type": "link",
+				"w": 4,
+				"h": 1,
+				"options": {
+					"label": "Photos",
+					"url": "http://photos.home.lan",
+					"icon": "ICON:photos",
+					"status": true
+				},
+				"status": { "state": "up", "code": 200, "latencyMs": 8, "checkedAt": "@now" }
+			}
+		]
+	}
+}
