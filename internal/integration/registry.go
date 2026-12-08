@@ -36,6 +36,8 @@ type entry struct {
 	spec    CardSpec
 	impl    Integration
 	version string
+	// builtin: registered as a built-in, not a plugin (Registry.Imager).
+	builtin bool
 }
 
 // NewRegistry checks every manifest and fails on the first problem; a bad
@@ -66,13 +68,14 @@ func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) 
 		}
 		ids[m.ID] = true
 		cards := slices.Clone(m.Cards)
+		builtin := i < len(builtins)
 		for i, c := range cards {
 			if _, dup := r.byType[c.Type]; dup {
 				return nil, fmt.Errorf("integration %q: duplicate card type %q", m.ID, c.Type)
 			}
 			c.TTL = min(max(c.TTL, minTTL), MaxTTL)
 			cards[i] = c
-			r.byType[c.Type] = entry{spec: c, impl: impl, version: m.Version}
+			r.byType[c.Type] = entry{spec: c, impl: impl, version: m.Version, builtin: builtin}
 		}
 		m.Cards = cards
 		if m.Connection != nil {

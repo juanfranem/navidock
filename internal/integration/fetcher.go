@@ -70,8 +70,12 @@ type Fetcher struct {
 	now           func() time.Time
 	deadline      time.Duration
 	sem           chan struct{}
+	// imageSem bounds upstream image requests (ADR 0047), apart from sem so
+	// images never hold up card values.
+	imageSem chan struct{}
 
 	mu       sync.Mutex
+	images   map[string]*imageCall  // by Key + target
 	cache    map[string]*cacheEntry // by Key
 	inflight map[string]*call       // by Key
 	// keep is the last set given to Retain (nil: keep everything), so a
@@ -111,6 +115,8 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 		now:           now,
 		deadline:      fetchDeadline,
 		sem:           make(chan struct{}, maxConcurrentFetches),
+		imageSem:      make(chan struct{}, maxConcurrentImages),
+		images:        map[string]*imageCall{},
 		cache:         map[string]*cacheEntry{},
 		inflight:      map[string]*call{},
 	}
