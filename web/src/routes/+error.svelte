@@ -14,7 +14,7 @@
 
 <style>
 	.error {
-		font-family: system-ui, sans-serif;
+		font-family: var(--font, system-ui, sans-serif);
 		max-width: 40rem;
 		margin: 4rem auto;
 		padding: 0 1rem;

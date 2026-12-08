@@ -32,12 +32,9 @@ func TestBundledThemes(t *testing.T) {
 			if len(data) > maxThemeFile {
 				t.Fatalf("%d bytes, over the import limit", len(data))
 			}
-			var file themeFile
-			if err := config.DecodeStrict(data, &file); err != nil {
-				t.Fatal(err)
-			}
-			if !file.supported() {
-				t.Fatal("navidockTheme must be 1, or 2 with a style")
+			file, ok := decodeThemeFile(data)
+			if !ok {
+				t.Fatal("not a theme file the import accepts")
 			}
 			if problems := config.ValidateTheme(file.Theme); len(problems) > 0 {
 				t.Fatalf("invalid theme: %v", problems)

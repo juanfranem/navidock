@@ -11,7 +11,7 @@ A theme changes the shape of the interface, not only its colours, and the reposi
 3. `POST /api/theme/import` accepts `navidockTheme` 1 (without `style`) and 2; a version 1 file with `style`, an unknown version or an unknown word is `invalid_theme`.
 4. Each option visibly changes the interface through custom properties in `theme.css`; with no style set, the documentation screenshots of the default theme are byte-identical to before.
 5. The theme dialog has a Style block with one select per option, previewed live, translated in `en` and `es`; choosing the default removes the option from the saved theme.
-6. `themes/` holds ten theme files; a test checks each one as the import does, that it sets a style, a mode and every colour of it, and WCAG AA contrast of its colour pairs.
+6. `themes/` holds the ready-made themes (ten to start with); a test checks every file as the import does, that it sets a style, a mode and every colour of it, and WCAG AA contrast of its colour pairs.
 7. `make screenshots` writes one `theme-<name>.png` per file in `themes/`, and the themes guide lists every theme with its image.
 
 ## Out of scope

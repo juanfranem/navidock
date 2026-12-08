@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import cases from './testdata/cases.json';
 import { applyTheme, themeStyle, type ThemeTarget } from './apply.js';
-import { DEFAULTS, TOKENS, cssVar } from './tokens.js';
+import { DEFAULTS, STYLE_KEYS, STYLE_OPTIONS, TOKENS, cssVar } from './tokens.js';
 import { validateTheme } from './validate.js';
 
 describe('validateTheme (shared with Go: testdata/cases.json)', () => {
@@ -37,6 +37,17 @@ describe('themeStyle', () => {
 				style: { corners: 'square', cards: 'flat', font: 'x"]{}' as never, background: 'gradient' }
 			}).attrs
 		).toEqual({ 'data-nd-corners': 'square', 'data-nd-background': 'gradient' });
+	});
+});
+
+describe('theme.css style rules', () => {
+	const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
+	const words = STYLE_KEYS.flatMap((option) =>
+		STYLE_OPTIONS[option].slice(1).map((word) => [option, word] as const)
+	);
+	// :where() keeps the rule as weak as :root, so custom CSS still wins.
+	it.each(words)('%s: %s has a rule', (option, word) => {
+		expect(css).toContain(`:root:where([data-nd-${option}='${word}']) {`);
 	});
 });
 

@@ -35,7 +35,7 @@
 	a {
 		display: block;
 		padding: 0.375rem 0.75rem;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		color: inherit;
 		text-decoration: none;
 	}

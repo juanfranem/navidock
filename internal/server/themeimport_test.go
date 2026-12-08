@@ -54,7 +54,7 @@ func TestThemeImport(t *testing.T) {
 		case "/styled.json":
 			_, _ = w.Write([]byte(`{"navidockTheme":2,"style":{"corners":"square","font":""}}`))
 		case "/styled-v1.json":
-			_, _ = w.Write([]byte(`{"navidockTheme":1,"style":{"corners":"square"}}`))
+			_, _ = w.Write([]byte(`{"navidockTheme":1,"style":{}}`))
 		case "/bad-style.json":
 			_, _ = w.Write([]byte(`{"navidockTheme":2,"style":{"font":"Comic Sans"}}`))
 		case "/html":

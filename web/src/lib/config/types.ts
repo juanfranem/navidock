@@ -1,4 +1,4 @@
-// Mirrors the config document schema v9 (docs/adr/0004, 0009, 0010, 0011, 0023). Kept by hand: the
+// Mirrors the config document schema v10 (docs/adr/0004, 0009, 0010, 0011, 0023, 0057). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
 import type { Theme } from '#lib/theme/tokens.js';
 

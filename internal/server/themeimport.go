@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"mime"
 	"net/http"
@@ -30,18 +31,23 @@ type themeFile struct {
 	config.Theme
 }
 
-// supported reports whether the file states a format version this binary reads.
-func (f themeFile) supported() bool {
-	if f.NavidockTheme == nil {
-		return false
+// decodeThemeFile reads a theme file strictly and checks its format version;
+// ok is false for anything that is not a theme file this binary reads.
+func decodeThemeFile(data []byte) (file themeFile, ok bool) {
+	if err := config.DecodeStrict(data, &file); err != nil || file.NavidockTheme == nil {
+		return file, false
 	}
-	switch *f.NavidockTheme {
+	switch *file.NavidockTheme {
 	case 1:
-		return f.Style == config.Style{}
+		// Even an empty "style" is an unknown key to a version 1 reader.
+		var keys map[string]json.RawMessage
+		_ = json.Unmarshal(data, &keys)
+		_, styled := keys["style"]
+		return file, !styled
 	case 2:
-		return true
+		return file, true
 	}
-	return false
+	return file, false
 }
 
 // themeImportHandler serves POST /api/theme/import (ADR 0011, option B): it
@@ -80,8 +86,8 @@ func themeImportHandler(userAgent string) http.HandlerFunc {
 			writeError(w, http.StatusBadGateway, code, nil)
 			return
 		}
-		var file themeFile
-		if err := config.DecodeStrict(body, &file); err != nil || !file.supported() {
+		file, ok := decodeThemeFile(body)
+		if !ok {
 			writeError(w, http.StatusUnprocessableEntity, "invalid_theme", nil)
 			return
 		}
