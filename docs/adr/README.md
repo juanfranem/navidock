@@ -53,4 +53,5 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0057](0057-theme-style-options.md) | Theme style options: corners, cards, buttons, density, font and background as fixed words, never CSS |
 | [0058](0058-host-widget-cards.md) | Host widget cards: clock/date and note render in the browser, no integration, no network |
 | [0059](0059-chart-and-gauge-views.md) | The `gauge` and `chart` views, and history kept by the host |
+| [0060](0060-cards-with-several-connections.md) | Cards with several connections: `connection` fields that name another built-in integration, one outbound client per connection |
 | [0061](0061-m11-m14-security-decisions.md) | M11–M14 security decisions: search engines, iCal addresses as secrets, artwork for signed-in users, Basic and session sign-in, Plex, Docker socket proxy |
