@@ -28,8 +28,14 @@ if (!existsSync(path.join(ROOT, 'index.html'))) {
 
 createServer((req, res) => {
 	const url = new URL(req.url ?? '/', 'http://localhost');
-	let file = path.join(ROOT, decodeURIComponent(url.pathname));
-	if (!file.startsWith(ROOT)) {
+	let file;
+	try {
+		file = path.join(ROOT, decodeURIComponent(url.pathname));
+	} catch {
+		res.writeHead(400).end();
+		return;
+	}
+	if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
 		res.writeHead(403).end();
 		return;
 	}

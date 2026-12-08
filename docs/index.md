@@ -7,7 +7,7 @@ A lightweight, self-hosted dashboard for your homelab: shortcuts, *arr apps, Jel
 ## Get started in one minute
 
 ```sh
-docker run -d --name navidock -p 8080:8080 -v navidock-data:/data   --restart unless-stopped ghcr.io/juanfranem/navidock:1
+docker run -d --name navidock -p 8080:8080 -v navidock-data:/data \n  --restart unless-stopped ghcr.io/juanfranem/navidock:1
 ```
 
 Open `http://<your server>:8080` and choose **Edit**. **Login is off at first**: turn it on in **Edit → Users & login** before exposing NaviDock beyond your home network. Docker Compose, Unraid, the plain binary and systemd are in [Install](user/install.md).

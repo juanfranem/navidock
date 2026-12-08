@@ -55,12 +55,12 @@ Keep one idea per diagram, quote every label, and use the names the page uses. `
 
 | Command | Checks | Runs in CI |
 |---|---|---|
-| `go test ./internal/docscheck/` | relative links, anchors, alt text, images used and within size, every flag, variable and built-in card documented, the ADR index complete; no network | every pull request (`make test`) |
+| `go test ./internal/docscheck/ ./internal/plugin/ ./cmd/navidock/` | relative links, anchors, alt text, images used and within size, every flag, variable and built-in card documented, the ADR index complete; no network | every pull request (`make test`) |
 | `make docs-lint` | Markdown structure with markdownlint (`.markdownlint-cli2.jsonc`) | pull requests that touch the docs |
 | `make docs` | the site builds; a broken link stops it | pull requests that touch the docs |
 | `make docs-check` | the built site in a browser: the main pages open, images and the video load, diagrams draw in both themes, nothing overflows on a phone | pull requests that touch the docs |
 | `make docs-links` | links to other sites, with lychee in Docker (`.lychee.toml`); needs the network | weekly, and by hand; never blocks a pull request |
-| `make docs-validate` | the first four, in order | — |
+| `make docs-validate` | the four rows above it: lint, the Go checks, the build, the site check | — |
 
 Without `make`: `cd web && npm run lint:docs`, and after building the site, `cd web && npm run docs:check`.
 

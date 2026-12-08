@@ -18,7 +18,7 @@ The same board rearranges itself for narrow screens; nothing to set up.
 
 | Phone | Tablet |
 |---|---|
-| ![The board on a phone: one column of cards](../images/mobile.png) | ![The board on a tablet in portrait: sections in two columns](../images/tablet.png) |
+| ![The board on a phone: one column of cards](../images/mobile.png) | ![The board on a tablet in portrait: sections side by side where they fit](../images/tablet.png) |
 
 ## Editing
 **Edit** turns the board into an editor: drag sections and cards by their handles (mouse, touch or keyboard), open any card to change it, add new ones. Nothing changes for other people until you choose **Save**.

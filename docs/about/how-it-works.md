@@ -17,7 +17,11 @@ sequenceDiagram
     S->>C: value of each card
     alt a fresh value is cached
         C-->>S: cached value
-    else the value is old or missing
+    else the value is old
+        C-->>S: old value, at once
+        C->>U: refresh in the background
+        U-->>C: JSON answer
+    else there is no value yet
         C->>U: request with the connection's key
         U-->>C: JSON answer
         C-->>S: new value
@@ -56,7 +60,9 @@ The whole dashboard is one JSON document. Saving replaces it, never patches it (
 
 ```mermaid
 flowchart TD
-    save["PUT /api/config<br/>with the version the editor loaded (If-Match)"] --> same{"Still the<br/>saved version?"}
+    save["PUT /api/config<br/>with the version the editor loaded (If-Match)"] --> read{"Readable JSON with<br/>only known fields?"}
+    read -- no --> unreadable["422"]
+    read -- yes --> same{"Still the<br/>saved version?"}
     same -- "no: someone else saved" --> stale["412: the editor reloads and asks"]
     same -- yes --> valid{"Document valid?"}
     valid -- no --> problems["422 with the list of problems"]
@@ -66,7 +72,8 @@ flowchart TD
     prune --> ok["Answer with the new version"]
 ```
 
-- Validation is strict: unknown fields are refused, and so is a document over 1 MiB, with more than 50 boards, 50 sections per board, 200 cards per section or 50 connections.
+- Validation is strict: unknown fields are refused, and so is a document with more than 50 boards, 50 sections per board, 200 cards per section or 50 connections.
+- A request without `If-Match` is answered `428`, and a document over 1 MiB `413`.
 - A file written by an older NaviDock is upgraded at start-up, after a copy is kept as `config.v<N>.bak`. A file that cannot be read is never overwritten: NaviDock stops with a message instead.
 - Import is the same `PUT` with a file you choose; export downloads the document the editor already has.
 

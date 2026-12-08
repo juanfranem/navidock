@@ -15,7 +15,7 @@ The maintainer asked for documentation that looks like a mature project's: a bet
 - **Gifski** would give slightly better GIFs at the cost of a second encoder (AGPL). ffmpeg's two-pass palette is enough for a flat interface, so one tool does both formats.
 - **Sharp** was not needed: Playwright writes the PNG files at their final size, and the size limits are checked in Go.
 - Recordings are not byte-for-byte repeatable (the screenshots are). They are regenerated only when what they show changes, and they are capped: 2000 KB for a GIF, 3000 KB for the video, checked by `internal/docscheck` together with the existing 400 KB for a PNG.
-- CI runs the recording script as a smoke test (like the screenshots) so a renamed button breaks the pull request, not the next person who regenerates the media. It writes to a temporary directory and does not encode.
+- CI runs the recording script as a smoke test (like the screenshots) so a renamed button breaks the pull request, not the next person who regenerates the media. It writes only raw recordings to the git-ignored `web/test-results/` and does not encode.
 
 ### Diagrams: Mermaid in the Markdown
 Diagrams are fenced `mermaid` blocks. GitHub draws them, and so does Zensical once the fence is declared in `zensical.toml`, in the light and dark themes, with no build step and no image files to keep in sync. **D2** has better layout control but needs its own binary and exported images, which a GitHub reader would see stale; none of the diagrams needed it.
@@ -44,4 +44,4 @@ The procedures for maintaining all this are Agent Skills in `.agents/skills/`, t
 - `docs/images/` grows by about 5 MB of generated media, and each regeneration of a recording adds its size to the repository's history. That is the reason for the caps and for regenerating only on a visible change.
 - Regenerating recordings needs ffmpeg on the contributor's machine; screenshots still need only Go and Node.
 - The docs pull-request job now also needs Node and a browser, and takes a few minutes instead of seconds. It runs only for pull requests that touch the docs.
-- A new page with a diagram or a video is checked without anyone adding a test for it: the site check finds every diagram and media element on the pages it visits, and those pages are the navigation of `zensical.toml`.
+- A new page with a diagram or an image is checked without anyone adding a test for it: the site check finds every diagram and image on the pages it visits, and those pages are the navigation of `zensical.toml`. The video is checked only on the landing page.

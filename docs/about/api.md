@@ -25,6 +25,8 @@ Who may call a route depends on [login](../user/login.md):
 
 Guests get a reduced answer from the read routes: no connection settings, no data of private cards, no controls.
 
+Two kinds of write route are stricter than their class while login is off: the routes that manage users and single sign-on links answer `409` `login_disabled`, and a control that needs a named person (starting or stopping an Unraid container or virtual machine) answers `403` `login_required`.
+
 | Route | Class | Does |
 |---|---|---|
 | `GET /api/health` | public | status and version |
@@ -46,6 +48,6 @@ Guests get a reduced answer from the read routes: no connection settings, no dat
 | `/api/connections/{id}/secret`, `/api/connections/{id}/test` | write | save or delete a key (never returned), test a connection |
 | `/api/plugins…` | plugins | list, preview, install, update, roll back and remove plugins |
 
-Every request passes the same checks first: the security headers are set, the `Host` must be an allowed name ([Host names](../user/login.md#host-names)), and a request to `/api/` that another website caused is refused. Errors are JSON: `{"error": "<code>"}`, with a `details` list for a document that failed validation.
+Every request passes the same checks first: the security headers are set, the `Host` must be an allowed name ([Host names](../user/login.md#host-names)), and a request to `/api/` that changes something (anything but `GET`, `HEAD` and `OPTIONS`) is refused when another website caused it. Errors are JSON: `{"error": "<code>"}`, with a `details` list for a document that failed validation.
 
 The flows behind these routes are drawn in [How it works](how-it-works.md); the reasoning is in [ADR 0005](../adr/0005-config-rest-api.md) (config), [ADR 0012](../adr/0012-auth-architecture.md) (login) and [ADR 0016](../adr/0016-integration-polling-and-cache.md) (values).
