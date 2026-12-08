@@ -1,5 +1,6 @@
 // Package jellyfin is the built-in "Jellyfin" integration: the newest
-// items of a Jellyfin server (M5a) and what it is playing now (M5b). The API key is a connection secret the host
+// items of a Jellyfin server (M5a), what it is playing now (M5b) and what
+// its libraries hold (M5c). The API key is a connection secret the host
 // injects as `Authorization: MediaBrowser Token="…"` (ADR 0023, ADR 0025);
 // this package never sees it.
 package jellyfin
@@ -34,7 +35,7 @@ func New() Jellyfin { return Jellyfin{} }
 func (Jellyfin) Manifest() integration.Manifest {
 	one, most := 1, maxLimit
 	return integration.Manifest{
-		ID: "jellyfin", Version: "1.1.0", Contract: integration.ContractVersion,
+		ID: "jellyfin", Version: "1.2.0", Contract: integration.ContractVersion,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{
@@ -73,6 +74,13 @@ func (Jellyfin) Manifest() integration.Manifest {
 				{Key: "showUsers", Type: integration.FieldBoolean, LabelKey: "showUsers", HelpKey: "showUsersHelp",
 					Default: json.RawMessage("false")},
 			},
+		}, {
+			// Libraries change slowly; 1 + up to 20 requests per fetch.
+			Type: "jellyfin.libraries", LabelKey: "libraries", View: "counts", Stat: false,
+			TTL: 30 * time.Minute, W: 2, H: 2,
+			Fields: []integration.Field{
+				{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: "librariesHelp", Required: true},
+			},
 		}},
 		I18n: map[string]map[string]string{
 			"en": {
@@ -93,6 +101,8 @@ func (Jellyfin) Manifest() integration.Manifest {
 				"nowPlaying":    "Jellyfin: now playing",
 				"showUsers":     "Show user and device names",
 				"showUsersHelp": "Off: only the app is shown (e.g. Android TV). Turn on only if everyone who sees this board may see who is watching what.",
+				"libraries":     "Jellyfin: libraries",
+				"librariesHelp": "Shows how much each library of the whole server holds: movies, shows, music albums, books…",
 			},
 			"es": {
 				"connection":    "Servidor Jellyfin",
@@ -112,6 +122,8 @@ func (Jellyfin) Manifest() integration.Manifest {
 				"nowPlaying":    "Jellyfin: reproduciendo ahora",
 				"showUsers":     "Mostrar nombres de usuario y dispositivo",
 				"showUsersHelp": "Desactivado: solo se muestra la aplicación (p. ej. Android TV). Actívalo solo si todos los que ven este tablero pueden saber quién ve qué.",
+				"libraries":     "Jellyfin: bibliotecas",
+				"librariesHelp": "Muestra cuánto contiene cada biblioteca de todo el servidor: películas, series, álbumes de música, libros…",
 			},
 		},
 	}
@@ -163,6 +175,12 @@ func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integratio
 	var o options
 	err := json.Unmarshal(card.Options, &o)
 	base, berr := baseURL(card.Connection)
+	if card.Type == "jellyfin.libraries" {
+		if berr != nil {
+			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: berr}
+		}
+		return libraries(ctx, env, base)
+	}
 	if card.Type == "jellyfin.now-playing" {
 		if err != nil || berr != nil {
 			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}

@@ -1,0 +1,99 @@
+{
+  "Items": [
+    {
+      "Name": "Movies",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "aa11aa11aa11aa11aa11aa11aa11aa11",
+      "Etag": "7a0b9c1d2e3f40516273849506a7b8c9",
+      "DateCreated": "2025-03-01T10:00:00.0000000Z",
+      "CanDelete": false,
+      "SortName": "movies",
+      "ExternalUrls": [],
+      "Path": "/config/root/default/Movies",
+      "EnableMediaSourceDisplay": true,
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "PlayAccessDuration": null,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4",
+      "Type": "CollectionFolder",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "LocalTrailerCount": 0,
+      "ChildCount": 3,
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "aa11aa11aa11aa11aa11aa11aa11aa11",
+      "Tags": [],
+      "PrimaryImageAspectRatio": 1.7777777777777777,
+      "CollectionType": "movies",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "LockedFields": [],
+      "LockData": false
+    },
+    {
+      "Name": "Shows",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "bb22bb22bb22bb22bb22bb22bb22bb22",
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "tvshows",
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Música",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "music",
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Home & family",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "dd44dd44dd44dd44dd44dd44dd44dd44",
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Audiobooks",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "EE55EE55EE55EE55EE55EE55EE55EE55",
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "books",
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": " ",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "ff66ff66ff66ff66ff66ff66ff66ff66",
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "movies"
+    },
+    {
+      "Name": "Odd id",
+      "ServerId": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "Id": "../../Users",
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "movies"
+    }
+  ],
+  "TotalRecordCount": 7,
+  "StartIndex": 0
+}
