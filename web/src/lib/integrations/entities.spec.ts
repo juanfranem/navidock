@@ -5,6 +5,7 @@ import es from '#lib/i18n/es.json';
 import {
 	ICONS,
 	STATE_KEYS,
+	entityStat,
 	entityValue,
 	formatState,
 	readEntities,
@@ -113,5 +114,44 @@ describe('entityValue', () => {
 		expect(stateText('closed', (k) => (k === 'entities.state.closed' ? 'Cerrado' : k))).toBe(
 			'Cerrado'
 		);
+	});
+});
+
+describe('entityStat', () => {
+	const t = (key: string) => `[${key}]`;
+	const items: Entity[] = [
+		{
+			id: 'binary_sensor.door',
+			name: 'Door',
+			status: 'ok',
+			kind: 'binary',
+			on: false,
+			stateKey: 'closed',
+			icon: 'door'
+		},
+		{
+			id: 'sensor.t',
+			name: 'Living',
+			status: 'ok',
+			kind: 'sensor',
+			state: '21.5',
+			unit: '°C',
+			icon: 'temperature'
+		}
+	];
+
+	it('formats the stat in the locale', () => {
+		expect(entityStat({ items }, { value: '21.5', unit: '°C', label: 'Living' }, 'es', t)).toEqual({
+			value: '21,5',
+			unit: '°C',
+			label: 'Living'
+		});
+	});
+
+	it('shows the first row without a stat', () => {
+		expect(entityStat({ items }, undefined, 'en', t)).toEqual({
+			value: '[entities.state.closed]',
+			label: 'Door'
+		});
 	});
 });

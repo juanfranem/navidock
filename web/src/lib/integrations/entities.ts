@@ -3,6 +3,7 @@
 // (integration.CheckValue); this reader applies the same rules on the shared
 // cases in internal/integration/testdata/entities-cases.json so the UI never
 // shows a shape it does not expect, and ignores keys it does not know.
+import type { Stat } from '#lib/api/integrations.js';
 import type { MessageKey } from '#lib/i18n/index.js';
 
 /** Row statuses, kinds, state words and icons, as the Go side lists them. */
@@ -148,4 +149,19 @@ export function entityValue(e: Entity, locale: string, t: Translate): string {
 	if (e.state)
 		return e.unit ? `${formatState(e.state, locale)} ${e.unit}` : formatState(e.state, locale);
 	return '—';
+}
+
+/**
+ * What the `stat` variant and list sections show (ADR 0031): the card's
+ * stat with its number in the locale or, without one, the first row.
+ */
+export function entityStat(
+	entities: Entities,
+	stat: Stat | undefined,
+	locale: string,
+	t: Translate
+): Stat {
+	if (stat) return { ...stat, value: formatState(stat.value, locale) };
+	const first = entities.items[0];
+	return { value: entityValue(first, locale, t), label: first.name };
 }

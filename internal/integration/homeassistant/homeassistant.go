@@ -73,7 +73,7 @@ func (HomeAssistant) Manifest() integration.Manifest {
 				"entities":     "Home Assistant entities",
 				"instance":     "Home Assistant",
 				"entityIds":    "Entities",
-				"entitiesHelp": "Entity ids, one per line, up to 20, e.g. sensor.living_room_temperature (Settings → Entities in Home Assistant)",
+				"entitiesHelp": "Entity ids, e.g. sensor.living_room_temperature (Settings → Entities in Home Assistant)",
 			},
 			"es": {
 				"connection":   "Home Assistant",
@@ -84,7 +84,7 @@ func (HomeAssistant) Manifest() integration.Manifest {
 				"entities":     "Entidades de Home Assistant",
 				"instance":     "Home Assistant",
 				"entityIds":    "Entidades",
-				"entitiesHelp": "Ids de entidad, uno por línea, hasta 20, p. ej. sensor.living_room_temperature (Ajustes → Entidades en Home Assistant)",
+				"entitiesHelp": "Ids de entidad, p. ej. sensor.living_room_temperature (Ajustes → Entidades en Home Assistant)",
 			},
 		},
 	}

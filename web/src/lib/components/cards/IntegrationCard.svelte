@@ -17,7 +17,9 @@
 		readProgress
 	} from '#lib/integrations/views.js';
 	import { readStatus, stateKey } from '#lib/integrations/status.js';
+	import { entityStat, readEntities } from '#lib/integrations/entities.js';
 	import ConditionIcon from './ConditionIcon.svelte';
+	import EntitiesView from './EntitiesView.svelte';
 	import ForecastView from './ForecastView.svelte';
 	import ListView from './ListView.svelte';
 	import ProgressView from './ProgressView.svelte';
@@ -51,13 +53,17 @@
 	const progress = $derived(
 		entry?.spec.view === 'progress' && value ? readProgress(value.data) : null
 	);
+	const entities = $derived(
+		entry?.spec.view === 'entities' && value ? readEntities(value.data) : null
+	);
 	// Without a label of its own, a stat is named after the card type (ADR 0024).
 	const stat = $derived.by(() => {
 		const s = entry?.spec.stat ? value?.stat : undefined;
+		if (entities) return entityStat(entities, s, $locale, $t);
 		return s && !s.label ? { ...s, label: title } : s;
 	});
 	const readable = $derived(
-		list !== null || forecast !== null || progress !== null || status !== null
+		list !== null || forecast !== null || progress !== null || status !== null || entities !== null
 	);
 	// Relative times are counted from when this value arrived.
 	const now = $derived(result ? Date.now() : 0);
@@ -138,6 +144,8 @@
 					<StatView {stat} />
 				{:else if status && !empty}
 					<StatusView {status} {title} />
+				{:else if entities}
+					<EntitiesView {entities} {title} />
 				{:else}
 					<h3 class="title">{forecast?.place || title}</h3>
 					{#if empty}
