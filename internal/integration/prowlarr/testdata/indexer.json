@@ -1,0 +1,61 @@
+[
+  {
+    "id": 1,
+    "name": "Harbor Trackers",
+    "enable": true,
+    "redirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "protocol": "torrent",
+    "privacy": "private",
+    "priority": 25,
+    "appProfileId": 1,
+    "implementation": "Cardigann",
+    "configContract": "CardigannSettings",
+    "fields": [{ "name": "definitionFile", "value": "harbortrackers" }],
+    "tags": [],
+    "added": "2026-01-10T09:00:00Z"
+  },
+  {
+    "id": 2,
+    "name": "Lantern Index",
+    "enable": true,
+    "protocol": "usenet",
+    "privacy": "public",
+    "priority": 25,
+    "appProfileId": 1,
+    "implementation": "Newznab",
+    "configContract": "NewznabSettings",
+    "fields": [],
+    "tags": [],
+    "added": "2026-02-11T09:00:00Z"
+  },
+  {
+    "id": 3,
+    "name": "Paper Boats",
+    "enable": true,
+    "protocol": "torrent",
+    "privacy": "semiPrivate",
+    "priority": 25,
+    "appProfileId": 1,
+    "implementation": "Cardigann",
+    "configContract": "CardigannSettings",
+    "fields": [],
+    "tags": [],
+    "added": "2026-03-12T09:00:00Z"
+  },
+  {
+    "id": 4,
+    "name": "Old Lighthouse",
+    "enable": false,
+    "protocol": "torrent",
+    "privacy": "public",
+    "priority": 25,
+    "appProfileId": 1,
+    "implementation": "Cardigann",
+    "configContract": "CardigannSettings",
+    "fields": [],
+    "tags": [],
+    "added": "2026-04-13T09:00:00Z"
+  }
+]
