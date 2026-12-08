@@ -59,7 +59,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M9b | Release 1.0: screenshots | M9a | done |
 | M9c | Release 1.0: plugin author guide | M8f, M9a | done |
 | M9d | Release 1.0: versioning, release automation, GHCR image & binaries | M0 | done |
-| M9e | Release 1.0: release checklist & 1.0.0 tag | M8f, M9a, M9b, M9c, M9d | doing |
+| M9e | Release 1.0: release checklist & 1.0.0 tag | M8f, M9a, M9b, M9c, M9d | done |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).
@@ -148,7 +148,9 @@ Designed and split: architecture in [ADR 0021](adr/0021-external-plugins-archite
 - **M8e — Plugins dialog (UI) 🔒** ([spec](specs/m8e-plugins-dialog.md), Q2, Q3, Q4, Q7): lazy-loaded dialog with preview (hosts, digest), update/rollback/remove.
 - **M8f — Plugin connections & secrets 🔒** ([spec](specs/m8f-plugin-connections.md), Q6 = B, [ADR 0023](adr/0023-integration-connections-and-secrets.md)): lift the M4d1 loader refusal; plugin manifests may declare a `connection` (only with `urlField`: a plugin-chosen fixed origin would be Q6 option C) and a `connection` card field; `{{connection.<key>}}` request placeholders; the destination guard also allows the connection's origin; secret injection is the M4d2 host mechanism; the install preview shows where the secret is sent; card values carrying the secret are refused; #75 = B + D's warning: a secret is also bound to the plugin's source repository (another repository with the same id gets `missing_secret`), and the install and update previews warn when a saved secret would be sent elsewhere than where it was typed.
 
-## M9 — Release 1.0 🏛
+## M9 — Release 1.0 🏛 — done
+**Released:** [NaviDock 1.0.0](https://github.com/juanfranem/navidock/releases/tag/v1.0.0) (2026-12-08), image `ghcr.io/juanfranem/navidock:1.0.0` (`1.0`, `1`, `latest`). The pre-release [v1.0.0-rc.1](https://github.com/juanfranem/navidock/releases/tag/v1.0.0-rc.1) is kept as history.
+
 User docs, plugin author guide, Docker image on GHCR, release automation (changelog + versions from Conventional Commits), screenshots.
 Designed and split: docs are Markdown in `docs/` checked by offline Go tests (links, anchors, images, every built-in card, every flag and `NAVIDOCK_*` variable, every plugin manifest key and limit) in [ADR 0054](adr/0054-documentation-layout-and-checks.md); SemVer tags `vX.Y.Z`, the version embedded with `-ldflags` (`X.Y.Z` for releases, `dev-<sha>` otherwise so plugin `minHost` checks stay correct) and what SemVer covers in [ADR 0051](adr/0051-versioning.md); an in-house `cmd/release` (standard library) that computes the next version and writes `CHANGELOG.md` from Conventional Commits, a release PR, and a tag-triggered `release.yml` (no third-party release action, no new secret, no `edge` image) in [ADR 0052](adr/0052-release-automation.md); image `ghcr.io/juanfranem/navidock` for amd64/arm64/arm/v7 with tags `X.Y.Z`/`X.Y`/`X`/`latest`, BuildKit provenance + SBOM, `packages: write` only on the push job, plus six plain binaries and `SHA256SUMS` in [ADR 0053](adr/0053-ghcr-image-and-binaries.md). No open security decision; M9e needs one maintainer click (GHCR package public). Order: M9a → M9b → M9c (once M8f is merged; M9d first if M8f is still open) → M9d → M9e.
 - **M9a — User documentation** ([spec](specs/m9a-user-docs.md)): short README; `docs/user/` (install, configuration reference, dashboards, integrations, login, plugins, troubleshooting) with the README's content moved; `internal/docscheck` link/anchor/image checker; tests that every built-in card type and every flag/variable is documented.
