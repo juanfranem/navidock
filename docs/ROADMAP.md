@@ -48,7 +48,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | blocked (needs maintainer) #60 |
 | M7d | Unraid: start/stop containers & VMs 🔒🏛 | M7c | blocked (needs maintainer) #60 |
 | M7e | YouTube: thumbnails 🔒 | M7a | blocked (needs maintainer) #60 |
-| M7f | YouTube: import subscriptions from Google Takeout | M7a | todo |
+| M7f | YouTube: import subscriptions from Google Takeout | M7a | done |
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |
 | M8c | Plugins: runtime & loading installed plugins 🔒 | M8b | done |
@@ -132,7 +132,7 @@ Designed and split: YouTube through the public channel feeds with the news parse
 - **M7c — Unraid: Docker containers & VMs 🔒** (Q3): `unraid.docker` (state, web UI link) and `unraid.vms` cards on the `status` view, `stat` = running/total, partial GraphQL errors (VMs disabled) handled.
 - **M7d — Unraid: start/stop containers & VMs 🔒🏛** (Q4): needs a host "card action" contract (write-class route, CSRF, confirmation) shared with M6's Home Assistant toggles; designed by the architect after Q4 is answered and M6's design is known. Dropped if Q4 = A.
 - **M7e — YouTube: thumbnails 🔒** (Q1): browser-loaded behind the remote-icons setting (B) or server-proxied (C); a `list` item thumbnail or a small `videos` view, decided in its spec. Dropped if Q1 = A.
-- **M7f — YouTube: import subscriptions from Google Takeout**: read `subscriptions.csv` in the browser and fill the channels field (splitting into several cards above 50 channels); nothing uploaded but the ids. Data API key or OAuth variants only if Q2 = B/C (new sub-milestone then).
+- **M7f — YouTube: import subscriptions from Google Takeout** ([spec](specs/m7f-youtube-takeout-import.md)): read `subscriptions.csv` in the browser (id column found by content, so localised exports work) and fill the channels field through a new `import` field hint; nothing uploaded but the ids. Up to 50 per card: the overflow is reported, splitting into several cards is left for later. Data API key or OAuth variants only if Q2 = B/C (new sub-milestone then).
 
 ## M8 — External plugins from GitHub URL 🔒🏛
 Install cards/integrations from a GitHub repo URL (like Jellyfin plugin repositories): manifest format, versioning, sandboxing model, update flow.
