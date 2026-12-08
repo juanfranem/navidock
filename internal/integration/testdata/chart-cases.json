@@ -1,0 +1,302 @@
+[
+	{
+		"name": "one series with a label, unit and scale",
+		"data": {
+			"series": [
+				{
+					"label": "Living room",
+					"unit": "°C",
+					"min": 15,
+					"max": 30,
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": 21.4 },
+						{ "t": "2026-12-08T09:10:00Z", "v": 21.9 }
+					]
+				}
+			]
+		},
+		"want": {
+			"series": [
+				{
+					"label": "Living room",
+					"unit": "°C",
+					"min": 15,
+					"max": 30,
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": 21.4 },
+						{ "t": "2026-12-08T09:10:00Z", "v": 21.9 }
+					]
+				}
+			]
+		}
+	},
+	{
+		"name": "empty series list",
+		"data": { "series": [] },
+		"want": { "series": [] }
+	},
+	{
+		"name": "a series with no points is kept, without label or unit",
+		"data": { "series": [{ "points": [] }] },
+		"want": { "series": [{ "points": [] }] }
+	},
+	{
+		"name": "a label key of the manifest is kept",
+		"keys": ["load"],
+		"data": { "series": [{ "labelKey": "load", "points": [] }] },
+		"want": { "series": [{ "labelKey": "load", "points": [] }] }
+	},
+	{
+		"name": "a label key the manifest does not have is dropped, the series stays",
+		"keys": ["load"],
+		"data": { "series": [{ "labelKey": "nope", "points": [{ "t": "2026-12-08T09:00:00Z", "v": 1 }] }] },
+		"want": { "series": [{ "points": [{ "t": "2026-12-08T09:00:00Z", "v": 1 }] }] }
+	},
+	{
+		"name": "both label and labelKey",
+		"keys": ["load"],
+		"data": { "series": [{ "label": "Load", "labelKey": "load", "points": [] }] },
+		"want": null
+	},
+	{
+		"name": "at most 4 series are kept",
+		"data": {
+			"series": [
+				{ "label": "a", "points": [] },
+				{ "label": "b", "points": [] },
+				{ "label": "c", "points": [] },
+				{ "label": "d", "points": [] },
+				{ "label": "e", "points": [] }
+			]
+		},
+		"want": {
+			"series": [
+				{ "label": "a", "points": [] },
+				{ "label": "b", "points": [] },
+				{ "label": "c", "points": [] },
+				{ "label": "d", "points": [] }
+			]
+		}
+	},
+	{
+		"name": "a unit is cut to 16 characters",
+		"data": { "series": [{ "unit": "0123456789abcdefXYZ", "points": [] }] },
+		"want": { "series": [{ "unit": "0123456789abcdef", "points": [] }] }
+	},
+	{
+		"name": "min and max are kept only as a pair with min below max",
+		"data": {
+			"series": [
+				{ "label": "a", "min": 0, "points": [] },
+				{ "label": "b", "max": 5, "points": [] },
+				{ "label": "c", "min": 5, "max": 5, "points": [] },
+				{ "label": "d", "min": 9, "max": 1, "points": [] }
+			]
+		},
+		"want": {
+			"series": [
+				{ "label": "a", "points": [] },
+				{ "label": "b", "points": [] },
+				{ "label": "c", "points": [] },
+				{ "label": "d", "points": [] }
+			]
+		}
+	},
+	{
+		"name": "min and max must be finite numbers",
+		"data": {
+			"series": [
+				{ "label": "e", "min": "0", "max": 100, "points": [] },
+				{ "label": "f", "min": -1e400, "max": 100, "points": [] },
+				{ "label": "g", "min": -0.5, "max": 1, "points": [] },
+				{ "label": "h", "min": null, "max": 1, "points": [] }
+			]
+		},
+		"want": {
+			"series": [
+				{ "label": "e", "points": [] },
+				{ "label": "f", "points": [] },
+				{ "label": "g", "min": -0.5, "max": 1, "points": [] },
+				{ "label": "h", "points": [] }
+			]
+		}
+	},
+	{
+		"name": "a time is normalised to UTC whole seconds",
+		"data": {
+			"series": [
+				{
+					"points": [
+						{ "t": "2026-12-08T10:00:00.750+01:00", "v": 1 },
+						{ "t": "2026-12-08T09:00:01Z", "v": 2 }
+					]
+				}
+			]
+		},
+		"want": {
+			"series": [
+				{
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": 1 },
+						{ "t": "2026-12-08T09:00:01Z", "v": 2 }
+					]
+				}
+			]
+		}
+	},
+	{
+		"name": "points with a bad time or value are dropped",
+		"data": {
+			"series": [
+				{
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": 1 },
+						{ "t": "yesterday", "v": 2 },
+						{ "t": "2026-12-08 09:05:00", "v": 3 },
+						{ "t": 1796720400, "v": 4 },
+						{ "v": 5 },
+						{ "t": "2026-12-08T09:10:00Z", "v": "7" },
+						{ "t": "2026-12-08T09:11:00Z", "v": true },
+						{ "t": "2026-12-08T09:12:00Z", "v": 1e400 },
+						{ "t": "2026-12-08T09:13:00Z", "v": 1000000000000001 },
+						{ "t": "2026-12-08T09:14:00Z" },
+						{ "t": "2026-12-08T09:20:00Z", "v": 8 }
+					]
+				}
+			]
+		},
+		"want": {
+			"series": [
+				{
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": 1 },
+						{ "t": "2026-12-08T09:20:00Z", "v": 8 }
+					]
+				}
+			]
+		}
+	},
+	{
+		"name": "a value of 10^15 is the largest kept",
+		"data": { "series": [{ "points": [{ "t": "2026-12-08T09:00:00Z", "v": -1000000000000000 }] }] },
+		"want": { "series": [{ "points": [{ "t": "2026-12-08T09:00:00Z", "v": -1000000000000000 }] }] }
+	},
+	{
+		"name": "a point not later than the previous kept one is dropped",
+		"data": {
+			"series": [
+				{
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": 1 },
+						{ "t": "2026-12-08T09:00:00.900Z", "v": 2 },
+						{ "t": "2026-12-08T08:59:00Z", "v": 3 },
+						{ "t": "2026-12-08T09:00:01Z", "v": 4 }
+					]
+				}
+			]
+		},
+		"want": {
+			"series": [
+				{
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": 1 },
+						{ "t": "2026-12-08T09:00:01Z", "v": 4 }
+					]
+				}
+			]
+		}
+	},
+	{
+		"name": "a null between two numbers is kept",
+		"data": {
+			"series": [
+				{
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": 1 },
+						{ "t": "2026-12-08T09:10:00Z", "v": null },
+						{ "t": "2026-12-08T09:20:00Z", "v": 3 }
+					]
+				}
+			]
+		},
+		"want": {
+			"series": [
+				{
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": 1 },
+						{ "t": "2026-12-08T09:10:00Z", "v": null },
+						{ "t": "2026-12-08T09:20:00Z", "v": 3 }
+					]
+				}
+			]
+		}
+	},
+	{
+		"name": "a null at the start or the end is dropped",
+		"data": {
+			"series": [
+				{
+					"points": [
+						{ "t": "2026-12-08T09:00:00Z", "v": null },
+						{ "t": "2026-12-08T09:10:00Z", "v": 2 },
+						{ "t": "2026-12-08T09:20:00Z", "v": null },
+						{ "t": "2026-12-08T09:30:00Z", "v": null }
+					]
+				}
+			]
+		},
+		"want": { "series": [{ "points": [{ "t": "2026-12-08T09:10:00Z", "v": 2 }] }] }
+	},
+	{
+		"name": "only nulls leave no points",
+		"data": { "series": [{ "points": [{ "t": "2026-12-08T09:00:00Z", "v": null }] }] },
+		"want": { "series": [{ "points": [] }] }
+	},
+	{
+		"name": "points missing",
+		"data": { "series": [{ "label": "a" }] },
+		"want": null
+	},
+	{
+		"name": "points null",
+		"data": { "series": [{ "label": "a", "points": null }] },
+		"want": null
+	},
+	{
+		"name": "series missing",
+		"data": {},
+		"want": null
+	},
+	{
+		"name": "series that is not an array",
+		"data": { "series": {} },
+		"want": null
+	},
+	{
+		"name": "a series that is not an object",
+		"data": { "series": [7] },
+		"want": null
+	},
+	{
+		"name": "a point that is not an object",
+		"data": { "series": [{ "points": [7] }] },
+		"want": null
+	},
+	{
+		"name": "data that is not an object",
+		"data": [],
+		"want": null
+	},
+	{
+		"name": "an unknown series key",
+		"data": { "series": [{ "points": [], "color": "red" }] },
+		"want": null,
+		"ts": { "series": [{ "points": [] }] }
+	},
+	{
+		"name": "an unknown top-level key",
+		"data": { "series": [], "total": 3 },
+		"want": null,
+		"ts": { "series": [] }
+	}
+]

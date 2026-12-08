@@ -48,7 +48,7 @@ describe('getCatalog', () => {
 						cards: [
 							card,
 							{ ...card, type: 'demo.live', view: 'progress', ttlSec: 30 },
-							{ ...card, type: 'demo.bad', view: 'chart' },
+							{ ...card, type: 'demo.bad', view: 'calendar' },
 							{ ...card, type: 'demo.bad2', fields: [{ key: 'x', type: 'color', labelKey: 'x' }] },
 							{ ...card, type: 'demo.bad3', fields: [{ key: 'x', type: 'select', labelKey: 'x' }] },
 							{ ...card, type: 'demo.bad4', fields: [{ key: 'x', type: 'list', labelKey: 'x' }] }
@@ -73,7 +73,7 @@ describe('getCatalog', () => {
 						id: 'demo',
 						version: '1',
 						contract: 1,
-						cards: ['list', 'forecast', 'status', 'counts'].map((view) => ({
+						cards: ['list', 'forecast', 'status', 'counts', 'gauge', 'chart'].map((view) => ({
 							...card,
 							type: `demo.${view}`,
 							view
@@ -83,7 +83,14 @@ describe('getCatalog', () => {
 				]
 			})
 		);
-		expect(got![0].cards.map((c) => c.view)).toEqual(['list', 'forecast', 'status', 'counts']);
+		expect(got![0].cards.map((c) => c.view)).toEqual([
+			'list',
+			'forecast',
+			'status',
+			'counts',
+			'gauge',
+			'chart'
+		]);
 	});
 
 	it('parses the connection spec and keeps connection fields only with one', async () => {

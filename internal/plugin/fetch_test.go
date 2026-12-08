@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -264,6 +266,23 @@ func TestMapping(t *testing.T) {
 			want: `{"data": {"items": []}}`,
 		},
 		{
+			// ADR 0059: numbers are not rounded; an item without a percent is
+			// skipped by the runtime, without a label by the check, and a
+			// value that is not a number is dropped with its unit.
+			name: "gauge view", view: "gauge", response: "system-stats.json",
+			data: `{"items": {"each": "/disks", "max": 8, "label": "/name", "percent": "/pct", "value": "/used",
+				"unit": {"const": "GB"}, "level": {"path": "/state", "map": {"full": "error", "ok": "info"}}}}`,
+			want: `{"data": {"items": [
+				{"label": "cache", "percent": 91, "value": 410.5, "unit": "GB", "level": "error"},
+				{"label": "array", "percent": 57, "value": 12040.25, "unit": "GB", "level": "info"},
+				{"label": "flash", "percent": 3, "level": "info"}]}}`,
+		},
+		{
+			name: "gauge view with a label key", view: "gauge", response: "system-stats.json",
+			data: `{"items": {"each": "/disks", "max": 2, "labelKey": {"const": "f.limit"}, "percent": "/pct"}}`,
+			want: `{"data": {"items": [{"labelKey": "f.limit", "percent": 91}, {"labelKey": "f.limit", "percent": 57}]}}`,
+		},
+		{
 			name: "missing array", view: "list", response: "mapping.json",
 			data: `{"items": {"each": "/nothing", "title": "/name"}}`,
 			stat: `{"value": "/nothing"}`,
@@ -423,6 +442,171 @@ func TestGuardRefusesUndeclaredFirstRequest(t *testing.T) {
 	_, err := impl.Fetch(t.Context(), integration.Card{Type: "pihole.summary", Options: opts}, integration.Env{HTTP: up.client()})
 	if !errors.Is(err, outbound.ErrBlocked) {
 		t.Fatalf("err = %v, want blocked", err)
+	}
+}
+
+// compileView compiles one card's fetch mapping for a view.
+func compileView(t *testing.T, view, data string) (*cardFetch, integration.Manifest, []Problem) {
+	t.Helper()
+	m := checkBase(t)
+	m.Cards[0].View = view
+	fetch := `{"url": "{{options.server}}/", "data": ` + data + `}`
+	d, ps := compile(nil, map[string]json.RawMessage{"pihole.summary": json.RawMessage(fetch)}, m, Declarative{}.denied)
+	if len(ps) > 0 {
+		return nil, m, ps
+	}
+	return d.cards["pihole.summary"], m, nil
+}
+
+// ADR 0059: a chart maps one series flat; its points keep the last `max`
+// elements of the upstream array, and the result passes the checker unchanged.
+func TestChartMapping(t *testing.T) {
+	doc, err := decodeJSON(readResponse(t, "history.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const mapping = `{"label": "/entity", "unit": "/unit", "min": "/min", "max": "/max",
+		"points": {"each": "/history", "max": %d, "t": {"path": "/ts", "type": "time", "unit": "s"}, "v": "/state"}}`
+	for _, limit := range []int{150, 3} {
+		t.Run(fmt.Sprint("max ", limit), func(t *testing.T) {
+			c, m, ps := compileView(t, "chart", fmt.Sprintf(mapping, limit))
+			if len(ps) > 0 {
+				t.Fatalf("compile: %v", ps)
+			}
+			v, err := c.mapValue(doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := integration.CheckValueWith("chart", false, v, m.I18n["en"])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if again, err := integration.CheckValueWith("chart", false, v, m.I18n["en"]); err != nil || string(again.Data) != string(got.Data) {
+				t.Fatalf("not stable: %s, %v", again.Data, err)
+			}
+			var out integration.ChartData
+			if err := json.Unmarshal(got.Data, &out); err != nil {
+				t.Fatal(err)
+			}
+			if len(out.Series) != 1 {
+				t.Fatalf("%d series: %s", len(out.Series), got.Data)
+			}
+			s := out.Series[0]
+			lo, hi := 10.0, 35.0
+			if s.Label != "sensor.living_room" || s.Unit != "°C" || s.Min == nil || *s.Min != lo || s.Max == nil || *s.Max != hi {
+				t.Fatalf("series %+v", s)
+			}
+			// Element 5 is "unavailable" and is skipped; the last `limit` of
+			// the rest are kept, oldest first.
+			var want []int
+			for i := range 160 {
+				if i != 5 {
+					want = append(want, i)
+				}
+			}
+			want = want[len(want)-min(limit, len(want)):]
+			if len(s.Points) != len(want) {
+				t.Fatalf("%d points, want %d", len(s.Points), len(want))
+			}
+			base := time.Unix(1796720400, 0).UTC()
+			for k, i := range want {
+				p := s.Points[k]
+				wantV := math.Round((18+float64(i%17)*0.5)*10) / 10
+				if p.T != base.Add(time.Duration(i)*10*time.Minute).Format(time.RFC3339) || p.V == nil || *p.V != wantV {
+					t.Fatalf("point %d = %+v, want element %d (%v)", k, p, i, wantV)
+				}
+			}
+		})
+	}
+}
+
+func TestChartMappingWithoutOptionalFields(t *testing.T) {
+	c, m, ps := compileView(t, "chart", `{"labelKey": {"const": "f.limit"},
+		"points": {"each": "/history", "max": 2, "t": {"path": "/ts", "type": "time", "unit": "s"}, "v": "/state"}}`)
+	if len(ps) > 0 {
+		t.Fatal(ps)
+	}
+	doc, _ := decodeJSON(readResponse(t, "history.json"))
+	v, err := c.mapValue(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := integration.CheckValueWith("chart", false, v, m.I18n["en"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out any
+	_ = json.Unmarshal(got.Data, &out)
+	w := `{"series": [{"labelKey": "f.limit", "points": [
+		{"t": "2026-12-09T11:20:00Z", "v": 20.5}, {"t": "2026-12-09T11:30:00Z", "v": 21}]}]}`
+	var want any
+	_ = json.Unmarshal([]byte(w), &want)
+	if !reflect.DeepEqual(out, want) {
+		t.Fatalf("got %s", got.Data)
+	}
+}
+
+func TestNumberOf(t *testing.T) {
+	tests := []struct {
+		in   any
+		want float64
+		ok   bool
+	}{
+		{json.Number("41.6"), 41.6, true},
+		{json.Number("-0.25"), -0.25, true},
+		{json.Number("1e3"), 1000, true},
+		{" 7.5 ", 7.5, true},
+		{"12040.25", 12040.25, true},
+		{"n/a", 0, false},
+		{"", 0, false},
+		{"NaN", 0, false},
+		{"Inf", 0, false},
+		{"1e999", 0, false},
+		{json.Number("1e999"), 0, false},
+		{true, 0, false},
+		{nil, 0, false},
+	}
+	for _, tt := range tests {
+		if got, ok := numberOf(tt.in); ok != tt.ok || got != tt.want {
+			t.Errorf("numberOf(%#v) = %v, %v; want %v, %v", tt.in, got, ok, tt.want, tt.ok)
+		}
+	}
+}
+
+// ADR 0059: gauge and chart label mappings follow the counts rules.
+func TestGaugeChartMappingLabels(t *testing.T) {
+	tests := []struct {
+		name, view, data string
+		want             []Problem
+	}{
+		{"gauge label", "gauge", `{"items": {"each": "/x", "label": "/name", "percent": "/n"}}`, nil},
+		{"gauge known key", "gauge", `{"items": {"each": "/x", "labelKey": {"const": "f.limit"}, "percent": "/n"}}`, nil},
+		{"gauge unknown key", "gauge", `{"items": {"each": "/x", "labelKey": {"const": "nope"}, "percent": "/n"}}`,
+			[]Problem{{Path: "manifest.cards[0].fetch.data.items.labelKey", Code: integration.CodeMissingLabel}}},
+		{"gauge both", "gauge", `{"items": {"each": "/x", "label": "/a", "labelKey": {"const": "f.limit"}, "percent": "/n"}}`,
+			[]Problem{{Path: "manifest.cards[0].fetch.data.items.labelKey", Code: CodeInvalidFormat}}},
+		{"chart label", "chart", `{"label": "/name", "points": {"each": "/x", "t": "/t", "v": "/v"}}`, nil},
+		{"chart key from data", "chart", `{"labelKey": "/k", "points": {"each": "/x", "t": "/t", "v": "/v"}}`, nil},
+		{"chart unknown key", "chart", `{"labelKey": {"const": "nope"}, "points": {"each": "/x", "t": "/t", "v": "/v"}}`,
+			[]Problem{{Path: "manifest.cards[0].fetch.data.labelKey", Code: integration.CodeMissingLabel}}},
+		{"chart both", "chart", `{"label": "/a", "labelKey": {"const": "f.limit"}, "points": {"each": "/x", "t": "/t", "v": "/v"}}`,
+			[]Problem{{Path: "manifest.cards[0].fetch.data.labelKey", Code: CodeInvalidFormat}}},
+		{"chart points need t and v", "chart", `{"points": {"each": "/x", "t": "/t"}}`,
+			[]Problem{{Path: "manifest.cards[0].fetch.data.points.v", Code: CodeRequired}}},
+		{"chart points max", "chart", `{"points": {"each": "/x", "max": 151, "t": "/t", "v": "/v"}}`,
+			[]Problem{{Path: "manifest.cards[0].fetch.data.points.max", Code: CodeOutOfRange}}},
+		{"gauge items max", "gauge", `{"items": {"each": "/x", "max": 9, "label": "/a", "percent": "/n"}}`,
+			[]Problem{{Path: "manifest.cards[0].fetch.data.items.max", Code: CodeOutOfRange}}},
+		{"chart needs points", "chart", `{"label": "/a"}`,
+			[]Problem{{Path: "manifest.cards[0].fetch.data.points", Code: CodeRequired}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, _, ps := compileView(t, tt.view, tt.data)
+			if !slices.Equal(ps, tt.want) {
+				t.Fatalf("problems %v, want %v", ps, tt.want)
+			}
+		})
 	}
 }
 

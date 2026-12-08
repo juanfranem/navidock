@@ -15,6 +15,7 @@ const (
 	kText fieldKind = iota // text, links and times (CheckValue validates them)
 	kDate                  // YYYY-MM-DD
 	kInt
+	kNumber // a finite number, not rounded
 )
 
 type outField struct {
@@ -27,6 +28,9 @@ type arraySpec struct {
 	name   string
 	max    int
 	fields []outField
+	// keepLast: of more elements than max, the last ones are kept (a time
+	// series ends with its newest point).
+	keepLast bool
 }
 
 type viewShape struct {
@@ -56,6 +60,21 @@ var shapes = map[string]viewShape{
 	"counts": {arrays: []arraySpec{{name: "items", max: 20, fields: []outField{
 		{name: "value", kind: kInt, required: true}, {name: "label"}, {name: "labelKey"}, {name: "url"},
 	}}}},
+	// ADR 0059: round meters. Numbers are not rounded (kNumber).
+	"gauge": {arrays: []arraySpec{{name: "items", max: 8, fields: []outField{
+		{name: "percent", kind: kInt, required: true}, {name: "label"}, {name: "labelKey"},
+		{name: "value", kind: kNumber}, {name: "unit"}, {name: "level"},
+	}}}},
+	// ADR 0059: one series mapped flat; mapValue wraps it as {"series": [...]}
+	// and its points keep the last `max` elements.
+	"chart": {
+		fields: []outField{
+			{name: "label"}, {name: "labelKey"}, {name: "unit"}, {name: "min", kind: kNumber}, {name: "max", kind: kNumber},
+		},
+		arrays: []arraySpec{{name: "points", max: 150, keepLast: true, fields: []outField{
+			{name: "t", required: true}, {name: "v", kind: kNumber, required: true},
+		}}},
+	},
 }
 
 // statShape is integration.Stat.
@@ -67,10 +86,11 @@ type fieldMap struct {
 }
 
 type arrayMap struct {
-	name   string
-	each   []string
-	max    int
-	fields []fieldMap
+	name     string
+	each     []string
+	max      int
+	keepLast bool
+	fields   []fieldMap
 }
 
 // objMap maps a response onto an object of the view (or the stat).
@@ -131,7 +151,7 @@ func compileExpr(raw json.RawMessage, path string, ps *problems) (*expr, bool) {
 
 // compileEach checks {"each": "/p", "max": N, <item fields>}.
 func compileEach(raw json.RawMessage, a arraySpec, path string, ps *problems) (arrayMap, bool) {
-	am := arrayMap{name: a.name, max: a.max}
+	am := arrayMap{name: a.name, max: a.max, keepLast: a.keepLast}
 	obj, ok := object(raw)
 	if !ok || !has(obj, "each") {
 		ps.add(path, CodeInvalidExpression)
@@ -213,12 +233,15 @@ func (m objMap) build(doc any) map[string]any {
 		list, _ := elems.([]any)
 		items := make([]map[string]any, 0, min(len(list), a.max))
 		for _, el := range list {
-			if len(items) == a.max {
+			if len(items) == a.max && !a.keepLast {
 				break
 			}
 			if item, ok := buildItem(a.fields, el); ok {
 				items = append(items, item)
 			}
+		}
+		if len(items) > a.max {
+			items = items[len(items)-a.max:]
 		}
 		out[a.name] = items
 	}
@@ -249,6 +272,8 @@ func (f fieldMap) value(ctx any) (any, bool) {
 	switch f.out.kind {
 	case kInt:
 		return intOf(v)
+	case kNumber:
+		return numberOf(v)
 	case kDate:
 		s, ok := textOf(v)
 		if t, err := time.Parse(time.RFC3339, s); err == nil {
@@ -261,7 +286,11 @@ func (f fieldMap) value(ctx any) (any, bool) {
 
 // mapValue builds the card's value from a decoded response.
 func (c *cardFetch) mapValue(doc any) (integration.Value, error) {
-	data, err := json.Marshal(c.data.build(doc))
+	built := any(c.data.build(doc))
+	if c.spec.View == "chart" {
+		built = map[string]any{"series": []any{built}}
+	}
+	data, err := json.Marshal(built)
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -278,31 +307,40 @@ func (c *cardFetch) mapValue(doc any) (integration.Value, error) {
 	return v, nil
 }
 
-// checkCountLabels checks a `counts` items mapping at install time (ADR
-// 0024): label and labelKey are never both mapped, and a constant labelKey
-// must be one of the plugin's English texts. A labelKey read from the
-// response can only be checked per value (integration.CheckValueWith).
-func checkCountLabels(m objMap, texts map[string]string, path string, ps *problems) {
-	for _, a := range m.arrays {
-		var label, key *expr
-		for _, f := range a.fields {
-			switch f.out.name {
-			case "label":
-				label = f.e
-			case "labelKey":
-				key = f.e
-			}
+// checkLabels checks the label mappings of a view with labels at install
+// time (ADR 0024, ADR 0059): `counts` and `gauge` items, and the top-level
+// fields of `chart`. label and labelKey are never both mapped, and a constant
+// labelKey must be one of the plugin's English texts. A labelKey read from
+// the response can only be checked per value (integration.CheckValueWith).
+func checkLabels(view string, m objMap, texts map[string]string, path string, ps *problems) {
+	switch view {
+	case "counts", "gauge":
+		for _, a := range m.arrays {
+			checkLabelPair(a.fields, texts, path+"."+a.name+".labelKey", ps)
 		}
-		p := path + "." + a.name + ".labelKey"
-		if label != nil && key != nil {
-			ps.add(p, CodeInvalidFormat)
-			continue
+	case "chart":
+		checkLabelPair(m.fields, texts, path+".labelKey", ps)
+	}
+}
+
+func checkLabelPair(fields []fieldMap, texts map[string]string, path string, ps *problems) {
+	var label, key *expr
+	for _, f := range fields {
+		switch f.out.name {
+		case "label":
+			label = f.e
+		case "labelKey":
+			key = f.e
 		}
-		if key != nil && key.kind == exConst {
-			s, ok := key.lit.(string)
-			if _, known := texts[s]; !ok || !known {
-				ps.add(p, integration.CodeMissingLabel)
-			}
+	}
+	if label != nil && key != nil {
+		ps.add(path, CodeInvalidFormat)
+		return
+	}
+	if key != nil && key.kind == exConst {
+		s, ok := key.lit.(string)
+		if _, known := texts[s]; !ok || !known {
+			ps.add(path, integration.CodeMissingLabel)
 		}
 	}
 }

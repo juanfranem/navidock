@@ -287,7 +287,7 @@ func checkMarks(t *testing.T, table string, r refRow, f outField) {
 	if got := strings.HasPrefix(req, "yes"); got != f.required {
 		t.Errorf("ref:%s %q: Required is %q, want required=%v", table, r.key, req, f.required)
 	}
-	wantType := map[fieldKind]string{kText: "text", kInt: "integer", kDate: "date"}[f.kind]
+	wantType := map[fieldKind]string{kText: "text", kInt: "integer", kNumber: "number", kDate: "date"}[f.kind]
 	if !strings.HasPrefix(typ, wantType) {
 		t.Errorf("ref:%s %q: Type is %q, want %s", table, r.key, typ, wantType)
 	}

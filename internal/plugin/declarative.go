@@ -193,9 +193,7 @@ func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, sc
 		ps.add(path+".data", CodeRequired)
 	} else {
 		c.data = compileObject(raw, shapes[spec.View], path+".data", ps)
-		if spec.View == "counts" {
-			checkCountLabels(c.data, texts, path+".data", ps)
-		}
+		checkLabels(spec.View, c.data, texts, path+".data", ps)
 	}
 	if raw, ok := obj["stat"]; ok {
 		if !spec.Stat {
