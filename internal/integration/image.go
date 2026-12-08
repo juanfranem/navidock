@@ -18,9 +18,12 @@ const (
 	MaxImageBytes       = 2 << 20
 	maxConcurrentImages = 2
 	imageCacheTTL       = 5 * time.Second
-	imageDeadline       = 10 * time.Second
 	maxImageEntries     = 32
 )
+
+// imageDeadline bounds one image fetch, the wait for a free slot included;
+// a variable for tests.
+var imageDeadline = 10 * time.Second
 
 // Image error codes (ADR 0047).
 const (
@@ -30,6 +33,9 @@ const (
 	// CodeUnsupportedImage: the upstream answered something that is not a
 	// JPEG, PNG or WebP image.
 	CodeUnsupportedImage = "unsupported_image"
+	// CodeImagesBusy: maxImageEntries image fetches are already running; no
+	// new one is started (not cached).
+	CodeImagesBusy = "busy"
 )
 
 // ImageTargetPattern is what an image target may look like: safe as one path
@@ -99,8 +105,9 @@ func SniffImage(b []byte) string {
 // request, unless card's integration is a built-in Imager offering target
 // for the card and its cached value. The same image is fetched once and
 // shared for imageCacheTTL, failures included; at most maxConcurrentImages
-// upstream requests run at once. ctx only bounds the wait: a fetch that
-// started keeps running and fills the cache.
+// upstream requests run at once, and at most maxImageEntries images are
+// cached or running (busy when all of them run). ctx only bounds the wait: a
+// fetch that started keeps running and fills the cache.
 func (f *Fetcher) Image(ctx context.Context, reg *Registry, card Card, target string) (Image, *ErrorInfo) {
 	imager, ok := reg.Imager(card.Type)
 	if !ok || !slices.Contains(imager.ImageTargets(card, f.Last(reg, card)), target) {
@@ -112,6 +119,10 @@ func (f *Fetcher) Image(ctx context.Context, reg *Registry, card Card, target st
 	c := f.images[key]
 	if c == nil || c.finished && now.Sub(c.at) >= imageCacheTTL {
 		f.pruneImages(now)
+		if len(f.images) >= maxImageEntries {
+			f.mu.Unlock()
+			return Image{}, &ErrorInfo{Code: CodeImagesBusy, At: now.UTC()}
+		}
 		c = &imageCall{done: make(chan struct{})}
 		f.images[key] = c
 		go f.runImage(reg, card, imager, target, c)
@@ -126,7 +137,8 @@ func (f *Fetcher) Image(ctx context.Context, reg *Registry, card Card, target st
 }
 
 // pruneImages drops expired entries and, at the cap, the oldest finished
-// ones, so a new entry fits. Called with f.mu held.
+// ones, so a new entry fits; entries still running are never dropped, so
+// the map may stay full of them. Called with f.mu held.
 func (f *Fetcher) pruneImages(now time.Time) {
 	for k, c := range f.images {
 		if c.finished && now.Sub(c.at) >= imageCacheTTL {
@@ -159,6 +171,7 @@ func (f *Fetcher) runImage(reg *Registry, card Card, imager Imager, target strin
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	c.at, c.finished = f.now(), true
+	f.pruneImages(c.at)
 	if err != nil {
 		c.err = errorInfo(err, c.at)
 	} else {
@@ -171,8 +184,8 @@ var errOtherOrigin = errors.New("image URL is not on the connection's origin")
 
 // fetchImage sends the one request of an image: the client rules of a fetch
 // (outbound guard, TLS skip only for the connection, secret injected only to
-// its origin), no redirects, the image semaphore and deadline, then the size
-// and magic-byte checks. Nothing of the response but the bytes is kept.
+// its origin), no redirects, the image semaphore and the deadline (which
+// also bounds the wait for a slot), then the size and magic-byte checks. Nothing of the response but the bytes is kept.
 func (f *Fetcher) fetchImage(reg *Registry, card Card, imager Imager, target string) (img Image, err error) {
 	defer func() {
 		if p := recover(); p != nil {
@@ -191,10 +204,14 @@ func (f *Fetcher) fetchImage(reg *Registry, card Card, imager Imager, target str
 	if err != nil {
 		return Image{}, err
 	}
-	f.imageSem <- struct{}{}
-	defer func() { <-f.imageSem }()
 	ctx, cancel := context.WithTimeout(context.Background(), imageDeadline)
 	defer cancel()
+	select {
+	case f.imageSem <- struct{}{}:
+		defer func() { <-f.imageSem }()
+	case <-ctx.Done():
+		return Image{}, ctx.Err()
+	}
 	client := f.clientFor(card.Connection, sec)
 	defer client.CloseIdleConnections()
 	// Image endpoints do not redirect; a 3xx is an upstream_status error.

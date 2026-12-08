@@ -53,6 +53,9 @@ func imageHandler(cards *cardIndex, fetcher *integration.Fetcher) http.HandlerFu
 				writeError(w, http.StatusConflict, info.Code, nil)
 			case integration.CodeUnsupportedImage:
 				writeError(w, http.StatusUnsupportedMediaType, info.Code, nil)
+			case integration.CodeImagesBusy:
+				w.Header().Set("Retry-After", "1")
+				writeError(w, http.StatusServiceUnavailable, info.Code, nil)
 			default:
 				body := map[string]any{"error": info.Code}
 				if info.Status != 0 {

@@ -583,3 +583,80 @@ func TestSniffImage(t *testing.T) {
 		}
 	}
 }
+
+// AC3: against a slow upstream, running fetches count towards the cap (new
+// images are refused as busy, never cached), and the deadline also bounds
+// the wait for a slot.
+func TestFetcherImageCapAndDeadlineWithSlowUpstream(t *testing.T) {
+	old := imageDeadline
+	imageDeadline = 300 * time.Millisecond
+	defer func() { imageDeadline = old }()
+	var cur, peak, hits atomic.Int32
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		c := cur.Add(1)
+		for {
+			p := peak.Load()
+			if c <= p || peak.CompareAndSwap(p, c) {
+				break
+			}
+		}
+		<-release
+		cur.Add(-1)
+		_, _ = w.Write(jpegBytes)
+	}))
+	defer srv.Close()
+	defer close(release)
+	n := maxImageEntries + 8
+	titles := make([]string, n)
+	for i := range titles {
+		titles[i] = fmt.Sprintf(`{"title":"t%d"}`, i)
+	}
+	s := newImageSetup(t, srv, nil, nil, imgFake{connFake: connFake{fetch: func(context.Context, Card, Env) (Value, error) {
+		return Value{Data: json.RawMessage(`{"items":[` + strings.Join(titles, ",") + `]}`)}, nil
+	}}})
+	wait(t, s.f.Start(s.card))
+
+	var wg sync.WaitGroup
+	codes := make(chan string, n)
+	start := time.Now()
+	for i := range n {
+		wg.Go(func() {
+			_, info := s.image(t, fmt.Sprintf("t%d", i))
+			if info == nil {
+				codes <- "ok"
+				return
+			}
+			codes <- info.Code
+		})
+	}
+	wg.Wait()
+	close(codes)
+	count := map[string]int{}
+	for c := range codes {
+		count[c]++
+	}
+	if count[CodeImagesBusy] != n-maxImageEntries || count[CodeUpstreamTimeout] != maxImageEntries {
+		t.Errorf("results %v, want %d busy and %d timeouts", count, n-maxImageEntries, maxImageEntries)
+	}
+	if d := time.Since(start); d > 3*time.Second {
+		t.Errorf("waiting for a slot was not bounded by the deadline: %v", d)
+	}
+	if p := peak.Load(); p > maxConcurrentImages {
+		t.Errorf("peak %d upstream requests at once", p)
+	}
+	if h := hits.Load(); h > maxConcurrentImages {
+		t.Errorf("%d upstream requests; queued fetches should time out before sending", h)
+	}
+	if e := s.f.imageEntries(); e > maxImageEntries {
+		t.Errorf("%d entries, cap %d", e, maxImageEntries)
+	}
+	// Busy refusals are not cached: once the timed-out entries expire, a
+	// refused image is fetched.
+	s.clk.add(imageCacheTTL)
+	go func() { release <- struct{}{}; release <- struct{}{} }()
+	if _, info := s.image(t, fmt.Sprintf("t%d", n-1)); info != nil && info.Code == CodeImagesBusy {
+		t.Errorf("still busy after the entries expired: %+v", info)
+	}
+}
