@@ -426,14 +426,17 @@ func TestFetchErrors(t *testing.T) {
 
 func TestPartialData(t *testing.T) {
 	u := newUpstream(t)
-	u.set(func(u *upstream) { u.array = "errors-forbidden-partial.json" })
+	u.set(func(u *upstream) { u.array = "errors-partial.json" })
 	v, err := New().Fetch(context.Background(), card(t, u.srv.URL), env())
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"summary":{"name":"127.0.0.1","state":"ok","usage":{"used":512000,"total":1024000}},` +
-		`"items":[{"name":"disk1","state":"ok","usage":{"used":512000,"total":1024000},"temp":30}]}`
-	if string(v.Data) != want || v.Stat == nil || v.Stat.Value != "50" || v.Stat.Label != "127.0.0.1" {
+	// A nullable field (a disk temperature) failed: GraphQL nulls only that
+	// field, so the rest of the answer still renders. A refused non-null
+	// field such as info would null the whole data instead.
+	want := `{"summary":{"name":"tower","state":"ok","usage":{"used":512000,"total":1024000}},` +
+		`"items":[{"name":"disk1","state":"ok","usage":{"used":512000,"total":1024000}}]}`
+	if string(v.Data) != want || v.Stat == nil || v.Stat.Value != "50" || v.Stat.Label != "tower" {
 		t.Errorf("value = %s %+v, want %s", v.Data, v.Stat, want)
 	}
 }

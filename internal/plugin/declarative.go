@@ -113,7 +113,7 @@ func compile(perms json.RawMessage, cards map[string]json.RawMessage, m integrat
 		if hasConnectionField(spec) {
 			sc.conn = connFields
 		}
-		if c, ok := compileCard(spec, cards[spec.Type], path, sc, d.hosts, denied, &ps); ok {
+		if c, ok := compileCard(spec, cards[spec.Type], path, sc, d.hosts, denied, m.I18n["en"], &ps); ok {
 			d.cards[spec.Type] = c
 		}
 	}
@@ -133,7 +133,7 @@ func hasConnectionField(spec integration.CardSpec) bool {
 	return slices.ContainsFunc(spec.Fields, func(f integration.Field) bool { return f.Type == integration.FieldConnection })
 }
 
-func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, sc scope, hosts []hostPattern, denied func(string) bool, ps *problems) (*cardFetch, bool) {
+func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, sc scope, hosts []hostPattern, denied func(string) bool, texts map[string]string, ps *problems) (*cardFetch, bool) {
 	if raw == nil {
 		ps.add(path, CodeRequired)
 		return nil, false
@@ -175,6 +175,9 @@ func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, sc
 		ps.add(path+".data", CodeRequired)
 	} else {
 		c.data = compileObject(raw, shapes[spec.View], path+".data", ps)
+		if spec.View == "counts" {
+			checkCountLabels(c.data, texts, path+".data", ps)
+		}
 	}
 	if raw, ok := obj["stat"]; ok {
 		if !spec.Stat {

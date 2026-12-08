@@ -21,18 +21,24 @@ type fake struct {
 	version string
 	stat    bool
 	ttl     time.Duration
-	fetch   func(ctx context.Context, card Card, env Env) (Value, error)
+	// view is the card view; empty means "list".
+	view  string
+	fetch func(ctx context.Context, card Card, env Env) (Value, error)
 }
 
 func (f *fake) Manifest() Manifest {
 	texts := map[string]string{"card": "Card"}
+	view := f.view
+	if view == "" {
+		view = "list"
+	}
 	version := f.version
 	if version == "" {
 		version = "1"
 	}
 	return Manifest{
 		ID: "fake", Version: version, Contract: ContractVersion,
-		Cards: []CardSpec{{Type: "fake.card", LabelKey: "card", View: "list", Stat: f.stat, TTL: f.ttl, W: 1, H: 1}},
+		Cards: []CardSpec{{Type: "fake.card", LabelKey: "card", View: view, Stat: f.stat, TTL: f.ttl, W: 1, H: 1}},
 		I18n:  map[string]map[string]string{"en": texts, "es": texts},
 	}
 }
@@ -682,5 +688,17 @@ func TestBackOff(t *testing.T) {
 		if got := backOff(tt.n, tt.ttl); got != tt.want {
 			t.Errorf("backOff(%d, %v) = %v, want %v", tt.n, tt.ttl, got, tt.want)
 		}
+	}
+}
+
+// ADR 0024: a counts labelKey must name a text of the card's own manifest.
+func TestFetcherChecksCountKeysAgainstTheManifest(t *testing.T) {
+	f := &fake{view: "counts", fetch: func(context.Context, Card, Env) (Value, error) {
+		return Value{Data: json.RawMessage(`{"items":[{"labelKey":"card","value":1},{"labelKey":"nope","value":2},{"label":"Movies","value":3}]}`)}, nil
+	}}
+	fr, _ := newTestFetcher(t, f)
+	res := wait(t, fr.Start(card))
+	if res.Value == nil || string(res.Value.Data) != `{"items":[{"labelKey":"card","value":1},{"label":"Movies","value":3}]}` {
+		t.Fatalf("result %+v", res)
 	}
 }

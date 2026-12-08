@@ -45,7 +45,7 @@ func ptr(n int64) *int64 { return &n }
 
 func TestNowPlayingManifest(t *testing.T) {
 	m := New().Manifest()
-	if len(m.Cards) != 2 {
+	if len(m.Cards) != 3 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
 	spec := m.Cards[1]
