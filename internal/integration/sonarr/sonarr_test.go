@@ -3,6 +3,7 @@ package sonarr
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -384,19 +385,11 @@ func TestNotConfigured(t *testing.T) {
 	} {
 		_, err := direct(t, c)
 		var e *integration.Error
-		if !asError(err, &e) || e.Code != integration.CodeNotConfigured {
+		if !errors.As(err, &e) || e.Code != integration.CodeNotConfigured {
 			t.Errorf("%s %s: err = %v", c.Type, c.Options, err)
 		}
 	}
 	if len(u.requests()) != 0 {
 		t.Fatalf("requests = %+v", u.requests())
 	}
-}
-
-func asError(err error, target **integration.Error) bool {
-	e, ok := err.(*integration.Error)
-	if ok {
-		*target = e
-	}
-	return ok
 }
