@@ -1,6 +1,6 @@
 # 0059 — The `gauge` and `chart` views, and history kept by the host
 
-Status: accepted (design for M12d).
+Status: accepted (design for M12d; the view part shipped with M12d, the history recorder with M12e).
 
 ## Context
 ADR 0017 fixed a closed set of host-rendered views, each with a Go checker and a TS reader on shared cases; ADR 0024, 0031 and 0042 added views the same way. The next integrations need two shapes none of them has:
@@ -87,7 +87,7 @@ func (e Env) Record(series string, v float64) []ChartPoint
 - **Pruning**: series of cards no longer in the config go with their cache entry (`Retain`), so in practice memory is bounded by the cards on the dashboard.
 - **Timing**: a sample is taken when a fetch runs, that is at most once per TTL and only while somebody is looking. A sample in the same second as the previous one replaces it. When a sample comes later than `max(3 × TTL, 2 min)` after the previous one (tab hidden, nobody looking, the upstream failing and backing off), a hole is stored between them, so the line is not drawn across time nobody measured.
 - **Restart**: nothing is persisted; the chart starts again from one point.
-- **Plugins** do not get the recorder in M12d. A plugin chart is built from points its upstream already has. A `record` mapping can be added later without a contract change if plugin authors ask for it.
+- **Plugins** do not get the recorder. A plugin chart is built from points its upstream already has. A `record` mapping can be added later without a contract change if plugin authors ask for it.
 
 ### Plugin shapes (ADR 0022)
 - `gauge`: array `items` (max 8) with `percent` (integer, required), `label`, `labelKey`, `value` (number), `unit`, `level`.
