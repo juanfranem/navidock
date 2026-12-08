@@ -98,11 +98,12 @@
 		.figure {
 			gap: 0.125rem;
 		}
+		/* Scale with the row so the whole value fits whatever the font. */
 		.row .value {
-			font-size: 0.875rem;
+			font-size: clamp(0.625rem, 22cqi, 0.875rem);
 		}
 		.unit {
-			font-size: 0.75rem;
+			font-size: clamp(0.5rem, 17cqi, 0.75rem);
 		}
 	}
 </style>
