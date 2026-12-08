@@ -9,7 +9,10 @@ export type FieldType =
 	| 'boolean'
 	| 'select'
 	| 'list'
-	/** Value: the id of a connection of the same integration (ADR 0023). */
+	/**
+	 * Value: the id of a connection of the same integration (ADR 0023), or of
+	 * `Field.integration` when set (ADR 0060).
+	 */
 	| 'connection';
 
 export interface Choice {
@@ -35,6 +38,8 @@ export interface Field {
 	import?: 'youtube-takeout';
 	/** Text: the form searches the value by name in a built-in list (M13c). */
 	search?: 'aemet-municipality';
+	/** Connection field: the integration whose connections it lists (ADR 0060). */
+	integration?: string;
 	default?: unknown;
 }
 
@@ -195,7 +200,8 @@ function parseManifest(v: unknown): Manifest | null {
 	const cards = v.cards
 		.map(parseCard)
 		.filter((c): c is CardSpec => c !== null)
-		.filter((c) => connection || !c.fields.some((f) => f.type === 'connection'));
+		// A field naming an integration (ADR 0060) uses that integration's connections.
+		.filter((c) => connection || !c.fields.some((f) => f.type === 'connection' && !f.integration));
 	const i18n: Manifest['i18n'] = {};
 	if (isObject(v.i18n)) {
 		for (const [loc, texts] of Object.entries(v.i18n)) {

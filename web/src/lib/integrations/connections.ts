@@ -1,6 +1,6 @@
 // Pure helpers of the Connections dialog (M4d3, ADR 0023).
 import type { SecretStatus } from '#lib/api/connections.js';
-import type { CardSpec, ConnectionSpec } from '#lib/api/integrations.js';
+import type { CardSpec, ConnectionSpec, Field } from '#lib/api/integrations.js';
 import type { SecretBinding, SecretChange } from '#lib/edit/editor.svelte.js';
 import type { Connection, ConfigDocument, Problem } from '#lib/config/types.js';
 import { validateOptions } from './fields.js';
@@ -118,4 +118,33 @@ export function usedBy(
 					n++;
 			}
 	return n;
+}
+
+/**
+ * The problems of a card's connection fields against the draft's connections,
+ * as the server reports them: a field accepts the connections of
+ * `field.integration`, else of the card's own integration (`own`), else
+ * `unknown_connection`; and a card whose connection fields all name an
+ * integration and are all optional needs at least one of them (`required`
+ * on each, ADR 0060).
+ */
+export function connectionProblems(
+	fields: Field[],
+	options: Record<string, unknown>,
+	conns: readonly { id: string; integration: string }[],
+	own: string
+): Problem[] {
+	const problems: Problem[] = [];
+	const named = fields.filter((f) => f.type === 'connection' && f.integration);
+	const filled = (f: Field) => typeof options[f.key] === 'string' && options[f.key] !== '';
+	for (const f of fields) {
+		const v = options[f.key];
+		if (f.type !== 'connection' || typeof v !== 'string' || v === '') continue;
+		const want = f.integration ?? own;
+		if (!conns.some((c) => c.id === v && c.integration === want))
+			problems.push({ path: `options.${f.key}`, code: 'unknown_connection' });
+	}
+	if (named.length > 0 && named.every((f) => !f.required && !filled(f)))
+		for (const f of named) problems.push({ path: `options.${f.key}`, code: 'required' });
+	return problems;
 }
