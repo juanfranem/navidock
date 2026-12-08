@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "message": "Forbidden resource",
+      "path": ["array"],
+      "extensions": { "code": "FORBIDDEN" }
+    }
+  ],
+  "data": null
+}

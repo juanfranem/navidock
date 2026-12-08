@@ -1,0 +1,12 @@
+{
+  "data": {
+    "array": {
+      "state": "STOPPED",
+      "capacity": { "kilobytes": { "free": "0", "used": "0", "total": "0" } },
+      "parities": [],
+      "disks": [{ "name": "disk1", "status": "DISK_OK", "temp": null, "fsSize": null, "fsUsed": null }],
+      "caches": []
+    },
+    "info": { "os": { "hostname": "tower" } }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "data": {
+    "array": {
+      "state": "STARTED",
+      "capacity": {
+        "kilobytes": { "free": "4296875000", "used": "7421875000", "total": "11718750000" }
+      },
+      "parities": [
+        { "name": "parity", "status": "DISK_OK", "temp": 36, "fsSize": null, "fsUsed": null }
+      ],
+      "disks": [
+        { "name": "disk1", "status": "DISK_OK", "temp": 34, "fsSize": 3906250000, "fsUsed": 3027343750 },
+        { "name": "disk2", "status": "DISK_OK", "temp": null, "fsSize": "3906250000", "fsUsed": "2343750000" },
+        { "name": "disk3", "status": "DISK_DSBL", "temp": 41, "fsSize": "3906250000", "fsUsed": "2050781250" },
+        { "name": "disk4", "status": "DISK_NP", "temp": null, "fsSize": null, "fsUsed": null }
+      ],
+      "caches": [
+        { "name": "cache", "status": "DISK_OK", "temp": 45, "fsSize": 976562500, "fsUsed": 341796875 },
+        { "name": "cache2", "status": "DISK_NEW", "temp": 44, "fsSize": 0, "fsUsed": 0 }
+      ]
+    },
+    "info": { "os": { "hostname": "tower" } }
+  }
+}

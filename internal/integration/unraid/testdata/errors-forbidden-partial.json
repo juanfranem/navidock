@@ -1,0 +1,19 @@
+{
+  "errors": [
+    {
+      "message": "Forbidden resource",
+      "path": ["info"],
+      "extensions": { "code": "FORBIDDEN" }
+    }
+  ],
+  "data": {
+    "array": {
+      "state": "STARTED",
+      "capacity": { "kilobytes": { "free": "500", "used": "500", "total": "1000" } },
+      "parities": [],
+      "disks": [{ "name": "disk1", "status": "DISK_OK", "temp": 30, "fsSize": "1000", "fsUsed": "500" }],
+      "caches": []
+    },
+    "info": null
+  }
+}
