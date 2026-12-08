@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+	<!-- An invented front-yard camera view, drawn for the screenshots. -->
+	<defs>
+		<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#9fc3df" />
+			<stop offset="1" stop-color="#dfe9ef" />
+		</linearGradient>
+		<linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#7fa35a" />
+			<stop offset="1" stop-color="#55773a" />
+		</linearGradient>
+	</defs>
+	<rect width="640" height="360" fill="url(#sky)" />
+	<ellipse cx="120" cy="70" rx="70" ry="18" fill="#f4f7f9" opacity="0.8" />
+	<ellipse cx="470" cy="50" rx="90" ry="20" fill="#f4f7f9" opacity="0.7" />
+	<path d="M0 190 L640 170 L640 360 L0 360 Z" fill="url(#lawn)" />
+	<path d="M300 360 L360 360 L420 182 L392 183 Z" fill="#c9bfae" />
+	<g>
+		<rect x="380" y="70" width="260" height="120" fill="#e8dccb" />
+		<path d="M360 78 L510 10 L660 78 Z" fill="#8a5a44" />
+		<rect x="420" y="112" width="38" height="70" fill="#5b4636" />
+		<circle cx="451" cy="148" r="2.5" fill="#d9c27a" />
+		<rect x="490" y="104" width="62" height="44" fill="#a9c6d8" stroke="#f7f3ec" stroke-width="5" />
+		<rect x="572" y="104" width="50" height="44" fill="#a9c6d8" stroke="#f7f3ec" stroke-width="5" />
+		<rect x="410" y="180" width="58" height="8" fill="#b9ad9b" />
+	</g>
+	<g fill="#6d4c33">
+		<rect x="0" y="196" width="6" height="40" />
+		<rect x="40" y="195" width="6" height="40" />
+		<rect x="80" y="194" width="6" height="40" />
+		<rect x="120" y="193" width="6" height="40" />
+		<rect x="160" y="192" width="6" height="40" />
+		<rect x="200" y="191" width="6" height="40" />
+		<rect x="0" y="204" width="210" height="5" />
+		<rect x="0" y="220" width="210" height="5" />
+	</g>
+	<rect x="236" y="120" width="12" height="90" fill="#6b4a32" />
+	<circle cx="242" cy="105" r="46" fill="#4f7a3a" />
+	<circle cx="214" cy="126" r="30" fill="#5d8a44" />
+	<circle cx="270" cy="124" r="32" fill="#567f3f" />
+	<ellipse cx="520" cy="300" rx="60" ry="14" fill="#4c6a33" opacity="0.6" />
+	<ellipse cx="90" cy="320" rx="80" ry="16" fill="#4c6a33" opacity="0.5" />
+	<rect x="540" y="200" width="70" height="26" rx="4" fill="#3b4a5a" />
+	<rect x="548" y="186" width="50" height="18" rx="4" fill="#4d5f72" />
+	<circle cx="556" cy="228" r="7" fill="#20262d" />
+	<circle cx="596" cy="228" r="7" fill="#20262d" />
+</svg>

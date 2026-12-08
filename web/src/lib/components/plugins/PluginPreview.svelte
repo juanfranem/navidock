@@ -208,7 +208,8 @@
 		background: var(--card-bg);
 		font-size: 0.8125rem;
 	}
-	.legend {
+	/* Not .hint's negative margin, which pulled it over the host list. */
+	.hint.legend {
 		margin: 0.25rem 0 0;
 		font-size: 0.75rem;
 	}
