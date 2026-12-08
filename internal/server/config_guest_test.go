@@ -106,11 +106,15 @@ func TestConfigForGuests(t *testing.T) {
 			h, store := guestServer(t, tt.gate, tt.private)
 			stored, storedTag := store.Get()
 			doc, res := getDoc(t, h)
+			redacted := res.Header().Get("X-NaviDock-Redacted")
 			if tt.full {
-				if res.Body.String() != string(stored) || res.Header().Get("ETag") != storedTag {
-					t.Fatalf("writer got a different document:\n%s", res.Body)
+				if res.Body.String() != string(stored) || res.Header().Get("ETag") != storedTag || redacted != "" {
+					t.Fatalf("writer got a different document (redacted %q):\n%s", redacted, res.Body)
 				}
 				return
+			}
+			if redacted != "1" {
+				t.Errorf("X-NaviDock-Redacted = %q, want 1", redacted)
 			}
 			body := res.Body.String()
 			for _, leak := range []string{"192.168.1.10", "insecureTls"} {
@@ -144,6 +148,64 @@ func TestConfigForGuests(t *testing.T) {
 			head := do(t, h, http.MethodHead, "/api/config")
 			if head.Body.Len() != 0 || head.Header().Get("ETag") != etag {
 				t.Errorf("HEAD: body %q, ETag %q, want empty and %q", head.Body, head.Header().Get("ETag"), etag)
+			}
+		})
+	}
+}
+
+// The real gate (login on, guest view on, Remote-User trusted from
+// 10.0.0.2) decides who gets the full document.
+func TestConfigForGuestsRealGate(t *testing.T) {
+	trusted, err := ParseTrustedProxies("10.0.0.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat := integrationtest.Catalog()
+	store, err := config.Load(t.TempDir(), config.WithIntegrations(cat))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, etag := store.Get()
+	if _, _, err = store.Replace(etag, guestDoc(t)); err != nil {
+		t.Fatal(err)
+	}
+	h, cookie := enabledServer(t, Options{Config: store, Integrations: cat, AuthHeader: "Remote-User", TrustedProxies: trusted},
+		`{"enabled":true,"guestView":true,"admin":{"username":"Admin","password":"password1"}}`)
+	stored, _ := store.Get()
+	user := map[string]string{"Remote-User": "ana"}
+	tests := []struct {
+		name    string
+		peer    string
+		headers map[string]string
+		cookie  bool
+		full    bool
+	}{
+		{"no cookie", "10.0.0.1", nil, false, false},
+		{"valid session", "10.0.0.1", nil, true, true},
+		{"proxy header from the trusted proxy", "10.0.0.2", user, false, true},
+		{"proxy header from another peer", "192.168.1.5", user, false, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/config", nil)
+			req.Host = "localhost"
+			req.RemoteAddr = tt.peer + ":40000"
+			for k, v := range tt.headers {
+				req.Header.Set(k, v)
+			}
+			if tt.cookie {
+				req.AddCookie(cookie)
+			}
+			res := httptest.NewRecorder()
+			h.ServeHTTP(res, req)
+			wantStatus(t, res, http.StatusOK, "")
+			full := res.Body.String() == string(stored)
+			redacted := res.Header().Get("X-NaviDock-Redacted") == "1"
+			if full != tt.full || redacted == tt.full {
+				t.Fatalf("full = %v, redacted header = %v, want full %v", full, redacted, tt.full)
+			}
+			if !tt.full && strings.Contains(res.Body.String(), "192.168.1.10") {
+				t.Fatalf("guest got the URL:\n%s", res.Body)
 			}
 		})
 	}

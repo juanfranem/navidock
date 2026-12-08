@@ -29,6 +29,8 @@ func configHandler(store *config.Store, cat *integration.Catalog, sec *secrets.S
 					writeError(w, http.StatusInternalServerError, "internal", nil)
 					return
 				}
+				// Tells the UI this copy is read-only: never edited, saved or exported.
+				w.Header().Set("X-NaviDock-Redacted", "1")
 			}
 			if r.Method == http.MethodHead {
 				body = nil
