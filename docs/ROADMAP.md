@@ -61,7 +61,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M9c | Release 1.0: plugin author guide | M8f, M9a | done |
 | M9d | Release 1.0: versioning, release automation, GHCR image & binaries | M0 | done |
 | M9e | Release 1.0: release checklist & 1.0.0 tag | M8f, M9a, M9b, M9c, M9d | done |
-| M10a | Docs: card gallery with a screenshot of every card | M9b | doing |
+| M10a | Docs: card gallery with a screenshot of every card | M9b | done |
 | M10b | Docs: card styles & views gallery for plugin authors | M10a | todo |
 | M10c | Docs: one page per integration | M10a | todo |
 | M10d | Docs: example dashboards to import | M10a | todo |
@@ -188,7 +188,7 @@ Designed and split: docs are Markdown in `docs/` checked by offline Go tests (li
 
 ## M10 — Documentation: cards with pictures
 Today the integrations page is text only: no card has a screenshot. Screenshots come from the existing `make screenshots` script (canned data, ADR 0054), so they are regenerated, never hand-made.
-- **M10a — Card gallery**: a new user page listing every card type (link and all built-in integration cards) with a screenshot, what it is for and its options; the screenshot script shoots one image per card type; a docs test fails when a built-in card type has no screenshot.
+- **M10a — Card gallery** ([spec](specs/m10a-card-gallery.md), done): a new user page listing every card type (link and all built-in integration cards) with a screenshot, what it is for and its options; the screenshot script shoots one image per card type; a docs test fails when a built-in card type has no screenshot.
 - **M10b — Card styles & views gallery**: Compact, Tile, Glance and list sections side by side in the user guide; in the plugin guide, every host view a plugin can use with a screenshot and the JSON value that produces it.
 - **M10c — One page per integration**: split `docs/user/integrations.md` into a page per integration (screenshot, connection steps, key permissions, options table, refresh time, what guests see); old anchors keep working.
 - **M10d — Example dashboards**: importable config files (media, home, server) with a screenshot each, checked by a test that they load with the current schema.

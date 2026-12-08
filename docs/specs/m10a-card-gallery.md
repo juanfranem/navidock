@@ -20,7 +20,7 @@ A reader can see what every card looks like before adding it: one user page list
 - `web/screenshots/`: a new `cards.ts` spec (same Playwright config) seeds one board whose only section holds the card under test, answers `/api/values` from a new `fixtures/cards.json` keyed by card type, and screenshots the card element (`locator.screenshot`), not the page. One test per card type, generated from the fixture keys, so adding a card means adding a fixture.
 - Cards with images (`frigate.camera`, thumbnails) reuse the canned `camera.svg` route answer already in `lib.ts`.
 - The Go test reads card types and field keys from `builtin.All()` manifests, as `TestBuiltinCardsDocumented` does.
-- Section anchors in `cards.md` are the card type with dots as hyphens (`## jellyfin.latest` slug), so M10c can link to them.
+- Section anchors in `cards.md`: GitHub and the docs site drop the dots of a heading, so `jellyfin.latest` is `#jellyfinlatest` and `jellyfin.now-playing` is `#jellyfinnow-playing`; M10c links with those.
 
 ## Security considerations
 None: docs and a test-only script. The screenshot guard keeps blocking every outbound request.
