@@ -1,6 +1,8 @@
-// Package unraid is the built-in "Unraid" integration (M7b, M7c): the array
-// and its disks, the Docker containers and the VMs of an Unraid server, read through the Unraid GraphQL API with
-// constant read-only queries (ADR 0041). The API key is a connection secret
+// Package unraid is the built-in "Unraid" integration (M7b, M7c, M7d): the
+// array and its disks, the Docker containers and the VMs of an Unraid server,
+// read through the Unraid GraphQL API with constant read-only queries (ADR
+// 0041); containers and VMs can be started and stopped by signed-in users
+// through constant mutations (ADR 0043). The API key is a connection secret
 // the host injects as the `x-api-key` header (ADR 0023); this package never
 // sees it.
 package unraid
@@ -20,8 +22,8 @@ import (
 
 const maxBodyBytes = 1 << 20
 
-// The only requests this package sends: constant read queries, no user text
-// and no variables (ADR 0041).
+// The read requests: constant queries, no user text and no variables (ADR
+// 0041). The only other requests are the mutations of actions.go.
 const (
 	arrayQuery = `query { array { state capacity { kilobytes { free used total } } ` +
 		`parities { name status temp fsSize fsUsed } ` +
@@ -31,7 +33,7 @@ const (
 	testQuery = `query { info { os { hostname } } }`
 )
 
-// Unraid implements integration.Integration and ConnectionTester.
+// Unraid implements integration.Integration, ConnectionTester and Actor.
 type Unraid struct{}
 
 // New returns the Unraid integration.
@@ -207,7 +209,16 @@ func query(ctx context.Context, env integration.Env, base *url.URL, q string, ou
 // post sends q to {base}/graphql, decodes the answer's data into out and
 // returns its GraphQL errors; the error is for HTTP and decoding failures.
 func post(ctx context.Context, env integration.Env, base *url.URL, q string, out any) ([]gqlError, error) {
-	body, err := json.Marshal(map[string]string{"query": q})
+	return postVars(ctx, env, base, q, nil, out)
+}
+
+// postVars is post with GraphQL variables (M7d mutations): values travel
+// JSON-encoded next to the constant document, never inside it.
+func postVars(ctx context.Context, env integration.Env, base *url.URL, q string, vars map[string]string, out any) ([]gqlError, error) {
+	body, err := json.Marshal(struct {
+		Query     string            `json:"query"`
+		Variables map[string]string `json:"variables,omitempty"`
+	}{q, vars})
 	if err != nil {
 		return nil, err
 	}
