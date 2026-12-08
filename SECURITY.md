@@ -9,4 +9,4 @@ Please **do not open a public issue**. Use GitHub's private reporting instead:
 Include the affected version, steps to reproduce and the impact. You should get a first answer within 7 days.
 
 ## Supported versions
-Until 1.0, only the latest release receives security fixes.
+Security fixes go to the latest minor release line (for example 1.2.x): upgrade to its newest patch release. Older minor lines get no fixes ([ADR 0051](docs/adr/0051-versioning.md)).

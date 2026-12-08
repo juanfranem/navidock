@@ -59,7 +59,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M9b | Release 1.0: screenshots | M9a | done |
 | M9c | Release 1.0: plugin author guide | M8f, M9a | done |
 | M9d | Release 1.0: versioning, release automation, GHCR image & binaries | M0 | done |
-| M9e | Release 1.0: release checklist & 1.0.0 tag | M8f, M9a, M9b, M9c, M9d | todo |
+| M9e | Release 1.0: release checklist & 1.0.0 tag | M8f, M9a, M9b, M9c, M9d | doing |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).

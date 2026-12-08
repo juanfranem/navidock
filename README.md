@@ -1,10 +1,12 @@
 # NaviDock
 
+[![Latest release](https://img.shields.io/github/v/release/juanfranem/navidock?sort=semver)](https://github.com/juanfranem/navidock/releases/latest) [![CI](https://github.com/juanfranem/navidock/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/juanfranem/navidock/actions/workflows/ci.yml)
+
 A lightweight, self-hosted dashboard for your homelab: shortcuts, *arr apps, Jellyfin, Home Assistant, Frigate cameras, Unraid, weather, news and more — all configurable from the web UI. One small binary or Docker image, no database, comfortable on a Raspberry Pi or Unraid. Inspired by Heimdall, Homarr, Dashy and Glance. MIT licensed.
 
 ![A NaviDock board with media, home, server, link and news cards](docs/images/dashboard-light.png)
 
-> The first release (1.0.0) is not out yet; see the [roadmap](docs/ROADMAP.md). The docs on `main` describe that upcoming release. Once released, the docs of each release are at its tag: `https://github.com/juanfranem/navidock/tree/vX.Y.Z/docs/user`.
+Install: `docker pull ghcr.io/juanfranem/navidock:1` (amd64, arm64, arm/v7) or a binary from the [releases page](https://github.com/juanfranem/navidock/releases). The docs on `main` may describe unreleased changes; the docs of each release are at its tag: `https://github.com/juanfranem/navidock/tree/vX.Y.Z/docs/user`.
 
 ## Features
 - **Boards, sections and link cards** with drag and drop (mouse, touch and keyboard), card styles and list sections — [Dashboards](docs/user/dashboards.md)

@@ -19,13 +19,23 @@ body:
     id: version
     attributes:
       label: NaviDock version
+      description: Shown in the dashboard footer ("Server online · version …"), or run `navidock -version`.
     validations:
       required: true
   - type: dropdown
     id: install
     attributes:
       label: Installation
-      options: [Docker, Unraid, Binary, Other]
+      options: [Docker, Docker Compose, Unraid, Binary, Built from source, Other]
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: e.g. linux/amd64, Raspberry Pi 4 (linux/arm64), Unraid 7, Windows 11
+    validations:
+      required: true
   - type: textarea
     id: logs
     attributes:
