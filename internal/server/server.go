@@ -120,6 +120,8 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t.protected("/api/values", valuesHandler(cards, values, access, t.canWrite))
 	acts := &actionHandler{cards: cards, fetcher: values, access: access, proxies: opts.TrustedProxies, limiter: newActionLimiter(opts.Now), refusals: newActionLimiter(opts.Now)}
 	t.writeOnly("/api/cards/{cardId}/action", acts.serve)
+	// Camera images are write class (ADR 0033 Q7 = B, ADR 0047).
+	t.writeOnly("/api/cards/{cardId}/image", imageHandler(cards, values))
 	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes}
 	t.writeOnly("/api/connections/{id}/secret", conns.secret)
 	t.writeOnly("/api/connections/{id}/test", conns.test)

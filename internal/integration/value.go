@@ -93,6 +93,8 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 		out.Data, err = checkStatus(v.Data)
 	case "entities":
 		out.Data, err = checkEntities(v.Data)
+	case "image":
+		out.Data, err = checkImage(v.Data)
 	default:
 		return Value{}, invalidValue("unknown view %q", view)
 	}
@@ -129,16 +131,23 @@ type listItem struct {
 	Time     string `json:"time,omitempty"`
 	Summary  string `json:"summary,omitempty"`
 	Level    string `json:"level,omitempty"`
-	// Image is a YouTube thumbnail (M7e, Q1 = B); see ThumbnailPattern.
+	// Image is a YouTube thumbnail (M7e, Q1 = B; see ThumbnailPattern) or a
+	// card image reference (ADR 0047; see CardImagePattern).
 	Image string `json:"image,omitempty"`
 }
 
-// ThumbnailPattern is the only image a `list` item may carry (M7e): a
+// ThumbnailPattern is one of the two images a `list` item may carry (M7e): a
 // YouTube thumbnail of a well-formed video id, the exact form the maintainer
 // approved (Q1 = B). Any other value is dropped, so no integration or plugin
 // can make viewers' browsers load images from another host. The UI reader
 // (web/src/lib/integrations/views.ts) uses the same pattern.
 var ThumbnailPattern = regexp.MustCompile(`^https://i\.ytimg\.com/vi/[A-Za-z0-9_-]{11}/mqdefault\.jpg$`)
+
+// CardImagePattern is the other: a reference to an image target of the
+// item's own card, served by NaviDock at /api/cards/<card id>/image?target=…
+// (ADR 0047). Values are shared by identical cards, so the card id is added
+// by the UI. Same pattern as the UI's CARD_IMAGE.
+var CardImagePattern = regexp.MustCompile(`^card-image:[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
 func checkList(raw json.RawMessage, texts map[string]string) (json.RawMessage, error) {
 	var in struct {
@@ -171,7 +180,7 @@ func checkList(raw json.RawMessage, texts map[string]string) (json.RawMessage, e
 		if !slices.Contains(Levels, it.Level) {
 			it.Level = ""
 		}
-		if !ThumbnailPattern.MatchString(it.Image) {
+		if !ThumbnailPattern.MatchString(it.Image) && !CardImagePattern.MatchString(it.Image) {
 			it.Image = ""
 		}
 		items = append(items, it)
@@ -179,6 +188,29 @@ func checkList(raw json.RawMessage, texts map[string]string) (json.RawMessage, e
 	return json.Marshal(struct {
 		Items []listItem `json:"items"`
 	}{items})
+}
+
+// imageData is the `image` view (ADR 0047): one image of the card, named by
+// its target; the UI loads it from the card's image route.
+type imageData struct {
+	Target string `json:"target"`
+	Alt    string `json:"alt,omitempty"`
+}
+
+// checkImage checks the `image` view: a target that ImageTargetPattern
+// accepts, else invalid_value; alt is plain text.
+func checkImage(raw json.RawMessage) (json.RawMessage, error) {
+	var in struct {
+		Target *string `json:"target"`
+		Alt    string  `json:"alt"`
+	}
+	if err := decodeData(raw, &in); err != nil {
+		return nil, err
+	}
+	if in.Target == nil || !ImageTargetPattern.MatchString(*in.Target) {
+		return nil, invalidValue("image: bad target")
+	}
+	return json.Marshal(imageData{Target: *in.Target, Alt: cleanText(in.Alt, 100)})
 }
 
 type progressItem struct {

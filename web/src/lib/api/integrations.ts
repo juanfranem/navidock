@@ -36,7 +36,7 @@ export interface Field {
 	default?: unknown;
 }
 
-export type View = 'list' | 'forecast' | 'progress' | 'status' | 'counts' | 'entities';
+export type View = 'list' | 'forecast' | 'progress' | 'status' | 'counts' | 'entities' | 'image';
 
 const VIEWS: readonly string[] = [
 	'list',
@@ -44,7 +44,8 @@ const VIEWS: readonly string[] = [
 	'progress',
 	'status',
 	'counts',
-	'entities'
+	'entities',
+	'image'
 ] satisfies View[];
 
 export interface CardSpec {

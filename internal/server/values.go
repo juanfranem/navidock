@@ -102,7 +102,7 @@ type indexedCard struct {
 // cardIndex maps the ids of integration cards to what to fetch, rebuilt
 // only when the stored document (by ETag), the catalog or the secrets (by
 // generation) change; a rebuild also drops cached values no card uses any
-// more.
+// more. One index is shared by the values and image routes.
 type cardIndex struct {
 	store   *config.Store
 	cat     *integration.Catalog
