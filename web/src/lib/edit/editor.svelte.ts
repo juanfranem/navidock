@@ -137,6 +137,12 @@ export class Editor {
 					: { kind: 'http', status: e.kind === 'http' ? e.status : 0 };
 			return false;
 		}
+		// The guest copy means this browser lost write access: never save
+		// over its ETag (ADR 0049).
+		if (res.redacted) {
+			this.failure = { kind: 'unauthenticated' };
+			return false;
+		}
 		this.#etag = res.etag;
 		return this.save();
 	}

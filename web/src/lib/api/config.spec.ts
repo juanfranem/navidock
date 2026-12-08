@@ -12,8 +12,19 @@ function reply(status: number, body: string, headers: Record<string, string> = {
 describe('getConfig', () => {
 	it('returns the document, raw body and etag', async () => {
 		const f = reply(200, raw, { ETag: '"abc"' });
-		expect(await getConfig(f)).toEqual({ ok: true, doc, raw, etag: '"abc"' });
+		expect(await getConfig(f)).toEqual({
+			ok: true,
+			doc,
+			raw,
+			etag: '"abc"',
+			redacted: false
+		});
 		expect(f).toHaveBeenCalledWith('/api/config', expect.objectContaining({ cache: 'no-store' }));
+	});
+
+	it('flags the guest copy (ADR 0049)', async () => {
+		const f = reply(200, raw, { ETag: '"guest-1"', 'X-NaviDock-Redacted': '1' });
+		expect(await getConfig(f)).toMatchObject({ ok: true, etag: '"guest-1"', redacted: true });
 	});
 
 	it('reports http errors', async () => {
@@ -39,7 +50,13 @@ describe('getConfig', () => {
 describe('putConfig', () => {
 	it('sends JSON with If-Match and returns the stored document', async () => {
 		const f = reply(200, raw, { ETag: '"new"' });
-		expect(await putConfig(doc, '"old"', f)).toEqual({ ok: true, doc, raw, etag: '"new"' });
+		expect(await putConfig(doc, '"old"', f)).toEqual({
+			ok: true,
+			doc,
+			raw,
+			etag: '"new"',
+			redacted: false
+		});
 		expect(f).toHaveBeenCalledWith(
 			'/api/config',
 			expect.objectContaining({

@@ -14,6 +14,8 @@ With login on and the guest view enabled, a guest can still see the dashboard la
 - [x] AC4: the guest response has `Cache-Control: no-store` and an ETag different from the stored one; `HEAD` sends the same ETag and no body (`TestConfigForGuests`).
 - [x] AC5: the redacted document is never saved: a guest `PUT` is 401 and a writer `PUT` with the guest ETag is 412; the stored document is unchanged (`TestGuestConfigIsNeverSaved`).
 - [x] AC6: e2e: a guest's `/api/config` contains neither the Frigate address nor the camera name, the connection is `{id, integration, name, options: {}}`, and the guest dashboard still shows the section title and the "Sign in to see this card" cards (`frigate.e2e.ts`).
+- [x] AC7: the guest copy carries `X-NaviDock-Redacted: 1` (full copies do not); the real gate decides: no cookie → redacted, valid session → full, proxy header from the trusted proxy → full, from another peer → redacted (`TestConfigForGuestsRealGate`).
+- [x] AC8: the UI never edits, overwrites, imports or exports from a redacted copy, and asks for the session again (once) when one arrives while it thinks it may edit (Vitest `config.spec`, `editor.spec`, `state.spec`; e2e "a page that still thinks it is signed in never edits the guest copy").
 
 ## Design notes
 `internal/server/config_guest.go`: `guestConfig(body, registry)` decodes the stored document, blanks connection options and `insecureTls` and the options of cards whose installed integration is `Private`, encodes it like the store (indented) and returns it with ETag `"guest-<sha256[:16]>"`. `configHandler` calls it when `canWrite` refuses the request.

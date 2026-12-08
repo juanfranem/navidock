@@ -6,9 +6,14 @@ export type ApiError =
 	| { kind: 'invalid'; code: string; details: Problem[] }
 	| { kind: 'http'; status: number };
 
-/** raw is the exact response body, used for export without re-serialising. */
+/**
+ * raw is the exact response body, used for export without re-serialising.
+ * redacted: the server sent the guest copy (no connection URLs or private
+ * card options, ADR 0049); it must never be edited, saved or exported.
+ */
 export type ConfigResult =
-	{ ok: true; doc: ConfigDocument; raw: string; etag: string } | { ok: false; error: ApiError };
+	| { ok: true; doc: ConfigDocument; raw: string; etag: string; redacted: boolean }
+	| { ok: false; error: ApiError };
 
 async function toResult(res: Response): Promise<ConfigResult> {
 	if (res.ok) {
@@ -17,7 +22,8 @@ async function toResult(res: Response): Promise<ConfigResult> {
 			ok: true,
 			doc: JSON.parse(raw) as ConfigDocument,
 			raw,
-			etag: res.headers.get('ETag') ?? ''
+			etag: res.headers.get('ETag') ?? '',
+			redacted: res.headers.get('X-NaviDock-Redacted') === '1'
 		};
 	}
 	if (res.status === 401) return { ok: false, error: { kind: 'unauthenticated' } };

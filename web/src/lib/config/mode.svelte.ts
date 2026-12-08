@@ -3,6 +3,7 @@
 // the user clicks "Edit", so the view-only page never downloads it.
 import type { Component } from 'svelte';
 import type { Editor } from '#lib/edit/editor.svelte.js';
+import { configState } from './state.svelte.js';
 
 export const editMode = $state<{
 	editor: Editor | null;
@@ -18,7 +19,8 @@ export const editMode = $state<{
 }>({ editor: null, View: null, loading: false, failed: false, openConnections: null });
 
 export async function startEditing(opts: { connection?: string } = {}): Promise<void> {
-	if (editMode.editor || editMode.loading) return;
+	// Never from the guest copy (ADR 0049): it lacks connection URLs and options.
+	if (editMode.editor || editMode.loading || configState.redacted) return;
 	editMode.openConnections = opts.connection ?? null;
 	editMode.loading = true;
 	editMode.failed = false;

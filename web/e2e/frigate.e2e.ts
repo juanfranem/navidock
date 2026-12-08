@@ -532,6 +532,39 @@ test.describe('with login on', () => {
 			'Sign in to see this card'
 		);
 	});
+
+	test('a page that still thinks it is signed in never edits the guest copy (#81)', async ({
+		page,
+		request
+	}) => {
+		await seedCards(request, false, { camera: true });
+		await signIn(page);
+		await page.context().clearCookies();
+		// The session expired, but the page's session answer is old: it still
+		// names a user, while /api/config sends the guest copy.
+		let sessions = 0;
+		await page.route('/api/auth/session', (route) => {
+			sessions++;
+			return route.fulfill({
+				json: {
+					enabled: true,
+					guestView: true,
+					user: { name: USER, source: 'session' },
+					sso: null
+				}
+			});
+		});
+		const config = page.waitForResponse('/api/config');
+		await page.goto('/');
+		expect((await config).headers()['x-navidock-redacted']).toBe('1');
+		await expect(page.getByRole('heading', { name: 'Cameras' })).toBeVisible();
+		// The guest copy asks for the session again, once, and offers no editing.
+		await expect.poll(() => sessions).toBe(2);
+		await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0);
+		await page.waitForTimeout(500);
+		expect(sessions).toBe(2);
+	});
 });
 
 /** Turns login on with guest view, which signs the page's cookie jar in. */

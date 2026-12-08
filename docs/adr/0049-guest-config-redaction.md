@@ -17,6 +17,8 @@ The redacted document is valid JSON with the same shape, so the UI parses it as 
 
 **ETag.** The redacted document gets its own ETag (`"guest-<hash of the redacted body>"`), never the stored one. A guest cannot `PUT` (write class, 401), and a page that signs in and edits with a stale guest copy gets 412 instead of saving the redacted document over the real one. `Cache-Control: no-store` stays on every response, so no shared cache keeps one caller's copy for another.
 
+**Read-only in the UI.** The redacted response also carries `X-NaviDock-Redacted: 1`. The UI keeps such a copy read-only: it never opens the editor, overwrites after a conflict, imports or exports from it, and hides those buttons. A page whose session answer still names a user (the session expired while guest view is on) asks for the session again when a redacted copy arrives, once per copy, and then reloads the dashboard for the new session. Without this, a stale editor's "Overwrite" could save the redacted draft and wipe connection and card options that are not required (external plugins).
+
 With login off everyone has write access and gets the full document, as with every other write-class feature.
 
 ## Consequences
