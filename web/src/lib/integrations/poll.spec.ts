@@ -35,14 +35,16 @@ describe('integrationIds', () => {
 	});
 });
 
-describe('pollInterval (ADR 0026)', () => {
+describe('pollInterval (ADR 0032)', () => {
 	it.each([
-		[[], 60_000],
-		[[600, 1800], 60_000],
+		[[], 60_000], // no integration cards
+		[[600, 1800], 60_000], // news only
 		[[60], 60_000],
 		[[600, 45], 45_000],
 		[[30, 600], 30_000],
-		[[10], 30_000],
+		[[15, 900], 15_000], // a Home Assistant card
+		[[10], 10_000],
+		[[1], 10_000],
 		[[0, -5, Number.NaN], 60_000]
 	])('ttls %j → %i ms', (ttls, want) => {
 		expect(pollInterval(ttls)).toBe(want);

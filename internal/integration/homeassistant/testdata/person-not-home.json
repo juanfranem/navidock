@@ -1,0 +1,21 @@
+{
+	"entity_id": "person.ana",
+	"state": "not_home",
+	"attributes": {
+		"editable": true,
+		"id": "ana",
+		"device_trackers": [
+			"device_tracker.ana_phone"
+		],
+		"user_id": "8f2b1c0d9e7a4b3c8d1e0f2a3b4c5d6e",
+		"friendly_name": "Ana"
+	},
+	"last_changed": "2026-12-07T08:05:00+00:00",
+	"last_reported": "2026-12-07T08:05:00+00:00",
+	"last_updated": "2026-12-07T08:05:00+00:00",
+	"context": {
+		"id": "01JEQ8Z4N6W2K7XQ5R3T9V1B0C",
+		"parent_id": null,
+		"user_id": null
+	}
+}
