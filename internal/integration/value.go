@@ -307,6 +307,8 @@ type Usage struct {
 
 // StatusRow is one row of the `status` view (ADR 0042).
 type StatusRow struct {
+	// ID is an opaque target for card actions (ADR 0043), items only.
+	ID    string `json:"id,omitempty"`
 	Name  string `json:"name"`
 	State string `json:"state"`
 	Usage *Usage `json:"usage,omitempty"`
@@ -320,6 +322,11 @@ type StatusData struct {
 	Items   []StatusRow `json:"items"`
 }
 
+// StatusIDPattern is the form of a `status` item id (M7d): 1–255 bytes of
+// letters, digits and . _ : -, starting with a letter or digit. Mirrored in
+// web/src/lib/integrations/status.ts.
+var StatusIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,254}$`)
+
 // Limits of the `status` view (ADR 0042).
 const (
 	maxStatusName = 100
@@ -329,6 +336,7 @@ const (
 )
 
 type rawStatusRow struct {
+	ID    string          `json:"id"`
 	Name  string          `json:"name"`
 	State string          `json:"state"`
 	Usage json.RawMessage `json:"usage"`
@@ -350,15 +358,22 @@ func checkStatus(raw json.RawMessage) (json.RawMessage, error) {
 	var out StatusData
 	if in.Summary != nil {
 		if r, ok := checkStatusRow(*in.Summary); ok {
+			r.ID = "" // a summary is never an action target
 			out.Summary = &r
 		}
 	}
 	out.Items = make([]StatusRow, 0, min(len(*in.Items), maxListItems))
+	seen := map[string]bool{}
 	for _, it := range *in.Items {
 		if len(out.Items) == maxListItems {
 			break
 		}
 		if r, ok := checkStatusRow(it); ok {
+			if seen[r.ID] {
+				r.ID = ""
+			} else if r.ID != "" {
+				seen[r.ID] = true
+			}
 			out.Items = append(out.Items, r)
 		}
 	}
@@ -370,6 +385,9 @@ func checkStatusRow(in rawStatusRow) (StatusRow, bool) {
 	r := StatusRow{Name: cleanText(in.Name, maxStatusName), State: in.State}
 	if r.Name == "" {
 		return StatusRow{}, false
+	}
+	if StatusIDPattern.MatchString(in.ID) {
+		r.ID = in.ID
 	}
 	if !slices.Contains(StatusStates, r.State) {
 		r.State = "unknown"
