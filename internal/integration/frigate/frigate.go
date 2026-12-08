@@ -1,5 +1,7 @@
 // Package frigate is the built-in "Frigate" integration: the latest
-// detections of a Frigate NVR, without images (M6c, ADR 0045). Frigate's
+// detections of a Frigate NVR (M6c, ADR 0045) with their thumbnails, and the
+// latest snapshot of a camera (M6d, ADR 0047), images served by the host's
+// card image route. Frigate's
 // port 5000 needs no login; on port 8971 or behind a proxy an optional
 // bearer token is a connection secret the host injects (ADR 0033 Q4 = B).
 // The integration is private: guests never see its cards (Q7 = B).
@@ -39,8 +41,8 @@ var (
 	labelName = regexp.MustCompile(`^[A-Za-z0-9_-]+( [A-Za-z0-9_-]+)*$`)
 )
 
-// Frigate implements integration.Integration, OptionsValidator and
-// ConnectionTester.
+// Frigate implements integration.Integration, OptionsValidator,
+// ConnectionTester and Imager.
 type Frigate struct{}
 
 // New returns the Frigate integration.
@@ -50,7 +52,7 @@ func New() Frigate { return Frigate{} }
 func (Frigate) Manifest() integration.Manifest {
 	one, twenty := 1, maxLimit
 	return integration.Manifest{
-		ID: "frigate", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "frigate", Version: "1.1.0", Contract: integration.ContractVersion,
 		Private: true,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
@@ -77,12 +79,23 @@ func (Frigate) Manifest() integration.Manifest {
 				{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &twenty,
 					Default: json.RawMessage(fmt.Sprint(defaultLimit))},
 			},
+		}, {
+			// The value only names the camera; the image is fetched by the
+			// image route on every refresh (ADR 0047).
+			Type: cameraType, LabelKey: "cameraCard", View: "image",
+			TTL: 10 * time.Minute, W: 2, H: 2,
+			Fields: []integration.Field{
+				{Key: "connection", Type: integration.FieldConnection, LabelKey: "instance", Required: true},
+				{Key: "camera", Type: integration.FieldText, LabelKey: "camera", HelpKey: "cameraHelp",
+					Required: true, MaxLength: maxNameBytes},
+			},
 		}},
 		I18n: texts(),
 	}
 }
 
 type options struct {
+	Camera  string   `json:"camera"`
 	Cameras []string `json:"cameras"`
 	Labels  []string `json:"labels"`
 	Limit   int      `json:"limit"`
@@ -90,10 +103,16 @@ type options struct {
 
 // ValidateOptions implements integration.OptionsValidator: cameras and
 // labels must be names Frigate could use, so they go into the query as is.
-func (Frigate) ValidateOptions(_ string, raw json.RawMessage, path string) []integration.Problem {
+func (Frigate) ValidateOptions(cardType string, raw json.RawMessage, path string) []integration.Problem {
 	var o options
 	if json.Unmarshal(raw, &o) != nil {
 		return []integration.Problem{{Path: path, Code: "invalid_format"}}
+	}
+	if cardType == cameraType {
+		if !cameraName.MatchString(o.Camera) {
+			return []integration.Problem{{Path: path + ".camera", Code: "invalid_format"}}
+		}
+		return nil
 	}
 	var problems []integration.Problem
 	for i, c := range o.Cameras {
@@ -143,6 +162,9 @@ func (f Frigate) Fetch(ctx context.Context, card integration.Card, env integrati
 	base, berr := baseURL(card.Connection)
 	if err != nil || berr != nil || len(f.ValidateOptions(card.Type, card.Options, "options")) > 0 {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}
+	}
+	if card.Type == cameraType {
+		return cameraValue(o.Camera)
 	}
 	limit := o.Limit
 	if limit < 1 || limit > maxLimit {

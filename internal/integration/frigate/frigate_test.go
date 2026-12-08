@@ -137,6 +137,7 @@ type item struct {
 	TitleKey string `json:"titleKey,omitempty"`
 	Source   string `json:"source,omitempty"`
 	Time     string `json:"time,omitempty"`
+	Image    string `json:"image,omitempty"`
 }
 
 func itemsOf(t *testing.T, r integration.Result) []item {
@@ -173,7 +174,7 @@ func TestManifestIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := f.Manifest()
-	if m.ID != "frigate" || m.Version != "1.0.0" || !m.Private {
+	if m.ID != "frigate" || m.Version != "1.1.0" || !m.Private {
 		t.Errorf("manifest = %s %s private=%v", m.ID, m.Version, m.Private)
 	}
 	c := m.Connection
@@ -185,7 +186,7 @@ func TestManifestIsValid(t *testing.T) {
 	if c.Secret == nil || *c.Secret != want {
 		t.Errorf("secret = %+v", c.Secret)
 	}
-	if len(m.Cards) != 1 {
+	if len(m.Cards) != 2 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
 	spec := m.Cards[0]
@@ -269,9 +270,11 @@ func TestFetchEvents(t *testing.T) {
 	u := newUpstream(t, fixture(t, "events.json"))
 	r := fetch(t, card(t, u.srv.URL, nil), nil)
 	want := []item{
-		{Title: "person", TitleKey: "label.person", Source: "front_door · porch, driveway", Time: "2026-12-08T08:50:00Z"},
+		{Title: "person", TitleKey: "label.person", Source: "front_door · porch, driveway", Time: "2026-12-08T08:50:00Z",
+			Image: "card-image:1796719800.512345-abc123"},
+		// An id the target pattern refuses gets no image (M6d).
 		{Title: "car", TitleKey: "label.car", Source: "driveway", Time: "2026-12-08T07:50:00Z"},
-		{Title: "zebra", Source: "garden · lawn", Time: "2026-12-07T21:46:40Z"},
+		{Title: "zebra", Source: "garden · lawn", Time: "2026-12-07T21:46:40Z", Image: "card-image:1796680000.25-ghi789"},
 	}
 	if got := itemsOf(t, r); !reflect.DeepEqual(got, want) {
 		t.Errorf("items = %+v\nwant %+v", got, want)
@@ -280,7 +283,7 @@ func TestFetchEvents(t *testing.T) {
 		t.Errorf("stat = %+v, want 4 events", r.Value.Stat)
 	}
 	raw, _ := json.Marshal(r.Value)
-	for _, leak := range []string{"Ana", "thumbnail", "snapshot", "http", "1796719800.512345-abc123"} {
+	for _, leak := range []string{"Ana", "thumbnail", "snapshot", "http", "../", "config"} {
 		if strings.Contains(string(raw), leak) {
 			t.Errorf("value carries %q: %s", leak, raw)
 		}
