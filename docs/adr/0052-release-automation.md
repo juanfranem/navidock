@@ -1,4 +1,4 @@
-# 0051 — Release automation: in-house changelog tool, release PR, tag-triggered workflow
+# 0052 — Release automation: in-house changelog tool, release PR, tag-triggered workflow
 
 Status: accepted (M9 design). The CI permissions listed below are a reviewer checklist item (`security-reviewer` trigger "Docker/CI permissions"), not a maintainer question.
 
@@ -20,10 +20,10 @@ Option 3.
 **Tool** `go run ./cmd/release <command>`; logic in `internal/release` (pure functions, table tests over `git log` text fixtures), git access only in `cmd/release` through `os/exec`:
 | Command | Does |
 |---|---|
-| `next` | prints the next version from the commits since the newest stable `v*` tag reachable from `HEAD` (bump rules of [ADR 0050](0050-versioning.md)); exits 1 with "no releasable changes" when there are none |
+| `next` | prints the next version from the commits since the newest stable `v*` tag reachable from `HEAD` (bump rules of [ADR 0051](0051-versioning.md)); exits 1 with "no releasable changes" when there are none |
 | `changelog [-version X.Y.Z] [-date YYYY-MM-DD]` | inserts a section for that version (default `next`, date today UTC) at the top of `CHANGELOG.md`; refuses a version already present |
 | `notes <version>` | prints that version's section of `CHANGELOG.md` (release body); for a pre-release with no section, generates it from the commits since the last stable tag |
-| `tags <version>` | prints the image tags for that version given the existing tags (ADR 0052) |
+| `tags <version>` | prints the image tags for that version given the existing tags (ADR 0053) |
 | `check-tag <tag>` | validates `vX.Y.Z[-pre]` and, for a stable version, that `CHANGELOG.md` has its section |
 
 Commit parsing: subject `type(scope)!: description (#N)`; `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer anywhere in the body (squash commits keep the PR's commit list in the body). Sections, in order: **Breaking changes**, **Features** (`feat`), **Bug fixes** (`fix`, `revert`), **Performance** (`perf`); other types (`docs`, `test`, `chore`, `refactor`, `ci`, `build`, `style`) and non-conventional subjects are left out. Each line is the description, with a bold `scope:` prefix if any and the PR as a link to `https://github.com/juanfranem/navidock/pull/N`. `CHANGELOG.md` follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) layout (`## [1.2.0] - 2026-12-20`); a person may edit a section (e.g. add a "Highlights" paragraph) in the release PR, and `notes` returns the edited text.
@@ -47,7 +47,7 @@ Commit parsing: subject `type(scope)!: description (#N)`; `BREAKING CHANGE:` / `
 | `ci` | – | `contents: read` | `uses: ./.github/workflows/ci.yml` (ci.yml gains `on: workflow_call`) |
 | `prepare` | – | `contents: read` | checkout with full history; version from the tag or the dispatch input; `check-tag` (dry runs: format only); the tagged commit is an ancestor of `origin/main`; `notes` → artifact; `tags` → job output |
 | `binaries` | `ci`, `prepare` | `contents: read` | `make dist VERSION=X.Y.Z` → binaries + `SHA256SUMS` → artifact |
-| `image` | `ci`, `prepare` | `contents: read`, `packages: write` | buildx; `docker login ghcr.io` in a shell step with `GITHUB_TOKEN` on stdin; build and push (ADR 0052); dry-run builds without pushing and without logging in |
+| `image` | `ci`, `prepare` | `contents: read`, `packages: write` | buildx; `docker login ghcr.io` in a shell step with `GITHUB_TOKEN` on stdin; build and push (ADR 0053); dry-run builds without pushing and without logging in |
 | `publish` | `binaries`, `image`, `prepare` | `contents: write` | skipped on dry-run; downloads artifacts; `gh release create vX.Y.Z --verify-tag --title "NaviDock X.Y.Z" --notes-file notes.md` with the files; `--prerelease` for a pre-release, `--latest=false` unless `latest` is among the image tags |
 
 Rules for every workflow change (reviewers check them): actions pinned by full commit SHA with the version in a comment; only official `actions/*` and `docker/*` actions (new ones: `actions/upload-artifact`, `actions/download-artifact`); `persist-credentials: false` on every checkout; event values (tag name, PR title, dispatch inputs) reach `run:` scripts only through `env:`, never `${{ }}` inside the script; `packages: write` only in `image`, `contents: write` only in `publish`; no `pull_request_target`, no `workflow_run`. Workflows are linted with `actionlint` (pinned, `go run`, like golangci-lint) in `make lint` and CI.
