@@ -2,7 +2,6 @@
 
 Status: accepted. Amends [ADR 0016](0016-integration-polling-and-cache.md) (TTL clamp and browser poll interval).
 
-
 > **Note (ordering with M5):** [ADR 0026](0026-live-cards-short-ttl.md) (M5b) lowers the global TTL floor to 30 s first and adds live-card polling. This ADR then lowers the floor for built-in LAN integrations to 10 s and makes polling follow the shortest shown TTL (10–60 s). Plugin cards keep a 5 min floor (see the M6a amendment below).
 
 ## Context

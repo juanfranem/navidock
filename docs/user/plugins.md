@@ -5,13 +5,13 @@ A plugin adds card types for a service NaviDock does not support out of the box.
 Plugins come from third parties. Install only plugins whose authors you trust, and read the preview before installing.
 
 ## Installing a plugin
-Plugins are published as releases of a GitHub repository. Installing, updating or removing a plugin needs a signed-in user (or one named by your trusted proxy, see [Login](login.md)).
+Plugins are published as releases of a GitHub repository. Installing, updating or removing a plugin needs a signed-in user, so turn [login](login.md) on first (or let your trusted proxy name the user).
 
 1. **Edit** → **Plugins** → **Add plugin**.
 2. Paste the repository address, e.g. `https://github.com/<owner>/<repo>`, and choose **Review**.
 3. Read the preview (below), then **Install**.
 
-The new card types appear in **+ Add card** right away, without a restart.
+The new card types appear in **+ Add card** right away, without a restart. NaviDock offers only stable releases that carry a `navidock-plugin.json` file, and holds at most 20 plugins. The steps behind the dialog are drawn in [How it works](../about/how-it-works.md#installing-a-plugin).
 
 NaviDock needs outbound HTTPS to `api.github.com`, `github.com` and `*.githubusercontent.com` to preview, install or update a plugin; a dashboard that already has its plugins never contacts GitHub. GitHub allows about 60 anonymous requests per hour; when the limit is reached, the dialog says when to try again.
 
@@ -43,7 +43,7 @@ Some plugins talk to a service on your network, such as a document or download m
 A GitHub repository can change hands. If a plugin's repository is transferred or recreated by someone else, NaviDock cannot tell; the warning above is what flags a change in where your key is sent.
 
 ## Updates and rollback
-In **Edit** → **Plugins**, **Check for updates** lists newer versions of a plugin (nothing is checked automatically). Choosing one shows the same preview, with hosts that are new compared with the installed version highlighted; **Update** installs it. NaviDock keeps the previous version: **Roll back to <version>** switches back to it (update again to undo).
+In **Edit** → **Plugins**, **Check for updates** lists newer versions of a plugin (nothing is checked automatically). Choosing one shows the same preview, with hosts that are new compared with the installed version highlighted; **Update** installs it. NaviDock keeps the previous version: **Roll back to &lt;version&gt;** switches back to it (update again to undo).
 
 ## Removing a plugin
 **Remove** asks first, then deletes the plugin. Its cards stay on the dashboard and show "plugin not installed"; they work again if you install the plugin again, or you can delete them.

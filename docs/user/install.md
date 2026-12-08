@@ -99,7 +99,7 @@ In the **Docker** tab choose **Add Container** and fill in:
 Apply; Unraid pulls the image and starts it. To show your Unraid server on the dashboard, see [Unraid](integrations.md#unraid).
 
 ## Plain binary
-Each release has binaries for Linux (`amd64`, `arm64`, `armv7`), macOS (`amd64`, `arm64`) and Windows (`amd64`), named `navidock-<version>-<os>-<arch>`, plus a `SHA256SUMS` file.
+Each release has binaries for Linux (`amd64`, `arm64`, `armv7`), macOS (`amd64`, `arm64`) and Windows (`amd64`), named `navidock-<version>-<os>-<arch>` (`.exe` on Windows), plus a `SHA256SUMS` file.
 
 1. Download the binary for your system and `SHA256SUMS` from the [releases page](https://github.com/juanfranem/navidock/releases).
 2. Check it: `sha256sum --ignore-missing -c SHA256SUMS` (macOS: `shasum -a 256 --ignore-missing -c SHA256SUMS`) must print `OK` for your file.

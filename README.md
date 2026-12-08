@@ -1,66 +1,121 @@
-# <img src="docs/assets/logo.png" alt="NaviDock logo" width="40" height="40" align="top"> NaviDock
+<h1 align="center">
+  <img src="docs/assets/logo.png" alt="NaviDock logo" width="88" height="88"><br>
+  NaviDock
+</h1>
 
-[![Latest release](https://img.shields.io/github/v/release/juanfranem/navidock?sort=semver)](https://github.com/juanfranem/navidock/releases/latest) [![CI](https://github.com/juanfranem/navidock/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/juanfranem/navidock/actions/workflows/ci.yml)
+<p align="center">
+  <strong>A lightweight, self-hosted dashboard for your homelab.</strong><br>
+  One small binary or Docker image, no database, everything set up from the browser.
+</p>
 
-A lightweight, self-hosted dashboard for your homelab: shortcuts, *arr apps, Jellyfin, Home Assistant, Frigate cameras, Unraid, weather, news and more — all configurable from the web UI. One small binary or Docker image, no database, comfortable on a Raspberry Pi or Unraid. Inspired by Heimdall, Homarr, Dashy and Glance. MIT licensed.
+<p align="center">
+  <a href="https://github.com/juanfranem/navidock/releases/latest"><img src="https://img.shields.io/github/v/release/juanfranem/navidock?sort=semver" alt="Latest release"></a>
+  <a href="https://github.com/juanfranem/navidock/actions/workflows/ci.yml"><img src="https://github.com/juanfranem/navidock/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/juanfranem/navidock" alt="MIT licence"></a>
+  <a href="https://juanfranem.github.io/navidock/"><img src="https://img.shields.io/badge/docs-juanfranem.github.io-0d6bff" alt="Documentation site"></a>
+</p>
+
+<p align="center">
+  <a href="#try-it">Try it</a> ·
+  <a href="docs/user/tour.md">Tour</a> ·
+  <a href="https://juanfranem.github.io/navidock/">Documentation</a> ·
+  <a href="docs/user/integrations.md">Integrations</a> ·
+  <a href="docs/plugins/README.md">Write a plugin</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a>
+</p>
 
 ![A NaviDock board with media, home, server, link and news cards](docs/images/dashboard-light.png)
 
-Install: `docker pull ghcr.io/juanfranem/navidock:1` (amd64, arm64, arm/v7) or a binary from the [releases page](https://github.com/juanfranem/navidock/releases). The docs on `main` may describe unreleased changes; the docs of each release are at its tag: `https://github.com/juanfranem/navidock/tree/vX.Y.Z/docs/user`.
+NaviDock puts your services on one page: shortcuts with online checks, and live cards for the *arr apps, Jellyfin, Home Assistant, Frigate cameras, Unraid, weather and news. You build the page in the browser, with drag and drop. Inspired by Heimdall, Homarr, Dashy and Glance.
 
-## Features
-- **Boards, sections and link cards** with drag and drop (mouse, touch and keyboard), card styles and list sections — [Dashboards](docs/user/dashboards.md)
-- **Status checks** that show whether each service is online — [Status checks](docs/user/dashboards.md#status-checks)
-- **Themes**: light/dark, a colour editor, themes from a web address and custom CSS — [Themes](docs/user/themes.md)
-- **Integrations** for News (RSS/Atom), AEMET, Home Assistant, Frigate, Jellyfin, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Unraid and YouTube, with keys kept out of the config — [Integrations](docs/user/integrations.md)
-- **Controls**: Home Assistant switches and scenes, Unraid container and VM start/stop, a live camera view — [Integrations](docs/user/integrations.md)
-- **Login** with users, a read-only guest view, reverse-proxy sign-in and single sign-on (OIDC) — [Login](docs/user/login.md)
-- **Plugins**: declarative card types installed from GitHub, no third-party code runs — [Plugins](docs/user/plugins.md)
-- **Privacy**: a strict Content-Security-Policy and an option to never load icons from other sites — [Icons and privacy](docs/user/dashboards.md#icons-and-privacy)
-- **English and Spanish** interface
+## Why NaviDock
+- **Small.** One Go binary with the web interface inside it, or a Docker image of about 5 MB compressed. Measured for 1.0: about 6 MB of memory when idle and 64 kB of JavaScript on first load ([requirements](docs/user/install.md#requirements)). Comfortable on a Raspberry Pi or Unraid.
+- **Nothing else to run.** No database and no second container: the dashboard is one JSON file you can export, import and back up.
+- **Set up from the browser.** Boards, cards, connections, themes, users and plugins have no config file to write by hand.
+- **Careful with your keys.** API keys stay on the server, apart from the dashboard file, and never reach the browser or an export.
+- **Plugins that are data, not code.** A plugin is a JSON package NaviDock checks and shows you before installing; no third-party code runs.
 
-<p>
-  <img src="docs/images/dashboard-dark.png" alt="The same board in the dark theme" width="68%">
-  <img src="docs/images/mobile.png" alt="The board on a phone" width="22%">
-</p>
+## Try it
 
-The screenshots use invented data; `make screenshots` regenerates them.
-
-## Quick start
-
-### Docker
 ```sh
 docker run -d --name navidock -p 8080:8080 -v navidock-data:/data \
   --restart unless-stopped ghcr.io/juanfranem/navidock:1
 ```
 
-### Docker Compose
-```yaml
-services:
-  navidock:
-    image: ghcr.io/juanfranem/navidock:1
-    restart: unless-stopped
-    ports:
-      - "8080:8080"
-    volumes:
-      - navidock-data:/data
-volumes:
-  navidock-data:
-```
+Open `http://<your server>:8080` and choose **Edit**.
 
-### Binary
-Download the binary for your system and `SHA256SUMS` from the [releases page](https://github.com/juanfranem/navidock/releases), check it with `sha256sum --ignore-missing -c SHA256SUMS`, then run `./navidock-<version>-linux-amd64 -data ./data`.
+> [!WARNING]
+> **Login is off at first: anyone who can reach NaviDock can view and change the dashboard.** Turn it on in **Edit → Users & login** before exposing it beyond your home network, and list the names you open it by in `NAVIDOCK_ALLOWED_HOSTS` ([Login](docs/user/login.md)).
 
-Then open `http://<your server>:8080`. **Login is off at first: anyone who can reach NaviDock can view and change the dashboard.** Turn it on in **Edit → Users & login** before exposing it beyond your home network, and list the names you open it by in `NAVIDOCK_ALLOWED_HOSTS`. Unraid, systemd, tags and platforms: [Install](docs/user/install.md).
+## See it
+
+| Edit in the browser | Make it yours |
+|---|---|
+| ![Entering edit mode, dragging a card to a new place and adding a link card](docs/images/demo-edit.gif) | ![Opening the theme dialog, switching to the dark scheme and changing the accent colour](docs/images/demo-theme.gif) |
+| Boards, sections and cards with drag and drop: mouse, touch and keyboard. [Dashboards](docs/user/dashboards.md) | Light and dark schemes, a colour editor, shared themes and custom CSS. [Themes](docs/user/themes.md) |
+
+<p align="center">
+  <img src="docs/images/dashboard-dark.png" alt="The same board in the dark theme" width="70%">
+  <img src="docs/images/mobile.png" alt="The board on a phone" width="22%">
+</p>
+
+More in the [tour](docs/user/tour.md), with a short video. Every screenshot and recording shows the real interface with invented data; `make screenshots` and `make docs-media` regenerate them.
+
+## Features
+- **Boards, sections and link cards**, card styles and list sections — [Dashboards](docs/user/dashboards.md)
+- **Status checks** that show whether each service is online — [Status checks](docs/user/dashboards.md#status-checks)
+- **Integration cards** with live data, and **controls**: Home Assistant switches and scenes, Unraid container and VM start/stop, a live camera view — [Integrations](docs/user/integrations.md)
+- **Login** with users, a read-only guest view, reverse-proxy sign-in and single sign-on (OIDC) — [Login](docs/user/login.md)
+- **Themes** and custom CSS — [Themes](docs/user/themes.md)
+- **Plugins** installed from GitHub releases — [Plugins](docs/user/plugins.md)
+- **Privacy**: a strict Content-Security-Policy and an option to never load icons from other sites — [Icons and privacy](docs/user/dashboards.md#icons-and-privacy)
+- **English and Spanish** interface, following the browser's language
+
+## Integrations
+
+| Service | Cards |
+|---|---|
+| [Home Assistant](docs/user/integrations.md#home-assistant-entities) | entities, with switches, scenes, scripts and buttons |
+| [Jellyfin](docs/user/integrations.md#jellyfin) | recently added, now playing, libraries |
+| [Sonarr](docs/user/integrations.md#sonarr), [Radarr, Lidarr](docs/user/integrations.md#radarr-and-lidarr) | queue, calendar, health |
+| [Prowlarr](docs/user/integrations.md#prowlarr), [Bazarr](docs/user/integrations.md#bazarr) | health, indexers; health, wanted subtitles |
+| [Unraid](docs/user/integrations.md#unraid) | array, Docker containers and VMs, with start and stop |
+| [Frigate](docs/user/integrations.md#frigate) | events, camera with a live view |
+| [News](docs/user/integrations.md#news), [YouTube](docs/user/integrations.md#youtube) | RSS and Atom feeds, a channel's latest videos |
+| [AEMET](docs/user/integrations.md#aemet-forecast) | weather forecast for Spain |
+
+Something missing? [Write a plugin](docs/plugins/README.md): a JSON file, no code.
+
+## Install
+
+| Way | How |
+|---|---|
+| Docker | the command in [Try it](#try-it); images for amd64, arm64 and arm/v7 |
+| Docker Compose, Unraid | [Install](docs/user/install.md#docker-compose) |
+| Binary | Linux, macOS and Windows files with `SHA256SUMS` on the [releases page](https://github.com/juanfranem/navidock/releases); run `./navidock-<version>-linux-amd64 -data ./data` |
+
+Tags, platforms, systemd and building from source are in [Install](docs/user/install.md); every flag and variable is in [Configuration](docs/user/configuration.md).
+
+**Stable and `main`.** The image tag `1` and the [latest release](https://github.com/juanfranem/navidock/releases/latest) are the stable version, and the [documentation site](https://juanfranem.github.io/navidock/) describes it. The files on `main`, this README included, may describe changes that are not released yet; the docs of each release are at its tag: `https://github.com/juanfranem/navidock/tree/vX.Y.Z/docs/user`.
 
 ## Documentation
-The documentation of the latest release is published at **[juanfranem.github.io/navidock](https://juanfranem.github.io/navidock/)**, with search. The same pages are in [`docs/`](docs/index.md):
+- [User guide](docs/user/README.md): [tour](docs/user/tour.md), [install](docs/user/install.md), [configuration](docs/user/configuration.md), [dashboards](docs/user/dashboards.md), [integrations](docs/user/integrations.md), [login](docs/user/login.md), [themes](docs/user/themes.md), [plugins](docs/user/plugins.md), [backup, upgrade and troubleshooting](docs/user/troubleshooting.md)
+- [Plugin author guide](docs/plugins/README.md), with the [reference](docs/plugins/reference.md) and [examples](docs/plugins/examples/README.md)
+- [Architecture and stack](docs/about/architecture.md), [how it works](docs/about/how-it-works.md) in diagrams, [HTTP API](docs/about/api.md), [licences](docs/about/licenses.md)
 
-- [User guide](docs/user/README.md): [install](docs/user/install.md), [configuration](docs/user/configuration.md) (every flag and variable), [dashboards](docs/user/dashboards.md), [integrations](docs/user/integrations.md), [login](docs/user/login.md), [themes](docs/user/themes.md), [plugins](docs/user/plugins.md), [backup, upgrade and troubleshooting](docs/user/troubleshooting.md)
-- [Plugin author guide](docs/plugins/README.md): writing, checking and publishing a plugin, with the [reference](docs/plugins/reference.md) and [examples](docs/plugins/examples/README.md)
-- [Architecture and stack](docs/about/architecture.md), [licences](docs/about/licenses.md)
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), [roadmap](docs/ROADMAP.md), [architecture decisions](docs/adr/README.md)
-- Security: [SECURITY.md](SECURITY.md)
+## How it is built
+
+```mermaid
+flowchart LR
+    browser["Browser"] -- "page and /api" --> nd["NaviDock<br/>one Go binary with the<br/>SvelteKit interface inside"]
+    nd <--> data[("Data directory<br/>JSON files")]
+    nd -- "with the keys it keeps" --> services["Your services"]
+```
+
+A Go server, almost only standard library, with a SvelteKit interface embedded in the binary. The browser never talks to your services: the server does, with keys the browser never sees. More in [Architecture and stack](docs/about/architecture.md).
+
+## Contributing
+Issues and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md), the [roadmap](docs/ROADMAP.md) and the [architecture decisions](docs/adr/README.md). Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## License
 [MIT](LICENSE)

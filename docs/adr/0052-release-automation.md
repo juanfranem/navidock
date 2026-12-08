@@ -33,7 +33,7 @@ Commit parsing: subject `type(scope)!: description (#N)`; `BREAKING CHANGE:` / `
 2. `make release-tag`: checks that `HEAD` is `origin/main`, the tree is clean and `CHANGELOG.md`'s newest section is `X.Y.Z`; creates the annotated tag `vX.Y.Z` and pushes it. (A pre-release such as `v1.0.0-rc.1` skips step 1.)
 3. The tag push starts `.github/workflows/release.yml`.
 
-**What runs where**
+**What runs where:**
 | Event | Workflow | Result |
 |---|---|---|
 | Pull request | `ci.yml` | tests, lint, e2e, image build for every platform without push, PR-title check |

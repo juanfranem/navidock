@@ -4,6 +4,7 @@ Everything a self-hoster needs to install, set up, use, back up and upgrade Navi
 
 | Page | What it covers |
 |---|---|
+| [Tour](tour.md) | What NaviDock looks like: the board, phone and tablet, editing, connections, themes, login and plugins |
 | [Install](install.md) | Docker, Docker Compose, Unraid, the plain binary (with a systemd unit), building from source, checking the version |
 | [Configuration](configuration.md) | Every command-line flag and `NAVIDOCK_*` variable, the data directory, and the settings that live in the web UI instead |
 | [Dashboards](dashboards.md) | Boards, sections, link cards and status checks, edit mode, card styles, icons and privacy, import and export |
@@ -14,4 +15,4 @@ Everything a self-hoster needs to install, set up, use, back up and upgrade Navi
 | [Writing plugins](../plugins/README.md) | For plugin authors: the guide, the [reference](../plugins/reference.md) and [examples](../plugins/examples/README.md) |
 | [Troubleshooting](troubleshooting.md) | Backup, upgrading, recovering from a lock-out or broken CSS or plugin, logs, reporting a bug |
 
-Contributors: [architecture and stack](../about/architecture.md), the [roadmap](../ROADMAP.md), the [architecture decisions](../adr/README.md) and [CONTRIBUTING](https://github.com/juanfranem/navidock/blob/main/CONTRIBUTING.md).
+Contributors: [architecture and stack](../about/architecture.md), [how it works](../about/how-it-works.md), the [HTTP API](../about/api.md), the [roadmap](../ROADMAP.md), the [architecture decisions](../adr/README.md) and [CONTRIBUTING](https://github.com/juanfranem/navidock/blob/main/CONTRIBUTING.md).
