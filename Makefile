@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help web-deps web-build build run dev test test-go test-web e2e lint lint-go lint-web lint-actions fmt vuln audit docker dist release-prepare release-tag
+.PHONY: help web-deps web-build build run dev test test-go test-web e2e screenshots lint lint-go lint-web lint-actions fmt vuln audit docker dist release-prepare release-tag
 
 # Embedded version (ADR 0051): the exact vX.Y.Z[-pre] tag at HEAD without the
 # "v" on a clean tree (a stable tag wins over a pre-release on the same
@@ -45,6 +45,9 @@ test-web: web-deps
 
 e2e: web-build ## Playwright smoke tests against the real binary
 	cd web && npx playwright install chromium && npm run test:e2e
+
+screenshots: web-build ## Regenerate docs/images from canned data (NAVIDOCK_SHOTS_DIR=dir writes elsewhere)
+	cd web && npx playwright install chromium && npm run screenshots
 
 lint: lint-go lint-web lint-actions ## golangci-lint, prettier, eslint, svelte-check, actionlint
 

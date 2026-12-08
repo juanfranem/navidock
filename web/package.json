@@ -16,7 +16,8 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest --run",
-		"test:e2e": "playwright test"
+		"test:e2e": "playwright test",
+		"screenshots": "playwright test -c playwright.screenshots.config.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
