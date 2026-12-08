@@ -58,4 +58,7 @@ Rules for every workflow change (reviewers check them): actions pinned by full c
 - No new secret, no third-party release action, no bot writes to `main`; the changelog is reviewed in an ordinary PR. Cost: ~400 lines of Go + tests to maintain and two manual commands per release (`make release-prepare`, `make release-tag`).
 - A tag on a commit that is not on `main`, a stable tag without a changelog section, or a failing CI stops the release before anything is published. If `publish` fails after `image` pushed, re-running the failed job finishes the release (the image push is idempotent for the same tag).
 - **No `edge` image from `main`** for 1.0: fewer published artifacts, no `workflow_run`, no write token on `main` pushes. Adding it later is one job in `release.yml` triggered on `main` with the same permissions as `image`; not needed by anything in the roadmap.
-- Anyone with push access can start a release by pushing a tag. Recommended (maintainer, optional): a tag ruleset restricting `v*` creation to admins.
+- Only the maintainer starts a release (amendment below).
+
+## Amendment ([#92](https://github.com/juanfranem/navidock/issues/92) = A)
+A tag ruleset on `refs/tags/v*` lets only the maintainer (bypass list) create `v*` tags and nobody update or delete them. The agent prepares everything up to the tag (release PR, changelog, checks, dry runs) and asks the maintainer to run `make release-tag` (or `make release-tag RELEASE_VERSION=…-rc.N`); it never pushes a release tag itself. No `release` environment approval (option B was not chosen). Setting up the ruleset (GitHub → Settings → Rules → Rulesets → New tag ruleset: target `v*`, restrict creations, restrict updates, restrict deletions, bypass list = the maintainer) is a maintainer step of M9e.

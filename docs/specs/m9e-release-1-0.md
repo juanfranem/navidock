@@ -21,7 +21,7 @@ NaviDock 1.0.0 is published: a GitHub Release with notes, binaries and checksums
 
 ## Design notes
 - Order: AC1 + AC2 (one PR) → AC3 (tag) → AC4 (issue, wait) → AC5 → AC6 (PR) → AC7 (tag) → AC8 (roadmap PR).
-- Optional maintainer setting mentioned in the AC4 issue (no answer needed to proceed): a tag ruleset restricting creation of `v*` tags to admins (ADR 0052 Consequences).
+- #92 = A (ADR 0052 amendment): the maintainer sets the `v*` tag ruleset and pushes every release tag (`make release-tag`); the agent prepares the release PR and asks for the tag through a `needs-maintainer` issue (AC3, AC7), then verifies and smoke-tests what the workflow published.
 - If a check fails at AC3/AC5, fix it through a normal `fix:` PR and publish `v1.0.0-rc.2`; never move or reuse a published tag.
 
 ## Security considerations
