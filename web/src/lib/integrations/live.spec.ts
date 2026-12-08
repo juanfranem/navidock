@@ -13,11 +13,11 @@ class FakeDoc extends EventTarget implements VisibilitySource {
 
 describe('liveRefresher (ADR 0048)', () => {
 	let doc: FakeDoc;
-	let reload: ReturnType<typeof vi.fn>;
+	let reload: ReturnType<typeof vi.fn<() => void>>;
 	beforeEach(() => {
 		vi.useFakeTimers();
 		doc = new FakeDoc();
-		reload = vi.fn();
+		reload = vi.fn<() => void>();
 	});
 	afterEach(() => vi.useRealTimers());
 

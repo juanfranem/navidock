@@ -257,7 +257,7 @@
 					/>
 				{:else if image}
 					<h3 class="title">{title}</h3>
-					<ImageView {image} cardId={card.id} {title} />
+					<ImageView {image} cardId={card.id} {title} interactive={!editMode.editor} />
 				{:else}
 					<h3 class="title">{forecast?.place || title}</h3>
 					{#if empty}
