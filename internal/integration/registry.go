@@ -8,17 +8,19 @@ import (
 	"time"
 )
 
-// TTL limits (ADR 0016; the 30 s floor for live cards is ADR 0026).
+// TTL limits (ADR 0016, ADR 0032): built-in cards may go down to
+// MinBuiltinTTL (only LAN services without quotas do), plugin cards to MinTTL.
 const (
-	MinTTL = 30 * time.Second
-	MaxTTL = 24 * time.Hour
+	MinBuiltinTTL = 10 * time.Second
+	MinTTL        = 5 * time.Minute
+	MaxTTL        = 24 * time.Hour
 )
 
 var (
 	manifestIDPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,30}$`)
 	cardNamePattern   = regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`)
 	fieldKeyPattern   = regexp.MustCompile(`^[a-z][a-zA-Z0-9]{0,31}$`)
-	views             = []string{"list", "forecast", "progress", "status", "counts"}
+	views             = []string{"list", "forecast", "progress", "status", "counts", "entities"}
 	locales           = []string{"en", "es"}
 )
 
@@ -51,8 +53,10 @@ func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) 
 	for i, impl := range slices.Concat(builtins, plugins) {
 		m := impl.Manifest()
 		o := CheckOptions{RequireLocales: locales, Views: views}
+		minTTL := MinBuiltinTTL
 		if i >= len(builtins) {
 			o.RequireLocales = locales[:1]
+			minTTL = MinTTL
 		}
 		if is := checkManifest(m, o); len(is) > 0 {
 			return nil, fmt.Errorf("integration %q: %s", m.ID, is[0].msg)
@@ -66,7 +70,7 @@ func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) 
 			if _, dup := r.byType[c.Type]; dup {
 				return nil, fmt.Errorf("integration %q: duplicate card type %q", m.ID, c.Type)
 			}
-			c.TTL = min(max(c.TTL, MinTTL), MaxTTL)
+			c.TTL = min(max(c.TTL, minTTL), MaxTTL)
 			cards[i] = c
 			r.byType[c.Type] = entry{spec: c, impl: impl, version: m.Version}
 		}

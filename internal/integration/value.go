@@ -86,6 +86,8 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 		out.Data, err = checkProgress(v.Data)
 	case "status":
 		out.Data, err = checkStatus(v.Data)
+	case "entities":
+		out.Data, err = checkEntities(v.Data)
 	default:
 		return Value{}, invalidValue("unknown view %q", view)
 	}
