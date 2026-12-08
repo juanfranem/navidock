@@ -52,7 +52,7 @@ describe('formatGaugeValue', () => {
 		[1_234_567, 'es', '1,2 M']
 	])('%d in %s', (n, locale, want) => {
 		// ICU separates the compact suffix with a no-break space.
-		expect(formatGaugeValue(n, locale).replace(/ /g, ' ')).toBe(want);
+		expect(formatGaugeValue(n, locale).replace(/\u00a0/g, ' ')).toBe(want);
 	});
 });
 
