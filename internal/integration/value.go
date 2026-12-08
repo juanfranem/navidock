@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -114,7 +115,16 @@ type listItem struct {
 	Source  string `json:"source,omitempty"`
 	Time    string `json:"time,omitempty"`
 	Summary string `json:"summary,omitempty"`
+	// Image is a YouTube thumbnail (M7e, Q1 = B); see ThumbnailPattern.
+	Image string `json:"image,omitempty"`
 }
+
+// ThumbnailPattern is the only image a `list` item may carry (M7e): a
+// YouTube thumbnail of a well-formed video id, the exact form the maintainer
+// approved (Q1 = B). Any other value is dropped, so no integration or plugin
+// can make viewers' browsers load images from another host. The UI reader
+// (web/src/lib/integrations/views.ts) uses the same pattern.
+var ThumbnailPattern = regexp.MustCompile(`^https://i\.ytimg\.com/vi/[A-Za-z0-9_-]{11}/mqdefault\.jpg$`)
 
 func checkList(raw json.RawMessage) (json.RawMessage, error) {
 	var in struct {
@@ -141,6 +151,9 @@ func checkList(raw json.RawMessage) (json.RawMessage, error) {
 			it.URL = ""
 		}
 		it.Time = cleanTime(it.Time)
+		if !ThumbnailPattern.MatchString(it.Image) {
+			it.Image = ""
+		}
 		items = append(items, it)
 	}
 	return json.Marshal(struct {

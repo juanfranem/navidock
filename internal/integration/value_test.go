@@ -102,6 +102,33 @@ type progressCase struct {
 	Want json.RawMessage `json:"want"`
 }
 
+// TestCheckValueListImage runs testdata/list-image-cases.json (M7e), shared
+// with the TS reader: only YouTube thumbnail URLs of a well-formed id stay.
+func TestCheckValueListImage(t *testing.T) {
+	raw, err := os.ReadFile("testdata/list-image-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []progressCase
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range cases {
+		t.Run(tt.Name, func(t *testing.T) {
+			got, err := CheckValue("list", false, Value{Data: tt.Data})
+			want := ""
+			if string(tt.Want) != "null" {
+				var buf bytes.Buffer
+				if err := json.Compact(&buf, tt.Want); err != nil {
+					t.Fatal(err)
+				}
+				want = buf.String()
+			}
+			checkValueResult(t, got, err, want)
+		})
+	}
+}
+
 func TestCheckValueProgress(t *testing.T) {
 	raw, err := os.ReadFile("testdata/progress-cases.json")
 	if err != nil {

@@ -45,6 +45,27 @@ describe('readList', () => {
 	});
 });
 
+// M7e: the same file the Go tests run (internal/integration/value_test.go).
+const listImageCases = JSON.parse(
+	readFileSync(
+		new URL('../../../../internal/integration/testdata/list-image-cases.json', import.meta.url),
+		'utf8'
+	)
+) as ProgressCase[];
+
+describe('readList images (shared cases)', () => {
+	it('has cases', () => {
+		expect(listImageCases.length).toBeGreaterThan(10);
+	});
+
+	for (const c of listImageCases) {
+		it(c.name, () => {
+			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
+			expect(readList(c.data)).toEqual(want);
+		});
+	}
+});
+
 describe('readForecast', () => {
 	it('reads place and days', () => {
 		expect(

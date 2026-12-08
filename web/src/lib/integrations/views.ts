@@ -10,7 +10,16 @@ export interface ListItem {
 	source?: string;
 	time?: string;
 	summary?: string;
+	/** A YouTube thumbnail URL (M7e); see THUMBNAIL. */
+	image?: string;
 }
+
+/**
+ * The only image a `list` item may carry (M7e, Q1 = B): a YouTube thumbnail
+ * of a well-formed video id. Same pattern as Go's integration.ThumbnailPattern
+ * (shared cases in internal/integration/testdata/list-image-cases.json).
+ */
+export const THUMBNAIL = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/mqdefault\.jpg$/;
 
 export interface ForecastDay {
 	date: string;
@@ -42,6 +51,8 @@ export function readList(data: unknown): ListItem[] | null {
 			const v = str(raw[k]);
 			if (v) item[k] = v;
 		}
+		const image = str(raw.image);
+		if (image && THUMBNAIL.test(image)) item.image = image;
 		out.push(item);
 	}
 	return out;
