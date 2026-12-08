@@ -1,0 +1,20 @@
+## [1.1.0] - 2026-12-20
+
+### Breaking changes
+
+- **config:** drop schema v1 migration ([#86](https://github.com/juanfranem/navidock/pull/86))
+- **auth:** session expiry
+
+### Features
+
+- **plugins:** connection picker for plugin cards ([#89](https://github.com/juanfranem/navidock/pull/89))
+- M6e live camera view ([#85](https://github.com/juanfranem/navidock/pull/85))
+
+### Bug fixes
+
+- guest config hides secrets ([#88](https://github.com/juanfranem/navidock/pull/88))
+- Revert "feat: tiles" ([#84](https://github.com/juanfranem/navidock/pull/84))
+
+### Performance
+
+- **dashboard:** render cards lazily ([#87](https://github.com/juanfranem/navidock/pull/87))

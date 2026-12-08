@@ -152,6 +152,25 @@ func TestRunFailsOnUnusableDataDir(t *testing.T) {
 	}
 }
 
+func TestRunVersion(t *testing.T) {
+	// A data path that is a file: opening it would fail, so exit 0 shows
+	// -version never touches the data dir (nor binds an address).
+	blocker := filepath.Join(t.TempDir(), "data")
+	if err := os.WriteFile(blocker, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := version
+	version = "1.2.3"
+	t.Cleanup(func() { version = old })
+	var out, stderr strings.Builder
+	stdout = &out
+	t.Cleanup(func() { stdout = os.Stdout })
+	code := run(context.Background(), []string{"-version", "-data", blocker}, noEnv, &stderr)
+	if code != 0 || out.String() != "1.2.3\n" || stderr.String() != "" {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q; want 0, %q", code, out.String(), stderr.String(), "1.2.3\n")
+	}
+}
+
 func TestRunAllowedHosts(t *testing.T) {
 	addr := freeAddr(t)
 	env := func(k string) string {
