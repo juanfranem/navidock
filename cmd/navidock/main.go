@@ -29,8 +29,13 @@ import (
 	"github.com/juanfranem/navidock/web"
 )
 
-// version is set at build time with -ldflags "-X main.version=...".
+// version is set at build time with -ldflags "-X main.version=...":
+// "X.Y.Z[-pre]" for a release, "dev-<sha>" or a commit SHA otherwise
+// (ADR 0051).
 var version = "dev"
+
+// stdout receives -version's output; a variable so tests can capture it.
+var stdout io.Writer = os.Stdout
 
 // writeTimeout bounds writing one response. The slowest handler, a card
 // action, must answer within it (see TestActionFitsWriteTimeout).
@@ -69,9 +74,16 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		"mark the session cookie Secure even over plain http, e.g. behind a TLS proxy (env NAVIDOCK_SECURE_COOKIES=true)")
 	noPlugins := fs.Bool("no-plugins", getenv("NAVIDOCK_NO_PLUGINS") == "1",
 		"start without loading installed plugins, to recover from a bad one (env NAVIDOCK_NO_PLUGINS=1)")
+	printVersion := fs.Bool("version", false, "print the version and exit")
 	oidcF := addOIDCFlags(fs, getenv)
 	if err := fs.Parse(args); err != nil {
 		return 2
+	}
+	if *printVersion {
+		if _, err := fmt.Fprintln(stdout, version); err != nil {
+			return 1
+		}
+		return 0
 	}
 	proxies, err := server.ParseTrustedProxies(*trustedProxies)
 	if err != nil {
