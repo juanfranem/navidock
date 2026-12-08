@@ -39,7 +39,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M5e | Media: Radarr & Lidarr | M5d | todo |
 | M5f | Media: Prowlarr & Bazarr | M5c, M5d | todo |
 | M6a | Home: Home Assistant entities (read-only) | M4d3 | done |
-| M6b | Home: Home Assistant toggles & actions 🔒 | M6a | todo |
+| M6b | Home: Home Assistant toggles & actions 🔒 | M6a | done |
 | M6c | Home: Frigate connection & events 🔒 | M6a | todo |
 | M6d | Home: camera snapshots 🔒 | M6c | todo |
 | M6e | Home: live camera view 🔒 | M6d | todo |
