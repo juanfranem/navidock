@@ -284,3 +284,49 @@ func TestLastAndRefresh(t *testing.T) {
 		t.Fatalf("%d fetches, want 2", got-1)
 	}
 }
+
+// slowActor asks for its own action deadline.
+type slowActor struct {
+	actorFake
+	d time.Duration
+}
+
+func (s slowActor) ActionDeadline() time.Duration { return s.d }
+
+func TestActDeadlinePerActor(t *testing.T) {
+	tests := []struct {
+		name string
+		d    time.Duration // 0: no ActionDeadline method
+		want time.Duration
+	}{
+		{"default", 0, actDeadline},
+		{"longer", 30 * time.Second, 30 * time.Second},
+		{"capped", 10 * time.Minute, maxActDeadline},
+		{"zero keeps the default", -1, actDeadline},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var left time.Duration
+			var clientTimeout time.Duration
+			fr, reg, a := newActFetcher(t, func(ctx context.Context, _ Card, _, _ string, env Env) error {
+				dl, _ := ctx.Deadline()
+				left = time.Until(dl)
+				clientTimeout = env.HTTP.Timeout
+				return nil
+			}, nil)
+			var actor Actor = a
+			if tt.d != 0 {
+				actor = slowActor{actorFake: a, d: max(tt.d, 0)}
+			}
+			if info := fr.Act(t.Context(), reg, card, actor, "x", "toggle"); info != nil {
+				t.Fatalf("Act = %+v", info)
+			}
+			if left > tt.want || left < tt.want-2*time.Second {
+				t.Errorf("deadline in %v, want about %v", left, tt.want)
+			}
+			if clientTimeout < tt.want {
+				t.Errorf("client timeout %v shorter than the deadline %v", clientTimeout, tt.want)
+			}
+		})
+	}
+}

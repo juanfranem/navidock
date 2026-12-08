@@ -118,6 +118,10 @@ func TestActions(t *testing.T) {
 	if New().ActionPolicy() != integration.ActWrite {
 		t.Fatal("policy is not the write class")
 	}
+	// Home Assistant answers at once: the default 10 s action deadline.
+	if _, ok := any(New()).(integration.ActionDeadliner); ok {
+		t.Fatal("Home Assistant asks for its own action deadline")
+	}
 }
 
 func TestActRefusedPairsSendNothing(t *testing.T) {

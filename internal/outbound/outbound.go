@@ -28,6 +28,10 @@ var ErrBlocked = errors.New("destination address is not allowed")
 type Options struct {
 	// Timeout bounds connecting, the TLS handshake and waiting for headers.
 	Timeout time.Duration
+	// HeaderTimeout, when longer than Timeout, bounds waiting for headers
+	// instead: an upstream that answers only once a slow operation is done
+	// (a card action, ADR 0043).
+	HeaderTimeout time.Duration
 	// InsecureTLS skips certificate verification (per-card opt-in, ADR 0007).
 	InsecureTLS bool
 	// InsecureTLSFor, when set with InsecureTLS, limits skipping to the
@@ -47,6 +51,7 @@ type Options struct {
 // NewClient returns a client that follows the rules above.
 func NewClient(o Options) *http.Client {
 	dialer := &net.Dialer{Timeout: o.Timeout, Control: control}
+	header := max(o.Timeout, o.HeaderTimeout)
 	if o.NoLocalAfterPublic {
 		dialer.Control = noLocalAfterPublic(new(atomic.Bool))
 	}
@@ -57,7 +62,7 @@ func NewClient(o Options) *http.Client {
 			Proxy:                 nil,
 			DialContext:           dialer.DialContext,
 			TLSHandshakeTimeout:   o.Timeout,
-			ResponseHeaderTimeout: o.Timeout,
+			ResponseHeaderTimeout: header,
 			MaxIdleConnsPerHost:   1,
 			IdleConnTimeout:       90 * time.Second,
 			TLSClientConfig: &tls.Config{
