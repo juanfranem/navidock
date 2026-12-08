@@ -1,0 +1,111 @@
+import type { Manifest } from '../src/lib/api/integrations';
+import { expect, SCHEMA_VERSION, seed, test } from '../e2e/helpers';
+import { DESKTOP, guard, idle, json, NOW, settled, shootElement } from './lib';
+
+// The card gallery (M10a, docs/user/cards.md): one image per card type in
+// docs/images/cards/<type>.png, showing only that card with canned values from
+// fixtures/cards.json. Same rules as shots.ts: the board is seeded through the
+// real API, every upstream answer is canned, and any request that would leave
+// the server's origin or reach an upstream route fails the test.
+
+interface CardFixture {
+	/** Rows tall (default: the card type's own default height). */
+	h?: number;
+	options: Record<string, unknown>;
+	/** What /api/values answers for the card (see values.json). */
+	result?: Record<string, unknown>;
+	/** What /api/status answers for a link card. */
+	status?: Record<string, unknown>;
+}
+
+const fixtures = json<Record<string, CardFixture>>('cards.json');
+/** The id of the card under test: the only card of the board. */
+const ID = 'shot';
+
+test.use({
+	locale: 'en-US',
+	timezoneId: 'UTC',
+	colorScheme: 'light',
+	reducedMotion: 'reduce',
+	viewport: DESKTOP,
+	deviceScaleFactor: 1
+});
+
+// AC2: a card type of the server that has no fixture fails here, so a new
+// card cannot be added without its picture.
+test('every card type has a fixture', async ({ request }) => {
+	const res = await request.get('/api/integrations');
+	const { integrations } = (await res.json()) as { integrations: Manifest[] };
+	const types = integrations.flatMap((m) => m.cards.map((c) => c.type)).concat('link');
+	expect(types.filter((t) => !Object.hasOwn(fixtures, t))).toEqual([]);
+	expect(Object.keys(fixtures).filter((t) => !types.includes(t))).toEqual([]);
+});
+
+for (const [type, fixture] of Object.entries(fixtures)) {
+	test(`${type}.png`, async ({ page, context, request, baseURL }) => {
+		const origin = new URL(baseURL!).origin;
+		const blocked = await guard(context, origin, {
+			values: fixture.result ? { [ID]: fixture.result } : {},
+			status: fixture.status ? { [ID]: fixture.status } : {}
+		});
+		await page.clock.setFixedTime(NOW);
+
+		const catalog = (await (await request.get('/api/integrations')).json()) as {
+			integrations: Manifest[];
+		};
+		const manifest = catalog.integrations.find((m) => type.startsWith(`${m.id}.`));
+		const spec = manifest?.cards.find((c) => c.type === type);
+		const urlField = manifest?.connection?.urlField;
+		const doc = {
+			version: SCHEMA_VERSION,
+			connections: manifest?.connection
+				? [
+						{
+							id: 'conn',
+							integration: manifest.id,
+							name: manifest.id,
+							options: urlField ? { [urlField]: 'http://server.home.lan:8080' } : {}
+						}
+					]
+				: [],
+			boards: [
+				{
+					id: 'bShot',
+					slug: 'home',
+					title: 'Cards',
+					sections: [
+						{
+							id: 'sShot',
+							title: 'Card',
+							span: 1,
+							cards: [
+								{ id: ID, type, w: 4, h: fixture.h ?? spec?.h ?? 2, options: fixture.options }
+							]
+						}
+					]
+				}
+			]
+		};
+		await seed(
+			request,
+			JSON.stringify(doc, (k, v: unknown) =>
+				typeof v === 'string' && v.startsWith('ICON:')
+					? `${origin}/shots-icons/${v.slice(5)}.svg`
+					: v
+			)
+		);
+
+		await page.goto('/');
+		const card = page.getByTestId('card');
+		await expect(card).toBeVisible();
+		if (type === 'link') {
+			await expect(page.locator('[data-testid="status"].up')).toBeVisible();
+			await expect(card.locator('img')).toHaveCount(1);
+			await idle(page);
+		} else {
+			await settled(page);
+		}
+		await shootElement(page, card, `cards/${type}.png`);
+		expect(blocked, 'requests that would leave the server or reach an upstream').toEqual([]);
+	});
+}
