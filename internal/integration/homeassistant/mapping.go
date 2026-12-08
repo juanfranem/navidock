@@ -158,22 +158,29 @@ func iconOr(icon string) string {
 
 var number = regexp.MustCompile(`^-?\d+(\.\d+)?([eE][+-]?\d+)?$`)
 
-// stat is the first available row with a numeric state, e.g. a temperature.
+// maxStatValue is the longest stat value the view keeps.
+const maxStatValue = 16
+
+// stat is the first available row with a numeric state that fits the stat,
+// e.g. a temperature. A longer state is written shorter ("1.5e+20") rather
+// than cut, which would change its value; one that still does not fit is
+// skipped.
 func stat(rows []integration.Entity) *integration.Stat {
 	for _, r := range rows {
-		if r.Status == "ok" && r.StateKey == "" && number.MatchString(r.State) && finite(r.State) {
-			v := r.State
-			if len(v) > 16 {
-				v = v[:16] // ASCII only: the pattern allows nothing else
-			}
+		if r.Status != "ok" || r.StateKey != "" || !number.MatchString(r.State) {
+			continue
+		}
+		f, err := strconv.ParseFloat(r.State, 64) // refuses numbers out of range
+		if err != nil {
+			continue
+		}
+		v := r.State
+		if len(v) > maxStatValue {
+			v = strconv.FormatFloat(f, 'g', -1, 64)
+		}
+		if len(v) <= maxStatValue {
 			return &integration.Stat{Value: v, Unit: r.Unit, Label: r.Name}
 		}
 	}
 	return nil
-}
-
-// finite: ParseFloat refuses numbers out of the float64 range.
-func finite(s string) bool {
-	_, err := strconv.ParseFloat(s, 64)
-	return err == nil
 }

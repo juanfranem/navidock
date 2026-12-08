@@ -594,8 +594,18 @@ func TestStat(t *testing.T) {
 			&integration.Stat{Value: "21.5", Unit: "°C", Label: "Living"}},
 		{"words and unavailable rows are skipped", []integration.Entity{row("ok", "", "closed", "", "Door"), row("unavailable", "", "", "", "Off"), row("ok", "-4", "", "", "Freezer")},
 			&integration.Stat{Value: "-4", Label: "Freezer"}},
-		{"cut to 16", []integration.Entity{row("ok", "1234567890.123456789", "", "", "Long")},
-			&integration.Stat{Value: "1234567890.12345", Label: "Long"}},
+		{"16 characters are kept as is", []integration.Entity{row("ok", "1234567890.12340", "", "", "Long")},
+			&integration.Stat{Value: "1234567890.12340", Label: "Long"}},
+		{"longer numbers are written shorter, never cut", []integration.Entity{row("ok", "100000000000000000000", "", "W", "Big")},
+			&integration.Stat{Value: "1e+20", Unit: "W", Label: "Big"}},
+		{"tiny", []integration.Entity{row("ok", "0.000000000000000001", "", "", "Small")},
+			&integration.Stat{Value: "1e-18", Label: "Small"}},
+		{"numbers that do not fit are skipped", []integration.Entity{
+			row("ok", "12345678901234567", "", "", "17 digits"),
+			row("ok", "1.2345678901234e+20", "", "", "Exponent"),
+			row("ok", "1234567890.123456789", "", "", "Decimals"),
+			row("ok", "7", "", "", "Next"),
+		}, &integration.Stat{Value: "7", Label: "Next"}},
 		{"none", []integration.Entity{row("ok", "Washing", "", "", "Washer"), row("ok", "NaN", "", "", "n"), row("ok", "Inf", "", "", "i"), row("ok", "1e999", "", "", "big"), row("ok", "0x10", "", "", "hex")}, nil},
 	}
 	for _, tt := range tests {
