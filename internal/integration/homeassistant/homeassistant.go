@@ -236,7 +236,8 @@ func fetchOne(ctx context.Context, env integration.Env, base *url.URL, id string
 	}
 	so, err := parseState(body)
 	if err != nil {
-		return integration.Entity{}, err
+		// One state object NaviDock cannot read: only its row is unavailable.
+		return toEntity(id, stateObject{EntityID: id, State: "unavailable"}), nil
 	}
 	return toEntity(id, so), nil
 }

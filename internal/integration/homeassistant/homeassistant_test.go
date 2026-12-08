@@ -516,10 +516,6 @@ func TestFetchErrors(t *testing.T) {
 		{"401", func(u *upstream) { u.status["light.kitchen"] = 401 }, integration.CodeUpstreamUnauthorized, 401},
 		{"403", func(u *upstream) { u.status["light.kitchen"] = 403 }, integration.CodeUpstreamUnauthorized, 403},
 		{"500", func(u *upstream) { u.status["light.kitchen"] = 500 }, integration.CodeUpstreamStatus, 500},
-		{"malformed JSON", func(u *upstream) { u.body["light.kitchen"] = fixture(t, "malformed.json") }, integration.CodeInvalidResponse, 0},
-		{"no state", func(u *upstream) { u.body["light.kitchen"] = fixture(t, "no-state.json") }, integration.CodeInvalidResponse, 0},
-		{"no entity_id", func(u *upstream) { u.body["light.kitchen"] = []byte(`{"state":"on"}`) }, integration.CodeInvalidResponse, 0},
-		{"an array", func(u *upstream) { u.body["light.kitchen"] = []byte(`[]`) }, integration.CodeInvalidResponse, 0},
 		{"over 256 KiB", func(u *upstream) { u.body["light.kitchen"] = big }, integration.CodeInvalidResponse, 0},
 	}
 	for _, tt := range tests {
@@ -529,6 +525,31 @@ func TestFetchErrors(t *testing.T) {
 			_, err := New().Fetch(context.Background(), card(t, u.srv.URL, "sensor.living_room_temperature", "light.kitchen"), env())
 			if c, s := code(err); c != tt.code || s != tt.status {
 				t.Errorf("err = %v (%s %d), want %s %d", err, c, s, tt.code, tt.status)
+			}
+		})
+	}
+}
+
+// TestMalformedEntity: one state object NaviDock cannot read makes only its
+// row unavailable; the other rows still show.
+func TestMalformedEntity(t *testing.T) {
+	for name, body := range map[string][]byte{
+		"malformed JSON": fixture(t, "malformed.json"),
+		"no state":       fixture(t, "no-state.json"),
+		"no entity_id":   []byte(`{"state":"on"}`),
+		"an array":       []byte(`[]`),
+	} {
+		t.Run(name, func(t *testing.T) {
+			u := newUpstream(t)
+			u.set(func(u *upstream) { u.body["light.kitchen"] = body })
+			v, err := New().Fetch(context.Background(), card(t, u.srv.URL, "sensor.living_room_temperature", "light.kitchen"), env())
+			if err != nil {
+				t.Fatal(err)
+			}
+			rows := rowsOf(t, v.Data)
+			want := integration.Entity{ID: "light.kitchen", Name: "light.kitchen", Status: "unavailable", Kind: "toggle", Icon: "light"}
+			if len(rows) != 2 || rows[0].Status != "ok" || !reflect.DeepEqual(rows[1], want) {
+				t.Errorf("rows = %+v, want the second %+v", rows, want)
 			}
 		})
 	}
