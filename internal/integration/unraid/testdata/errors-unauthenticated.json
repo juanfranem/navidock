@@ -1,0 +1,11 @@
+{
+  "errors": [
+    {
+      "message": "Unauthorized",
+      "locations": [{ "line": 1, "column": 9 }],
+      "path": ["array"],
+      "extensions": { "code": "UNAUTHENTICATED" }
+    }
+  ],
+  "data": null
+}

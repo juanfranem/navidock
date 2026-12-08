@@ -196,7 +196,7 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	}
 	for _, p := range integration.CheckManifest(m, integration.CheckOptions{
 		RequireLocales: []string{"en"},
-		Views:          integration.Views(),
+		Views:          pluginViews(),
 	}) {
 		add("manifest."+p.Path, p.Code)
 	}

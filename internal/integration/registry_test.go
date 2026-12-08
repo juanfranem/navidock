@@ -191,6 +191,17 @@ func TestCheckManifestLocales(t *testing.T) {
 	}
 }
 
+func TestBuiltinViews(t *testing.T) {
+	if got := Views(); !slices.Equal(got, []string{"list", "forecast", "progress", "status"}) {
+		t.Fatalf("Views() = %v", got)
+	}
+	m := goodManifest()
+	m.Cards[0].View = "status"
+	if _, err := NewRegistry(stub{m}); err != nil {
+		t.Fatalf("status view: %v", err)
+	}
+}
+
 func TestRegistryClampsTTL(t *testing.T) {
 	// ADR 0026: live cards may refresh every 30 s.
 	for _, tt := range []struct{ in, want time.Duration }{

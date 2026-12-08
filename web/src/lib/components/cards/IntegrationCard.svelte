@@ -16,11 +16,13 @@
 		readList,
 		readProgress
 	} from '#lib/integrations/views.js';
+	import { readStatus, stateKey } from '#lib/integrations/status.js';
 	import ConditionIcon from './ConditionIcon.svelte';
 	import ForecastView from './ForecastView.svelte';
 	import ListView from './ListView.svelte';
 	import ProgressView from './ProgressView.svelte';
 	import StatView from './StatView.svelte';
+	import StatusView from './StatusView.svelte';
 
 	/**
 	 * An integration card (ADR 0017): the card type's view, or its stat summary
@@ -43,6 +45,9 @@
 	const forecast = $derived(
 		entry?.spec.view === 'forecast' && value ? readForecast(value.data) : null
 	);
+	const status = $derived(entry?.spec.view === 'status' && value ? readStatus(value.data) : null);
+	// What a one-row status card shows: the summary, else the first item.
+	const statusRow = $derived(status ? (status.summary ?? status.items[0]) : undefined);
 	const progress = $derived(
 		entry?.spec.view === 'progress' && value ? readProgress(value.data) : null
 	);
@@ -51,7 +56,9 @@
 		const s = entry?.spec.stat ? value?.stat : undefined;
 		return s && !s.label ? { ...s, label: title } : s;
 	});
-	const readable = $derived(list !== null || forecast !== null || progress !== null);
+	const readable = $derived(
+		list !== null || forecast !== null || progress !== null || status !== null
+	);
 	// Relative times are counted from when this value arrived.
 	const now = $derived(result ? Date.now() : 0);
 	// No value yet because /api/values itself fails: say so instead of loading forever.
@@ -83,6 +90,7 @@
 	const empty = $derived(
 		(list !== null && list.length === 0) ||
 			(forecast !== null && forecast.days.length === 0) ||
+			(status !== null && !status.summary && status.items.length === 0) ||
 			(progress !== null && progress.length === 0)
 	);
 </script>
@@ -107,6 +115,9 @@
 				{#if oneRow}
 					{#if stat}
 						<StatView {stat} row />
+					{:else if statusRow}
+						<span class="row-title">{statusRow.name}</span>
+						<span class="row-text">{$t(stateKey(statusRow.state))}</span>
 					{:else}
 						<span class="row-title">{forecast?.place || title}</span>
 						{#if list?.[0]}
@@ -125,6 +136,8 @@
 					{/if}
 				{:else if card.variant === 'stat' && stat}
 					<StatView {stat} />
+				{:else if status && !empty}
+					<StatusView {status} {title} />
 				{:else}
 					<h3 class="title">{forecast?.place || title}</h3>
 					{#if empty}

@@ -64,6 +64,28 @@ describe('getCatalog', () => {
 		expect(got![0].i18n).toEqual({ en: { news: 'News' } });
 	});
 
+	it('keeps cards of every host view', async () => {
+		const got = await getCatalog(
+			json({
+				contract: 1,
+				integrations: [
+					{
+						id: 'demo',
+						version: '1',
+						contract: 1,
+						cards: ['list', 'forecast', 'status'].map((view) => ({
+							...card,
+							type: `demo.${view}`,
+							view
+						})),
+						i18n: {}
+					}
+				]
+			})
+		);
+		expect(got![0].cards.map((c) => c.view)).toEqual(['list', 'forecast', 'status']);
+	});
+
 	it('parses the connection spec and keeps connection fields only with one', async () => {
 		const connection = {
 			labelKey: 'conn',

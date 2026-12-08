@@ -156,6 +156,9 @@ func TestParseManifest(t *testing.T) {
 			[]Problem{{Path: "manifest.i18n.en", Code: "invalid_key"}}},
 		{"unsupported view", func(d doc) { d.card(1)["view"] = "calendar" },
 			[]Problem{{Path: "manifest.cards[1].view", Code: "unsupported_view"}}},
+		// A host view without a declarative mapping is not offered (ADR 0042).
+		{"status view", func(d doc) { d.card(1)["view"] = "status" },
+			[]Problem{{Path: "manifest.cards[1].view", Code: "unsupported_view"}}},
 		{"built-in id", func(d doc) {
 			d.manifest()["id"] = "news"
 			d.card(0)["type"] = "news.now"

@@ -1,0 +1,9 @@
+{
+  "errors": [
+    {
+      "message": "Cannot query field \"parities\" on type \"UnraidArray\".",
+      "locations": [{ "line": 1, "column": 80 }],
+      "extensions": { "code": "GRAPHQL_VALIDATION_FAILED" }
+    }
+  ]
+}

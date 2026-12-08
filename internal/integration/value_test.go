@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -149,6 +150,65 @@ func TestCheckValueProgress(t *testing.T) {
 	}
 	if got, err := CheckValue("progress", true, Value{Data: json.RawMessage(`{"items":[]}`), Stat: &Stat{Value: "2"}}); err != nil || got.Stat == nil || got.Stat.Value != "2" {
 		t.Fatalf("stat = %+v, %v", got.Stat, err)
+	}
+}
+
+// statusCase is one entry of testdata/status-cases.json, shared with the
+// UI's readStatus (web/src/lib/integrations/status.spec.ts). Want is the
+// cleaned data, or null when the value is invalid_value.
+type statusCase struct {
+	Name string          `json:"name"`
+	Data json.RawMessage `json:"data"`
+	Want json.RawMessage `json:"want"`
+}
+
+func TestCheckValueStatus(t *testing.T) {
+	raw, err := os.ReadFile("testdata/status-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []statusCase
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range cases {
+		t.Run(tt.Name, func(t *testing.T) {
+			got, err := CheckValue("status", false, Value{Data: tt.Data})
+			if string(tt.Want) == "null" {
+				checkValueResult(t, got, err, "")
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			var gotV, wantV any
+			if err := json.Unmarshal(got.Data, &gotV); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(tt.Want, &wantV); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(gotV, wantV) {
+				t.Fatalf("data\n %s\nwant\n %s", got.Data, tt.Want)
+			}
+			// Cleaning is idempotent: the cleaned value passes unchanged.
+			again, err := CheckValue("status", false, got)
+			if err != nil || string(again.Data) != string(got.Data) {
+				t.Fatalf("second check: %s, %v", again.Data, err)
+			}
+		})
+	}
+
+	var items []string
+	for range 60 {
+		items = append(items, `{"name":"d","state":"ok"}`)
+	}
+	got, err := CheckValue("status", true, Value{
+		Stat: &Stat{Value: "63", Unit: "%"},
+		Data: json.RawMessage(`{"items":[` + strings.Join(items, ",") + `]}`),
+	})
+	if err != nil || strings.Count(string(got.Data), `"name"`) != 50 || got.Stat == nil || got.Stat.Value != "63" {
+		t.Fatalf("60 items → %s %+v, %v; want the first 50 and the stat", got.Data, got.Stat, err)
 	}
 }
 

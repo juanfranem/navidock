@@ -1,0 +1,184 @@
+[
+	{
+		"name": "full value",
+		"data": {
+			"summary": { "name": "Tower", "state": "ok", "usage": { "used": 7600000000000, "total": 12000000000000 } },
+			"items": [
+				{ "name": "disk1", "state": "ok", "usage": { "used": 3100000000000, "total": 4000000000000 }, "temp": 34 },
+				{ "name": "plex", "state": "running", "url": "http://192.168.1.10:32400/web" }
+			]
+		},
+		"want": {
+			"summary": { "name": "Tower", "state": "ok", "usage": { "used": 7600000000000, "total": 12000000000000 } },
+			"items": [
+				{ "name": "disk1", "state": "ok", "usage": { "used": 3100000000000, "total": 4000000000000 }, "temp": 34 },
+				{ "name": "plex", "state": "running", "url": "http://192.168.1.10:32400/web" }
+			]
+		}
+	},
+	{
+		"name": "empty list without summary",
+		"data": { "items": [] },
+		"want": { "items": [] }
+	},
+	{
+		"name": "every state is kept",
+		"data": {
+			"items": [
+				{ "name": "a", "state": "ok" },
+				{ "name": "b", "state": "running" },
+				{ "name": "c", "state": "paused" },
+				{ "name": "d", "state": "stopped" },
+				{ "name": "e", "state": "warning" },
+				{ "name": "f", "state": "error" },
+				{ "name": "g", "state": "unknown" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "name": "a", "state": "ok" },
+				{ "name": "b", "state": "running" },
+				{ "name": "c", "state": "paused" },
+				{ "name": "d", "state": "stopped" },
+				{ "name": "e", "state": "warning" },
+				{ "name": "f", "state": "error" },
+				{ "name": "g", "state": "unknown" }
+			]
+		}
+	},
+	{
+		"name": "other or missing states become unknown",
+		"data": { "items": [{ "name": "a", "state": "DISK_DSBL" }, { "name": "b" }, { "name": "c", "state": "" }] },
+		"want": { "items": [{ "name": "a", "state": "unknown" }, { "name": "b", "state": "unknown" }, { "name": "c", "state": "unknown" }] }
+	},
+	{
+		"name": "rows without a name are dropped, the summary too",
+		"data": { "summary": { "name": " ", "state": "ok" }, "items": [{ "name": "", "state": "ok" }, { "state": "ok" }, { "name": "b", "state": "ok" }] },
+		"want": { "items": [{ "name": "b", "state": "ok" }] }
+	},
+	{
+		"name": "bad usage is dropped",
+		"data": {
+			"items": [
+				{ "name": "used over total", "state": "ok", "usage": { "used": 5, "total": 4 } },
+				{ "name": "zero total", "state": "ok", "usage": { "used": 0, "total": 0 } },
+				{ "name": "negative", "state": "ok", "usage": { "used": -1, "total": 4 } },
+				{ "name": "fraction", "state": "ok", "usage": { "used": 1.5, "total": 4 } },
+				{ "name": "text", "state": "ok", "usage": { "used": "1", "total": 4 } },
+				{ "name": "too big", "state": "ok", "usage": { "used": 1, "total": 9007199254740994 } },
+				{ "name": "missing total", "state": "ok", "usage": { "used": 1 } },
+				{ "name": "edge", "state": "ok", "usage": { "used": 0, "total": 9007199254740992 } },
+				{ "name": "full", "state": "ok", "usage": { "used": 4, "total": 4 } }
+			]
+		},
+		"want": {
+			"items": [
+				{ "name": "used over total", "state": "ok" },
+				{ "name": "zero total", "state": "ok" },
+				{ "name": "negative", "state": "ok" },
+				{ "name": "fraction", "state": "ok" },
+				{ "name": "text", "state": "ok" },
+				{ "name": "too big", "state": "ok" },
+				{ "name": "missing total", "state": "ok" },
+				{ "name": "edge", "state": "ok", "usage": { "used": 0, "total": 9007199254740992 } },
+				{ "name": "full", "state": "ok", "usage": { "used": 4, "total": 4 } }
+			]
+		}
+	},
+	{
+		"name": "bad temperatures are dropped",
+		"data": {
+			"items": [
+				{ "name": "cold", "state": "ok", "temp": -41 },
+				{ "name": "hot", "state": "ok", "temp": 151 },
+				{ "name": "fraction", "state": "ok", "temp": 30.5 },
+				{ "name": "text", "state": "ok", "temp": "30" },
+				{ "name": "null", "state": "ok", "temp": null },
+				{ "name": "low edge", "state": "ok", "temp": -40 },
+				{ "name": "high edge", "state": "ok", "temp": 150 }
+			]
+		},
+		"want": {
+			"items": [
+				{ "name": "cold", "state": "ok" },
+				{ "name": "hot", "state": "ok" },
+				{ "name": "fraction", "state": "ok" },
+				{ "name": "text", "state": "ok" },
+				{ "name": "null", "state": "ok" },
+				{ "name": "low edge", "state": "ok", "temp": -40 },
+				{ "name": "high edge", "state": "ok", "temp": 150 }
+			]
+		}
+	},
+	{
+		"name": "unsafe links are dropped",
+		"data": {
+			"items": [
+				{ "name": "js", "state": "running", "url": "javascript:alert(1)" },
+				{ "name": "relative", "state": "running", "url": "/web" },
+				{ "name": "userinfo", "state": "running", "url": "https://bank.example@evil.example/" },
+				{ "name": "ok", "state": "running", "url": "https://tower.local:8443/" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "name": "js", "state": "running" },
+				{ "name": "relative", "state": "running" },
+				{ "name": "userinfo", "state": "running" },
+				{ "name": "ok", "state": "running", "url": "https://tower.local:8443/" }
+			]
+		}
+	},
+	{
+		"name": "long names are cut to 100 characters",
+		"data": {
+			"items": [
+				{
+					"name": "ññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ",
+					"state": "ok"
+				}
+			]
+		},
+		"want": {
+			"items": [
+				{
+					"name": "ññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ",
+					"state": "ok"
+				}
+			]
+		}
+	},
+	{
+		"name": "control characters are removed",
+		"data": { "items": [{ "name": "  disk\u0007\u202e1", "state": "ok" }] },
+		"want": { "items": [{ "name": "disk1", "state": "ok" }] },
+		"ts": { "items": [{ "name": "disk\u0007\u202e1", "state": "ok" }] }
+	},
+	{
+		"name": "unknown key in a row",
+		"data": { "items": [{ "name": "a", "state": "ok", "html": "<b>" }] },
+		"want": null,
+		"ts": { "items": [{ "name": "a", "state": "ok" }] }
+	},
+	{
+		"name": "unknown top-level key",
+		"data": { "items": [], "extra": 1 },
+		"want": null,
+		"ts": { "items": [] }
+	},
+	{
+		"name": "missing items",
+		"data": { "summary": { "name": "Tower", "state": "ok" } },
+		"want": null
+	},
+	{
+		"name": "items is not a list",
+		"data": { "items": {} },
+		"want": null
+	},
+	{
+		"name": "not an object",
+		"data": [1],
+		"want": null
+	}
+]
