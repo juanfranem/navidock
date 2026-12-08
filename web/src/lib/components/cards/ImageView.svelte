@@ -5,7 +5,8 @@
 	/**
 	 * The `image` view (ADR 0047): one image of the card (a camera snapshot)
 	 * from the card's same-origin image route, reloaded every REFRESH_MS while
-	 * the page is visible. A failed load shows a text; the next reload retries.
+	 * the page is visible, and at once when the page becomes visible again. A
+	 * failed load shows a text; the next reload retries.
 	 */
 	let { image, cardId, title }: { image: ImageData; cardId: string; title: string } = $props();
 
@@ -14,10 +15,15 @@
 	let failed = $state(false);
 
 	$effect(() => {
-		const id = setInterval(() => {
+		const reload = () => {
 			if (document.visibilityState === 'visible') tick += 1;
-		}, REFRESH_MS);
-		return () => clearInterval(id);
+		};
+		const id = setInterval(reload, REFRESH_MS);
+		document.addEventListener('visibilitychange', reload);
+		return () => {
+			clearInterval(id);
+			document.removeEventListener('visibilitychange', reload);
+		};
 	});
 
 	const src = $derived(cardImageURL(cardId, image.target, tick));
@@ -44,6 +50,7 @@
 		flex: 1;
 		align-items: center;
 		justify-content: center;
+		position: relative;
 		min-height: 0;
 		margin: 0;
 	}
@@ -59,9 +66,6 @@
 	}
 	/* Kept in the page (and in layout, so a lazy image still loads) for the
 	   next reload to retry, but not drawn broken. */
-	.image {
-		position: relative;
-	}
 	.failed img {
 		position: absolute;
 		width: 1px;
