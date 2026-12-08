@@ -14,7 +14,9 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/secrets"
+	"github.com/juanfranem/navidock/internal/server"
 )
 
 func noEnv(string) string { return "" }
@@ -409,5 +411,14 @@ func TestOpenSecretsDropsUnknownConnections(t *testing.T) {
 	}
 	if _, ok := reloaded.Secret("gone"); ok {
 		t.Fatal("secret of an unknown connection kept")
+	}
+}
+
+// A card action (slot wait and upstream call within the action deadline,
+// then the refresh wait) must finish before the server stops writing,
+// with room to spare for the response itself.
+func TestActionFitsWriteTimeout(t *testing.T) {
+	if worst := integration.MaxActionDeadline + server.ActionRefreshWait; worst+5*time.Second > writeTimeout {
+		t.Errorf("action may take %v, WriteTimeout is %v", worst, writeTimeout)
 	}
 }

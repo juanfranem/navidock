@@ -301,7 +301,7 @@ func TestActDeadlinePerActor(t *testing.T) {
 	}{
 		{"default", 0, actDeadline},
 		{"longer", 30 * time.Second, 30 * time.Second},
-		{"capped", 10 * time.Minute, maxActDeadline},
+		{"capped", 10 * time.Minute, MaxActionDeadline},
 		{"zero keeps the default", -1, actDeadline},
 	}
 	for _, tt := range tests {
@@ -328,5 +328,26 @@ func TestActDeadlinePerActor(t *testing.T) {
 				t.Errorf("client timeout %v shorter than the deadline %v", clientTimeout, tt.want)
 			}
 		})
+	}
+}
+
+// The action deadline also bounds the wait for a fetch slot.
+func TestActDeadlineCoversTheSlotWait(t *testing.T) {
+	var acted atomic.Bool
+	fr, reg, a := newActFetcher(t, func(context.Context, Card, string, string, Env) error { acted.Store(true); return nil }, nil)
+	fr.actDeadline = 50 * time.Millisecond
+	for range cap(fr.sem) {
+		fr.sem <- struct{}{}
+	}
+	start := time.Now()
+	info := fr.Act(t.Context(), reg, card, a, "x", "toggle")
+	if info == nil || info.Code != CodeUpstreamTimeout {
+		t.Fatalf("Act with every slot taken = %+v, want upstream_timeout", info)
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("Act waited %v for a slot", d)
+	}
+	if acted.Load() {
+		t.Error("the action ran without a slot")
 	}
 }

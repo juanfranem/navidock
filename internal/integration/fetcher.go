@@ -28,8 +28,10 @@ const (
 	firstBackOff         = 5 * time.Minute
 	// actDeadline bounds one card action (ADR 0043 Decision 2).
 	actDeadline = 10 * time.Second
-	// maxActDeadline caps an actor's own action deadline (ActionDeadliner).
-	maxActDeadline = 60 * time.Second
+	// MaxActionDeadline caps an actor's own action deadline (ActionDeadliner),
+	// the wait for a fetch slot included. With the route's refresh wait it
+	// must stay under the HTTP server's WriteTimeout (cmd/navidock tests it).
+	MaxActionDeadline = 45 * time.Second
 )
 
 // Result is what GET /api/values serves for one card.
@@ -643,11 +645,11 @@ func (f *Fetcher) Refresh(reg *Registry, card Card) Pending {
 }
 
 // actionDeadline is how long one action of actor may run: its own
-// ActionDeadline, capped at maxActDeadline, or the fetcher's (10 s).
+// ActionDeadline, capped at MaxActionDeadline, or the fetcher's (10 s).
 func (f *Fetcher) actionDeadline(actor Actor) time.Duration {
 	if d, ok := actor.(ActionDeadliner); ok {
 		if v := d.ActionDeadline(); v > 0 {
-			return min(v, maxActDeadline)
+			return min(v, MaxActionDeadline)
 		}
 	}
 	return f.actDeadline
@@ -667,15 +669,17 @@ func (f *Fetcher) Act(ctx context.Context, reg *Registry, card Card, actor Actor
 	if err != nil {
 		return errorInfo(err, f.now())
 	}
+	// The deadline covers the wait for a slot too, so an action never holds
+	// its request longer than the deadline.
+	deadline := f.actionDeadline(actor)
+	ctx, cancel := context.WithTimeout(ctx, deadline)
+	defer cancel()
 	select {
 	case f.sem <- struct{}{}:
 	case <-ctx.Done():
 		return errorInfo(ctx.Err(), f.now())
 	}
 	defer func() { <-f.sem }()
-	deadline := f.actionDeadline(actor)
-	ctx, cancel := context.WithTimeout(ctx, deadline)
-	defer cancel()
 	defer func() {
 		if p := recover(); p != nil {
 			info = errorInfo(&Error{Code: CodeInvalidResponse, Err: fmt.Errorf("action panicked: %v", p)}, f.now())

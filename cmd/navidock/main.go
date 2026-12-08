@@ -32,6 +32,10 @@ import (
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
+// writeTimeout bounds writing one response. The slowest handler, a card
+// action, must answer within it (see TestActionFitsWriteTimeout).
+const writeTimeout = 60 * time.Second
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	code := run(ctx, os.Args[1:], os.Getenv, os.Stderr)
@@ -223,7 +227,7 @@ func serve(ctx context.Context, addr string, handler http.Handler, log *slog.Log
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      60 * time.Second,
+		WriteTimeout:      writeTimeout,
 		IdleTimeout:       120 * time.Second,
 	}
 	var lc net.ListenConfig
