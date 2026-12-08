@@ -9,7 +9,8 @@ import {
 	pluginErrorMessage,
 	pluginText,
 	PROBLEM_CODES,
-	problemMessage
+	problemMessage,
+	secretMoved
 } from './messages';
 
 const api = (status: number, code: string, resetAt?: string) => ({
@@ -170,5 +171,36 @@ describe('connectionSends', () => {
 		expect(connectionSends(query, tr('es'), label)).toBe(
 			'«Homebox server»: las peticiones van a la dirección que escribas en «Address». El secreto «API token» se envía solo a esa dirección, como parámetro apikey de la consulta; el plugin nunca lo ve.'
 		);
+	});
+});
+
+// #75 (D's warning): an update that moves the saved secret says so.
+describe('secretMoved', () => {
+	const tr = (loc: 'en' | 'es') => (key: string, params?: Record<string, string | number>) =>
+		translate(loc, key, params);
+	const header = { in: 'header' as const, name: 'X-Api-Key' };
+	const query = { in: 'query' as const, name: 'apikey' };
+
+	it('says nothing when the secret stays where it was', () => {
+		expect(secretMoved(header, header, tr('en'))).toBeNull();
+		// Header names are case-insensitive.
+		expect(secretMoved(header, { in: 'header', name: 'x-api-key' }, tr('en'))).toBeNull();
+		// No secret before or after: nothing saved is moved.
+		expect(secretMoved(undefined, header, tr('en'))).toBeNull();
+		expect(secretMoved(header, undefined, tr('en'))).toBeNull();
+	});
+
+	it('warns when the secret moves to the query or another name', () => {
+		expect(secretMoved(header, query, tr('en'))).toBe(
+			'This version changes how your saved secret is sent: before in the X-Api-Key header, now as the apikey query parameter. Update only if you trust this change.'
+		);
+		expect(secretMoved(header, query, tr('es'))).toBe(
+			'Esta versión cambia cómo se envía tu secreto guardado: antes en la cabecera X-Api-Key, ahora como parámetro apikey de la consulta. Actualiza solo si confías en este cambio.'
+		);
+		expect(secretMoved(header, { in: 'header', name: 'Authorization' }, tr('en'))).toContain(
+			'now in the Authorization header'
+		);
+		// Query parameter names are case-sensitive.
+		expect(secretMoved(query, { in: 'query', name: 'ApiKey' }, tr('en'))).not.toBeNull();
 	});
 });

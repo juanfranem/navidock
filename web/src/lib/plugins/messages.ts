@@ -1,5 +1,5 @@
 import { addMessages, type MessageKey } from '#lib/i18n/index.js';
-import type { PluginError, PreviewCard, PreviewConnection, Texts } from './api.js';
+import type { PluginError, PreviewCard, PreviewConnection, SecretPlacement, Texts } from './api.js';
 import en from './i18n/en.json';
 import es from './i18n/es.json';
 
@@ -186,4 +186,29 @@ export function connectionSends(conn: PreviewConnection, t: Translate, label: La
 			})
 		);
 	return out.join(' ');
+}
+
+/**
+ * The warning of an update that changes where the saved secret goes (#75,
+ * D's warning): `before` is the installed version's placement, `after` the
+ * previewed one's; null when either takes no secret or the place is the same
+ * (header names are case-insensitive, query parameter names are not).
+ */
+export function secretMoved(
+	before: SecretPlacement | undefined,
+	after: SecretPlacement | undefined,
+	t: Translate
+): string | null {
+	if (!before || !after) return null;
+	const same =
+		before.in === after.in &&
+		(before.in === 'header'
+			? before.name.toLowerCase() === after.name.toLowerCase()
+			: before.name === after.name);
+	if (same) return null;
+	const place = (p: SecretPlacement) =>
+		t(p.in === 'header' ? 'plugins.secretPlaceHeader' : 'plugins.secretPlaceQuery', {
+			name: p.name
+		});
+	return t('plugins.secretMoved', { before: place(before), after: place(after) });
 }

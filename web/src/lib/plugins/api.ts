@@ -19,6 +19,14 @@ export interface InstalledPlugin {
 	error?: string;
 	/** The installed version's permissions.hosts. */
 	hosts: string[];
+	/** Where the installed version sends its connection's secret (#75). */
+	secret?: SecretPlacement;
+}
+
+/** Where the host puts a connection's secret: a header or a query parameter. */
+export interface SecretPlacement {
+	in: 'header' | 'query';
+	name: string;
 }
 
 /** Texts by locale, then key. */
@@ -193,6 +201,9 @@ function installed(v: unknown): InstalledPlugin | null {
 	if (str(v.previousVersion)) out.previousVersion = v.previousVersion;
 	if (str(v.nameKey)) out.nameKey = v.nameKey;
 	if (str(v.error)) out.error = v.error;
+	const s = v.secret;
+	if (isObject(s) && str(s.name) && (s.in === 'header' || s.in === 'query'))
+		out.secret = { in: s.in, name: s.name };
 	return out;
 }
 

@@ -121,6 +121,9 @@
 	"plugins.connectionTo": "{name}: requests go to the address you type in {field}.",
 	"plugins.secretHeader": "The secret {secret} is sent only to that address, in the {name} header; the plugin never sees it.",
 	"plugins.secretQuery": "The secret {secret} is sent only to that address, as the {name} query parameter; the plugin never sees it.",
+	"plugins.secretMoved": "This version changes how your saved secret is sent: before {before}, now {after}. Update only if you trust this change.",
+	"plugins.secretPlaceHeader": "in the {name} header",
+	"plugins.secretPlaceQuery": "as the {name} query parameter",
 	"plugins.sendsConnection": "Requests go to the address in {field} of the connection.",
 	"plugins.problem.unsupported_feature": "not available to plugins (a connection with a fixed address)"
 }

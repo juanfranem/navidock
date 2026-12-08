@@ -615,44 +615,52 @@ test.describe('plugins dialog', () => {
 	});
 });
 
+/** A preview of `version` whose connection sends its secret in `secret` ("in" and "name"). */
+function connectionPreview(
+	version = '1.0.0',
+	sha256 = SHA,
+	secret: { in: string; name: string } = { in: 'header', name: 'X-Api-Key' }
+) {
+	const base = preview(version, sha256);
+	return {
+		...base,
+		plugin: {
+			...base.plugin,
+			hosts: [],
+			hostRisks: {},
+			cards: [
+				{
+					type: 'rss.feed',
+					labelKey: 'card',
+					connection: true,
+					fields: [],
+					connectionFields: [{ key: 'site', labelKey: 'c.site' }]
+				}
+			],
+			connection: {
+				labelKey: 'conn',
+				urlField: { key: 'url', labelKey: 'c.url' },
+				secret: { labelKey: 'c.key', ...secret }
+			},
+			i18n: {
+				en: {
+					...base.plugin.i18n.en,
+					conn: 'Feed server',
+					'c.url': 'Server address',
+					'c.site': 'Site',
+					'c.key': 'API key'
+				}
+			}
+		}
+	};
+}
+
 test.describe('plugin connections (M8f)', () => {
 	test('the preview says where the connection and its secret go, then installs', async ({
 		page
 	}) => {
 		const s = await mock(page);
-		const base = preview();
-		const withConnection = {
-			...base,
-			plugin: {
-				...base.plugin,
-				hosts: [],
-				hostRisks: {},
-				cards: [
-					{
-						type: 'rss.feed',
-						labelKey: 'card',
-						connection: true,
-						fields: [],
-						connectionFields: [{ key: 'site', labelKey: 'c.site' }]
-					}
-				],
-				connection: {
-					labelKey: 'conn',
-					urlField: { key: 'url', labelKey: 'c.url' },
-					secret: { labelKey: 'c.key', in: 'header', name: 'X-Api-Key' }
-				},
-				i18n: {
-					en: {
-						...base.plugin.i18n.en,
-						conn: 'Feed server',
-						'c.url': 'Server address',
-						'c.site': 'Site',
-						'c.key': 'API key'
-					}
-				}
-			}
-		};
-		s.answers['POST /api/plugins/preview'] = { status: 200, json: withConnection };
+		s.answers['POST /api/plugins/preview'] = { status: 200, json: connectionPreview() };
 		s.answers['POST /api/plugins'] = { status: 201, json: installed() };
 		const dlg = await openPlugins(page);
 		await dlg.getByRole('button', { name: /Add plugin/ }).click();
@@ -672,5 +680,42 @@ test.describe('plugin connections (M8f)', () => {
 			path: '/api/plugins',
 			body: { source: 'github.com/acme/navidock-rss', version: '1.0.0', sha256: SHA }
 		});
+		// A new install moves no saved secret.
+		await expect(page.getByTestId('plugin-secret-moved')).toHaveCount(0);
+	});
+
+	// #75 (D's warning): an update that sends the saved secret another way says so.
+	test('the update preview warns only when the secret is sent another way', async ({ page }) => {
+		const list = installed();
+		list.plugins[0] = {
+			...list.plugins[0],
+			secret: { in: 'header', name: 'X-Api-Key' }
+		} as never;
+		const s = await mock(page, { installed: true, list });
+		s.answers['POST /api/plugins/rss/check'] = {
+			status: 200,
+			json: { id: 'rss', version: '1.0.0', versions: [{ version: '1.2.0' }, { version: '1.1.0' }] }
+		};
+		s.answers['POST /api/plugins/preview'] = {
+			status: 200,
+			json: connectionPreview('1.2.0', SHA2, { in: 'query', name: 'apikey' })
+		};
+		const dlg = await openPlugins(page);
+		await dlg.getByRole('button', { name: 'Check for updates of RSS reader' }).click();
+		const upd = page.getByRole('dialog', { name: 'Update RSS reader' });
+		await upd.getByRole('button', { name: 'Review 1.2.0' }).click();
+		await expect(upd.getByTestId('plugin-secret-moved')).toHaveText(
+			'This version changes how your saved secret is sent: before in the X-Api-Key header, now as the apikey query parameter. Update only if you trust this change.'
+		);
+
+		// Same header, other letter case: no warning.
+		s.answers['POST /api/plugins/preview'] = {
+			status: 200,
+			json: connectionPreview('1.1.0', SHA, { in: 'header', name: 'x-api-key' })
+		};
+		await upd.getByRole('button', { name: 'Review 1.1.0' }).click();
+		await expect(upd.getByTestId('plugin-preview')).toBeVisible();
+		await expect(upd.getByTestId('plugin-version')).toContainText('1.1.0');
+		await expect(upd.getByTestId('plugin-secret-moved')).toHaveCount(0);
 	});
 });

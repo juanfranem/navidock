@@ -17,8 +17,9 @@
 
 	/**
 	 * "Check for updates" of one plugin (Q7 = A: only when asked): its newer
-	 * versions; choosing one shows its preview with the hosts it adds marked,
-	 * and Update sends that digest.
+	 * versions; choosing one shows its preview with the hosts it adds marked
+	 * and a warning when it sends the saved secret another way (#75), and
+	 * Update sends that digest.
 	 */
 	let {
 		plugin,
@@ -106,8 +107,12 @@
 		</ul>
 	{/if}
 	{#if error}<PluginErrorView {error} />{/if}
-	{#if preview}<!-- A broken plugin's hosts are unknown: mark nothing as new. -->
-		<PluginPreview {preview} installedHosts={plugin.error ? undefined : plugin.hosts} />{/if}
+	{#if preview}<!-- A broken plugin's hosts and secret are unknown: mark nothing as new. -->
+		<PluginPreview
+			{preview}
+			installedHosts={plugin.error ? undefined : plugin.hosts}
+			installedSecret={plugin.error ? undefined : plugin.secret}
+		/>{/if}
 </FormDialog>
 
 <style>

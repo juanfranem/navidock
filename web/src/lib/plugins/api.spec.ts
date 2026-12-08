@@ -97,6 +97,19 @@ describe('listPlugins', () => {
 		});
 	});
 
+	// #75: where the installed version sends its connection's secret.
+	it('keeps a valid secret placement only', async () => {
+		const plugins = [
+			{ ...listBody.plugins[0], secret: { in: 'query', name: 'key' } },
+			{ ...listBody.plugins[0], id: 'odd', secret: { in: 'cookie', name: 'key' } }
+		];
+		const res = await listPlugins(reply(200, { plugins, i18n: {} }));
+		expect(res.ok && res.value.plugins.map((p) => p.secret)).toEqual([
+			{ in: 'query', name: 'key' },
+			undefined
+		]);
+	});
+
 	it('reports login_required', async () => {
 		expect(await listPlugins(reply(403, { error: 'login_required' }))).toEqual({
 			ok: false,
