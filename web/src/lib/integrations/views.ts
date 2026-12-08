@@ -117,6 +117,13 @@ export function readProgress(data: unknown): ProgressItem[] | null {
 	return out;
 }
 
+/** "42%" (en) or "42 %" (es) for an integer percentage, in `locale`. */
+export function percent(p: number, locale: string): string {
+	return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
+		p / 100
+	);
+}
+
 /** The weather vocabulary (ADR 0017), in the order the Go side lists it. */
 export const CONDITIONS = [
 	'clear',

@@ -8,10 +8,18 @@
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { integrationText } from '#lib/integrations/text.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
-	import { errorKey, errorParams, readForecast, readList } from '#lib/integrations/views.js';
+	import {
+		errorKey,
+		errorParams,
+		percent,
+		readForecast,
+		readList,
+		readProgress
+	} from '#lib/integrations/views.js';
 	import ConditionIcon from './ConditionIcon.svelte';
 	import ForecastView from './ForecastView.svelte';
 	import ListView from './ListView.svelte';
+	import ProgressView from './ProgressView.svelte';
 	import StatView from './StatView.svelte';
 
 	/**
@@ -35,8 +43,15 @@
 	const forecast = $derived(
 		entry?.spec.view === 'forecast' && value ? readForecast(value.data) : null
 	);
-	const stat = $derived(entry?.spec.stat ? value?.stat : undefined);
-	const readable = $derived(list !== null || forecast !== null);
+	const progress = $derived(
+		entry?.spec.view === 'progress' && value ? readProgress(value.data) : null
+	);
+	// Without a label of its own, a stat is named after the card type (ADR 0024).
+	const stat = $derived.by(() => {
+		const s = entry?.spec.stat ? value?.stat : undefined;
+		return s && !s.label ? { ...s, label: title } : s;
+	});
+	const readable = $derived(list !== null || forecast !== null || progress !== null);
 	// Relative times are counted from when this value arrived.
 	const now = $derived(result ? Date.now() : 0);
 	// No value yet because /api/values itself fails: say so instead of loading forever.
@@ -66,7 +81,9 @@
 	// view has no room (the stat variant fits on its own).
 	const oneRow = $derived(layout === 'list' || (card.h === 1 && card.variant !== 'stat'));
 	const empty = $derived(
-		(list !== null && list.length === 0) || (forecast !== null && forecast.days.length === 0)
+		(list !== null && list.length === 0) ||
+			(forecast !== null && forecast.days.length === 0) ||
+			(progress !== null && progress.length === 0)
 	);
 </script>
 
@@ -94,6 +111,11 @@
 						<span class="row-title">{forecast?.place || title}</span>
 						{#if list?.[0]}
 							<span class="row-text">{list[0].title}</span>
+						{:else if progress?.[0]}
+							{@const p = progress[0]}
+							<span class="row-text">
+								{p.title}{#if p.progress !== undefined}&nbsp;· {percent(p.progress, $locale)}{/if}
+							</span>
 						{:else if forecast?.days[0]}
 							{@const d = forecast.days[0]}
 							<span class="row-text">
@@ -106,11 +128,15 @@
 				{:else}
 					<h3 class="title">{forecast?.place || title}</h3>
 					{#if empty}
-						<p class="muted">{$t('integration.empty')}</p>
+						<p class="muted">
+							{$t(progress ? 'integration.emptyProgress' : 'integration.empty')}
+						</p>
 					{:else if list}
 						<div class="scroll"><ListView items={list} {now} /></div>
 					{:else if forecast}
 						<ForecastView {forecast} />
+					{:else if progress}
+						<div class="scroll"><ProgressView items={progress} {now} /></div>
 					{/if}
 				{/if}
 			</div>

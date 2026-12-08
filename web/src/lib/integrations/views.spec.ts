@@ -10,6 +10,7 @@ import {
 	conditionKey,
 	errorKey,
 	errorParams,
+	percent,
 	pluginId,
 	readForecast,
 	readList,
@@ -163,6 +164,14 @@ describe('relativeTime', () => {
 		['nope', 'en', '']
 	])('%s in %s', (iso, loc, want) => {
 		expect(relativeTime(iso, now, loc)).toBe(want);
+	});
+});
+
+describe('percent', () => {
+	it('formats in the locale', () => {
+		expect(percent(42, 'en')).toBe('42%');
+		expect(percent(42, 'es').replace(/\s/g, ' ')).toBe('42 %'); // a no-break space
+		expect(percent(0, 'en')).toBe('0%');
 	});
 });
 
