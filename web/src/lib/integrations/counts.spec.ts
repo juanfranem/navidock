@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { formatCount, readCounts } from './counts.js';
+import type { Manifest } from '#lib/api/integrations.js';
+import { countLabel, formatCount, manifestKeys, readCounts } from './counts.js';
 
 interface Case {
 	name: string;
@@ -49,5 +50,29 @@ describe('formatCount', () => {
 		[2 ** 53 - 1, 'en', '9007.2T', '9,007,199,254,740,991']
 	])('%d in %s', (n, locale, short, full) => {
 		expect(formatCount(n, locale)).toEqual({ short, full });
+	});
+});
+
+describe('labels', () => {
+	const manifest = {
+		id: 'demo',
+		version: '1',
+		contract: 1,
+		cards: [],
+		i18n: { en: { 'wanted.episodes': 'Episodes' }, es: { 'wanted.episodes': 'Episodios' } }
+	} as unknown as Manifest;
+
+	it('knows only the English text keys of the manifest', () => {
+		const has = manifestKeys(manifest);
+		expect(has('wanted.episodes')).toBe(true);
+		expect(has('constructor')).toBe(false);
+		expect(has('integration.empty')).toBe(false);
+		expect(manifestKeys(undefined)('wanted.episodes')).toBe(false);
+	});
+
+	it('uses the label, else the key text in the locale', () => {
+		expect(countLabel({ label: 'Películas', value: 1 }, manifest, 'es')).toBe('Películas');
+		expect(countLabel({ labelKey: 'wanted.episodes', value: 1 }, manifest, 'es')).toBe('Episodios');
+		expect(countLabel({ labelKey: 'wanted.episodes', value: 1 }, manifest, 'fr')).toBe('Episodes');
 	});
 });

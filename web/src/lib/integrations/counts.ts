@@ -3,6 +3,8 @@
 // applies the same rules on the shared cases in
 // internal/integration/testdata/counts-cases.json so the UI never shows a
 // shape it does not expect, and ignores keys it does not know.
+import type { Manifest } from '#lib/api/integrations.js';
+import { integrationText } from './text.js';
 
 /** One named number: `label` is data text, `labelKey` a key of the card's manifest texts. */
 export interface CountItem {
@@ -65,6 +67,18 @@ export function readCounts(data: unknown, hasKey: (key: string) => boolean): Cou
 		items.push(item);
 	}
 	return { items };
+}
+
+/** Whether `key` is one of the manifest's English texts, which every labelKey must be. */
+export function manifestKeys(manifest: Manifest | undefined): (key: string) => boolean {
+	const i18n = manifest?.i18n ?? {};
+	const en = Object.hasOwn(i18n, 'en') ? i18n.en : {};
+	return (key) => Object.hasOwn(en, key);
+}
+
+/** What an item is called: its label, or its labelKey's text in `locale`. */
+export function countLabel(item: CountItem, manifest: Manifest | undefined, locale: string) {
+	return item.label ?? integrationText(manifest, item.labelKey ?? '', locale);
 }
 
 /** The number in the locale: `short` (compact above 99,999) to show, `full` for screen readers. */

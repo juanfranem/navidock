@@ -17,7 +17,15 @@
 		readProgress
 	} from '#lib/integrations/views.js';
 	import { readStatus, stateKey } from '#lib/integrations/status.js';
+	import {
+		countLabel,
+		formatCount,
+		manifestKeys,
+		readCounts,
+		type CountItem
+	} from '#lib/integrations/counts.js';
 	import ConditionIcon from './ConditionIcon.svelte';
+	import CountsView from './CountsView.svelte';
 	import ForecastView from './ForecastView.svelte';
 	import ListView from './ListView.svelte';
 	import ProgressView from './ProgressView.svelte';
@@ -51,13 +59,19 @@
 	const progress = $derived(
 		entry?.spec.view === 'progress' && value ? readProgress(value.data) : null
 	);
+	const counts = $derived(
+		entry?.spec.view === 'counts' && value
+			? readCounts(value.data, manifestKeys(entry.manifest))
+			: null
+	);
+	const countName = (item: CountItem) => countLabel(item, entry?.manifest, $locale);
 	// Without a label of its own, a stat is named after the card type (ADR 0024).
 	const stat = $derived.by(() => {
 		const s = entry?.spec.stat ? value?.stat : undefined;
 		return s && !s.label ? { ...s, label: title } : s;
 	});
 	const readable = $derived(
-		list !== null || forecast !== null || progress !== null || status !== null
+		list !== null || forecast !== null || progress !== null || status !== null || counts !== null
 	);
 	// Relative times are counted from when this value arrived.
 	const now = $derived(result ? Date.now() : 0);
@@ -91,7 +105,8 @@
 		(list !== null && list.length === 0) ||
 			(forecast !== null && forecast.days.length === 0) ||
 			(status !== null && !status.summary && status.items.length === 0) ||
-			(progress !== null && progress.length === 0)
+			(progress !== null && progress.length === 0) ||
+			(counts !== null && counts.items.length === 0)
 	);
 </script>
 
@@ -127,6 +142,9 @@
 							<span class="row-text">
 								{p.title}{#if p.progress !== undefined}&nbsp;· {percent(p.progress, $locale)}{/if}
 							</span>
+						{:else if counts?.items[0]}
+							{@const c = counts.items[0]}
+							<span class="row-text">{countName(c)} {formatCount(c.value, $locale).short}</span>
 						{:else if forecast?.days[0]}
 							{@const d = forecast.days[0]}
 							<span class="row-text">
@@ -150,6 +168,8 @@
 						<ForecastView {forecast} />
 					{:else if progress}
 						<div class="scroll"><ProgressView items={progress} {now} /></div>
+					{:else if counts}
+						<div class="scroll"><CountsView items={counts.items} labelOf={countName} /></div>
 					{/if}
 				{/if}
 			</div>
