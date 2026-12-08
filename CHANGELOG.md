@@ -1,3 +1,69 @@
 # Changelog
 
 All notable changes to NaviDock are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and NaviDock follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described in [ADR 0051](docs/adr/0051-versioning.md). Sections are written at release time by `make release-prepare` from the Conventional Commits on `main` and may be edited in the release PR.
+
+## [1.0.0] - 2026-12-08
+
+### Highlights
+
+The first release. NaviDock is a self-hosted homelab dashboard in one small binary or Docker image (`ghcr.io/juanfranem/navidock:1`, amd64, arm64 and arm/v7), configured entirely from the web UI: boards with drag and drop, link cards with status checks, themes, custom CSS, and integrations for News, AEMET, Home Assistant (with switches and scenes), Frigate (events, snapshots and a live view), Jellyfin, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Unraid (with container and VM start/stop) and YouTube. Keys stay out of the config and are only sent to the address they were saved for. Login with users, a guest view, reverse-proxy sign-in and single sign-on (OIDC). Declarative plugins installed from GitHub add more card types without running third-party code. About 6 MB of memory when idle. Start with the [install guide](https://github.com/juanfranem/navidock/blob/v1.0.0/docs/user/install.md).
+
+### Features
+
+- M9d versioning, release automation, GHCR image and binaries ([#91](https://github.com/juanfranem/navidock/pull/91))
+- M8f plugin connections and secrets ([#74](https://github.com/juanfranem/navidock/pull/74))
+- M6e live camera view ([#85](https://github.com/juanfranem/navidock/pull/85))
+- M7d Unraid start and stop for containers and VMs ([#84](https://github.com/juanfranem/navidock/pull/84))
+- M6d camera snapshots ([#83](https://github.com/juanfranem/navidock/pull/83))
+- M6b Home Assistant toggles and actions ([#80](https://github.com/juanfranem/navidock/pull/80))
+- M6c Frigate connection and events ([#79](https://github.com/juanfranem/navidock/pull/79))
+- M5e Radarr and Lidarr ([#77](https://github.com/juanfranem/navidock/pull/77))
+- M7e YouTube thumbnails ([#78](https://github.com/juanfranem/navidock/pull/78))
+- M5f Prowlarr and Bazarr ([#76](https://github.com/juanfranem/navidock/pull/76))
+- M6a Home Assistant read-only entities ([#71](https://github.com/juanfranem/navidock/pull/71))
+- M5d arr base and Sonarr ([#73](https://github.com/juanfranem/navidock/pull/73))
+- M5c Jellyfin libraries and counts view ([#70](https://github.com/juanfranem/navidock/pull/70))
+- M7c Unraid Docker containers and VMs ([#69](https://github.com/juanfranem/navidock/pull/69))
+- M7b Unraid connection, status view and array card ([#68](https://github.com/juanfranem/navidock/pull/68))
+- M5b Jellyfin now playing, progress view and live cards ([#67](https://github.com/juanfranem/navidock/pull/67))
+- M7f import YouTube subscriptions from Google Takeout ([#66](https://github.com/juanfranem/navidock/pull/66))
+- M7a YouTube channel videos ([#62](https://github.com/juanfranem/navidock/pull/62))
+- M5a Jellyfin connection and recently added card ([#63](https://github.com/juanfranem/navidock/pull/63))
+- M4f AEMET forecast integration ([#59](https://github.com/juanfranem/navidock/pull/59))
+- M4d3 connections dialog ([#58](https://github.com/juanfranem/navidock/pull/58))
+- **auth:** ask for the password before linking single sign-on ([#57](https://github.com/juanfranem/navidock/pull/57))
+- M4d2 connection secrets (store, API, injection) ([#56](https://github.com/juanfranem/navidock/pull/56))
+- M4e news integration (RSS/Atom) ([#55](https://github.com/juanfranem/navidock/pull/55))
+- M4d1 integration connections in the config ([#52](https://github.com/juanfranem/navidock/pull/52))
+- M3e OIDC single sign-on ([#50](https://github.com/juanfranem/navidock/pull/50))
+- M8e plugins dialog ([#49](https://github.com/juanfranem/navidock/pull/49))
+- M8d install, update, roll back and remove plugins from GitHub ([#47](https://github.com/juanfranem/navidock/pull/47))
+- M8c declarative plugin runtime and start-up loading ([#46](https://github.com/juanfranem/navidock/pull/46))
+- M8b live plugin catalog and cards of missing plugins ([#45](https://github.com/juanfranem/navidock/pull/45))
+- M8a plugin package format and versions ([#44](https://github.com/juanfranem/navidock/pull/44))
+- M3c manage users ([#41](https://github.com/juanfranem/navidock/pull/41))
+- M4c integration cards UI ([#39](https://github.com/juanfranem/navidock/pull/39))
+- M4b integration fetching, cache and values API ([#38](https://github.com/juanfranem/navidock/pull/38))
+- M4a integration contract, field schema and catalog ([#37](https://github.com/juanfranem/navidock/pull/37))
+- M3d reverse-proxy header auth ([#34](https://github.com/juanfranem/navidock/pull/34))
+- M3b2 login page, user menu and login settings ([#33](https://github.com/juanfranem/navidock/pull/33))
+- M3b1 login, sessions and first admin (server) ([#31](https://github.com/juanfranem/navidock/pull/31))
+- M3a access-control seam (and M3 auth design) ([#29](https://github.com/juanfranem/navidock/pull/29))
+- import themes from a web address (M2d) ([#25](https://github.com/juanfranem/navidock/pull/25))
+- M2c custom CSS with safe mode and per-request CSP ([#24](https://github.com/juanfranem/navidock/pull/24))
+- M2b card variants and list sections ([#23](https://github.com/juanfranem/navidock/pull/23))
+- M2a light/dark themes and theme editor ([#22](https://github.com/juanfranem/navidock/pull/22))
+- M1e remote icons setting and Content-Security-Policy ([#18](https://github.com/juanfranem/navidock/pull/18))
+- M1d link status indicator ([#16](https://github.com/juanfranem/navidock/pull/16))
+- M1c edit mode with drag and drop ([#14](https://github.com/juanfranem/navidock/pull/14))
+- M1b dashboard view, import and export ([#12](https://github.com/juanfranem/navidock/pull/12))
+- allowed host names to block DNS rebinding ([#11](https://github.com/juanfranem/navidock/pull/11))
+- M1a config storage and API ([#10](https://github.com/juanfranem/navidock/pull/10))
+- M0 scaffolding ([#4](https://github.com/juanfranem/navidock/pull/4))
+
+### Bug fixes
+
+- hide links to the connection from guests in card values ([#89](https://github.com/juanfranem/navidock/pull/89))
+- hide connection addresses and private card options from guests ([#86](https://github.com/juanfranem/navidock/pull/86))
+- **auth:** count login failures of global IPv6 addresses per /64 ([#48](https://github.com/juanfranem/navidock/pull/48))
+- block NAT64 and Alibaba Cloud metadata addresses in status checks ([#19](https://github.com/juanfranem/navidock/pull/19))
