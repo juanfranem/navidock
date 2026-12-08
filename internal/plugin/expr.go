@@ -291,6 +291,23 @@ func intOf(v any) (int64, bool) {
 	return int64(math.Round(f)), true
 }
 
+// numberOf reads a finite number from a JSON number or numeric text, without
+// rounding it (ADR 0059).
+func numberOf(v any) (float64, bool) {
+	s, ok := v.(string)
+	if n, isNum := v.(json.Number); isNum {
+		s, ok = n.String(), true
+	}
+	if !ok {
+		return 0, false
+	}
+	f, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+		return 0, false
+	}
+	return f, true
+}
+
 // timeOf reads RFC 3339, YYYY-MM-DD or Unix seconds/milliseconds (numbers
 // or numeric strings) and returns RFC 3339. An RFC 3339 input keeps its
 // offset, so a forecast date taken from it keeps the local calendar day

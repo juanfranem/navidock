@@ -15,7 +15,7 @@ Each example has a `<name>.response.json` next to it: the upstream answer NaviDo
 A plugin is one JSON file, `navidock-plugin.json`, published as a release asset of a public GitHub repository. It is **declarative**: it says which address to ask and how to read the answer, and NaviDock does the rest.
 
 - Each card makes **one HTTP `GET`** request and reads a **JSON** answer. No `POST`, no request body, no XML or HTML, no several requests per card, no WebSockets.
-- The answer is mapped onto one of NaviDock's **own card views**: `list`, `forecast`, `progress` or `counts`, optionally with a compact stat. A plugin brings no markup, styles, scripts, images or icons.
+- The answer is mapped onto one of NaviDock's **own card views**: `list`, `forecast`, `progress`, `counts`, `gauge` or `chart`, optionally with a compact stat. A plugin brings no markup, styles, scripts, images or icons.
 - **No plugin code runs**, neither in NaviDock nor in the browser. There is nothing to compile and no expression language beyond the [mapping](#mapping) forms.
 - Requests go only to hosts the package declares, to the address a user types into a card, or to the user's [connection](#connections-and-secrets). A connection's secret (an API key) is added by NaviDock; the plugin never sees it.
 - Cards cannot act (no buttons that start or stop things), cannot show camera images, and cannot be hidden from guests: those are for built-in integrations.
@@ -188,6 +188,10 @@ Each view has its own keys ([reference](reference.md#views)) and a picture with 
 - **`forecast`**: `place`, `issuedAt` and up to 7 `days`, each with `date`, `condition`, `min` and `max` (°C, integers) and an optional `precipProb` (0–100). `condition` must be one of NaviDock's conditions: `clear`, `partly-cloudy`, `cloudy`, `overcast`, `fog`, `drizzle`, `rain`, `showers`, `thunderstorm`, `snow`, `sleet`, `hail`, `windy`, `unknown`. Map the service's codes onto them with `map` and `"default": "unknown"`, as [forecast.json](examples/forecast.json) does; any other value makes the whole value `invalid_value`.
 - **`progress`**: rows with `title` (required), `subtitle`, `summary`, `url`, `progress` (0–100), `state` (`active`, `paused`, `queued`, `warning`, `error`, `done`) and `eta`. Up to 50. Downloads, backups, jobs.
 - **`counts`**: up to 20 tiles with `value` (a whole number ≥ 0, required) and a label: `label` from the answer, or `labelKey`, a key of your own `i18n` so it is translated (`{"const": "c.inbox"}`). Never both. Totals per library, per state, per type.
+- **`gauge`**: up to 8 round meters with a `percent` (0–100, required), a label (`label` or `labelKey`, never both) and optionally a `value` and `unit` for the middle and a `level` mark that colours the ring. Use it for how full or how busy something is: CPU, memory, a disk, a blocked-requests rate. NaviDock does not turn a percentage into a level; map it yourself.
+- **`chart`**: one small history line: an optional label, `unit`, fixed `min`/`max` scale, and up to 150 `points`, each with a time `t` and a number `v`. Use it when the service already returns its history (readings with times); a plugin cannot record readings itself, so a service that only gives the current number is not a fit. Of a longer history the last 150 points are kept. For several lines, add several cards.
+
+`gauge` and `chart` exist from the NaviDock release after 1.1.1; older versions refuse a package that uses them with `unsupported_view`.
 
 ## The stat
 
@@ -263,7 +267,7 @@ Declare as few hosts as possible. Users see them all in the preview, and local h
 
 ## Translations
 
-Every key the package names (`nameKey`, `descriptionKey`, card and field `labelKey`/`helpKey`, `choices`, connection and secret labels, constant `counts` `labelKey`) must have an **English** text in `manifest.i18n.en` (`missing_label` otherwise). Other locales are optional and may be partial: NaviDock's UI is in English and Spanish today, so an `es` block is welcome. A missing text falls back to English.
+Every key the package names (`nameKey`, `descriptionKey`, card and field `labelKey`/`helpKey`, `choices`, connection and secret labels, constant `labelKey` of `counts`, `gauge` and `chart`) must have an **English** text in `manifest.i18n.en` (`missing_label` otherwise). Other locales are optional and may be partial: NaviDock's UI is in English and Spanish today, so an `es` block is welcome. A missing text falls back to English.
 
 - Locales are `xx` or `xx-YY`; keys are 1–100 characters of `A-Z a-z 0-9 . _ -`.
 - The plugin name is at most **60** characters, every other text at most **500**, in every locale.
@@ -319,7 +323,7 @@ Run `navidock -check-plugin navidock-plugin.json` first. The most common problem
 | `unknown_option` | The placeholder names a field the card does not have, or uses `{{connection.…}}` on a card without a `connection` field. |
 | `denied_header` | That header cannot be set by a plugin; for credentials use a connection secret. |
 | `invalid_expression` | Check the [expression forms](reference.md#expressions); arrays need `each`. |
-| `unsupported_view` | Use `list`, `forecast`, `progress` or `counts`. |
+| `unsupported_view` | Use `list`, `forecast`, `progress`, `counts`, `gauge` or `chart`. |
 | `unsupported_feature` | Remove the key marked *built-ins only* in the reference. |
 | `id_taken` | Pick another `manifest.id`. |
 

@@ -49,7 +49,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 | `type` | text | yes | yes | `<id>.<name>`, the name `a-z`, digits and `-`, up to 31 characters, starting with a letter. Unique in the manifest. |
 | `labelKey` | text | yes | yes | Key of the card type's name, shown in **+ Add card**. |
 | `fields` | array | yes | no | The card's options, see [Field](#field). A card using the connection has exactly one `connection` field. |
-| `view` | text | yes | yes | One of the [views](#views): `list`, `forecast`, `progress`, `counts`. |
+| `view` | text | yes | yes | One of the [views](#views): `list`, `forecast`, `progress`, `counts`, `gauge`, `chart`. |
 | `stat` | boolean | yes | no | `true` lets the card show the compact stat style; the `fetch` block then may have a `stat` mapping. |
 | `ttlSec` | number | yes | no | Seconds a value is cached. Raised to 5 minutes and cut to 24 hours. |
 | `w` | number | yes | yes | Default width of a new card, 1–4 grid units. |
@@ -146,7 +146,7 @@ An expression is a JSON Pointer string (`"/a/b/0"`) or one of these objects. Eac
 
 ## Views
 
-Each view's `data` mapping has these keys. Array keys take an array mapping (`each`); `items[].title` is the `title` key inside it. A **Type** of *integer* takes a number or numeric text, rounded; *date* takes `YYYY-MM-DD` or an RFC 3339 time (its date is used). Texts are cut to the view's lengths and cleaned of control characters; addresses must be `http` or `https`.
+Each view's `data` mapping has these keys. Array keys take an array mapping (`each`); `items[].title` is the `title` key inside it. A **Type** of *integer* takes a number or numeric text, rounded; *number* takes a number or numeric text, finite and not rounded; *date* takes `YYYY-MM-DD` or an RFC 3339 time (its date is used). Texts are cut to the view's lengths and cleaned of control characters; addresses must be `http` or `https`.
 
 ### `list`
 
@@ -201,6 +201,41 @@ Each view's `data` mapping has these keys. Array keys take an array mapping (`ea
 | `items[].url` | text (address) | no | Opens when the tile is clicked. |
 
 A tile without a label is skipped.
+
+### `gauge`
+
+Round meters: one ring per item, with the label and either the percentage or a value with its unit in the middle (NaviDock versions up to 1.1.1 refuse a package that declares `gauge` or `chart`, with `unsupported_view`).
+
+<!-- ref:view-gauge -->
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `items` | array (up to 8) | yes | The meters. |
+| `items[].percent` | integer | yes | How full the ring is, 0 to 100. A number outside that range makes the whole value `invalid_value`; an item whose percent is absent or not a number is skipped. |
+| `items[].label` | text | no | Meter name from the response, up to 100 characters. |
+| `items[].labelKey` | text | no | Or a key of the plugin's own `i18n`, so the name is translated; use `const`. Never both `label` and `labelKey`. |
+| `items[].value` | number | no | Shown in the middle instead of the percentage, formatted in the reader's language; at most 10¹⁵ in size. Not a number: dropped, with its `unit`. |
+| `items[].unit` | text | no | Up to 16 characters, e.g. `GB`; only shown with a `value`. |
+| `items[].level` | text | no | `info`, `warning` or `error`: colours the ring. NaviDock never derives it from `percent`; map it yourself. Anything else is dropped. |
+
+An item without a label is skipped.
+
+### `chart`
+
+One small history line with its last value. A chart needs an upstream that already returns its history: the plugin maps those points, it cannot record readings.
+
+<!-- ref:view-chart -->
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `label` | text | no | Name of the line, up to 100 characters; without one the card title is used. |
+| `labelKey` | text | no | Or a key of the plugin's own `i18n`; use `const`. Never both `label` and `labelKey`. |
+| `unit` | text | no | Up to 16 characters, shown after the last value. |
+| `min` | number | no | Fixed bottom of the scale. Used only when `max` is given too and `min` is lower. |
+| `max` | number | no | Fixed top of the scale. |
+| `points` | array (up to 150) | yes | The samples, oldest first. Of a longer answer the **last** ones are kept. |
+| `points[].t` | text (RFC 3339 time) | yes | When it was measured; use `"type": "time"` to convert Unix time. A point without it is skipped. |
+| `points[].v` | number | yes | The reading, at most 10¹⁵ in size. A point without a number is skipped. |
+
+Points must be in time order: a point not later than the one before it is dropped.
 
 ## Stat
 
@@ -271,6 +306,8 @@ A plugin cannot set these request headers (compared without letter case), nor th
 | `forecast.days` | 7 | Days of a `forecast`. |
 | `progress.items` | 50 | Rows of a `progress`. |
 | `counts.items` | 20 | Tiles of a `counts`. |
+| `gauge.items` | 8 | Meters of a `gauge`. |
+| `chart.points` | 150 | Points of a `chart`; the last ones are kept. |
 
 ## Problem codes
 
@@ -284,7 +321,7 @@ What `navidock -check-plugin` and the install dialog report, with the package pa
 | `unsupported_format` | `format` must be `1`. |
 | `unknown_field` | A key that does not exist there: check spelling and letter case. |
 | `required` | Add the missing key or value. |
-| `invalid_format` | The value has the wrong form: an id or key pattern, an empty or bad header name, a `fetch` or mapping that is not an object, a `counts` mapping with both `label` and `labelKey`, `urlField` not naming a required `url` field, a secret whose `in` is not `header` or `query`, whose `name` is a header NaviDock owns (`Host`, `Cookie`…) or a bad query name, or a `prefix`/`suffix` on a query secret. |
+| `invalid_format` | The value has the wrong form: an id or key pattern, an empty or bad header name, a `fetch` or mapping that is not an object, a `counts`, `gauge` or `chart` mapping with both `label` and `labelKey`, `urlField` not naming a required `url` field, a secret whose `in` is not `header` or `query`, whose `name` is a header NaviDock owns (`Host`, `Cookie`…) or a bad query name, or a `prefix`/`suffix` on a query secret. |
 | `version_mismatch` | `manifest.version` must equal the release tag (without `v`). |
 | `unsupported_contract` | `manifest.contract` must be `1`. |
 | `host_too_old` | `minHost` is newer than this NaviDock: users must upgrade, or lower `minHost`. |
@@ -321,8 +358,8 @@ What `navidock -check-plugin` and the install dialog report, with the package pa
 | `checksum_mismatch` | An installed package file was changed on disk; install it again. |
 | `missing_package` | An installed package file is missing; install it again. |
 | `id_mismatch` | An installed package file holds another plugin's id. |
-| `unsupported_view` | `view` is not one of `list`, `forecast`, `progress`, `counts`. |
-| `missing_label` | A `labelKey`, `helpKey`, `nameKey`, `descriptionKey` or constant `counts` `labelKey` has no `en` text. |
+| `unsupported_view` | `view` is not one of `list`, `forecast`, `progress`, `counts`, `gauge`, `chart`. |
+| `missing_label` | A `labelKey`, `helpKey`, `nameKey`, `descriptionKey` or constant `counts`, `gauge` or `chart` `labelKey` has no `en` text. |
 | `unknown_type` | An unknown field type, a `list` with other `items`, an `import`, or a `connection` field without a manifest `connection` (or inside it). |
 | `invalid_default` | `default` is not a valid value for its field. |
 | `duplicate` | Two cards with the same `type`, two fields with the same `key`, two `choices` with the same value, or two `connection` fields on a card. |
@@ -347,4 +384,4 @@ What a plugin card shows instead of its value. The code is in `GET /api/values` 
 | `upstream_rate_limited` | The server answered 429. |
 | `upstream_status` | The server answered another non-2xx status. |
 | `invalid_response` | The answer is not one JSON value, or is larger than `maxBytes`. |
-| `invalid_value` | The mapped value does not fit the view (no `items`, a bad forecast day or counts value), is too large, or contains the connection's secret. |
+| `invalid_value` | The mapped value does not fit the view (no `items`, a bad forecast day, counts value or gauge percent), is too large, or contains the connection's secret. |

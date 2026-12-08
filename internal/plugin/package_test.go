@@ -161,6 +161,9 @@ func TestParseManifest(t *testing.T) {
 			[]Problem{{Path: "manifest.cards[1].view", Code: "unsupported_view"}}},
 		// counts has a mapping shape (ADR 0024, M5c).
 		{"counts view", func(d doc) { d.card(1)["view"] = "counts" }, nil},
+		// gauge and chart have mapping shapes (ADR 0059, M12d).
+		{"gauge view", func(d doc) { d.card(1)["view"] = "gauge" }, nil},
+		{"chart view", func(d doc) { d.card(1)["view"] = "chart" }, nil},
 		{"built-in id", func(d doc) {
 			d.manifest()["id"] = "news"
 			d.card(0)["type"] = "news.now"

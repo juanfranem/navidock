@@ -1,0 +1,40 @@
+{
+	"host": "tower",
+	"cpu": {
+		"load": 37.4
+	},
+	"memory": {
+		"pct": "82",
+		"used": 13.1,
+		"total": 16
+	},
+	"disks": [
+		{
+			"name": "cache",
+			"pct": 91,
+			"used": 410.5,
+			"state": "full"
+		},
+		{
+			"name": "array",
+			"pct": 57,
+			"used": "12040.25",
+			"state": "ok"
+		},
+		{
+			"name": "parity",
+			"pct": "n/a",
+			"used": 1
+		},
+		{
+			"name": "flash",
+			"pct": 3,
+			"used": "n/a",
+			"state": "ok"
+		},
+		{
+			"pct": 10,
+			"used": 1
+		}
+	]
+}
