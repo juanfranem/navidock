@@ -51,6 +51,10 @@ var shapes = map[string]viewShape{
 		{name: "title", required: true}, {name: "subtitle"}, {name: "summary"}, {name: "url"},
 		{name: "progress", kind: kInt}, {name: "state"}, {name: "eta"},
 	}}}},
+	// A labelKey names a text of the plugin's own manifest (ADR 0024).
+	"counts": {arrays: []arraySpec{{name: "items", max: 20, fields: []outField{
+		{name: "value", kind: kInt, required: true}, {name: "label"}, {name: "labelKey"}, {name: "url"},
+	}}}},
 }
 
 // statShape is integration.Stat.

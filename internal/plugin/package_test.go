@@ -159,6 +159,8 @@ func TestParseManifest(t *testing.T) {
 		// A host view without a declarative mapping is not offered (ADR 0042).
 		{"status view", func(d doc) { d.card(1)["view"] = "status" },
 			[]Problem{{Path: "manifest.cards[1].view", Code: "unsupported_view"}}},
+		// counts has a mapping shape (ADR 0024, M5c).
+		{"counts view", func(d doc) { d.card(1)["view"] = "counts" }, nil},
 		{"built-in id", func(d doc) {
 			d.manifest()["id"] = "news"
 			d.card(0)["type"] = "news.now"

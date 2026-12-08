@@ -236,6 +236,27 @@ func TestMapping(t *testing.T) {
 				{"title": "paper.planets.iso", "summary": "stalled"}]}}`,
 		},
 		{
+			// Items without a value are skipped by the runtime, without a
+			// label by the check.
+			name: "counts view", view: "counts", response: "indexers.json",
+			data: `{"items": {"each": "/indexers", "max": 20, "label": "/name", "value": "/enabled", "url": "/page"}}`,
+			want: `{"data": {"items": [
+				{"label": "Harbor Trackers", "value": 12, "url": "https://prowlarr.lan/indexers"},
+				{"label": "Quiet Usenet", "value": 7},
+				{"label": "Broken", "value": 3}]}}`,
+		},
+		{
+			// ADR 0024: a labelKey names a text of the plugin's own manifest.
+			name: "counts view with label keys", view: "counts", response: "indexers.json",
+			data: `{"items": {"each": "/indexers", "max": 2, "labelKey": {"const": "f.limit"}, "value": "/enabled"}}`,
+			want: `{"data": {"items": [{"labelKey": "f.limit", "value": 12}, {"labelKey": "f.limit", "value": 7}]}}`,
+		},
+		{
+			name: "counts view with an unknown label key", view: "counts", response: "indexers.json",
+			data: `{"items": {"each": "/indexers", "max": 1, "labelKey": {"const": "nope"}, "value": "/enabled"}}`,
+			want: `{"data": {"items": []}}`,
+		},
+		{
 			name: "missing array", view: "list", response: "mapping.json",
 			data: `{"items": {"each": "/nothing", "title": "/name"}}`,
 			stat: `{"value": "/nothing"}`,
@@ -269,7 +290,7 @@ func TestMapping(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			v, err = integration.CheckValue(tt.view, true, v)
+			v, err = integration.CheckValueWith(tt.view, true, v, m.I18n["en"])
 			if err != nil {
 				t.Fatal(err)
 			}
