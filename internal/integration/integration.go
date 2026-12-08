@@ -168,16 +168,21 @@ type Connection struct {
 }
 
 // Secret is a connection's stored secret as the host injects it (ADR 0023):
-// bound to the integration and origin it was saved for. Integrations never
-// receive it; only the fetcher's transport does.
+// bound to the integration, its source and the origin it was saved for.
+// Integrations never receive it; only the fetcher's transport does.
 type Secret struct {
 	// InsecureTLS records that the secret was saved for a connection that
 	// skips certificate checks; one saved with checks on is never sent
 	// without them.
 	InsecureTLS bool
 	Integration string
-	Origin      string
-	Value       string
+	// Source is where the integration came from when the secret was saved
+	// (ADR 0023, #75): "" for a built-in, the plugin's source repository
+	// (Registry.SecretSource) for a plugin. A plugin with the same id from
+	// another repository does not get the secret.
+	Source string
+	Origin string
+	Value  string
 	// Rev changes on every save; it takes part in the cache key.
 	Rev string
 }
@@ -238,8 +243,16 @@ type Problem struct {
 }
 
 // BoundTo reports whether the secret may be sent for conn of integration
-// id: saved for that integration and origin, and not saved with certificate
-// checks on for a connection that now skips them (ADR 0023).
-func (s Secret) BoundTo(id string, conn Connection) bool {
-	return s.Integration == id && s.Origin == conn.Origin && (s.InsecureTLS || !conn.InsecureTLS)
+// id installed from source (Registry.SecretSource): saved for that
+// integration, source and origin, and not saved with certificate checks on
+// for a connection that now skips them (ADR 0023).
+func (s Secret) BoundTo(id, source string, conn Connection) bool {
+	return s.Integration == id && s.Source == source && s.Origin == conn.Origin && (s.InsecureTLS || !conn.InsecureTLS)
+}
+
+// Sourced is implemented by integrations installed from somewhere (plugins):
+// Source names it, e.g. github.com/<owner>/<repo>. Secrets are bound to it
+// (ADR 0023, #75).
+type Sourced interface {
+	Source() string
 }

@@ -1,6 +1,6 @@
 # M9c — Release 1.0: plugin author guide
 
-Design: [ADR 0049](../adr/0049-documentation-layout-and-checks.md) (docs checked against code), [ADR 0021](../adr/0021-external-plugins-architecture.md) (package, source, versions), [ADR 0022](../adr/0022-declarative-plugin-runtime.md) (request + mapping), [ADR 0023](../adr/0023-integration-connections-and-secrets.md) and its M8f amendment (connections and secrets), the M8f spec (written with [M8f](../ROADMAP.md), not yet in `docs/specs/`), [ADR 0050](../adr/0050-versioning.md) (`minHost` against released hosts). Depends on **M8f** (connections must be merged so the guide describes shipped behaviour) and M9a (`docs/user/plugins.md` exists).
+Design: [ADR 0054](../adr/0054-documentation-layout-and-checks.md) (docs checked against code), [ADR 0021](../adr/0021-external-plugins-architecture.md) (package, source, versions), [ADR 0022](../adr/0022-declarative-plugin-runtime.md) (request + mapping), [ADR 0023](../adr/0023-integration-connections-and-secrets.md) and its M8f amendment (connections and secrets), [M8f spec](m8f-plugin-connections.md), [ADR 0051](../adr/0051-versioning.md) (`minHost` against released hosts). Depends on **M8f** (connections must be merged so the guide describes shipped behaviour) and M9a (`docs/user/plugins.md` exists).
 
 ## Goal
 Someone who has never read NaviDock's code can write, check offline and publish a plugin that shows data from a JSON API, with or without a connection and a secret, and the guide cannot drift from what the loader accepts.

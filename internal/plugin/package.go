@@ -50,7 +50,7 @@ const (
 	CodeInvalidText         = "invalid_text"
 	CodeInvalidKey          = "invalid_key"
 	// CodeUnsupportedFeature: the manifest uses something plugins cannot
-	// use yet (connections, until M8f).
+	// use (a connection with a fixed origin, ADR 0021 Q6 = B).
 	CodeUnsupportedFeature = "unsupported_feature"
 )
 
@@ -158,13 +158,13 @@ func Parse(data []byte, expect Expect) (Package, error) {
 		// Another contract may mean another manifest shape: check nothing else.
 		return Package{}, fail("manifest.contract", CodeUnsupportedContract)
 	}
-	if ps := refuseConnections(m); len(ps) > 0 {
-		// Nothing else is checked: the rest may depend on the connection.
-		return Package{}, &Error{Problems: ps}
-	}
-
 	var ps []Problem
 	add := func(path, code string) { ps = append(ps, Problem{Path: path, Code: code}) }
+	if m.Connection != nil && m.Connection.Origin != "" {
+		// A plugin-chosen fixed origin would send the user's secret to a host
+		// the plugin picked: ADR 0021 Q6 option C, not B (ADR 0023).
+		add("manifest.connection.origin", CodeUnsupportedFeature)
+	}
 	keys := make([]string, 0, len(top))
 	for k := range top {
 		if !slices.Contains(topLevelKeys, k) {
@@ -231,23 +231,6 @@ func Parse(data []byte, expect Expect) (Package, error) {
 		Manifest:       m,
 		Fetch:          fetch,
 	}, nil
-}
-
-// refuseConnections reports a manifest connection and every "connection"
-// field: plugins get connections in M8f (ADR 0021 Q6 = B, ADR 0023).
-func refuseConnections(m integration.Manifest) []Problem {
-	var ps []Problem
-	if m.Connection != nil {
-		ps = append(ps, Problem{Path: "manifest.connection", Code: CodeUnsupportedFeature})
-	}
-	for i, c := range m.Cards {
-		for j, f := range c.Fields {
-			if f.Type == integration.FieldConnection {
-				ps = append(ps, Problem{Path: fmt.Sprintf("manifest.cards[%d].fields[%d].type", i, j), Code: CodeUnsupportedFeature})
-			}
-		}
-	}
-	return ps
 }
 
 // decodeManifest decodes the manifest card by card, so a type error inside a

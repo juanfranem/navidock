@@ -24,15 +24,30 @@ func (d *declarative) Fetch(ctx context.Context, card integration.Card, env inte
 	if !ok {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured}
 	}
+	invalid := &integration.Error{Code: integration.CodeInvalidOptions}
 	opts, ok := optionValues(card.Options)
 	if !ok {
-		return integration.Value{}, &integration.Error{Code: integration.CodeInvalidOptions}
+		return integration.Value{}, invalid
 	}
-	req, err := c.request(ctx, opts)
+	vals := values{options: opts}
+	if c.hasConn {
+		// The host resolved the card's stored connection (ADR 0023).
+		if card.Connection == nil {
+			return integration.Value{}, invalid
+		}
+		if vals.conn, ok = optionValues(card.Connection.Options); !ok {
+			return integration.Value{}, invalid
+		}
+	}
+	req, err := c.request(ctx, vals)
 	if err != nil {
 		return integration.Value{}, err
 	}
-	client, err := guarded(env.HTTP, d.hosts, c.origins(opts))
+	var conn connScope
+	if c.connStart && card.Connection != nil {
+		conn = newConnScope(card.Connection.Origin, vals.conn[d.manifest.Connection.URLField])
+	}
+	client, err := guarded(env.HTTP, d.hosts, c.origins(opts, card.Connection), conn)
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -56,9 +71,9 @@ func (d *declarative) Fetch(ctx context.Context, card integration.Card, env inte
 }
 
 // request builds the card's GET request from its canonical options.
-func (c *cardFetch) request(ctx context.Context, opts map[string]string) (*http.Request, error) {
+func (c *cardFetch) request(ctx context.Context, vals values) (*http.Request, error) {
 	invalid := &integration.Error{Code: integration.CodeInvalidOptions}
-	s, _ := c.url.render(opts, url.PathEscape)
+	s, _ := c.url.render(vals, url.PathEscape)
 	u, err := url.Parse(s)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return nil, invalid
@@ -67,7 +82,7 @@ func (c *cardFetch) request(ctx context.Context, opts map[string]string) (*http.
 		q := u.Query()
 		for _, p := range c.query {
 			// Values are query-escaped by Encode.
-			if v, complete := p.t.render(opts, raw); complete {
+			if v, complete := p.t.render(vals, raw); complete {
 				q.Set(p.name, v)
 			}
 		}
@@ -78,17 +93,21 @@ func (c *cardFetch) request(ctx context.Context, opts map[string]string) (*http.
 		return nil, invalid
 	}
 	for _, h := range c.headers {
-		if v, complete := h.t.render(opts, raw); complete {
+		if v, complete := h.t.render(vals, raw); complete {
 			req.Header.Set(h.name, v)
 		}
 	}
 	return req, nil
 }
 
-// origins are the origins of the card's url options, which the guard
-// allows besides permissions.hosts (Q5 = A).
-func (c *cardFetch) origins(opts map[string]string) []string {
+// origins are the origins of the card's url options (Q5 = A) and of its
+// connection (Q6 = B; the host derived it from the stored connection), which
+// the guard allows besides permissions.hosts.
+func (c *cardFetch) origins(opts map[string]string, conn *integration.Connection) []string {
 	var out []string
+	if c.connStart && conn != nil && conn.Origin != "" {
+		out = append(out, conn.Origin)
+	}
 	for _, f := range c.spec.Fields {
 		if f.Type != integration.FieldURL || opts[f.Key] == "" {
 			continue

@@ -51,7 +51,8 @@ func markdownFiles(t *testing.T, root string) []string {
 		rel, _ := filepath.Rel(root, p)
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if slices.Contains(skipDirs, rel) || d.Name() == "node_modules" {
+			// testdata holds fixtures (e.g. CHANGELOG samples), not docs.
+			if slices.Contains(skipDirs, rel) || d.Name() == "node_modules" || d.Name() == "testdata" {
 				return filepath.SkipDir
 			}
 			return nil

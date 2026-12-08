@@ -1,0 +1,7 @@
+Highlights: plugin connections and a faster dashboard.
+Read the [upgrade notes](docs/user/upgrade.md) first.
+
+### Features
+
+- **plugins:** connection picker for plugin cards ([#89](https://github.com/juanfranem/navidock/pull/89))
+- Hand-written extra line.

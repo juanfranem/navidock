@@ -1,13 +1,21 @@
 <script lang="ts">
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
 	import type { Preview } from '#lib/plugins/api.js';
-	import { cardSends, pluginText, problemMessage } from '#lib/plugins/messages.js';
+	import {
+		cardSends,
+		connectionSends,
+		pluginText,
+		problemMessage,
+		secretWarnings
+	} from '#lib/plugins/messages.js';
 	import { sourceURL } from '#lib/plugins/sources.js';
 
 	/**
 	 * What a plugin version is and where it will connect, before installing or
 	 * updating it (Q4 = A). Every plugin string is rendered as text (Q2 = A).
 	 * `installedHosts`, when updating, marks the hosts this version adds (Q7).
+	 * Secrets saved for this plugin and repository are warned about when this
+	 * version sends them elsewhere, on install and update alike (#75).
 	 */
 	let { preview, installedHosts }: { preview: Preview; installedHosts?: string[] } = $props();
 
@@ -24,6 +32,7 @@
 			? d.toLocaleDateString($locale, { dateStyle: 'medium' })
 			: '';
 	});
+	const moved = $derived(secretWarnings(p.savedSecrets, p.connection?.secret, $t));
 	const refused = $derived(preview.versions.filter((v) => v.error));
 	const isNew = (host: string) => !!installedHosts && !installedHosts.includes(host);
 	const RISKS: Record<string, MessageKey> = {
@@ -42,6 +51,9 @@
 
 <div class="preview" data-testid="plugin-preview">
 	<p class="warning" data-testid="plugin-third-party">{$t('plugins.thirdParty')}</p>
+	{#each moved as warning (warning)}
+		<p class="warning" role="alert" data-testid="plugin-secret-moved">{warning}</p>
+	{/each}
 	<h3 data-testid="plugin-name">{name}</h3>
 	{#if description}<p class="description" data-testid="plugin-description">{description}</p>{/if}
 	<dl>
@@ -85,6 +97,10 @@
 				<p class="hint legend" data-testid="plugin-hosts-legend">{$t('plugins.hostsLegend')}</p>
 			{/if}
 		</dd>
+		{#if p.connection}
+			<dt>{$t('plugins.connection')}</dt>
+			<dd data-testid="plugin-connection">{connectionSends(p.connection, $t, text)}</dd>
+		{/if}
 	</dl>
 	<label>
 		{$t('plugins.digest')}
@@ -103,7 +119,7 @@
 	<ul class="sends" data-testid="plugin-sends">
 		{#each p.cards as c (c.type)}
 			<li>
-				<strong>{text(c.labelKey, c.type)}</strong>: {cardSends(c, $t, text, $locale)}
+				<strong>{text(c.labelKey, c.type)}</strong>: {cardSends(c, $t, text, $locale, p.connection)}
 			</li>
 		{/each}
 	</ul>

@@ -10,7 +10,7 @@ COPY web/ ./
 RUN npm run build
 
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS go
-ARG TARGETOS TARGETARCH VERSION=dev
+ARG TARGETOS TARGETARCH TARGETVARIANT VERSION=dev
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -18,10 +18,15 @@ COPY cmd/ cmd/
 COPY internal/ internal/
 COPY web/embed.go web/
 COPY --from=web /src/web/build web/build
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+# linux/arm/v7: TARGETVARIANT "v7" -> GOARM=7 (empty, ignored, elsewhere).
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
     go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/navidock ./cmd/navidock  && mkdir -p /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+# The release workflow adds version, revision, created and description (ADR 0053).
+LABEL org.opencontainers.image.source="https://github.com/juanfranem/navidock" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.title="NaviDock"
 COPY --from=go /out/navidock /navidock
 # Distroless has no shell: copy an empty dir to get /data owned by nonroot (65532).
 COPY --from=go --chown=65532:65532 /out/data /data

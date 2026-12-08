@@ -30,6 +30,9 @@ type Registry struct {
 	byType    map[string]entry
 	byID      map[string]Integration
 	manifests []Manifest
+	// sources is what secrets of each integration are bound to besides its
+	// id (SecretSource); an id missing here binds no secret.
+	sources map[string]string
 }
 
 type entry struct {
@@ -51,7 +54,7 @@ func NewRegistry(list ...Integration) (*Registry, error) {
 // plugins, whose manifests need labels in "en" only (ADR 0021): the UI
 // falls back to "en". Ids are unique across both lists.
 func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) {
-	r := &Registry{byType: map[string]entry{}, byID: map[string]Integration{}}
+	r := &Registry{byType: map[string]entry{}, byID: map[string]Integration{}, sources: map[string]string{}}
 	ids := map[string]bool{}
 	for i, impl := range slices.Concat(builtins, plugins) {
 		m := impl.Manifest()
@@ -85,10 +88,49 @@ func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) 
 			m.Connection = &conn
 		}
 		r.byID[m.ID] = impl
+		if src, ok := secretSource(impl, builtin); ok {
+			r.sources[m.ID] = src
+		}
 		r.manifests = append(r.manifests, m)
 	}
 	slices.SortFunc(r.manifests, func(a, b Manifest) int { return strings.Compare(a.ID, b.ID) })
 	return r, nil
+}
+
+// secretSource is what a secret of impl is bound to besides its id: "" for
+// a built-in; for a plugin, "plugin:" and its lower-case source (owner and
+// repository names are case-insensitive); none for a plugin that reports no
+// source.
+func secretSource(impl Integration, builtin bool) (string, bool) {
+	if builtin {
+		return "", true
+	}
+	s, ok := impl.(Sourced)
+	if !ok || s.Source() == "" {
+		return "", false
+	}
+	return PluginSecretSource(s.Source()), true
+}
+
+// PluginSecretSource is the SecretSource of a plugin installed from source
+// (github.com/<owner>/<repo>): owner and repository names are
+// case-insensitive.
+func PluginSecretSource(source string) string {
+	return "plugin:" + strings.ToLower(source)
+}
+
+// SecretSource returns what a secret saved for integration id is bound to
+// besides the id and the origin (ADR 0023, #75): "" for a built-in, a value
+// naming the plugin's source repository for a plugin, so a plugin later
+// installed under the same id from another repository does not get it. ok
+// is false for an unknown id and for a plugin that reports no source: no
+// secret is sent or saved for it.
+func (r *Registry) SecretSource(id string) (string, bool) {
+	if r == nil {
+		return "", false
+	}
+	s, ok := r.sources[id]
+	return s, ok
 }
 
 // Lookup returns the card spec and integration of a card type.

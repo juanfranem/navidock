@@ -1,6 +1,6 @@
-# 0052 — Distribution: multi-arch image on GHCR and plain binaries
+# 0053 — Distribution: multi-arch image on GHCR and plain binaries
 
-Status: accepted (M9 design). Permissions are listed for reviewers (see [ADR 0051](0051-release-automation.md)).
+Status: accepted (M9 design). Permissions are listed for reviewers (see [ADR 0052](0052-release-automation.md)).
 
 ## Context
 CLAUDE.md: "one Docker image (multi-arch) + plain binary. Must run comfortably on Unraid / a Raspberry Pi." The Dockerfile already builds without emulation (UI and Go on `$BUILDPLATFORM`, Go cross-compiles), runs as `65532` on `distroless/static`, and CI builds `linux/amd64,linux/arm64` without pushing. Nothing is published yet.
@@ -25,7 +25,7 @@ For a stable release `X.Y.Z`, computed by `go run ./cmd/release tags` from the e
 | `X` | no stable release `X.M.P` greater than `X.Y.Z` exists |
 | `latest` | `X.Y.Z` is the greatest stable release |
 
-So a patch for an older line (`1.0.5` after `1.1.0`) moves `1.0` only. A pre-release (`1.1.0-rc.1`) gets only its exact tag, never `latest`, `X` or `X.Y`. No `v` prefix in image tags (Docker convention), no `sha-…` or `edge` tags (ADR 0051).
+So a patch for an older line (`1.0.5` after `1.1.0`) moves `1.0` only. A pre-release (`1.1.0-rc.1`) gets only its exact tag, never `latest`, `X` or `X.Y`. No `v` prefix in image tags (Docker convention), no `sha-…` or `edge` tags (ADR 0052).
 
 ### 4. Labels and attestations
 OCI labels set by the workflow: `org.opencontainers.image.source=https://github.com/juanfranem/navidock`, `.version`, `.revision`, `.created`, `.licenses=MIT`, `.title`, `.description`; `source`, `licenses` and `title` also as `LABEL` in the Dockerfile so local builds carry them. Pushes use `provenance: mode=max` and `sbom: true` on `docker/build-push-action` (no extra action, no `id-token`). Build arguments are only `VERSION`, so max-mode provenance leaks nothing. Side effect: GHCR lists an extra `unknown/unknown` platform per image (the attestation manifests); documented in the install page.

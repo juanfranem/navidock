@@ -366,3 +366,43 @@ func TestTTLFloors(t *testing.T) {
 		t.Errorf("floors = %v / %v", MinBuiltinTTL, MinTTL)
 	}
 }
+
+// sourcedPlugin is enOnly installed from a source.
+type sourcedPlugin struct {
+	enOnly
+	source string
+}
+
+func (s sourcedPlugin) Source() string { return s.source }
+
+// #75 = B: secrets of a plugin are bound to its source repository, those of
+// a built-in to no source; a plugin reporting none binds no secret.
+func TestSecretSource(t *testing.T) {
+	r, err := NewRegistryWithPlugins([]Integration{stub{goodManifestWith("builtin")}}, []Integration{
+		sourcedPlugin{enOnly{"plug"}, "github.com/Acme/Plug"},
+		sourcedPlugin{enOnly{"blank"}, ""},
+		enOnly{"bare"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		id, want string
+		ok       bool
+	}{
+		{"builtin", "", true},
+		{"plug", "plugin:github.com/acme/plug", true},
+		{"blank", "", false},
+		{"bare", "", false},
+		{"missing", "", false},
+	}
+	for _, tt := range tests {
+		if got, ok := r.SecretSource(tt.id); got != tt.want || ok != tt.ok {
+			t.Errorf("SecretSource(%q) = %q %v, want %q %v", tt.id, got, ok, tt.want, tt.ok)
+		}
+	}
+	var nilReg *Registry
+	if _, ok := nilReg.SecretSource("builtin"); ok {
+		t.Error("a nil registry binds secrets")
+	}
+}

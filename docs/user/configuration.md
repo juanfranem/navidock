@@ -13,6 +13,7 @@ Each flag has a matching variable; when both are given, the flag wins. In Docker
 |---|---|---|---|
 | `-addr` | `NAVIDOCK_ADDR` | `:8080` | Address and port to listen on, e.g. `:9000` or `127.0.0.1:8080`. In Docker change the variable, not the flag: the healthcheck reads it too. |
 | `-healthcheck` | — | — | Ask the server on `-addr` whether it is healthy and exit (0 healthy, 1 not). Used by the Docker image's healthcheck. |
+| `-version` | — | — | Print the version (`1.2.3` for a release, `dev-<commit>` otherwise) and exit, without opening the data directory. |
 
 ## Data directory
 

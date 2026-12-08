@@ -1,4 +1,4 @@
-# 0050 — Versioning: SemVer tags, one version string embedded at build time
+# 0051 — Versioning: SemVer tags, one version string embedded at build time
 
 Status: accepted (M9 design).
 
@@ -33,10 +33,10 @@ Option 1.
   - `GET /api/health`'s `status` and `version` fields (used by monitors such as Uptime Kuma).
 
   The rest of `/api/*` is the private UI ↔ server interface and is not covered.
-- **Bump rules** from Conventional Commits since the last stable tag (implemented by the release tool, [ADR 0051](0051-release-automation.md)): a `!` after the type or a `BREAKING CHANGE:` footer → major; `feat` → minor; `fix`, `perf` or `revert` → patch; nothing else → no release. While the major version is 0 a breaking change bumps the minor (SemVer §4). The first release is **1.0.0**, set explicitly.
+- **Bump rules** from Conventional Commits since the last stable tag (implemented by the release tool, [ADR 0052](0052-release-automation.md)): a `!` after the type or a `BREAKING CHANGE:` footer → major; `feat` → minor; `fix`, `perf` or `revert` → patch; nothing else → no release. While the major version is 0 a breaking change bumps the minor (SemVer §4). The first release is **1.0.0**, set explicitly.
 - **Support**: only the latest minor release gets fixes (SECURITY.md updated in M9e).
 
 ## Consequences
 - The Makefile's `VERSION` changes from `git describe` to "exact release tag without `v`, else `dev-<sha>`"; developers lose the "3 commits after v1.0.0" hint in the footer but get correct plugin checks.
 - Plugin authors can rely on `minHost` against released hosts; edge/dev builds keep skipping it, as documented in the plugin guide.
-- Breaking-change discipline now matters in commit messages: the PR-title check of ADR 0051 enforces the format, reviewers enforce the `!`.
+- Breaking-change discipline now matters in commit messages: the PR-title check of ADR 0052 enforces the format, reviewers enforce the `!`.

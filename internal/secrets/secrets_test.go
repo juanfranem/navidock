@@ -5,9 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/juanfranem/navidock/internal/integration"
 )
 
 func TestMissingFileIsEmpty(t *testing.T) {
@@ -168,5 +171,78 @@ func TestOpenRestrictsMode(t *testing.T) {
 	}
 	if mode := info.Mode().Perm(); mode != 0o600 {
 		t.Fatalf("mode = %o, want 600", mode)
+	}
+}
+
+// #75: a plugin secret keeps the source it was saved for; a file from before
+// has none, so no plugin gets its secrets, and a built-in's needs none.
+func TestSourceBinding(t *testing.T) {
+	path := filepath.Join(t.TempDir(), FileName)
+	legacy := `{"version":1,"secrets":{"old":{"integration":"homebox","origin":"https://a.lan","value":"v","rev":"r","updatedAt":"2026-01-01T00:00:00Z"}}}`
+	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sec, ok := s.Secret("old"); !ok || sec.Source != "" {
+		t.Fatalf("legacy secret = %+v", sec)
+	}
+	if err := s.SetFrom("new", "homebox", "plugin:github.com/acme/homebox", "https://a.lan", false, Placement{}, "v2"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("aemet", "aemet", "https://opendata.aemet.es", false, "v3"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"source": "plugin:github.com/acme/homebox"`) || strings.Count(string(data), `"source"`) != 1 {
+		t.Fatalf("file = %s, want a source on the plugin secret only", data)
+	}
+	again, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{"old": "", "new": "plugin:github.com/acme/homebox", "aemet": ""} {
+		if sec, ok := again.Secret(id); !ok || sec.Source != want {
+			t.Errorf("%s = %+v, want source %q", id, sec, want)
+		}
+	}
+}
+
+// #75 (D's warning): where a secret was sent when saved, for previews.
+func TestPlacements(t *testing.T) {
+	if got := PlacementOf(&integration.SecretSpec{In: integration.SecretInHeader, Name: "X-Api-Key"}); got != (Placement{In: "header", Name: "x-api-key"}) {
+		t.Errorf("header placement = %+v", got)
+	}
+	if got := PlacementOf(&integration.SecretSpec{In: integration.SecretInQuery, Name: "ApiKey"}); got != (Placement{In: "query", Name: "ApiKey"}) {
+		t.Errorf("query placement = %+v", got)
+	}
+	if got := PlacementOf(nil); got != (Placement{}) {
+		t.Errorf("nil placement = %+v", got)
+	}
+	path := filepath.Join(t.TempDir(), FileName)
+	s, _ := Open(path)
+	q := Placement{In: "query", Name: "k"}
+	for id, p := range map[string]Placement{"a": q, "b": q, "c": {}} {
+		if err := s.SetFrom(id, "homebox", "plugin:x", "https://a.lan", false, p, "v"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.SetFrom("d", "homebox", "plugin:y", "https://a.lan", false, Placement{In: "header", Name: "h"}, "v"); err != nil {
+		t.Fatal(err)
+	}
+	again, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := again.Placements("homebox", "plugin:x"); !slices.Equal(got, []Placement{{}, q}) {
+		t.Errorf("placements = %+v", got)
+	}
+	if got := again.Placements("homebox", "plugin:z"); len(got) != 0 || got == nil {
+		t.Errorf("placements of nothing = %#v, want empty", got)
 	}
 }

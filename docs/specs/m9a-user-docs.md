@@ -1,13 +1,13 @@
 # M9a — Release 1.0: user documentation
 
-Design: [ADR 0049](../adr/0049-documentation-layout-and-checks.md) (Markdown in `docs/`, offline checks), [ADR 0050](../adr/0050-versioning.md) (versions shown to users), [ADR 0052](../adr/0052-ghcr-image-and-binaries.md) (image name, platforms, tags). Depends on M8e. Plugin connections (M8f) are added to the plugins page in M9c.
+Design: [ADR 0054](../adr/0054-documentation-layout-and-checks.md) (Markdown in `docs/`, offline checks), [ADR 0051](../adr/0051-versioning.md) (versions shown to users), [ADR 0053](../adr/0053-ghcr-image-and-binaries.md) (image name, platforms, tags). Depends on M8e. Plugin connections (M8f) are added to the plugins page in M9c.
 
 ## Goal
 A self-hoster can install, configure, use, back up, upgrade and recover NaviDock from documentation alone, starting at the README, and the docs cannot silently fall behind the code's flags, environment variables and built-in cards.
 
 ## Scope
 - In: a short README; `docs/user/` pages; the link/anchor/image checker and the two coverage tests; moving (not losing) every section of today's README; the `new-integration` skill's "document the card" step pointing at `docs/user/integrations.md`; CONTRIBUTING links to the developer docs.
-- Out: screenshots (M9b; this milestone references no image), the plugin author guide (M9c), release/upgrade commands that depend on M9d (the install page uses the image name and tags of ADR 0052; the README says the first release is not out yet until M9e removes that line), docs translation, a docs site.
+- Out: screenshots (M9b; this milestone references no image), the plugin author guide (M9c), release/upgrade commands that depend on M9d (the install page uses the image name and tags of ADR 0053; the README says the first release is not out yet until M9e removes that line), docs translation, a docs site.
 
 ## Acceptance criteria
 - [ ] AC1: `docs/user/` contains `README.md` (index linking every other page), `install.md`, `configuration.md`, `dashboards.md`, `integrations.md`, `login.md`, `plugins.md`, `troubleshooting.md` with the content listed in Design notes. The link test (AC3) fails if a `.md` file in `docs/user/` is not linked from the index.

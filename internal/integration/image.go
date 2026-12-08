@@ -247,7 +247,7 @@ func (f *Fetcher) fetchImage(reg *Registry, card Card, imager Imager, target str
 		return Image{}, &Error{Code: CodeInvalidResponse, Err: errOtherOrigin}
 	}
 	id, _, _ := SplitType(card.Type)
-	sec, err := f.bind(id, secretSpecOf(reg, card.Type), card.Connection)
+	sec, err := f.bind(id, secretRuleOf(reg, card.Type), card.Connection)
 	if err != nil {
 		return Image{}, err
 	}

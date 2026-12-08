@@ -407,11 +407,13 @@ func TestParseEnvelope(t *testing.T) {
 	}
 }
 
-// Plugins cannot use connections until M8f (ADR 0021 Q6 = B, ADR 0023).
-func TestParseRefusesConnections(t *testing.T) {
+// M8f AC1: plugins may declare a connection taking its origin from a
+// user-typed url field (ADR 0021 Q6 = B); a fixed origin is Q6 option C.
+func TestParseConnections(t *testing.T) {
 	conn := func(d doc) {
 		d.manifest()["connection"] = map[string]any{"labelKey": "card.now", "urlField": "url",
-			"fields": []any{map[string]any{"key": "url", "type": "url", "labelKey": "card.now", "required": true}}}
+			"fields": []any{map[string]any{"key": "url", "type": "url", "labelKey": "card.now", "required": true}},
+			"secret": map[string]any{"labelKey": "card.now", "in": "header", "name": "X-Api-Key"}}
 	}
 	field := func(d doc) {
 		d.card(1)["fields"] = append(d.card(1)["fields"].([]any), map[string]any{"key": "server", "type": "connection", "labelKey": "card.now", "required": true})
@@ -422,15 +424,32 @@ func TestParseRefusesConnections(t *testing.T) {
 		change func(d doc)
 		want   func(t *testing.T) []Problem
 	}{
-		{"manifest connection", conn, func(*testing.T) []Problem {
-			return []Problem{{Path: "manifest.connection", Code: "unsupported_feature"}}
+		{"manifest connection", conn, func(*testing.T) []Problem { return nil }},
+		{"connection field", func(d doc) { conn(d); field(d) }, func(*testing.T) []Problem { return nil }},
+		{"connection field without a connection", field, func(t *testing.T) []Problem {
+			return []Problem{{Path: fmt.Sprintf("manifest.cards[1].fields[%d].type", n(t)), Code: "unknown_type"}}
 		}},
-		{"connection field", field, func(t *testing.T) []Problem {
-			return []Problem{{Path: fmt.Sprintf("manifest.cards[1].fields[%d].type", n(t)), Code: "unsupported_feature"}}
+		{"fixed origin", func(d doc) {
+			conn(d)
+			c := d.manifest()["connection"].(map[string]any)
+			delete(c, "urlField")
+			c["origin"] = "https://api.example.org"
+		}, func(*testing.T) []Problem {
+			return []Problem{{Path: "manifest.connection.origin", Code: "unsupported_feature"}}
 		}},
-		{"both", func(d doc) { conn(d); field(d) }, func(t *testing.T) []Problem {
-			return []Problem{{Path: "manifest.connection", Code: "unsupported_feature"},
-				{Path: fmt.Sprintf("manifest.cards[1].fields[%d].type", n(t)), Code: "unsupported_feature"}}
+		{"url field not required", func(d doc) {
+			conn(d)
+			d.manifest()["connection"].(map[string]any)["fields"].([]any)[0].(map[string]any)["required"] = false
+		}, func(*testing.T) []Problem {
+			return []Problem{{Path: "manifest.connection.urlField", Code: "invalid_format"}}
+		}},
+		{"optional connection field", func(d doc) {
+			conn(d)
+			field(d)
+			fs := d.card(1)["fields"].([]any)
+			fs[len(fs)-1].(map[string]any)["required"] = false
+		}, func(t *testing.T) []Problem {
+			return []Problem{{Path: fmt.Sprintf("manifest.cards[1].fields[%d].required", n(t)), Code: "invalid_format"}}
 		}},
 		{"null connection", func(d doc) { d.manifest()["connection"] = nil }, func(*testing.T) []Problem { return nil }},
 	}
