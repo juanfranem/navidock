@@ -1,0 +1,10 @@
+{
+  "indexers": [
+    {"name": "Harbor Trackers", "enabled": 12, "page": "https://prowlarr.lan/indexers"},
+    {"name": "Quiet Usenet", "enabled": "7"},
+    {"name": "Broken", "enabled": 2.5},
+    {"enabled": 4},
+    {"name": "No count"}
+  ],
+  "failing": 3
+}

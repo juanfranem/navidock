@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "message": "Failed to retrieve VM domains: libvirt is not running",
+      "path": ["vms", "domains"],
+      "extensions": { "code": "INTERNAL_SERVER_ERROR" }
+    }
+  ],
+  "data": { "vms": { "domains": null }, "info": { "os": { "hostname": "tower" } } }
+}

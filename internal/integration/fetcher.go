@@ -379,7 +379,7 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec *Secre
 	if err != nil {
 		return Value{}, err
 	}
-	if v, err = CheckValue(spec.View, spec.Stat, v); err != nil {
+	if v, err = CheckValueWith(spec.View, spec.Stat, v, impl.Manifest().I18n["en"]); err != nil {
 		return Value{}, err
 	}
 	if b, err := json.Marshal(v); err != nil || len(b) > maxValueBytes {

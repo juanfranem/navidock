@@ -36,13 +36,14 @@ export interface Field {
 	default?: unknown;
 }
 
-export type View = 'list' | 'forecast' | 'progress' | 'status' | 'entities';
+export type View = 'list' | 'forecast' | 'progress' | 'status' | 'counts' | 'entities';
 
 const VIEWS: readonly string[] = [
 	'list',
 	'forecast',
 	'progress',
 	'status',
+	'counts',
 	'entities'
 ] satisfies View[];
 

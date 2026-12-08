@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "message": "Forbidden resource",
+      "path": ["docker"],
+      "extensions": { "code": "FORBIDDEN" }
+    }
+  ],
+  "data": { "docker": null, "info": { "os": { "hostname": "tower" } } }
+}

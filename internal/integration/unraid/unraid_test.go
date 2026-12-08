@@ -43,16 +43,17 @@ type upstream struct {
 	srv *httptest.Server
 
 	mu sync.Mutex
-	// array answers the array query, info the test query, with status.
-	array, info string
-	status      int
+	// array, docker and vms answer their card's query, info the test
+	// query, with status.
+	array, docker, vms, info string
+	status                   int
 	// body, when set, replaces the fixture.
 	body []byte
 	seen []request
 }
 
 func newUpstream(t *testing.T) *upstream {
-	u := &upstream{t: t, array: "array.json", info: "info.json", status: http.StatusOK}
+	u := &upstream{t: t, array: "array.json", docker: "docker.json", vms: "vms.json", info: "info.json", status: http.StatusOK}
 	u.srv = httptest.NewServer(http.HandlerFunc(u.serve))
 	t.Cleanup(u.srv.Close)
 	return u
@@ -68,7 +69,7 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	u.mu.Lock()
 	u.seen = append(u.seen, request{r.Method, r.URL.Path, r.Header.Get("x-api-key"), r.Header.Get("Content-Type"), r.Header.Get("Accept"), in.Query})
-	array, info, status, body := u.array, u.info, u.status, u.body
+	array, docker, vms, info, status, body := u.array, u.docker, u.vms, u.info, u.status, u.body
 	u.mu.Unlock()
 	if r.Method != http.MethodPost {
 		u.t.Errorf("%s %s: only POST is allowed", r.Method, r.URL.Path)
@@ -84,8 +85,13 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := info
-	if strings.Contains(in.Query, "array") {
+	switch {
+	case strings.Contains(in.Query, "array"):
 		name = array
+	case strings.Contains(in.Query, "docker"):
+		name = docker
+	case strings.Contains(in.Query, "vms"):
+		name = vms
 	}
 	if body == nil {
 		body = fixture(u.t, name)
@@ -120,8 +126,13 @@ func conn(t *testing.T, rawURL string) integration.Connection {
 
 func card(t *testing.T, rawURL string) integration.Card {
 	t.Helper()
+	return cardOf(t, "unraid.array", rawURL)
+}
+
+func cardOf(t *testing.T, typ, rawURL string) integration.Card {
+	t.Helper()
 	c := conn(t, rawURL)
-	return integration.Card{Type: "unraid.array", Options: json.RawMessage(`{"connection":"c1"}`), Connection: &c}
+	return integration.Card{Type: typ, Options: json.RawMessage(`{"connection":"c1"}`), Connection: &c}
 }
 
 // withKey stands in for the host's injector in tests that call Fetch
@@ -199,15 +210,27 @@ func TestManifestIsValid(t *testing.T) {
 	if want := (integration.SecretSpec{LabelKey: "key", HelpKey: "keyHelp", In: integration.SecretInHeader, Name: "x-api-key"}); c.Secret == nil || *c.Secret != want {
 		t.Errorf("secret = %+v", c.Secret)
 	}
-	if len(m.Cards) != 1 {
+	if len(m.Cards) != 3 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
-	spec := m.Cards[0]
-	if spec.Type != "unraid.array" || spec.View != "status" || !spec.Stat || spec.TTL != time.Minute || spec.W != 2 || spec.H != 3 {
-		t.Errorf("card = %+v", spec)
+	for i, typ := range []string{"unraid.array", "unraid.docker", "unraid.vms"} {
+		spec := m.Cards[i]
+		if spec.Type != typ || spec.View != "status" || !spec.Stat || spec.TTL != time.Minute || spec.W != 2 || spec.H != 3 {
+			t.Errorf("card = %+v", spec)
+		}
+		if len(spec.Fields) != 1 || spec.Fields[0].Type != integration.FieldConnection || !spec.Fields[0].Required {
+			t.Errorf("%s fields = %+v", typ, spec.Fields)
+		}
+		for _, loc := range []string{"en", "es"} {
+			for _, k := range []string{spec.LabelKey, spec.Fields[0].HelpKey} {
+				if m.I18n[loc][k] == "" {
+					t.Errorf("%s %s: no text for %q", typ, loc, k)
+				}
+			}
+		}
 	}
-	if len(spec.Fields) != 1 || spec.Fields[0].Type != integration.FieldConnection || !spec.Fields[0].Required {
-		t.Errorf("fields = %+v", spec.Fields)
+	if m.I18n["en"]["docker"] != "Unraid: Docker containers" || m.I18n["en"]["vms"] != "Unraid: virtual machines" {
+		t.Errorf("labels = %q, %q", m.I18n["en"]["docker"], m.I18n["en"]["vms"])
 	}
 	for _, loc := range []string{"en", "es"} {
 		help := m.I18n[loc]["keyHelp"]
@@ -221,7 +244,7 @@ func TestManifestIsValid(t *testing.T) {
 			}
 		}
 	}
-	for _, q := range []string{arrayQuery, testQuery} {
+	for _, q := range []string{arrayQuery, dockerQuery, vmsQuery, testQuery} {
 		if !strings.HasPrefix(q, "query {") || strings.Contains(strings.ToLower(q), "mutation") {
 			t.Errorf("query %q is not a read query", q)
 		}
@@ -403,14 +426,17 @@ func TestFetchErrors(t *testing.T) {
 
 func TestPartialData(t *testing.T) {
 	u := newUpstream(t)
-	u.set(func(u *upstream) { u.array = "errors-forbidden-partial.json" })
+	u.set(func(u *upstream) { u.array = "errors-partial.json" })
 	v, err := New().Fetch(context.Background(), card(t, u.srv.URL), env())
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"summary":{"name":"127.0.0.1","state":"ok","usage":{"used":512000,"total":1024000}},` +
-		`"items":[{"name":"disk1","state":"ok","usage":{"used":512000,"total":1024000},"temp":30}]}`
-	if string(v.Data) != want || v.Stat == nil || v.Stat.Value != "50" || v.Stat.Label != "127.0.0.1" {
+	// A nullable field (a disk temperature) failed: GraphQL nulls only that
+	// field, so the rest of the answer still renders. A refused non-null
+	// field such as info would null the whole data instead.
+	want := `{"summary":{"name":"tower","state":"ok","usage":{"used":512000,"total":1024000}},` +
+		`"items":[{"name":"disk1","state":"ok","usage":{"used":512000,"total":1024000}}]}`
+	if string(v.Data) != want || v.Stat == nil || v.Stat.Value != "50" || v.Stat.Label != "tower" {
 		t.Errorf("value = %s %+v, want %s", v.Data, v.Stat, want)
 	}
 }

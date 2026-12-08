@@ -192,7 +192,7 @@ func TestCheckManifestLocales(t *testing.T) {
 }
 
 func TestBuiltinViews(t *testing.T) {
-	if got := Views(); !slices.Equal(got, []string{"list", "forecast", "progress", "status", "entities"}) {
+	if got := Views(); !slices.Equal(got, []string{"list", "forecast", "progress", "status", "counts", "entities"}) {
 		t.Fatalf("Views() = %v", got)
 	}
 	m := goodManifest()
