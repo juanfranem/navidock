@@ -8,13 +8,13 @@ A reader can see what every card looks like before adding it: one user page list
 - Out (explicitly deferred): card styles and views side by side (M10b); one page per integration (M10c, `integrations.md` stays as it is and the gallery links to it); example dashboards (M10d); Spanish screenshots.
 
 ## Acceptance criteria
-- [ ] AC1: `make screenshots` writes `docs/images/cards/<card type>.png` for `link` and for every card type of `builtin.All()` (dots kept, e.g. `jellyfin.now-playing.png`), each showing only that card with canned values, at a fixed width, light theme.
-- [ ] AC2: the screenshot run still fails on any request that would leave the server or reach an upstream (the existing guard), and the gallery fixtures cover every built-in card type: a Vitest or Playwright-side check fails when a card type of `/api/integrations` has no fixture.
-- [ ] AC3: `docs/user/cards.md` has, per card type, a heading, the screenshot, one or two sentences on what it is for, its options (name, meaning, default) and a link to the integration's section in `integrations.md` for the connection steps.
-- [ ] AC4: a Go docs test (`internal/docscheck`) fails when a built-in card type or `link` has no `docs/images/cards/<type>.png`, when the page does not reference that image, or when `docs/images/cards/` holds an image of a card type that does not exist.
-- [ ] AC5: every option key of every built-in card's field schema appears as inline code in that card's section of the page (same docs test), so a new option cannot go undocumented.
-- [ ] AC6: the page is in `zensical.toml` nav and in `docs/user/README.md`; `make docs-validate` passes (lint, doc tests, strict build, site check).
-- [ ] AC7: image budget: each card image ≤ 60 kB and the existing oversized/unreferenced image checks pass.
+- [x] AC1: `make screenshots` writes `docs/images/cards/<card type>.png` for `link` and for every card type of `builtin.All()` (dots kept, e.g. `jellyfin.now-playing.png`), each showing only that card with canned values, at a fixed width, light theme.
+- [x] AC2: the screenshot run still fails on any request that would leave the server or reach an upstream (the existing guard), and the gallery fixtures cover every built-in card type: a Vitest or Playwright-side check fails when a card type of `/api/integrations` has no fixture.
+- [x] AC3: `docs/user/cards.md` has, per card type, a heading, the screenshot, one or two sentences on what it is for, its options (name, meaning, default) and a link to the integration's section in `integrations.md` for the connection steps.
+- [x] AC4: a Go docs test (`internal/docscheck`) fails when a built-in card type or `link` has no `docs/images/cards/<type>.png`, when the page does not reference that image, or when `docs/images/cards/` holds an image of a card type that does not exist.
+- [x] AC5: every option key of every built-in card's field schema appears as inline code in that card's section of the page (same docs test), so a new option cannot go undocumented.
+- [x] AC6: the page is in `zensical.toml` nav and in `docs/user/README.md`; `make docs-validate` passes (lint, doc tests, strict build, site check).
+- [x] AC7: image budget: each card image ≤ 60 kB and the existing oversized/unreferenced image checks pass.
 
 ## Design notes
 - `web/screenshots/`: a new `cards.ts` spec (same Playwright config) seeds one board whose only section holds the card under test, answers `/api/values` from a new `fixtures/cards.json` keyed by card type, and screenshots the card element (`locator.screenshot`), not the page. One test per card type, generated from the fixture keys, so adding a card means adding a fixture.
