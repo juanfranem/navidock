@@ -1,0 +1,75 @@
+{
+  "current_condition": [
+    {
+      "FeelsLikeC": "10",
+      "humidity": "62",
+      "localObsDateTime": "2026-12-08 10:15 AM",
+      "observation_time": "09:15 AM",
+      "precipMM": "0.0",
+      "temp_C": "12",
+      "weatherCode": "116",
+      "weatherDesc": [{"value": "Partly cloudy"}],
+      "windspeedKmph": "9"
+    }
+  ],
+  "nearest_area": [
+    {
+      "areaName": [{"value": "Madrid"}],
+      "country": [{"value": "Spain"}],
+      "latitude": "40.400",
+      "longitude": "-3.683",
+      "region": [{"value": "Madrid"}]
+    }
+  ],
+  "request": [{"query": "Madrid, Spain", "type": "City"}],
+  "weather": [
+    {
+      "date": "2026-12-08",
+      "avgtempC": "9",
+      "maxtempC": "14",
+      "mintempC": "5",
+      "hourly": [
+        {"time": "0", "tempC": "6", "weatherCode": "113", "chanceofrain": "0"},
+        {"time": "300", "tempC": "5", "weatherCode": "113", "chanceofrain": "0"},
+        {"time": "600", "tempC": "5", "weatherCode": "116", "chanceofrain": "0"},
+        {"time": "900", "tempC": "9", "weatherCode": "116", "chanceofrain": "0"},
+        {"time": "1200", "tempC": "13", "weatherCode": "116", "chanceofrain": "10"},
+        {"time": "1500", "tempC": "14", "weatherCode": "119", "chanceofrain": "10"},
+        {"time": "1800", "tempC": "11", "weatherCode": "119", "chanceofrain": "0"},
+        {"time": "2100", "tempC": "8", "weatherCode": "113", "chanceofrain": "0"}
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "avgtempC": "8",
+      "maxtempC": "11",
+      "mintempC": "4",
+      "hourly": [
+        {"time": "0", "tempC": "6", "weatherCode": "122", "chanceofrain": "20"},
+        {"time": "300", "tempC": "5", "weatherCode": "122", "chanceofrain": "40"},
+        {"time": "600", "tempC": "5", "weatherCode": "296", "chanceofrain": "70"},
+        {"time": "900", "tempC": "7", "weatherCode": "296", "chanceofrain": "84"},
+        {"time": "1200", "tempC": "10", "weatherCode": "302", "chanceofrain": "89"},
+        {"time": "1500", "tempC": "11", "weatherCode": "296", "chanceofrain": "76"},
+        {"time": "1800", "tempC": "8", "weatherCode": "176", "chanceofrain": "65"},
+        {"time": "2100", "tempC": "6", "weatherCode": "122", "chanceofrain": "30"}
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "avgtempC": "6",
+      "maxtempC": "9",
+      "mintempC": "-1",
+      "hourly": [
+        {"time": "0", "tempC": "2", "weatherCode": "113", "chanceofrain": "0"},
+        {"time": "300", "tempC": "0", "weatherCode": "113", "chanceofrain": "0"},
+        {"time": "600", "tempC": "-1", "weatherCode": "143", "chanceofrain": "0"},
+        {"time": "900", "tempC": "3", "weatherCode": "143", "chanceofrain": "0"},
+        {"time": "1200", "tempC": "8", "weatherCode": "999", "chanceofrain": "0"},
+        {"time": "1500", "tempC": "9", "weatherCode": "113", "chanceofrain": "0"},
+        {"time": "1800", "tempC": "5", "weatherCode": "113", "chanceofrain": "0"},
+        {"time": "2100", "tempC": "3", "weatherCode": "113", "chanceofrain": "0"}
+      ]
+    }
+  ]
+}

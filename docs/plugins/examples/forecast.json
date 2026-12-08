@@ -1,0 +1,89 @@
+{
+  "format": 1,
+  "runtime": "declarative",
+  "nameKey": "plugin.name",
+  "descriptionKey": "plugin.description",
+  "permissions": {"hosts": ["wttr.in"]},
+  "manifest": {
+    "id": "wttr",
+    "version": "1.0.0",
+    "contract": 1,
+    "cards": [
+      {
+        "type": "wttr.forecast",
+        "labelKey": "card.forecast",
+        "fields": [
+          {"key": "place", "type": "text", "labelKey": "f.place", "helpKey": "f.place.help", "required": true, "maxLength": 80}
+        ],
+        "view": "forecast",
+        "stat": true,
+        "ttlSec": 3600,
+        "w": 4,
+        "h": 2,
+        "fetch": {
+          "url": "https://wttr.in/{{options.place}}",
+          "query": {"format": "j1"},
+          "data": {
+            "place": "/nearest_area/0/areaName/0/value",
+            "days": {
+              "each": "/weather",
+              "date": "/date",
+              "min": "/mintempC",
+              "max": "/maxtempC",
+              "precipProb": "/hourly/4/chanceofrain",
+              "condition": {
+                "path": "/hourly/4/weatherCode",
+                "map": {
+                  "113": "clear", "116": "partly-cloudy", "119": "cloudy", "122": "overcast",
+                  "143": "fog", "248": "fog", "260": "fog",
+                  "176": "showers", "353": "showers", "356": "showers", "359": "showers",
+                  "185": "drizzle", "263": "drizzle", "266": "drizzle", "281": "drizzle", "284": "drizzle",
+                  "293": "rain", "296": "rain", "299": "rain", "302": "rain", "305": "rain", "308": "rain",
+                  "179": "snow", "227": "snow", "230": "snow", "323": "snow", "326": "snow", "329": "snow",
+                  "332": "snow", "335": "snow", "338": "snow", "368": "snow", "371": "snow",
+                  "182": "sleet", "311": "sleet", "314": "sleet", "317": "sleet", "320": "sleet", "362": "sleet", "365": "sleet",
+                  "350": "hail", "374": "hail", "377": "hail",
+                  "200": "thunderstorm", "386": "thunderstorm", "389": "thunderstorm", "392": "thunderstorm", "395": "thunderstorm"
+                },
+                "default": "unknown"
+              }
+            }
+          },
+          "stat": {
+            "value": "/current_condition/0/temp_C",
+            "unit": {"const": "°C"},
+            "label": "/nearest_area/0/areaName/0/value",
+            "condition": {
+              "path": "/current_condition/0/weatherCode",
+              "map": {
+                "113": "clear", "116": "partly-cloudy", "119": "cloudy", "122": "overcast",
+                "143": "fog", "248": "fog", "260": "fog",
+                "176": "showers", "353": "showers", "356": "showers", "359": "showers",
+                "263": "drizzle", "266": "drizzle", "293": "rain", "296": "rain", "302": "rain", "308": "rain",
+                "179": "snow", "323": "snow", "329": "snow", "338": "snow",
+                "200": "thunderstorm", "386": "thunderstorm", "389": "thunderstorm"
+              },
+              "default": "unknown"
+            }
+          }
+        }
+      }
+    ],
+    "i18n": {
+      "en": {
+        "plugin.name": "wttr.in forecast",
+        "plugin.description": "Three days of weather for any place, from the free wttr.in service.",
+        "card.forecast": "wttr.in forecast",
+        "f.place": "Place",
+        "f.place.help": "A city, an airport code or coordinates, e.g. Madrid, MAD or 40.42,-3.70"
+      },
+      "es": {
+        "plugin.name": "Previsión de wttr.in",
+        "plugin.description": "Tres días de tiempo para cualquier lugar, del servicio gratuito wttr.in.",
+        "card.forecast": "Previsión de wttr.in",
+        "f.place": "Lugar",
+        "f.place.help": "Una ciudad, un código de aeropuerto o coordenadas, p. ej. Madrid, MAD o 40.42,-3.70"
+      }
+    }
+  }
+}

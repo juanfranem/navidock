@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "runtime": "declarative",
+  "nameKey": "plugin.name",
+  "descriptionKey": "plugin.description",
+  "permissions": {"hosts": ["hn.algolia.com"]},
+  "manifest": {
+    "id": "hackernews",
+    "version": "1.0.0",
+    "contract": 1,
+    "cards": [
+      {
+        "type": "hackernews.stories",
+        "labelKey": "card.stories",
+        "fields": [
+          {
+            "key": "list",
+            "type": "select",
+            "labelKey": "f.list",
+            "required": true,
+            "default": "front_page",
+            "choices": [
+              {"value": "front_page", "labelKey": "f.list.front"},
+              {"value": "ask_hn", "labelKey": "f.list.ask"},
+              {"value": "show_hn", "labelKey": "f.list.show"}
+            ]
+          },
+          {"key": "limit", "type": "number", "labelKey": "f.limit", "min": 1, "max": 30, "default": 10}
+        ],
+        "view": "list",
+        "stat": true,
+        "ttlSec": 900,
+        "w": 2,
+        "h": 3,
+        "fetch": {
+          "url": "https://hn.algolia.com/api/v1/search",
+          "query": {"tags": "{{options.list}}", "hitsPerPage": "{{options.limit}}"},
+          "headers": {"Accept": "application/json"},
+          "maxBytes": 524288,
+          "data": {
+            "items": {
+              "each": "/hits",
+              "max": 30,
+              "title": "/title",
+              "url": "/url",
+              "source": "/author",
+              "time": {"path": "/created_at_i", "type": "time", "unit": "s"},
+              "summary": {
+                "concat": [
+                  {"path": "/points", "type": "text"},
+                  {"const": " points, "},
+                  {"path": "/num_comments", "type": "text"},
+                  {"const": " comments"}
+                ]
+              }
+            }
+          },
+          "stat": {
+            "value": {"count": "/hits"},
+            "unit": {"const": "stories"},
+            "label": {"const": "Hacker News"}
+          }
+        }
+      }
+    ],
+    "i18n": {
+      "en": {
+        "plugin.name": "Hacker News",
+        "plugin.description": "Stories from the Hacker News front page, Ask HN or Show HN, through the public Algolia search API.",
+        "card.stories": "Hacker News stories",
+        "f.list": "List",
+        "f.list.front": "Front page",
+        "f.list.ask": "Ask HN",
+        "f.list.show": "Show HN",
+        "f.limit": "Stories"
+      },
+      "es": {
+        "plugin.name": "Hacker News",
+        "plugin.description": "Historias de la portada de Hacker News, Ask HN o Show HN, a través de la API pública de búsqueda de Algolia.",
+        "card.stories": "Historias de Hacker News",
+        "f.list": "Lista",
+        "f.list.front": "Portada",
+        "f.limit": "Historias"
+      }
+    }
+  }
+}
