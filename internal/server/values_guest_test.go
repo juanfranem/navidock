@@ -1,0 +1,134 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/integrationtest"
+	"github.com/juanfranem/navidock/internal/secrets"
+)
+
+func TestGuestValue(t *testing.T) {
+	cases := []struct {
+		name, origin, data, want string
+		stat, wantStat           *integration.Stat
+	}{
+		{
+			name:   "links to the connection host go, others stay",
+			origin: "https://nas.lan",
+			data:   `{"items":[{"title":"a","url":"https://nas.lan/web/#/details?id=1"},{"title":"b","url":"http://NAS.lan.:8096/"},{"title":"c","url":"https://example.com/x"}]}`,
+			want:   `{"items":[{"title":"a"},{"title":"b"},{"title":"c","url":"https://example.com/x"}]}`,
+		},
+		{
+			name:   "nested summary and IPv6",
+			origin: "http://[fd00::10]:8080",
+			data:   `{"summary":{"name":"x","state":"ok","url":"http://[FD00:0::10]/"},"items":[{"name":"y","state":"ok","usage":{"used":1,"total":9007199254740992}}]}`,
+			want:   `{"summary":{"name":"x","state":"ok"},"items":[{"name":"y","state":"ok","usage":{"used":1,"total":9007199254740992}}]}`,
+		},
+		{
+			name:     "host-name text becomes the connection name",
+			origin:   "http://192.168.1.10",
+			data:     `{"summary":{"name":"192.168.1.10","state":"ok"},"items":[{"name":"plex","state":"running","url":"http://192.168.1.10:32400/web"}]}`,
+			want:     `{"summary":{"name":"NAS","state":"ok"},"items":[{"name":"plex","state":"running"}]}`,
+			stat:     &integration.Stat{Value: "1/1", Label: "192.168.1.10"},
+			wantStat: &integration.Stat{Value: "1/1", Label: "NAS"},
+		},
+		{
+			name:   "text that only contains the host stays",
+			origin: "https://tower.lan",
+			data:   `{"items":[{"title":"tower.lan is up","url":"https://example.com/"}]}`,
+			want:   `{"items":[{"title":"tower.lan is up","url":"https://example.com/"}]}`,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			in := &integration.Value{Data: json.RawMessage(c.data), Stat: c.stat}
+			before := string(in.Data)
+			got := guestValue(in, c.origin, "NAS")
+			assertJSONEqual(t, got.Data, c.want)
+			if string(in.Data) != before {
+				t.Errorf("input modified: %s", in.Data)
+			}
+			if c.wantStat != nil && (got.Stat == nil || *got.Stat != *c.wantStat) {
+				t.Errorf("stat = %+v, want %+v", got.Stat, c.wantStat)
+			}
+			if c.stat != nil && c.stat.Label != "192.168.1.10" {
+				t.Errorf("input stat modified: %+v", c.stat)
+			}
+		})
+	}
+}
+
+func assertJSONEqual(t *testing.T, got json.RawMessage, want string) {
+	t.Helper()
+	var g, w any
+	if err := json.Unmarshal(got, &g); err != nil {
+		t.Fatalf("got %s: %v", got, err)
+	}
+	if err := json.Unmarshal([]byte(want), &w); err != nil {
+		t.Fatal(err)
+	}
+	gb, _ := json.Marshal(g)
+	wb, _ := json.Marshal(w)
+	if string(gb) != string(wb) {
+		t.Errorf("got  %s\nwant %s", gb, wb)
+	}
+}
+
+// linkFake answers fake.conn cards with one link to the connection's
+// origin and one elsewhere.
+type linkFake struct{ integrationtest.Counter }
+
+func (linkFake) Fetch(_ context.Context, card integration.Card, _ integration.Env) (integration.Value, error) {
+	data, err := json.Marshal(map[string]any{"items": []map[string]string{
+		{"title": "own", "url": card.Connection.Origin + "/item"},
+		{"title": "other", "url": "https://example.com/"},
+	}})
+	return integration.Value{Data: data}, err
+}
+
+// ADR 0050 (#87 = A): guests get values without links to the connection.
+func TestValuesGuestLinks(t *testing.T) {
+	serve := func(t *testing.T, gate Gate) map[string]integration.Result {
+		reg, err := integration.NewRegistry(linkFake{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cat := integration.NewCatalog(reg)
+		store, err := config.Load(t.TempDir(), config.WithIntegrations(cat))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, etag := store.Get()
+		if _, _, err = store.Replace(etag, connDoc(t, false)); err != nil {
+			t.Fatal(err)
+		}
+		sec := secrets.NewMemory()
+		for id, origin := range map[string]string{"k1": "https://nas.lan", "k2": "http://other.lan:8096"} {
+			if err := sec.Set(id, "fake", origin, false, "key-"+id); err != nil {
+				t.Fatal(err)
+			}
+		}
+		fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t", Secrets: sec})
+		return valuesOf(t, New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher, Secrets: sec, Gate: gate}))
+	}
+	t.Run("guest", func(t *testing.T) {
+		got := serve(t, &fakeGate{deny: map[Access]bool{AccessWrite: true}})
+		for _, id := range []string{"c1", "c3"} {
+			if got[id].Value == nil {
+				t.Fatalf("%s = %+v", id, got[id])
+			}
+			assertJSONEqual(t, got[id].Value.Data, `{"items":[{"title":"own"},{"title":"other","url":"https://example.com/"}]}`)
+		}
+	})
+	t.Run("signed in", func(t *testing.T) {
+		got := serve(t, &fakeGate{})
+		if got["c1"].Value == nil {
+			t.Fatalf("c1 = %+v", got["c1"])
+		}
+		assertJSONEqual(t, got["c1"].Value.Data, `{"items":[{"title":"own","url":"https://nas.lan/item"},{"title":"other","url":"https://example.com/"}]}`)
+	})
+}
