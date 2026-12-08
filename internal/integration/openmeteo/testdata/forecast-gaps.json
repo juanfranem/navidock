@@ -1,0 +1,12 @@
+{
+  "latitude": 52.52,
+  "longitude": 13.42,
+  "timezone": "Europe/Berlin",
+  "daily": {
+    "time": ["2026-12-08", "2026-12-09", "2026-12-10"],
+    "weather_code": [45, null, 1234],
+    "temperature_2m_max": [4.0, null, 2.5],
+    "temperature_2m_min": [1.0, 0.0, -1.5],
+    "precipitation_probability_max": [null, 20, 130]
+  }
+}
