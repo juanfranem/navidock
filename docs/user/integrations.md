@@ -15,7 +15,7 @@ Most integrations talk to a service of yours. You describe that service once as 
 - **Plain http:** a connection address starting with `http://` while a key is set shows "The key will be sent unencrypted". Fine inside your home network; use `https://` for anything that crosses the internet.
 - **TLS:** a connection to your own service with a self-signed certificate can skip certificate verification. It then trusts any certificate, including a fake one.
 - **Network:** NaviDock's server makes these requests, not your browser. Addresses in your own network (private LAN IPs, `.local`/`.lan` names) work; link-local and cloud-metadata addresses such as `169.254.169.254` are refused.
-- **Guests** never see the address or options of a connection, nor the "Connections" button. A card whose connection was deleted or whose key is missing says so instead of showing data.
+- **Guests** never see the address or options of a connection, nor the "Connections" button. In the cards they see, links to the connection's server and to addresses in your network are removed, and the server's address in a text shows as the connection's name (network IPs as "…"); titles, counts and states stay. A card whose connection was deleted or whose key is missing says so instead of showing data.
 
 ## News
 Card: `news.feed` (no connection).

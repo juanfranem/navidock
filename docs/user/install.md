@@ -127,7 +127,7 @@ make build            # builds the web UI, then bin/navidock
 ./bin/navidock -data ./data
 ```
 
-Without `make` (Windows): `cd web && npm ci && npm run build`, then `go build -o bin/navidock ./cmd/navidock` from the repository root. `make docker` builds the image locally. A build from source reports its version as `dev`.
+Without `make` (Windows): `cd web && npm ci && npm run build`, then `go build -o bin/navidock ./cmd/navidock` from the repository root. `make docker` builds the image locally. A build from source reports its version as `dev` (`make build` embeds `dev-<commit>`).
 
 ## Checking the version
-The footer of the dashboard shows "Server online · version …". The command-line `-version` flag comes with the first release.
+The footer of the dashboard shows "Server online · version …". On the command line, `navidock -version` (Docker: `docker run --rm ghcr.io/juanfranem/navidock:1 -version`) prints it and exits: `1.2.3` for a release, `dev-<commit>` for other builds.
