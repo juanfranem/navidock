@@ -112,7 +112,10 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	if values == nil {
 		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: sec})
 	}
-	t.protected("/api/values", valuesHandler(opts.Config, opts.Integrations, values, sec, t.canWrite))
+	cards := &cardIndex{store: opts.Config, cat: opts.Integrations, fetcher: values, secrets: sec}
+	t.protected("/api/values", valuesHandler(cards, values, t.canWrite))
+	// Camera images are write class (ADR 0033 Q7 = B, ADR 0047).
+	t.writeOnly("/api/cards/{cardId}/image", imageHandler(cards, values))
 	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes}
 	t.writeOnly("/api/connections/{id}/secret", conns.secret)
 	t.writeOnly("/api/connections/{id}/test", conns.test)

@@ -24,8 +24,7 @@ var valuesDeadline = 10 * time.Second
 // in the stored config, so the server only fetches for cards the user saved.
 // Cards of private integrations are served only to callers canWrite accepts
 // (ADR 0033 Q7 = B).
-func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integration.Fetcher, sec *secrets.Store, canWrite func(*http.Request) bool) http.HandlerFunc {
-	cards := cardIndex{store: store, cat: cat, fetcher: fetcher, secrets: sec}
+func valuesHandler(cards *cardIndex, fetcher *integration.Fetcher, canWrite func(*http.Request) bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", "GET")
@@ -86,7 +85,7 @@ type indexedCard struct {
 // cardIndex maps the ids of integration cards to what to fetch, rebuilt
 // only when the stored document (by ETag), the catalog or the secrets (by
 // generation) change; a rebuild also drops cached values no card uses any
-// more.
+// more. One index is shared by the values and image routes.
 type cardIndex struct {
 	store   *config.Store
 	cat     *integration.Catalog
