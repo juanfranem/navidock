@@ -83,6 +83,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Frigate](docs/user/integrations.md#frigate) | events, camera with a live view |
 | [News](docs/user/integrations.md#news), [YouTube](docs/user/integrations.md#youtube) | RSS and Atom feeds, a channel's latest videos |
 | [AEMET](docs/user/integrations.md#aemet-forecast) | weather forecast for Spain |
+| [Open-Meteo](docs/user/integrations.md#open-meteo-forecast) | weather forecast anywhere, no key |
 
 Something missing? [Write a plugin](docs/plugins/README.md): a JSON file, no code.
 
