@@ -1,0 +1,648 @@
+{
+	"link": {
+		"h": 1,
+		"options": {
+			"label": "Router",
+			"url": "http://router.home.lan",
+			"icon": "ICON:router",
+			"status": true
+		},
+		"status": { "state": "up", "code": 200, "latencyMs": 3, "checkedAt": "@now" }
+	},
+	"news.feed": {
+		"h": 4,
+		"options": { "sources": ["https://news.example.com/feed.xml"] },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Community garden opens a second greenhouse",
+							"url": "https://news.example.com/articles/greenhouse",
+							"source": "Example News",
+							"time": "@now-25m"
+						},
+						{
+							"title": "Library extends weekend hours through the winter",
+							"url": "https://news.example.com/articles/library-hours",
+							"source": "Example News",
+							"time": "@now-2h"
+						},
+						{
+							"title": "Night trains return on the coastal line",
+							"url": "https://news.example.com/articles/night-trains",
+							"source": "Example News",
+							"time": "@now-5h"
+						},
+						{
+							"title": "Local makers fair breaks attendance record",
+							"url": "https://news.example.com/articles/makers-fair",
+							"source": "Example News",
+							"time": "@now-9h"
+						}
+					]
+				}
+			}
+		}
+	},
+	"aemet.forecast": {
+		"h": 3,
+		"options": { "connection": "conn", "municipality": "28079" },
+		"result": {
+			"value": {
+				"data": {
+					"place": "Madrid",
+					"issuedAt": "@now-1h",
+					"days": [
+						{
+							"date": "@day+0",
+							"condition": "partly-cloudy",
+							"min": 4,
+							"max": 13,
+							"precipProb": 10
+						},
+						{ "date": "@day+1", "condition": "clear", "min": 2, "max": 12, "precipProb": 0 },
+						{ "date": "@day+2", "condition": "rain", "min": 6, "max": 11, "precipProb": 80 },
+						{ "date": "@day+3", "condition": "cloudy", "min": 5, "max": 10, "precipProb": 30 }
+					]
+				}
+			}
+		}
+	},
+	"jellyfin.latest": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Nosferatu",
+							"summary": "1922",
+							"source": "Movie",
+							"time": "@now-3h",
+							"url": "http://media.home.lan:8096/web/#/details?id=a1"
+						},
+						{
+							"title": "Harbor Lights · S01E03",
+							"source": "Episode",
+							"time": "@now-1d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a2"
+						},
+						{
+							"title": "Tide Tables",
+							"source": "Music album",
+							"time": "@now-2d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a3"
+						}
+					]
+				}
+			}
+		}
+	},
+	"jellyfin.now-playing": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Nosferatu",
+							"summary": "1922",
+							"subtitle": "Android TV",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+54m"
+						},
+						{
+							"title": "Harbor Lights · S01E03",
+							"summary": "The Fog Bell",
+							"subtitle": "Jellyfin Web",
+							"state": "paused",
+							"progress": 71
+						}
+					]
+				}
+			}
+		}
+	},
+	"jellyfin.libraries": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "label": "Movies", "value": 412 },
+						{ "label": "Shows", "value": 86 },
+						{ "label": "Music", "value": 1204 },
+						{ "label": "Books", "value": 230 }
+					]
+				}
+			}
+		}
+	},
+	"youtube.videos": {
+		"h": 4,
+		"options": { "channels": ["UCaaaaaaaaaaaaaaaaaaaaaa"] },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Building a sea wall in one weekend",
+							"source": "Harbor Workshop",
+							"time": "@now-4h",
+							"url": "https://www.youtube.com/watch?v=aaaaaaaaaaa"
+						},
+						{
+							"title": "Why the tide comes in twice a day",
+							"source": "Quiet Orbit",
+							"time": "@now-1d",
+							"url": "https://www.youtube.com/watch?v=bbbbbbbbbbb"
+						},
+						{
+							"title": "Sourdough for people who give up",
+							"source": "Kitchen Lab",
+							"time": "@now-2d",
+							"url": "https://www.youtube.com/watch?v=ccccccccccc"
+						},
+						{
+							"title": "A tour of the copper mill",
+							"source": "Copper & Pine",
+							"time": "@now-4d",
+							"url": "https://www.youtube.com/watch?v=ddddddddddd"
+						}
+					]
+				}
+			}
+		}
+	},
+	"unraid.array": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"summary": {
+						"name": "tower",
+						"state": "ok",
+						"usage": { "used": 7600000000000, "total": 12000000000000 }
+					},
+					"items": [
+						{ "name": "parity", "state": "ok", "temp": 34 },
+						{
+							"name": "disk1",
+							"state": "ok",
+							"temp": 33,
+							"usage": { "used": 3100000000000, "total": 4000000000000 }
+						},
+						{
+							"name": "disk2",
+							"state": "ok",
+							"temp": 35,
+							"usage": { "used": 2900000000000, "total": 4000000000000 }
+						},
+						{
+							"name": "cache",
+							"state": "ok",
+							"temp": 41,
+							"usage": { "used": 210000000000, "total": 500000000000 }
+						}
+					]
+				}
+			}
+		}
+	},
+	"unraid.docker": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"summary": { "name": "tower", "state": "ok" },
+					"items": [
+						{
+							"id": "c1",
+							"name": "jellyfin",
+							"state": "running",
+							"url": "http://media.home.lan:8096"
+						},
+						{
+							"id": "c2",
+							"name": "sonarr",
+							"state": "running",
+							"url": "http://shows.home.lan:8989"
+						},
+						{
+							"id": "c3",
+							"name": "radarr",
+							"state": "running",
+							"url": "http://movies.home.lan:7878"
+						},
+						{ "id": "c4", "name": "wiki", "state": "paused" },
+						{ "id": "c5", "name": "backup", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
+	"unraid.vms": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"summary": { "name": "tower", "state": "ok" },
+					"items": [
+						{ "id": "v1", "name": "Windows 11", "state": "running" },
+						{ "id": "v2", "name": "Home Assistant", "state": "running" },
+						{ "id": "v3", "name": "Debian test", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
+	"sonarr.queue": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Harbor Lights",
+							"subtitle": "S01E04 · The Night Ferry",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "Copper & Pine",
+							"subtitle": "S03E07 · Sawdust",
+							"state": "paused",
+							"progress": 30
+						},
+						{
+							"title": "Kitchen Lab",
+							"subtitle": "S05E10 · Sourdough",
+							"state": "queued",
+							"progress": 0
+						}
+					]
+				}
+			}
+		}
+	},
+	"sonarr.calendar": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Harbor Lights",
+							"source": "S01E04 · The Night Ferry",
+							"time": "@now+5h",
+							"url": "http://shows.home.lan:8989/series/harbor-lights"
+						},
+						{
+							"title": "The Quiet Orbit",
+							"source": "S02E01 · Liftoff",
+							"time": "@now+1d",
+							"url": "http://shows.home.lan:8989/series/the-quiet-orbit"
+						},
+						{
+							"title": "Copper & Pine",
+							"source": "S03E07 · Sawdust",
+							"time": "@now+2d",
+							"url": "http://shows.home.lan:8989/series/copper-and-pine"
+						}
+					]
+				}
+			}
+		}
+	},
+	"sonarr.health": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Indexers unavailable due to failures: Example Indexer",
+							"level": "warning",
+							"url": "http://shows.home.lan:8989/settings/indexers"
+						},
+						{
+							"title": "New update is available",
+							"level": "info",
+							"url": "http://shows.home.lan:8989/system/updates"
+						}
+					]
+				}
+			}
+		}
+	},
+	"homeassistant.entities": {
+		"h": 3,
+		"options": {
+			"connection": "conn",
+			"entities": [
+				"sensor.living_room_temperature",
+				"sensor.living_room_humidity",
+				"light.porch",
+				"binary_sensor.front_door",
+				"lock.back_door"
+			]
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"id": "sensor.living_room_temperature",
+							"name": "Living room",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "21.5",
+							"unit": "°C",
+							"icon": "temperature"
+						},
+						{
+							"id": "sensor.living_room_humidity",
+							"name": "Humidity",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "48",
+							"unit": "%",
+							"icon": "humidity"
+						},
+						{
+							"id": "light.porch",
+							"name": "Porch light",
+							"status": "ok",
+							"kind": "toggle",
+							"on": true,
+							"stateKey": "on",
+							"icon": "light"
+						},
+						{
+							"id": "binary_sensor.front_door",
+							"name": "Front door",
+							"status": "ok",
+							"kind": "binary",
+							"on": false,
+							"stateKey": "closed",
+							"icon": "door"
+						},
+						{
+							"id": "lock.back_door",
+							"name": "Back door",
+							"status": "ok",
+							"kind": "sensor",
+							"stateKey": "locked",
+							"icon": "lock"
+						}
+					]
+				}
+			},
+			"actions": { "light.porch": ["toggle", "turn_on", "turn_off"] }
+		}
+	},
+	"radarr.queue": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Metropolis",
+							"subtitle": "1927",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{ "title": "The General", "subtitle": "1926", "state": "queued", "progress": 0 },
+						{ "title": "Nosferatu", "subtitle": "1922", "state": "paused", "progress": 18 }
+					]
+				}
+			}
+		}
+	},
+	"radarr.calendar": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Last Lighthouse",
+							"source": "Digital release",
+							"time": "@day+1",
+							"url": "http://movies.home.lan:7878/movie/the-last-lighthouse"
+						},
+						{
+							"title": "Paper Moon Rising",
+							"source": "In cinemas",
+							"time": "@day+3",
+							"url": "http://movies.home.lan:7878/movie/paper-moon-rising"
+						},
+						{
+							"title": "Salt Road",
+							"source": "Physical release",
+							"time": "@day+6",
+							"url": "http://movies.home.lan:7878/movie/salt-road"
+						}
+					]
+				}
+			}
+		}
+	},
+	"radarr.health": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "No download client is available",
+							"level": "error",
+							"url": "http://movies.home.lan:7878/settings/downloadclients"
+						},
+						{
+							"title": "New update is available",
+							"level": "info",
+							"url": "http://movies.home.lan:7878/system/updates"
+						}
+					]
+				}
+			}
+		}
+	},
+	"lidarr.queue": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Tide Tables",
+							"subtitle": "Harbor Choir",
+							"state": "active",
+							"progress": 55,
+							"eta": "@now+8m"
+						},
+						{ "title": "Copper Hours", "subtitle": "Pine & Co", "state": "queued", "progress": 0 }
+					]
+				}
+			}
+		}
+	},
+	"lidarr.calendar": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Night Ferry",
+							"source": "Harbor Choir",
+							"time": "@day+2",
+							"url": "http://music.home.lan:8686/artist/harbor-choir"
+						},
+						{
+							"title": "Sawdust",
+							"source": "Pine & Co",
+							"time": "@day+5",
+							"url": "http://music.home.lan:8686/artist/pine-and-co"
+						}
+					]
+				}
+			}
+		}
+	},
+	"lidarr.health": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Root folder is missing: /music",
+							"level": "warning",
+							"url": "http://music.home.lan:8686/settings/mediamanagement"
+						}
+					]
+				}
+			}
+		}
+	},
+	"prowlarr.health": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Indexers unavailable due to failures: Example Tracker",
+							"level": "warning",
+							"url": "http://indexers.home.lan:9696/settings/indexers"
+						}
+					]
+				}
+			}
+		}
+	},
+	"prowlarr.indexers": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "label": "Enabled", "value": 14 },
+						{ "label": "Paused after failures", "value": 1 }
+					]
+				}
+			}
+		}
+	},
+	"bazarr.health": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Subtitle provider is throttled: Example Provider",
+							"level": "warning",
+							"url": "http://subs.home.lan:6767/system/status"
+						}
+					]
+				}
+			}
+		}
+	},
+	"bazarr.wanted": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "label": "Episodes", "value": 12, "url": "http://subs.home.lan:6767/wanted/series" },
+						{ "label": "Movies", "value": 3, "url": "http://subs.home.lan:6767/wanted/movies" },
+						{ "label": "Providers paused", "value": 1 }
+					]
+				}
+			}
+		}
+	},
+	"frigate.events": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Person",
+							"source": "front_yard · driveway",
+							"time": "@now-12m",
+							"image": "card-image:evt1"
+						},
+						{
+							"title": "Car",
+							"source": "front_yard · street",
+							"time": "@now-1h",
+							"image": "card-image:evt2"
+						},
+						{
+							"title": "Dog",
+							"source": "back_garden",
+							"time": "@now-3h",
+							"image": "card-image:evt3"
+						}
+					]
+				}
+			}
+		}
+	},
+	"frigate.camera": {
+		"h": 3,
+		"options": { "connection": "conn", "camera": "front_yard" },
+		"result": { "value": { "data": { "target": "front_yard", "alt": "Front yard" } } }
+	}
+}

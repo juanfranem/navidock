@@ -7,7 +7,7 @@ import { port as e2ePort } from './e2e/server';
 // The documentation screenshots (M9b, `npm run screenshots`): the real Go
 // binary serving the embedded build (`npm run build` first), on its own port
 // and an empty temp data dir, so it never touches the e2e server's data.
-// Every upstream answer is canned in the browser (screenshots/shots.ts).
+// Every upstream answer is canned in the browser (screenshots/shots.ts, cards.ts).
 
 const port = e2ePort + 2000;
 const origin = `http://127.0.0.1:${port}`;
@@ -16,7 +16,7 @@ process.env.NAVIDOCK_SHOTS_DATA ??= mkdtempSync(path.join(os.tmpdir(), 'navidock
 
 export default defineConfig({
 	testDir: 'screenshots',
-	testMatch: 'shots.ts',
+	testMatch: ['shots.ts', 'cards.ts'],
 	workers: 1,
 	fullyParallel: false,
 	retries: 0,

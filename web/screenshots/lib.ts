@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { APIRequestContext, BrowserContext, Page } from '@playwright/test';
+import type { APIRequestContext, BrowserContext, Locator, Page } from '@playwright/test';
 import { expect, SCHEMA_VERSION } from '../e2e/helpers';
 
 // Shared by the documentation screenshots (shots.ts) and the demo recordings
@@ -64,10 +64,17 @@ const UPSTREAM_ROUTES = [
  * routes, the server's origin for the rest, nothing anywhere else. Returns
  * the list of blocked requests, which must stay empty.
  */
-export async function guard(context: BrowserContext, origin: string): Promise<string[]> {
+export async function guard(
+	context: BrowserContext,
+	origin: string,
+	canned: {
+		values?: Record<string, Record<string, unknown>>;
+		status?: Record<string, unknown>;
+	} = {}
+): Promise<string[]> {
 	const blocked: string[] = [];
-	const values = json<Record<string, Record<string, unknown>>>('values.json');
-	const status = json<Record<string, unknown>>('status.json');
+	const values = canned.values ?? json<Record<string, Record<string, unknown>>>('values.json');
+	const status = canned.status ?? json<Record<string, unknown>>('status.json');
 	const fetchedAt = NOW.toISOString().replace('.000', '');
 	/** Matches the server's own URLs with this path. */
 	const on = (p: string | RegExp) => (url: URL) =>
@@ -99,7 +106,7 @@ export async function guard(context: BrowserContext, origin: string): Promise<st
 			)
 		});
 	});
-	await context.route(on('/api/cards/hCam/image'), (route) =>
+	await context.route(on(/^\/api\/cards\/[^/]+\/image$/), (route) =>
 		route.fulfill({
 			contentType: 'image/svg+xml',
 			headers: { 'Cache-Control': 'no-store' },
@@ -160,8 +167,8 @@ export async function idle(page: Page) {
 	);
 }
 
-export async function shoot(page: Page, name: string, fullPage = false) {
-	mkdirSync(OUT, { recursive: true });
+/** Pointer away, hover transitions finished, two frames painted. */
+async function quiet(page: Page) {
 	await page.mouse.move(0, 0);
 	// The pointer left whatever it clicked last (a hover transition starts
 	// on the next frame): let those transitions finish, then paint twice.
@@ -173,12 +180,29 @@ export async function shoot(page: Page, name: string, fullPage = false) {
 		await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
 		await frames();
 	});
+}
+
+export async function shoot(page: Page, name: string, fullPage = false) {
+	mkdirSync(OUT, { recursive: true });
+	await quiet(page);
 	await page.screenshot({
 		path: path.join(OUT, name),
 		type: 'png',
 		animations: 'disabled',
 		caret: 'hide',
 		fullPage
+	});
+}
+
+/** One element, as `shoot` does the page; `name` may hold a sub-directory. */
+export async function shootElement(page: Page, element: Locator, name: string) {
+	mkdirSync(path.dirname(path.join(OUT, name)), { recursive: true });
+	await quiet(page);
+	await element.screenshot({
+		path: path.join(OUT, name),
+		type: 'png',
+		animations: 'disabled',
+		caret: 'hide'
 	});
 }
 
