@@ -33,7 +33,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M4e | Integrations: news (RSS/Atom) 🔒 | M4c | done |
 | M4f | Integrations: AEMET forecast 🔒 | M4d3 | done |
 | M5a | Media: Jellyfin connection & latest items | M4d3 | done |
-| M5b | Media: Jellyfin now playing, `progress` view & live cards | M5a | todo |
+| M5b | Media: Jellyfin now playing, `progress` view & live cards | M5a | done |
 | M5c | Media: Jellyfin libraries & `counts` view | M5a | todo |
 | M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | todo |
 | M5e | Media: Radarr & Lidarr | M5d | todo |
@@ -108,7 +108,7 @@ Designed and split: contract in [ADR 0014](adr/0014-integration-contract.md), fi
 **Jellyfin** (latest, now playing, libraries), **\*arr** suite (Sonarr, Radarr, Lidarr, Prowlarr, Bazarr; queue, calendar, health).
 Designed and split: new views `progress` and `counts`, an optional `level` on `list` items and the stat label fallback in [ADR 0024](adr/0024-media-views.md); Jellyfin's `Authorization` header (additive `SecretSpec.suffix`), server-wide queries with the API key and user names hidden by default in [ADR 0025](adr/0025-jellyfin-integration.md); a 30 s TTL floor and faster polling for live cards in [ADR 0026](adr/0026-live-cards-short-ttl.md); one integration per \*arr app on a shared `internal/integration/arr` helper in [ADR 0027](adr/0027-arr-integrations.md). All connections are user-URL connections with a host-injected key, settled by [ADR 0019](adr/0019-m4-security-decisions.md) (Q1 A, Q2 A, Q3 B, Q4 A + 4.1 a, Q6 A). Each sub-milestone is shippable on its own:
 - **M5a — Jellyfin connection & latest items** ([spec](specs/m5a-jellyfin-latest.md)): `SecretSpec.suffix`, `jellyfin` connection (URL + API key as `Authorization: MediaBrowser Token="…"`, TLS skip opt-in, test via `/System/Info`), `jellyfin.latest` card (`list` view: newest movies/episodes/albums from `/Items` sorted by date added, `kind` and `limit` options, links into Jellyfin's web client). No new view.
-- **M5b — Jellyfin now playing, `progress` view & live cards**: `progress` view (Go check, TS reader, shared cases, renderer, plugin shape), stat label fallback, `MinTTL` 30 s and poll interval from the board's smallest TTL (ADR 0026), `jellyfin.nowPlaying` (`/Sessions?activeWithinSeconds=960`, progress = position / runtime, paused state, `eta`, `showUsers` option default off, `stat` = active streams, TTL 30 s).
+- **M5b — Jellyfin now playing, `progress` view & live cards** ([spec](specs/m5b-jellyfin-now-playing.md)): `progress` view (Go check, TS reader, shared cases, renderer, plugin shape), stat label fallback, `MinTTL` 30 s and poll interval from the board's smallest TTL (ADR 0026), `jellyfin.now-playing` (`/Sessions?activeWithinSeconds=960`, progress = position / runtime, paused state, `eta`, `showUsers` option default off, `stat` = active streams, TTL 30 s).
 - **M5c — Jellyfin libraries & `counts` view**: `counts` view (label or manifest `labelKey`, `Intl.NumberFormat`, plugin shape), `jellyfin.libraries` (`/Library/MediaFolders` + one item count per library, bounded concurrency 2, label = the user's library name).
 - **M5d — \*arr base & Sonarr**: `internal/integration/arr` helper (connection spec with `X-Api-Key`, status test, health, paged queue → `progress`, calendar window), `level` on `list` items, `sonarr` cards `queue`, `calendar`, `health`. Fixtures from the Sonarr OpenAPI file.
 - **M5e — Radarr & Lidarr**: the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums).
