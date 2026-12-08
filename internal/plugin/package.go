@@ -246,6 +246,8 @@ func Parse(data []byte, expect Expect) (Package, error) {
 //   - a field's search: the municipality search of a built-in (M13c);
 //   - a field's integration: a card using another integration's connection
 //     (ADR 0060 Decision 7).
+//   - connection.secret in "basic" or "session", userField and session: the
+//     host-side sign-in with a password (ADR 0062 Decision 7).
 func builtinsOnly(m integration.Manifest) []Problem {
 	var ps []Problem
 	add := func(path string) { ps = append(ps, Problem{Path: path, Code: CodeUnsupportedFeature}) }
@@ -258,6 +260,17 @@ func builtinsOnly(m integration.Manifest) []Problem {
 		}
 		if c.Testable {
 			add("manifest.connection.testable")
+		}
+		if sec := c.Secret; sec != nil {
+			if sec.In == integration.SecretInBasic || sec.In == integration.SecretInSession {
+				add("manifest.connection.secret.in")
+			}
+			if sec.UserField != "" {
+				add("manifest.connection.secret.userField")
+			}
+			if sec.Session != nil {
+				add("manifest.connection.secret.session")
+			}
 		}
 		for j, f := range c.Fields {
 			if f.Import != "" {
