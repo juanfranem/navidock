@@ -59,7 +59,7 @@ Built-in integrations are Go code in `internal/integration/<service>`. Plugins a
 ## Security model
 - Login is optional and off at first; when on, every API call checks the session, and guests get a read-only view with sensitive parts removed.
 - Keys live only in `secrets.json`; the interface and exports never contain them.
-- Every outbound request goes through `outbound`: link-local and cloud-metadata addresses are refused, and requests from the internet cannot be redirected into your network.
+- Every request to an address a user configured goes through `outbound`: link-local and cloud-metadata addresses are refused, and requests from the internet cannot be redirected into your network.
 - The page has a strict Content-Security-Policy; custom CSS and theme files can restyle, never run scripts ([Themes](../user/themes.md)).
 
 Vulnerabilities are reported privately: see the [security policy](https://github.com/juanfranem/navidock/blob/main/SECURITY.md).

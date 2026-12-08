@@ -75,7 +75,7 @@ DOCS_VENV ?= .venv-docs
 
 $(DOCS_VENV)/.installed: .github/docs/requirements.txt
 	python3 -m venv $(DOCS_VENV)
-	$(DOCS_VENV)/bin/pip install --require-hashes -r .github/docs/requirements.txt
+	$(DOCS_VENV)/bin/pip install --require-hashes --only-binary :all: -r .github/docs/requirements.txt
 	touch $@
 
 docs: $(DOCS_VENV)/.installed ## Build the docs site into site/ (fails on broken links)

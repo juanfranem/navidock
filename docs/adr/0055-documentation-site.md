@@ -23,6 +23,7 @@ Generator 1 and publishing 1:
 - `zensical.toml` at the repository root; `docs/` is the site. `docs/index.md` is the landing page. `docs/agents/` (instructions for coding agents) is excluded; the ADRs (with an index page that a test keeps complete), the specs they link to, the roadmap and the plugin examples are published, but only the user guide, the plugin guide, architecture, ADR index, roadmap and licences are in the navigation. Links that leave `docs/` (CONTRIBUTING, SECURITY, CHANGELOG, LICENSE) are full GitHub URLs.
 - `.github/workflows/docs.yml` builds with `zensical build --strict` (a broken link fails the build) on pull requests that touch the docs; when called by `release.yml` after a release marked `latest`, or dispatched by hand, it also deploys to Pages. Build and deploy are separate jobs: only the deploy job gets `pages: write` and `id-token: write`, and it runs no third-party Python code.
 - Zensical and its dependencies are pinned with hashes in `.github/docs/requirements.txt`, generated from `requirements.in` by `uv pip compile --generate-hashes`.
+- The `github-pages` environment allows deployments from `main` and from tags `v*` (a release deploys from its tag); creating `v*` tags is limited by the repository's tag rules, so only a release can publish the site.
 - `make docs` builds the site locally into `site/` (git-ignored); `make docs-serve` previews it.
 
 ## Consequences
