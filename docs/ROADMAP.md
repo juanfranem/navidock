@@ -42,7 +42,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M6b | Home: Home Assistant toggles & actions 🔒 | M6a | done |
 | M6c | Home: Frigate connection & events 🔒 | M6a | done |
 | M6d | Home: camera snapshots 🔒 | M6c | done |
-| M6e | Home: live camera view 🔒 | M6d | doing |
+| M6e | Home: live camera view 🔒 | M6d | done |
 | M7a | YouTube: latest videos from channels (no key) | M4e | done |
 | M7b | Unraid: connection, status view & array card 🔒 | M4d3 | done |
 | M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | done |
@@ -122,7 +122,7 @@ Designed and split: HA is read over REST with one `GET /api/states/<id>` per ent
 - **M6b — Home Assistant toggles & actions 🔒** ([spec](specs/m6b-home-assistant-actions.md); Q2 = B, Q3 = A; needs M6a): the shared card action contract of [ADR 0043](adr/0043-card-actions.md) (`POST /api/cards/{cardId}/action` with `{target, action}` from a host vocabulary, `integration.Actor` for built-ins only, per-integration policy, ≤ 1 action/s per card, audit log, cache refresh after success, `actions` in `/api/values` per caller) and the `homeassistant` actor: saved entities only, `toggle`/`turn_on`/`turn_off` for switch/light/input_boolean/fan, `activate` scene, `run` script, `press` button; switch and buttons on `entities` rows.
 - **M6c — Frigate connection & events 🔒** ([spec](specs/m6c-frigate-events.md), [ADR 0045](adr/0045-frigate-events.md); Q4 = B, Q7 = B): `frigate` connection (URL, optional bearer token: new `SecretSpec.Optional`), `frigate.events` card (camera/label filters, 1–20 events; `list` view: label translated through the new list `titleKey`, camera · zones, time; stat = events in the last 24 h from one `GET /api/events?after=…&limit=100`, "100+" at the cap); private integration: guests get `sign_in_required`; no images, no `sub_label`.
 - **M6d — Camera snapshots 🔒** ([spec](specs/m6d-camera-snapshots.md), [ADR 0047](adr/0047-card-images.md); Q5 = A, Q6 = A, Q7 = B): `integration.Imager` (built-ins only), write-class same-origin route `GET /api/cards/{cardId}/image?target=…` (JPEG/PNG/WebP by magic bytes, ≤ 2 MiB, ≤ 2 upstream fetches at once, 5 s shared cache, no redirects, `no-store`, `nosniff`, cross-site refused); new `image` view and `card-image:` references on `list` items; `frigate.camera` card (snapshot every 10 s) and event thumbnails (`frigate` 1.1.0). HA camera entities deferred (can reuse the route).
-- **M6e — Live camera view 🔒** (Q8): camera dialog with the snapshot refreshed every 2 s (recommended) or a proxied stream, per the answer.
+- **M6e — Live camera view 🔒** ([spec](specs/m6e-live-camera.md), [ADR 0048](adr/0048-live-camera-view.md); Q8 = A): the `image` view's snapshot opens a modal dialog with the snapshot asked for again 2 s after each frame while open, visible and not paused (Pause/Resume, "Updated" time, failed state); `live=1` on the image route refetches once the cached frame's fetch started ≥ 2 s ago (≤ 1 upstream fetch per 2 s per camera, shared by all viewers; other limits unchanged); same 480 px snapshot; no stream.
 
 ## M7 — Unraid & YouTube
 **Unraid** (array, disks, docker containers, VMs), **YouTube** (subscriptions feed / recommended videos).
