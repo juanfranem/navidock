@@ -2,6 +2,7 @@
 	import { safeHref } from '#lib/config/links.js';
 	import { locale } from '#lib/i18n/index.js';
 	import { relativeTime, type ListItem } from '#lib/integrations/views.js';
+	import LevelIcon from './LevelIcon.svelte';
 
 	/** The `list` view (ADR 0017); everything is rendered as text. */
 	let { items, now }: { items: ListItem[]; now: number } = $props();
@@ -11,13 +12,16 @@
 	{#each items as item, i (i)}
 		{@const href = item.url ? safeHref(item.url) : undefined}
 		{@const when = item.time ? relativeTime(item.time, now, $locale) : ''}
-		<li>
-			{#if href}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the feed, not an app route -->
-				<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>{item.title}</a>
-			{:else}
-				<span class="title" title={item.summary}>{item.title}</span>
-			{/if}
+		<li data-level={item.level}>
+			<div class="head">
+				{#if item.level}<LevelIcon level={item.level} />{/if}
+				{#if href}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the feed, not an app route -->
+					<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>{item.title}</a>
+				{:else}
+					<span class="title" title={item.summary}>{item.title}</span>
+				{/if}
+			</div>
 			{#if item.source || when}
 				<span class="meta">
 					{item.source ?? ''}{item.source && when ? ' · ' : ''}{#if item.time && when}<time
@@ -45,8 +49,18 @@
 		gap: 0.125rem;
 		min-width: 0;
 	}
+	.head {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.375rem;
+		min-width: 0;
+	}
+	.head > :global(.level) {
+		margin-top: 0.15rem;
+	}
 	a,
 	.title {
+		min-width: 0;
 		display: -webkit-box;
 		overflow: hidden;
 		color: inherit;
