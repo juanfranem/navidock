@@ -2,6 +2,16 @@
 
 All notable changes to NaviDock are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and NaviDock follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described in [ADR 0051](docs/adr/0051-versioning.md). Sections are written at release time by `make release-prepare` from the Conventional Commits on `main` and may be edited in the release PR.
 
+## [1.1.1] - 2026-12-08
+
+### Highlights
+
+Themes now change the shape of the interface, not only its colours: corners, cards, buttons, spacing, font and background, each picked from a short list in the theme dialog. Ten ready-made themes are published in `themes/` and can be imported by URL. The config format moves to version 10; older configs are migrated automatically, and a config saved by this release is not read by 1.1.0.
+
+### Features
+
+- theme style options and ten ready-made themes ([#106](https://github.com/juanfranem/navidock/pull/106))
+
 ## [1.1.0] - 2026-12-08
 
 ### Highlights
