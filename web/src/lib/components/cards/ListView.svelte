@@ -5,21 +5,26 @@
 	import LevelIcon from './LevelIcon.svelte';
 
 	/** The `list` view (ADR 0017); everything is rendered as text. */
-	let { items, now }: { items: ListItem[]; now: number } = $props();
+	let {
+		items,
+		now,
+		titleOf = (item) => item.title
+	}: { items: ListItem[]; now: number; titleOf?: (item: ListItem) => string } = $props();
 </script>
 
 <ul class="list">
 	{#each items as item, i (i)}
 		{@const href = item.url ? safeHref(item.url) : undefined}
 		{@const when = item.time ? relativeTime(item.time, now, $locale) : ''}
+		{@const title = titleOf(item)}
 		<li data-level={item.level}>
 			<div class="head">
 				{#if item.level}<LevelIcon level={item.level} />{/if}
 				{#if href}
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the feed, not an app route -->
-					<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>{item.title}</a>
+					<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>{title}</a>
 				{:else}
-					<span class="title" title={item.summary}>{item.title}</span>
+					<span class="title" title={item.summary}>{title}</span>
 				{/if}
 			</div>
 			{#if item.source || when}

@@ -74,7 +74,8 @@ func CheckValue(view string, stat bool, v Value) (Value, error) {
 }
 
 // CheckValueWith is CheckValue for a card whose manifest has the English
-// texts texts: a `counts` labelKey must be one of their keys (ADR 0024).
+// texts texts: a `counts` labelKey must be one of their keys (ADR 0024), a
+// `list` titleKey too (ADR 0045).
 func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (Value, error) {
 	var out Value
 	var err error
@@ -82,7 +83,7 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 	case "counts":
 		out.Data, err = checkCounts(v.Data, texts)
 	case "list":
-		out.Data, err = checkList(v.Data)
+		out.Data, err = checkList(v.Data, texts)
 	case "forecast":
 		out.Data, err = checkForecast(v.Data)
 	case "progress":
@@ -118,15 +119,18 @@ func decodeData(raw json.RawMessage, v any) error {
 var Levels = []string{"info", "warning", "error"}
 
 type listItem struct {
-	Title   string `json:"title"`
-	URL     string `json:"url,omitempty"`
-	Source  string `json:"source,omitempty"`
-	Time    string `json:"time,omitempty"`
-	Summary string `json:"summary,omitempty"`
-	Level   string `json:"level,omitempty"`
+	Title string `json:"title"`
+	// TitleKey is a key of the card's manifest texts that names the item in
+	// the reader's language; Title is the fallback (ADR 0045).
+	TitleKey string `json:"titleKey,omitempty"`
+	URL      string `json:"url,omitempty"`
+	Source   string `json:"source,omitempty"`
+	Time     string `json:"time,omitempty"`
+	Summary  string `json:"summary,omitempty"`
+	Level    string `json:"level,omitempty"`
 }
 
-func checkList(raw json.RawMessage) (json.RawMessage, error) {
+func checkList(raw json.RawMessage, texts map[string]string) (json.RawMessage, error) {
 	var in struct {
 		Items *[]listItem `json:"items"`
 	}
@@ -144,6 +148,9 @@ func checkList(raw json.RawMessage) (json.RawMessage, error) {
 		it.Title = cleanText(it.Title, 300)
 		if it.Title == "" {
 			continue
+		}
+		if _, known := texts[it.TitleKey]; !known {
+			it.TitleKey = ""
 		}
 		it.Source = cleanText(it.Source, 100)
 		it.Summary = cleanText(it.Summary, 500)
