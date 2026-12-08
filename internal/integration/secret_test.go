@@ -238,8 +238,11 @@ func TestOptionalSecret(t *testing.T) {
 				t.Fatalf("result %+v", res)
 			}
 			reqs := got.get()
-			if len(reqs) != 1 || reqs[0].Header.Get("Authorization") != tt.want {
-				t.Fatalf("requests %d, Authorization %q, want %q", len(reqs), reqs[0].Header.Get("Authorization"), tt.want)
+			if len(reqs) != 1 {
+				t.Fatalf("%d requests, want 1", len(reqs))
+			}
+			if a := reqs[0].Header.Get("Authorization"); a != tt.want {
+				t.Fatalf("Authorization %q, want %q", a, tt.want)
 			}
 		})
 	}

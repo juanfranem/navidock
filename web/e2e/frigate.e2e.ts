@@ -71,8 +71,11 @@ test.afterAll(async () => {
 	await new Promise<void>((resolve) => frigate.close(() => resolve()));
 });
 
-/** A board with a Frigate events card and its stat variant. */
-async function seedCards(request: APIRequestContext) {
+/**
+ * A board with a Frigate events card and its stat variant; `fresh` adds a
+ * card with other options (so another cache entry) that no one loaded yet.
+ */
+async function seedCards(request: APIRequestContext, fresh = false) {
 	const card = (id: string, extra: Record<string, unknown> = {}) => ({
 		id,
 		type: 'frigate.events',
@@ -96,7 +99,17 @@ async function seedCards(request: APIRequestContext) {
 							id: 'sCams',
 							title: 'Cameras',
 							span: 2,
-							cards: [card('fList'), card('fStat', { w: 1, h: 1, variant: 'stat' })]
+							cards: [
+								card('fList'),
+								card('fStat', { w: 1, h: 1, variant: 'stat' }),
+								...(fresh
+									? [
+											card('fFresh', {
+												options: { connection: 'cNvr', cameras: ['garden'], limit: 5 }
+											})
+										]
+									: [])
+							]
 						}
 					]
 				}
@@ -227,12 +240,15 @@ test.describe('with login on', () => {
 		await page.goto('/');
 		await expect(page.locator('[data-view="list"]').first().locator('li')).toHaveCount(3);
 
+		// A card nobody loaded yet: without the private gate the guest's
+		// request would fetch it from Frigate.
+		await seedCards(page.request, true);
 		await page.context().clearCookies();
 		seen = [];
 		await page.reload();
 		const cards = page.locator('[data-view="list"]');
-		await expect(cards.first()).toContainText('Sign in to see this card');
-		await expect(cards.nth(1)).toContainText('Sign in to see this card');
+		await expect(cards).toHaveCount(3);
+		for (const n of [0, 1, 2]) await expect(cards.nth(n)).toContainText('Sign in to see this card');
 		await expect(cards.first().locator('li')).toHaveCount(0);
 		await expect(page.getByText('front_door')).toHaveCount(0);
 		expect(seen).toEqual([]);

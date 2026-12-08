@@ -65,6 +65,17 @@ func newUpstream(t *testing.T, body []byte) *upstream {
 	return u
 }
 
+// only returns the one request the upstream received, failing the test
+// cleanly when it got another number.
+func (u *upstream) only(t *testing.T) *http.Request {
+	t.Helper()
+	reqs := u.requests()
+	if len(reqs) != 1 {
+		t.Fatalf("%d requests, want 1", len(reqs))
+	}
+	return reqs[0]
+}
+
 func (u *upstream) requests() []*http.Request {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -304,7 +315,7 @@ func TestFetchFiltersAndPath(t *testing.T) {
 			if r.Value.Stat.Value != "4" {
 				t.Errorf("stat = %+v: counts every event, not only those shown", r.Value.Stat)
 			}
-			req := u.requests()[0]
+			req := u.only(t)
 			prefix := strings.TrimSuffix(strings.SplitN(path, "?", 2)[0], "/")
 			if req.URL.Path != prefix+"/api/events" {
 				t.Errorf("path = %s", req.URL.Path)
@@ -341,7 +352,7 @@ func TestFetchWithToken(t *testing.T) {
 	if items := itemsOf(t, r); len(items) != 0 || r.Value.Stat.Value != "0" {
 		t.Errorf("value = %+v", r.Value)
 	}
-	if got := u.requests()[0].Header.Get("Authorization"); got != "Bearer "+testToken {
+	if got := u.only(t).Header.Get("Authorization"); got != "Bearer "+testToken {
 		t.Errorf("Authorization = %q, want the bearer token", got)
 	}
 }
@@ -405,7 +416,7 @@ func TestConnectionTest(t *testing.T) {
 			if c, _ := code(err); c != tt.code || (tt.code == "" && err != nil) {
 				t.Errorf("error = %v, want %q", err, tt.code)
 			}
-			req := u.requests()[0]
+			req := u.only(t)
 			if req.URL.Path != "/frigate/api/events" || req.URL.RawQuery != "include_thumbnails=0&limit=1" {
 				t.Errorf("request = %s", req.URL)
 			}
