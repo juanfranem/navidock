@@ -18,7 +18,7 @@ A user adds a Prowlarr and a Bazarr connection (address + API key) and puts four
 - [x] AC5: `bazarr.health` reads `GET /api/system/health` (`{"data": [{"object", "issue"}]}`): each issue is an item with title = issue, source = object, level `warning` (Bazarr has no severity); items without an issue are left out; stat = number of issues; `data` missing or not an array → `invalid_response`.
 - [x] AC6: `bazarr.wanted` reads `GET /api/badges` and returns `counts` items `wanted.episodes` (link `<url>/wanted/series`), `wanted.movies` (link `<url>/wanted/movies`) and `wanted.providers` (throttled providers, link `<url>/system/providers`); a missing or negative number is `invalid_response`.
 - [x] AC7: Every request is a `GET` with `Accept: application/json`, bodies capped (Prowlarr 4 MiB through the helper, Bazarr 1 MiB); what `Fetch` returns passes `CheckValue` unchanged; every label/help/labelKey text exists in en and es; both are in `builtin.All()`; TTLs: health 5 min, indexers 5 min, wanted 15 min.
-- [ ] AC8: Playwright: against a local fake Prowlarr and Bazarr, add both connections through the UI (Test works), show the four cards with their values in en and es; the fake servers only saw GETs with the key.
+- [x] AC8: Playwright: against a local fake Prowlarr and Bazarr, add both connections through the UI (Test works), show the four cards with their values in en and es; the fake servers only saw GETs with the key.
 
 ## Design notes
 - Prowlarr is a Servarr app: `arr.NewClient(conn, env, arr.APIv1)`, `arr.Connection()`, `arr.ConnectionI18n("Prowlarr", …)`, `arr.TestStatus`, `Client.Health`. No change to the helper.

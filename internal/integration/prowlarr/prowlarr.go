@@ -53,7 +53,7 @@ func (Prowlarr) Manifest() integration.Manifest {
 			TTL: 5 * time.Minute, W: 2, H: 2, Fields: server("healthHelp"),
 		}, {
 			Type: "prowlarr.indexers", LabelKey: "indexers", View: "counts", Stat: false,
-			TTL: 5 * time.Minute, W: 1, H: 1, Fields: server("indexersHelp"),
+			TTL: 5 * time.Minute, W: 2, H: 2, Fields: server("indexersHelp"),
 		}},
 		I18n: i18n,
 	}

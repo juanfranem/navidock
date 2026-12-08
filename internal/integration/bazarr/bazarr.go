@@ -60,7 +60,7 @@ func (Bazarr) Manifest() integration.Manifest {
 			TTL: 5 * time.Minute, W: 2, H: 2, Fields: server("healthHelp"),
 		}, {
 			Type: "bazarr.wanted", LabelKey: "wanted", View: "counts", Stat: false,
-			TTL: 15 * time.Minute, W: 1, H: 1, Fields: server("wantedHelp"),
+			TTL: 15 * time.Minute, W: 2, H: 2, Fields: server("wantedHelp"),
 		}},
 		I18n: map[string]map[string]string{
 			"en": {
