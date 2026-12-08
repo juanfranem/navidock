@@ -187,6 +187,17 @@ export function errorKey(code: string): MessageKey {
 		: 'integration.error.unknown';
 }
 
+/** Refusals of a card action with texts of their own (ADR 0043 Decision 5). */
+const ACTION_REFUSALS = ['rate_limited', 'action_not_allowed', 'login_required', 'unauthenticated'];
+
+/**
+ * i18n key for a failed card action: its own text for a refusal, else the
+ * card error text of the upstream code (ADR 0017).
+ */
+export function actionErrorKey(code: string): MessageKey {
+	return ACTION_REFUSALS.includes(code) ? (`actions.error.${code}` as MessageKey) : errorKey(code);
+}
+
 /** The values an error text may use: the upstream status and the plugin id. */
 export function errorParams(error: FetchError, type: string): { status: number | ''; id: string } {
 	return { status: error.status ?? '', id: pluginId(type) ?? type };

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import en from '#lib/i18n/en.json';
 import es from '#lib/i18n/es.json';
 import {
+	actionErrorKey,
 	CONDITIONS,
 	ERROR_CODES,
 	LEVELS,
@@ -155,6 +156,17 @@ describe('conditions and errors', () => {
 		expect(condition(undefined)).toBe('unknown');
 		expect(errorKey('nope')).toBe('integration.error.unknown');
 		expect(errorKey('upstream_status')).toBe('integration.error.upstream_status');
+	});
+
+	it('has a text for every card action error', () => {
+		for (const c of ['rate_limited', 'action_not_allowed', 'login_required', 'unauthenticated']) {
+			expect(actionErrorKey(c)).toBe(`actions.error.${c}`);
+			expect(Object.hasOwn(en, actionErrorKey(c)) && Object.hasOwn(es, actionErrorKey(c))).toBe(
+				true
+			);
+		}
+		expect(actionErrorKey('upstream_unauthorized')).toBe('integration.error.upstream_unauthorized');
+		expect(actionErrorKey('nope')).toBe('integration.error.unknown');
 	});
 
 	it('translates the states of plugin cards', () => {
