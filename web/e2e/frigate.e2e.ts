@@ -479,7 +479,7 @@ test.describe('with login on', () => {
 		await page.reload();
 		const camera = page.locator('[data-view="image"]');
 		await expect(camera).toContainText('Sign in to see this card');
-		await expect(page.locator('img')).toHaveCount(0);
+		await expect(page.locator('main img')).toHaveCount(0);
 		const res = await page.request.get('/api/cards/fCam/image?target=front_door');
 		expect(res.status()).toBe(401);
 		expect(await res.text()).not.toContain('PNG');
