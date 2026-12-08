@@ -16,6 +16,17 @@
     "read": {"target": "cam", "alt": "  Front\u0007 door  "}
   },
   {
+    "name": "an alt of 101 characters is cut to 100",
+    "data": {"target": "cam", "alt": "abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi z"},
+    "want": {"target": "cam", "alt": "abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi"},
+    "read": {"target": "cam", "alt": "abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi z"}
+  },
+  {
+    "name": "a target of 64 characters is accepted",
+    "data": {"target": "a012345678901234567890123456789012345678901234567890123456789xyz"},
+    "want": {"target": "a012345678901234567890123456789012345678901234567890123456789xyz"}
+  },
+  {
     "name": "an empty alt is omitted",
     "data": {"target": "cam", "alt": ""},
     "want": {"target": "cam"}
