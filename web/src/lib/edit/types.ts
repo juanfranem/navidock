@@ -1,5 +1,6 @@
 import type {
 	CardVariant,
+	BookmarksOptions,
 	ClockOptions,
 	LinkOptions,
 	NoteOptions,
@@ -30,6 +31,12 @@ export interface NoteValue extends CardBase {
 	options: NoteOptions;
 }
 
+/** What the bookmarks card form edits. */
+export interface BookmarksValue extends CardBase {
+	type: 'bookmarks';
+	options: BookmarksOptions;
+}
+
 /** What the integration card form edits: options as the card type's fields describe them. */
 export interface IntegrationValue extends CardBase {
 	type: string;
@@ -37,7 +44,7 @@ export interface IntegrationValue extends CardBase {
 }
 
 /** What a card form edits. */
-export type CardValue = LinkValue | ClockValue | NoteValue | IntegrationValue;
+export type CardValue = LinkValue | ClockValue | NoteValue | BookmarksValue | IntegrationValue;
 
 export interface SectionValue {
 	title: string;

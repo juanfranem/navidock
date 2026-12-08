@@ -1,4 +1,5 @@
 import type { Component } from 'svelte';
+import BookmarksCard from './BookmarksCard.svelte';
 import ClockCard from './ClockCard.svelte';
 import LinkCard from './LinkCard.svelte';
 import NoteCard from './NoteCard.svelte';
@@ -8,5 +9,6 @@ import NoteCard from './NoteCard.svelte';
 export const cardComponents: Record<string, Component<{ id: string; options: any }>> = {
 	link: LinkCard,
 	clock: ClockCard,
-	note: NoteCard
+	note: NoteCard,
+	bookmarks: BookmarksCard
 };
