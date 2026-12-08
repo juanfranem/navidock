@@ -36,6 +36,9 @@ type entry struct {
 	spec    CardSpec
 	impl    Integration
 	version string
+	// builtin is set for integrations compiled in; only they may act
+	// (ADR 0043 Decision 2).
+	builtin bool
 }
 
 // NewRegistry checks every manifest and fails on the first problem; a bad
@@ -66,13 +69,14 @@ func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) 
 		}
 		ids[m.ID] = true
 		cards := slices.Clone(m.Cards)
+		builtin := i < len(builtins)
 		for i, c := range cards {
 			if _, dup := r.byType[c.Type]; dup {
 				return nil, fmt.Errorf("integration %q: duplicate card type %q", m.ID, c.Type)
 			}
 			c.TTL = min(max(c.TTL, minTTL), MaxTTL)
 			cards[i] = c
-			r.byType[c.Type] = entry{spec: c, impl: impl, version: m.Version}
+			r.byType[c.Type] = entry{spec: c, impl: impl, version: m.Version, builtin: builtin}
 		}
 		m.Cards = cards
 		if m.Connection != nil {
@@ -94,6 +98,21 @@ func (r *Registry) Lookup(cardType string) (CardSpec, Integration, bool) {
 	}
 	e, ok := r.byType[cardType]
 	return e.spec, e.impl, ok
+}
+
+// Actor returns the actor of a card type: only a built-in integration
+// implementing Actor acts; a plugin satisfying the interface is ignored
+// (ADR 0043 Decision 2).
+func (r *Registry) Actor(cardType string) (Actor, bool) {
+	if r == nil {
+		return nil, false
+	}
+	e, ok := r.byType[cardType]
+	if !ok || !e.builtin {
+		return nil, false
+	}
+	a, ok := e.impl.(Actor)
+	return a, ok
 }
 
 // Integration returns the manifest (as served) and implementation of an
