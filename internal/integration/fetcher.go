@@ -57,6 +57,8 @@ type FetcherOptions struct {
 	// Secrets holds the connections' secrets (ADR 0023); nil means none are
 	// saved, so cards whose connection needs one show missing_secret.
 	Secrets SecretSource
+	// ActDeadline bounds one card action; 0 means 10 s (ADR 0043).
+	ActDeadline time.Duration
 }
 
 // Fetcher fetches card values on demand and caches them (ADR 0016): a value
@@ -109,6 +111,10 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 	if now == nil {
 		now = time.Now
 	}
+	act := o.ActDeadline
+	if act <= 0 {
+		act = actDeadline
+	}
 	return &Fetcher{
 		cat:           cat,
 		secrets:       o.Secrets,
@@ -116,7 +122,7 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 		userAgent:     o.UserAgent,
 		now:           now,
 		deadline:      fetchDeadline,
-		actDeadline:   actDeadline,
+		actDeadline:   act,
 		sem:           make(chan struct{}, maxConcurrentFetches),
 		cache:         map[string]*cacheEntry{},
 		inflight:      map[string]*call{},
