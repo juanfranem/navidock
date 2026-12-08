@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { safeHref } from '#lib/config/links.js';
 	import type { BookmarksOptions } from '#lib/config/types.js';
+	import { t } from '#lib/i18n/index.js';
 	import LinkIcon from './LinkIcon.svelte';
 
 	let { options }: { options: BookmarksOptions } = $props();
@@ -10,7 +11,12 @@
 	{#if options.title}<strong class="title" title={options.title}>{options.title}</strong>{/if}
 	<!-- A long list scrolls, so the keyboard must reach it. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<ul class="links" tabindex="0" data-testid="bookmarks-list">
+	<ul
+		class="links"
+		tabindex="0"
+		aria-label={options.title || $t('edit.typeBookmarks')}
+		data-testid="bookmarks-list"
+	>
 		{#each options.links as link, i (i)}
 			{@const href = safeHref(link.url)}
 			<li>

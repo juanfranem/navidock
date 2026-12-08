@@ -90,9 +90,14 @@
 		list.querySelector<HTMLInputElement>(`[data-row="${row.key}"] input`)?.focus();
 	}
 
-	function remove(i: number) {
+	async function remove(i: number) {
 		rows.splice(i, 1);
 		if (rows.length === 0) rows.push(newRow());
+		// Keep focus in the list: the row that took the removed one's place,
+		// or the last row when the last one was removed.
+		const row = rows[Math.min(i, rows.length - 1)];
+		await tick();
+		list.querySelector<HTMLInputElement>(`[data-row="${row.key}"] input`)?.focus();
 	}
 
 	function move(i: number, by: -1 | 1) {

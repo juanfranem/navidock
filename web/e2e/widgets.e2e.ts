@@ -364,6 +364,8 @@ test('bookmarks are added, edited, reordered and removed in edit mode, with no v
 	await expect(dlg.getByRole('button', { name: 'Move link 1 up' })).toBeDisabled();
 	await dlg.getByRole('button', { name: 'Remove link 2' }).click();
 	await expect(dlg.getByLabel('Label', { exact: true })).toHaveCount(2);
+	// Focus stays in the list after a row is removed (keyboard users).
+	await expect(dlg.getByLabel('Label', { exact: true }).nth(1)).toBeFocused();
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
