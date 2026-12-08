@@ -1,0 +1,72 @@
+[
+  {
+    "id": 1,
+    "title": "Lantern Bay",
+    "originalTitle": "Lantern Bay",
+    "sortTitle": "lantern bay",
+    "status": "inCinemas",
+    "overview": "A lighthouse keeper finds a map.",
+    "inCinemas": "2026-10-01T00:00:00Z",
+    "digitalRelease": "2026-12-10T00:00:00Z",
+    "physicalRelease": "2026-12-22T00:00:00Z",
+    "releaseDate": "2026-12-10T00:00:00Z",
+    "year": 2026,
+    "studio": "Harbor Pictures",
+    "hasFile": false,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": false,
+    "runtime": 112,
+    "tmdbId": 915001,
+    "titleSlug": "915001",
+    "genres": ["Drama"],
+    "tags": [],
+    "added": "2026-09-01T00:00:00Z"
+  },
+  {
+    "id": 5,
+    "title": "Paper Harbor",
+    "inCinemas": "2026-12-09T00:00:00Z",
+    "digitalRelease": "2027-02-01T00:00:00Z",
+    "year": 2026,
+    "monitored": true,
+    "tmdbId": 915005,
+    "titleSlug": "915005"
+  },
+  {
+    "id": 3,
+    "title": "The Last Orchard",
+    "inCinemas": "2025-06-01T00:00:00Z",
+    "digitalRelease": "2026-12-11T00:00:00Z",
+    "physicalRelease": "2026-12-12T00:00:00Z",
+    "year": 2025,
+    "monitored": true,
+    "tmdbId": 915003,
+    "titleSlug": "the-last-orchard-915003"
+  },
+  {
+    "id": 4,
+    "title": "Quiet Signal",
+    "digitalRelease": "2026-12-14T00:00:00Z",
+    "monitored": true,
+    "tmdbId": 915004,
+    "titleSlug": "Quiet Signal"
+  },
+  {
+    "id": 6,
+    "title": "Far Lights",
+    "inCinemas": "2027-03-01T00:00:00Z",
+    "year": 2027,
+    "monitored": true,
+    "tmdbId": 915006,
+    "titleSlug": "915006"
+  },
+  {
+    "id": 7,
+    "title": "",
+    "digitalRelease": "2026-12-13T00:00:00Z",
+    "monitored": true,
+    "tmdbId": 915007,
+    "titleSlug": "915007"
+  }
+]
