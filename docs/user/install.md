@@ -96,7 +96,7 @@ In the **Docker** tab choose **Add Container** and fill in:
 | Path | container path `/data`, host path `/mnt/user/appdata/navidock` |
 | Variable (optional) | `NAVIDOCK_ALLOWED_HOSTS` = the names you open NaviDock by, e.g. `tower.local,navidock.home.lan` |
 
-Apply; Unraid pulls the image and starts it. To show your Unraid server on the dashboard, see [Unraid](integrations.md#unraid).
+Apply; Unraid pulls the image and starts it. To show your Unraid server on the dashboard, see [Unraid](integrations/unraid.md).
 
 ## Plain binary
 Each release has binaries for Linux (`amd64`, `arm64`, `armv7`), macOS (`amd64`, `arm64`) and Windows (`amd64`), named `navidock-<version>-<os>-<arch>` (`.exe` on Windows), plus a `SHA256SUMS` file.

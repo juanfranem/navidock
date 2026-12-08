@@ -10,7 +10,7 @@ Everything a self-hoster needs to install, set up, use, back up and upgrade Navi
 | [Dashboards](dashboards.md) | Boards, sections, link cards and status checks, edit mode, card styles, icons and privacy, import and export |
 | [Themes](themes.md) | Changing the colours, creating, publishing and importing a theme, custom CSS |
 | [Card gallery](cards.md) | Every card type with a picture, what it is for and its options |
-| [Integrations](integrations.md) | Connections and secrets, then every built-in card: what to type, which key permissions it needs, how often it refreshes and what guests see |
+| [Integrations](integrations.md) | Connections and secrets, and one page per integration (`integrations/`): its cards, how to connect it, which key permissions it needs, its options, how often it refreshes and what guests see |
 | [Login](login.md) | Turning login on, guests, users, sign-in through your reverse proxy, single sign-on (OIDC), allowed host names |
 | [Plugins](plugins.md) | Installing plugins from GitHub, reading the preview, plugin connections and secrets, updates, rollback, removal and recovery |
 | [Writing plugins](../plugins/README.md) | For plugin authors: the guide, the [reference](../plugins/reference.md) and [examples](../plugins/examples/README.md) |

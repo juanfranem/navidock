@@ -49,28 +49,33 @@ func TestEnglishName(t *testing.T) {
 	}
 }
 
-var level2Heading = regexp.MustCompile(`(?m)^## (.+)$`)
+var level1Heading = regexp.MustCompile(`(?m)^# (.+)$`)
 
 // TestBuiltinCardsDocumented: every built-in card type appears as inline
-// code in docs/user/integrations.md, and every built-in integration has a
-// "## " heading naming it in English.
+// code in the page of its integration (docs/user/integrations/<id>.md), whose
+// "# " title names the integration in English, and the overview
+// docs/user/integrations.md names every integration.
 func TestBuiltinCardsDocumented(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join(repoRoot(t), "docs", "user", "integrations.md"))
+	root := repoRoot(t)
+	ov, err := os.ReadFile(filepath.Join(root, "docs", "user", "integrations.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	page := string(b)
-	var headings []string
-	for _, m := range level2Heading.FindAllStringSubmatch(page, -1) {
-		headings = append(headings, m[1])
-	}
+	overview := string(ov)
 	for _, in := range builtin.All() {
 		m := in.Manifest()
+		rel := "docs/user/integrations/" + m.ID + ".md"
+		b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		if err != nil {
+			t.Errorf("%s: %v", rel, err)
+			continue
+		}
+		page := string(b)
 		var labels []string
 		for _, c := range m.Cards {
 			labels = append(labels, m.I18n["en"][c.LabelKey])
 			if !strings.Contains(page, "`"+c.Type+"`") {
-				t.Errorf("docs/user/integrations.md does not mention the card type `%s`", c.Type)
+				t.Errorf("%s does not mention the card type `%s`", rel, c.Type)
 			}
 		}
 		name := englishName(labels)
@@ -78,15 +83,15 @@ func TestBuiltinCardsDocumented(t *testing.T) {
 			t.Errorf("%s: its cards' English labels share no name: %q", m.ID, labels)
 			continue
 		}
-		found := false
-		for _, h := range headings {
-			if strings.Contains(h, name) {
-				found = true
-				break
-			}
+		title := ""
+		if h := level1Heading.FindStringSubmatch(page); h != nil {
+			title = h[1]
 		}
-		if !found {
-			t.Errorf("docs/user/integrations.md has no \"## \" heading containing %q (integration %s)", name, m.ID)
+		if !strings.Contains(title, name) {
+			t.Errorf("%s: the \"# \" title %q does not contain %q", rel, title, name)
+		}
+		if !strings.Contains(overview, "](integrations/"+m.ID+".md") || !strings.Contains(overview, name) {
+			t.Errorf("docs/user/integrations.md does not link integrations/%s.md with the name %q", m.ID, name)
 		}
 	}
 }

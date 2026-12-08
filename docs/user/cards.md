@@ -64,7 +64,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The News card: a list of headlines, each with its source and how long ago it was published](../images/cards/news.feed.png)
 
-**News.** The newest items of your RSS or Atom feeds, merged and sorted by date. Setup: [News](integrations.md#news).
+**News.** The newest items of your RSS or Atom feeds, merged and sorted by date. Setup: [News](integrations/news.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -75,7 +75,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The YouTube card: the newest videos of a few channels, each with the channel name and when it was published](../images/cards/youtube.videos.png)
 
-**YouTube.** The newest videos of your channels or playlists, from YouTube's public feeds. No account or key is needed. Setup: [YouTube](integrations.md#youtube).
+**YouTube.** The newest videos of your channels or playlists, from YouTube's public feeds. No account or key is needed. Setup: [YouTube](integrations/youtube.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -87,7 +87,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The AEMET forecast card: four days with the sky, the lowest and highest temperature and the chance of rain](../images/cards/aemet.forecast.png)
 
-**AEMET forecast.** The weather forecast of a Spanish town for the coming days, from the Spanish weather service. Setup: [AEMET forecast](integrations.md#aemet-forecast).
+**AEMET forecast.** The weather forecast of a Spanish town for the coming days, from the Spanish weather service. Setup: [AEMET forecast](integrations/aemet.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -98,7 +98,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Open-Meteo forecast card: five days with the sky, the lowest and highest temperature and the chance of rain](../images/cards/openmeteo.forecast.png)
 
-**Open-Meteo forecast.** The weather forecast of any place in the world for the coming days, with no account or key. Setup: [Open-Meteo forecast](integrations.md#open-meteo-forecast). Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
+**Open-Meteo forecast.** The weather forecast of any place in the world for the coming days, with no account or key. Setup: [Open-Meteo forecast](integrations/openmeteo.md). Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -112,7 +112,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Jellyfin recently added card: new movies, episodes and albums with when they were added](../images/cards/jellyfin.latest.png)
 
-**Jellyfin: recently added.** The newest items of your whole Jellyfin server, each linking to Jellyfin. Setup: [Jellyfin](integrations.md#jellyfin).
+**Jellyfin: recently added.** The newest items of your whole Jellyfin server, each linking to Jellyfin. Setup: [Jellyfin](integrations/jellyfin.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -124,7 +124,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Jellyfin now playing card: two streams, each with its title, the app, a progress bar and its state](../images/cards/jellyfin.now-playing.png)
 
-**Jellyfin: now playing.** What your Jellyfin server is playing right now, with a progress bar. Setup: [Jellyfin](integrations.md#jellyfin).
+**Jellyfin: now playing.** What your Jellyfin server is playing right now, with a progress bar. Setup: [Jellyfin](integrations/jellyfin.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -135,7 +135,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Jellyfin libraries card: four big numbers, one per library, such as Movies and Shows](../images/cards/jellyfin.libraries.png)
 
-**Jellyfin: libraries.** How much each of your Jellyfin libraries holds. Setup: [Jellyfin](integrations.md#jellyfin).
+**Jellyfin: libraries.** How much each of your Jellyfin libraries holds. Setup: [Jellyfin](integrations/jellyfin.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -145,7 +145,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Sonarr queue card: episodes being downloaded with a progress bar and when they finish](../images/cards/sonarr.queue.png)
 
-**Sonarr: queue.** The episodes Sonarr is downloading, with progress and state. Setup: [Sonarr](integrations.md#sonarr).
+**Sonarr: queue.** The episodes Sonarr is downloading, with progress and state. Setup: [Sonarr](integrations/sonarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -156,7 +156,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Sonarr calendar card: the episodes that air soon, soonest first](../images/cards/sonarr.calendar.png)
 
-**Sonarr: calendar.** The monitored episodes that air in the next days. Setup: [Sonarr](integrations.md#sonarr).
+**Sonarr: calendar.** The monitored episodes that air in the next days. Setup: [Sonarr](integrations/sonarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -168,7 +168,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Sonarr health card: two problems reported by Sonarr, a warning and a notice](../images/cards/sonarr.health.png)
 
-**Sonarr: health.** The problems Sonarr reports under System, Status, Health. Setup: [Sonarr](integrations.md#sonarr).
+**Sonarr: health.** The problems Sonarr reports under System, Status, Health. Setup: [Sonarr](integrations/sonarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -178,7 +178,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Radarr queue card: movies being downloaded with a progress bar and when they finish](../images/cards/radarr.queue.png)
 
-**Radarr: queue.** The movies Radarr is downloading, with progress and state. Setup: [Radarr and Lidarr](integrations.md#radarr-and-lidarr).
+**Radarr: queue.** The movies Radarr is downloading, with progress and state. Setup: [Radarr](integrations/radarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -189,7 +189,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Radarr calendar card: the movies that come out soon, each with the kind of release](../images/cards/radarr.calendar.png)
 
-**Radarr: calendar.** The monitored movies that come out in the next days, each once at its first release date. Setup: [Radarr and Lidarr](integrations.md#radarr-and-lidarr).
+**Radarr: calendar.** The monitored movies that come out in the next days, each once at its first release date. Setup: [Radarr](integrations/radarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -202,7 +202,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Radarr health card: two problems reported by Radarr, an error and a notice](../images/cards/radarr.health.png)
 
-**Radarr: health.** The problems Radarr reports under System, Status, Health. Setup: [Radarr and Lidarr](integrations.md#radarr-and-lidarr).
+**Radarr: health.** The problems Radarr reports under System, Status, Health. Setup: [Radarr](integrations/radarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -212,7 +212,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Lidarr queue card: albums being downloaded with a progress bar](../images/cards/lidarr.queue.png)
 
-**Lidarr: queue.** The albums Lidarr is downloading, with progress and state. Setup: [Radarr and Lidarr](integrations.md#radarr-and-lidarr).
+**Lidarr: queue.** The albums Lidarr is downloading, with progress and state. Setup: [Lidarr](integrations/lidarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -223,7 +223,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Lidarr calendar card: the albums that come out soon, each with its artist](../images/cards/lidarr.calendar.png)
 
-**Lidarr: calendar.** The monitored albums that come out in the next days, with their artist. Setup: [Radarr and Lidarr](integrations.md#radarr-and-lidarr).
+**Lidarr: calendar.** The monitored albums that come out in the next days, with their artist. Setup: [Lidarr](integrations/lidarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -235,7 +235,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Lidarr health card: one warning reported by Lidarr](../images/cards/lidarr.health.png)
 
-**Lidarr: health.** The problems Lidarr reports under System, Status, Health. Setup: [Radarr and Lidarr](integrations.md#radarr-and-lidarr).
+**Lidarr: health.** The problems Lidarr reports under System, Status, Health. Setup: [Lidarr](integrations/lidarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -245,7 +245,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Prowlarr health card: one warning reported by Prowlarr](../images/cards/prowlarr.health.png)
 
-**Prowlarr: health.** The problems Prowlarr reports under System, Status, Health. Setup: [Prowlarr](integrations.md#prowlarr).
+**Prowlarr: health.** The problems Prowlarr reports under System, Status, Health. Setup: [Prowlarr](integrations/prowlarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -255,7 +255,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Prowlarr indexers card: how many indexers are enabled and how many are paused](../images/cards/prowlarr.indexers.png)
 
-**Prowlarr: indexers.** How many indexers are enabled and how many Prowlarr has paused after failures. Setup: [Prowlarr](integrations.md#prowlarr).
+**Prowlarr: indexers.** How many indexers are enabled and how many Prowlarr has paused after failures. Setup: [Prowlarr](integrations/prowlarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -265,7 +265,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Bazarr health card: one warning reported by Bazarr](../images/cards/bazarr.health.png)
 
-**Bazarr: health.** The problems Bazarr reports, shown as warnings. Setup: [Bazarr](integrations.md#bazarr).
+**Bazarr: health.** The problems Bazarr reports, shown as warnings. Setup: [Bazarr](integrations/bazarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -275,7 +275,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Bazarr wanted card: how many episodes and movies miss subtitles and how many providers are paused](../images/cards/bazarr.wanted.png)
 
-**Bazarr: wanted.** How many episodes and movies still miss subtitles, and how many subtitle providers are paused. Setup: [Bazarr](integrations.md#bazarr).
+**Bazarr: wanted.** How many episodes and movies still miss subtitles, and how many subtitle providers are paused. Setup: [Bazarr](integrations/bazarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -285,7 +285,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Home Assistant entities card: five rows, each with an icon, a name and its state, one with an on and off switch](../images/cards/homeassistant.entities.png)
 
-**Home Assistant entities.** The state of up to 20 things in your Home Assistant, such as sensors, lights and doors. Lights, switches and a few others can be switched from the card. Setup: [Home Assistant entities](integrations.md#home-assistant-entities).
+**Home Assistant entities.** The state of up to 20 things in your Home Assistant, such as sensors, lights and doors. Lights, switches and a few others can be switched from the card. Setup: [Home Assistant entities](integrations/homeassistant.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -296,7 +296,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Frigate events card: the latest detections, each with a small picture, what was seen, the camera and when](../images/cards/frigate.events.png)
 
-**Frigate events.** The latest detections of your Frigate camera system in the last 24 hours, with a small picture of each. Only signed-in users see it. Setup: [Frigate](integrations.md#frigate).
+**Frigate events.** The latest detections of your Frigate camera system in the last 24 hours, with a small picture of each. Only signed-in users see it. Setup: [Frigate](integrations/frigate.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -309,7 +309,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Frigate camera card: the latest picture of one camera, a front yard with a house](../images/cards/frigate.camera.png)
 
-**Frigate camera.** The latest picture of one camera, refreshed while the page is open; click it for a live view. Only signed-in users see it. Setup: [Frigate](integrations.md#frigate).
+**Frigate camera.** The latest picture of one camera, refreshed while the page is open; click it for a live view. Only signed-in users see it. Setup: [Frigate](integrations/frigate.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -320,7 +320,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Unraid array card: the array's used space, then each disk with its state, used space and temperature](../images/cards/unraid.array.png)
 
-**Unraid: array.** The state and used space of your Unraid array, and every parity, data and cache disk with its state, space and temperature. Setup: [Unraid](integrations.md#unraid).
+**Unraid: array.** The state and used space of your Unraid array, and every parity, data and cache disk with its state, space and temperature. Setup: [Unraid](integrations/unraid.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -330,7 +330,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Unraid Docker card: a list of containers, each with its state; most are running, one paused and one stopped](../images/cards/unraid.docker.png)
 
-**Unraid: Docker containers.** Every Docker container of your Unraid server with its state, and a link to its web page when it has one. Signed-in users can also start and stop containers. Setup: [Unraid](integrations.md#unraid).
+**Unraid: Docker containers.** Every Docker container of your Unraid server with its state, and a link to its web page when it has one. Signed-in users can also start and stop containers. Setup: [Unraid](integrations/unraid.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -340,7 +340,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The Unraid virtual machines card: three virtual machines, two running and one stopped](../images/cards/unraid.vms.png)
 
-**Unraid: virtual machines.** Every virtual machine of your Unraid server with its state. Signed-in users can also start and stop them. Setup: [Unraid](integrations.md#unraid).
+**Unraid: virtual machines.** Every virtual machine of your Unraid server with its state. Signed-in users can also start and stop them. Setup: [Unraid](integrations/unraid.md).
 
 | Option | Meaning | Default |
 |---|---|---|
