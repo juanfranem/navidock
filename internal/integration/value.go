@@ -87,6 +87,8 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 		out.Data, err = checkProgress(v.Data)
 	case "status":
 		out.Data, err = checkStatus(v.Data)
+	case "entities":
+		out.Data, err = checkEntities(v.Data)
 	default:
 		return Value{}, invalidValue("unknown view %q", view)
 	}
@@ -109,12 +111,17 @@ func decodeData(raw json.RawMessage, v any) error {
 	return nil
 }
 
+// Levels is the vocabulary of the optional `level` of `list` items
+// (ADR 0024), translated and drawn by the UI; anything else is dropped.
+var Levels = []string{"info", "warning", "error"}
+
 type listItem struct {
 	Title   string `json:"title"`
 	URL     string `json:"url,omitempty"`
 	Source  string `json:"source,omitempty"`
 	Time    string `json:"time,omitempty"`
 	Summary string `json:"summary,omitempty"`
+	Level   string `json:"level,omitempty"`
 	// Image is a YouTube thumbnail (M7e, Q1 = B); see ThumbnailPattern.
 	Image string `json:"image,omitempty"`
 }
@@ -151,6 +158,9 @@ func checkList(raw json.RawMessage) (json.RawMessage, error) {
 			it.URL = ""
 		}
 		it.Time = cleanTime(it.Time)
+		if !slices.Contains(Levels, it.Level) {
+			it.Level = ""
+		}
 		if !ThumbnailPattern.MatchString(it.Image) {
 			it.Image = ""
 		}

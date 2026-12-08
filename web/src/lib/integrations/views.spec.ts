@@ -5,11 +5,13 @@ import es from '#lib/i18n/es.json';
 import {
 	CONDITIONS,
 	ERROR_CODES,
+	LEVELS,
 	STATES,
 	condition,
 	conditionKey,
 	errorKey,
 	errorParams,
+	levelKey,
 	percent,
 	pluginId,
 	readForecast,
@@ -45,25 +47,32 @@ describe('readList', () => {
 	});
 });
 
-// M7e: the same file the Go tests run (internal/integration/value_test.go).
-const listImageCases = JSON.parse(
+// The same file the Go tests run (internal/integration/value_test.go).
+const listCases = JSON.parse(
 	readFileSync(
-		new URL('../../../../internal/integration/testdata/list-image-cases.json', import.meta.url),
+		new URL('../../../../internal/integration/testdata/list-cases.json', import.meta.url),
 		'utf8'
 	)
 ) as ProgressCase[];
 
-describe('readList images (shared cases)', () => {
+describe('readList (shared cases)', () => {
 	it('has cases', () => {
-		expect(listImageCases.length).toBeGreaterThan(10);
+		expect(listCases.length).toBeGreaterThan(5);
 	});
 
-	for (const c of listImageCases) {
+	for (const c of listCases) {
 		it(c.name, () => {
 			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
 			expect(readList(c.data)).toEqual(want);
 		});
 	}
+
+	it('has a text for every level', () => {
+		for (const l of LEVELS) {
+			expect(Object.hasOwn(en, levelKey(l))).toBe(true);
+			expect(Object.hasOwn(es, levelKey(l))).toBe(true);
+		}
+	});
 });
 
 describe('readForecast', () => {

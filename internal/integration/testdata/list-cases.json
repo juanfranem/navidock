@@ -1,5 +1,59 @@
 [
   {
+    "name": "every field",
+    "data": {"items": [{"title": "Indexers unavailable", "url": "https://wiki.servarr.com/sonarr/system#indexers", "source": "Indexer", "time": "2026-12-07T21:30:00Z", "summary": "All indexers are unavailable", "level": "error"}]},
+    "want": {"items": [{"title": "Indexers unavailable", "url": "https://wiki.servarr.com/sonarr/system#indexers", "source": "Indexer", "time": "2026-12-07T21:30:00Z", "summary": "All indexers are unavailable", "level": "error"}]}
+  },
+  {
+    "name": "empty list",
+    "data": {"items": []},
+    "want": {"items": []}
+  },
+  {
+    "name": "only a title",
+    "data": {"items": [{"title": "Night Ferry"}]},
+    "want": {"items": [{"title": "Night Ferry"}]}
+  },
+  {
+    "name": "every level is kept",
+    "data": {"items": [{"title": "1", "level": "info"}, {"title": "2", "level": "warning"}, {"title": "3", "level": "error"}]},
+    "want": {"items": [{"title": "1", "level": "info"}, {"title": "2", "level": "warning"}, {"title": "3", "level": "error"}]}
+  },
+  {
+    "name": "unknown level text is dropped, the item kept",
+    "data": {"items": [{"title": "A", "level": "notice"}, {"title": "B", "level": "Error"}, {"title": "C", "level": ""}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}]}
+  },
+  {
+    "name": "a level that is not text makes the value invalid (the reader drops it)",
+    "data": {"items": [{"title": "A", "level": 2}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  },
+  {
+    "name": "items without a title are skipped",
+    "data": {"items": [{"level": "error"}, {"title": ""}, {"title": "B", "level": "info"}]},
+    "want": {"items": [{"title": "B", "level": "info"}]}
+  },
+  {
+    "name": "unknown item key",
+    "data": {"items": [{"title": "A", "severity": "error"}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  },
+  {
+    "name": "missing items",
+    "data": {},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "not an object",
+    "data": [1],
+    "want": null,
+    "read": null
+  },
+  {
     "name": "a YouTube thumbnail is kept",
     "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]},
     "want": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]}

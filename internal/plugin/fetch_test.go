@@ -237,6 +237,12 @@ func TestMapping(t *testing.T) {
 				{"title": "paper.planets.iso", "summary": "stalled"}]}}`,
 		},
 		{
+			name: "list level (ADR 0024)", view: "list", response: "mapping.json",
+			data: `{"items": {"each": "/items", "max": 3, "title": "/name",
+				"level": {"path": "/state", "map": {"up": "info", "down": "error"}}}}`,
+			want: `{"data": {"items": [{"title": "One", "level": "info"}, {"title": "Two"}, {"title": "Four", "level": "error"}]}}`,
+		},
+		{
 			// Items without a value are skipped by the runtime, without a
 			// label by the check.
 			name: "counts view", view: "counts", response: "indexers.json",

@@ -3,6 +3,7 @@
 	import { remoteImagesBlocked } from '#lib/config/remoteImages.js';
 	import { locale } from '#lib/i18n/index.js';
 	import { relativeTime, type ListItem } from '#lib/integrations/views.js';
+	import LevelIcon from './LevelIcon.svelte';
 
 	/**
 	 * The `list` view (ADR 0017); everything is rendered as text, plus a
@@ -21,7 +22,7 @@
 		{@const href = item.url ? safeHref(item.url) : undefined}
 		{@const when = item.time ? relativeTime(item.time, now, $locale) : ''}
 		{@const image = !blockRemote && item.image && !failed[item.image] ? item.image : undefined}
-		<li class:has-image={image}>
+		<li data-level={item.level} class:has-image={image}>
 			{#if image}
 				<img
 					class="thumb"
@@ -34,12 +35,17 @@
 				/>
 			{/if}
 			<div class="text">
-				{#if href}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the feed, not an app route -->
-					<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>{item.title}</a>
-				{:else}
-					<span class="title" title={item.summary}>{item.title}</span>
-				{/if}
+				<div class="head">
+					{#if item.level}<LevelIcon level={item.level} />{/if}
+					{#if href}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the feed, not an app route -->
+						<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>
+							{item.title}
+						</a>
+					{:else}
+						<span class="title" title={item.summary}>{item.title}</span>
+					{/if}
+				</div>
 				{#if item.source || when}
 					<span class="meta">
 						{item.source ?? ''}{item.source && when ? ' · ' : ''}{#if item.time && when}<time
@@ -79,6 +85,15 @@
 		gap: 0.125rem;
 		min-width: 0;
 	}
+	.head {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.375rem;
+		min-width: 0;
+	}
+	.head > :global(.level) {
+		margin-top: 0.15rem;
+	}
 	.thumb {
 		display: block;
 		width: 96px;
@@ -98,6 +113,7 @@
 	}
 	a,
 	.title {
+		min-width: 0;
 		display: -webkit-box;
 		overflow: hidden;
 		color: inherit;

@@ -54,6 +54,33 @@ func TestCheckValueList(t *testing.T) {
 	}
 }
 
+// TestCheckValueListShared runs testdata/list-cases.json, shared with the TS
+// reader (views.spec.ts); same format as progress-cases.json.
+func TestCheckValueListShared(t *testing.T) {
+	raw, err := os.ReadFile("testdata/list-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []progressCase
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range cases {
+		t.Run(tt.Name, func(t *testing.T) {
+			got, err := CheckValue("list", false, Value{Data: tt.Data})
+			want := ""
+			if string(tt.Want) != "null" {
+				var buf bytes.Buffer
+				if err := json.Compact(&buf, tt.Want); err != nil {
+					t.Fatal(err)
+				}
+				want = buf.String()
+			}
+			checkValueResult(t, got, err, want)
+		})
+	}
+}
+
 func TestCheckValueForecast(t *testing.T) {
 	day := func(extra string) string {
 		return `{"date":"2026-12-07","condition":"rain","min":-2,"max":9` + extra + `}`
@@ -100,33 +127,6 @@ type progressCase struct {
 	Name string          `json:"name"`
 	Data json.RawMessage `json:"data"`
 	Want json.RawMessage `json:"want"`
-}
-
-// TestCheckValueListImage runs testdata/list-image-cases.json (M7e), shared
-// with the TS reader: only YouTube thumbnail URLs of a well-formed id stay.
-func TestCheckValueListImage(t *testing.T) {
-	raw, err := os.ReadFile("testdata/list-image-cases.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var cases []progressCase
-	if err := json.Unmarshal(raw, &cases); err != nil {
-		t.Fatal(err)
-	}
-	for _, tt := range cases {
-		t.Run(tt.Name, func(t *testing.T) {
-			got, err := CheckValue("list", false, Value{Data: tt.Data})
-			want := ""
-			if string(tt.Want) != "null" {
-				var buf bytes.Buffer
-				if err := json.Compact(&buf, tt.Want); err != nil {
-					t.Fatal(err)
-				}
-				want = buf.String()
-			}
-			checkValueResult(t, got, err, want)
-		})
-	}
 }
 
 func TestCheckValueProgress(t *testing.T) {
@@ -235,6 +235,57 @@ func TestCheckValueStatus(t *testing.T) {
 		Data: json.RawMessage(`{"items":[` + strings.Join(items, ",") + `]}`),
 	})
 	if err != nil || strings.Count(string(got.Data), `"name"`) != 50 || got.Stat == nil || got.Stat.Value != "63" {
+		t.Fatalf("60 items → %s %+v, %v; want the first 50 and the stat", got.Data, got.Stat, err)
+	}
+}
+
+// TestCheckValueEntities runs testdata/entities-cases.json, shared with the
+// UI's readEntities (web/src/lib/integrations/entities.spec.ts).
+func TestCheckValueEntities(t *testing.T) {
+	raw, err := os.ReadFile("testdata/entities-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []statusCase
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range cases {
+		t.Run(tt.Name, func(t *testing.T) {
+			got, err := CheckValue("entities", false, Value{Data: tt.Data})
+			if string(tt.Want) == "null" {
+				checkValueResult(t, got, err, "")
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			var gotV, wantV any
+			if err := json.Unmarshal(got.Data, &gotV); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(tt.Want, &wantV); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(gotV, wantV) {
+				t.Fatalf("data\n %s\nwant\n %s", got.Data, tt.Want)
+			}
+			again, err := CheckValue("entities", false, got)
+			if err != nil || string(again.Data) != string(got.Data) {
+				t.Fatalf("second check: %s, %v", again.Data, err)
+			}
+		})
+	}
+
+	var items []string
+	for range 60 {
+		items = append(items, `{"id":"a.b","name":"n","status":"ok","kind":"sensor","icon":"generic"}`)
+	}
+	got, err := CheckValue("entities", true, Value{
+		Stat: &Stat{Value: "21.5", Unit: "°C", Label: "Living room"},
+		Data: json.RawMessage(`{"items":[` + strings.Join(items, ",") + `]}`),
+	})
+	if err != nil || strings.Count(string(got.Data), `"id"`) != 50 || got.Stat == nil || got.Stat.Value != "21.5" {
 		t.Fatalf("60 items → %s %+v, %v; want the first 50 and the stat", got.Data, got.Stat, err)
 	}
 }

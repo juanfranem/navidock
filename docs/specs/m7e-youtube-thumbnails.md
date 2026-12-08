@@ -6,7 +6,7 @@ Answer used: **Q1 = B** of the M7 security questions ([M7a spec](m7a-youtube-cha
 A YouTube card shows a small thumbnail next to each video while remote images are allowed; with the setting off the card looks as in M7a and the browser never contacts `i.ytimg.com`.
 
 ## Scope
-- In: an optional `image` field on `list` items, checked by the server (`CheckValue`) and by the UI reader (`readList`) with the same rule; the YouTube integration fills it from the video id in each item's watch/Shorts link; `ListView` draws it (16:9, fixed size, lazy, decorative) only while remote images are allowed; shared Go/TS cases in `internal/integration/testdata/list-image-cases.json`.
+- In: an optional `image` field on `list` items, checked by the server (`CheckValue`) and by the UI reader (`readList`) with the same rule; the YouTube integration fills it from the video id in each item's watch/Shorts link; `ListView` draws it (16:9, fixed size, lazy, decorative) only while remote images are allowed; shared Go/TS cases in `internal/integration/testdata/list-cases.json` (merged with M5d's list cases).
 - Out: images for any other host or integration (news stays text-only, ADR 0019 Q5 = A); images in declarative plugin mappings (`internal/plugin/mapping.go` keeps its list fields, so plugins cannot emit `image`); a new `videos` view; server-side proxy or cache; durations, view counts.
 
 ## Acceptance criteria
@@ -31,9 +31,9 @@ A YouTube card shows a small thumbnail next to each video while remote images ar
 - `alt=""`: decorative (the title is the link text), so screen readers do not read a filename.
 
 ## Test strategy
-- Go: `value_test.go` runs `testdata/list-image-cases.json`; `youtube/fetch_test.go` checks images from the fixtures and a table of links → id (or none).
+- Go: `value_test.go` runs `testdata/list-cases.json`; `youtube/fetch_test.go` checks images from the fixtures and a table of links → id (or none).
 - TS: `views.spec.ts` runs the same cases file through `readList`.
 - Playwright (`youtube.e2e.ts`): `/api/values` and `https://i.ytimg.com/**` intercepted; setting on/off; narrow vs wide card.
 
 ## Risks / open questions
-- M5d (parallel) adds `internal/integration/testdata/list-cases.json` and a `level` field to list items; this milestone keeps its list edits additive (one field, one check line, a separate cases file) so the merge is mechanical. The image cases can be folded into `list-cases.json` then.
+- M5d (parallel) adds `internal/integration/testdata/list-cases.json` and a `level` field to list items; this milestone keeps its list edits additive (one field, one check line); after the merge the image cases live in `list-cases.json`.
