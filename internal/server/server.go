@@ -102,7 +102,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		sec = secrets.NewMemory()
 	}
 	writes := &sync.Mutex{}
-	t.protected("/api/config", configHandler(opts.Config, sec, writes))
+	t.protected("/api/config", configHandler(opts.Config, opts.Integrations, sec, writes, t.canWrite))
 	checker := opts.Status
 	if checker == nil {
 		checker = status.New("NaviDock/" + opts.Version)

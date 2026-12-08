@@ -12,6 +12,11 @@ class ConfigState {
 	raw = '';
 	etag = '';
 	/**
+	 * The server sent the guest copy (ADR 0049): read-only, never edited,
+	 * saved or exported.
+	 */
+	redacted = $state(false);
+	/**
 	 * The page's Content-Security-Policy was sent with the page and depends on
 	 * the "load icons from other sites" setting (ADR 0011). When a save or an
 	 * import changes that setting, the page must be reloaded to get the
@@ -47,6 +52,7 @@ class ConfigState {
 		this.doc = res.doc;
 		this.raw = res.raw;
 		this.etag = res.etag;
+		this.redacted = res.redacted;
 		this.status = 'ready';
 	}
 }

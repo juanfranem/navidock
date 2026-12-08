@@ -302,7 +302,7 @@
 			<p class="error" role="status" title={errorText} data-testid="integration-error">
 				{errorText}
 			</p>
-			{#if missingKey && !oneRow && canEdit(sessionState.current)}
+			{#if missingKey && !oneRow && canEdit(sessionState.current) && !configState.redacted}
 				<button
 					type="button"
 					class="fix"

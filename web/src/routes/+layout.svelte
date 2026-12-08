@@ -60,6 +60,17 @@
 		if (configState.status === 'unauthenticated') void sessionState.load();
 	});
 
+	// The guest copy (ADR 0049) while the page thinks it may edit: the session
+	// ended meanwhile (guest view on). Ask again, once per copy; the effect
+	// above then reloads the dashboard for the new session.
+	let refreshedFor = '';
+	$effect(() => {
+		if (!configState.redacted || !canEdit(sessionState.current)) return;
+		if (refreshedFor === configState.etag) return;
+		refreshedFor = configState.etag;
+		void sessionState.load();
+	});
+
 	let health = $state<Health | undefined>();
 	void fetchHealth().then((h) => (health = h));
 
@@ -120,7 +131,7 @@
 	<header>
 		<a class="brand" href={resolve('/')}>{$t('app.title')}</a>
 		<BoardNav {boards} {activeSlug} />
-		{#if !editMode.editor && canEdit(sessionState.current)}
+		{#if !editMode.editor && canEdit(sessionState.current) && !configState.redacted}
 			<button
 				type="button"
 				class="edit"
