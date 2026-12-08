@@ -203,10 +203,11 @@ func TestBuiltinViews(t *testing.T) {
 }
 
 func TestRegistryClampsTTL(t *testing.T) {
-	// ADR 0026: live cards may refresh every 30 s.
+	// ADR 0032: built-in cards may refresh every 10 s.
 	for _, tt := range []struct{ in, want time.Duration }{
-		{0, 30 * time.Second},
-		{10 * time.Second, 30 * time.Second},
+		{0, 10 * time.Second},
+		{time.Second, 10 * time.Second},
+		{10 * time.Second, 10 * time.Second},
 		{30 * time.Second, 30 * time.Second},
 		{time.Minute, time.Minute},
 		{5 * time.Minute, 5 * time.Minute},
@@ -330,5 +331,38 @@ func TestNewRegistryWithPlugins(t *testing.T) {
 	}
 	if _, err := NewRegistryWithPlugins(nil, []Integration{enOnly{"plug"}, enOnly{"plug"}}); err == nil {
 		t.Fatal("duplicate plugin ids accepted")
+	}
+}
+
+// TestTTLFloors: built-ins may go down to 10 s (LAN services such as Home
+// Assistant), plugins keep the 5 min floor (ADR 0032).
+func TestTTLFloors(t *testing.T) {
+	withTTL := func(id string, ttl time.Duration) Integration {
+		m := goodManifest()
+		m.ID, m.Cards[0].Type, m.Cards[0].TTL = id, id+".card", ttl
+		return stub{m}
+	}
+	plugin := func(id string, ttl time.Duration) Integration {
+		m := enOnly{id}.Manifest()
+		m.Cards[0].TTL = ttl
+		return stub{m}
+	}
+	r, err := NewRegistryWithPlugins(
+		[]Integration{withTTL("fast", time.Second), withTTL("live", 15*time.Second), withTTL("slow", 48*time.Hour)},
+		[]Integration{plugin("plug", 15*time.Second), plugin("long", 48*time.Hour)},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for typ, want := range map[string]time.Duration{
+		"fast.card": 10 * time.Second, "live.card": 15 * time.Second, "slow.card": 24 * time.Hour,
+		"plug.card": 5 * time.Minute, "long.card": 24 * time.Hour,
+	} {
+		if spec, _, _ := r.Lookup(typ); spec.TTL != want {
+			t.Errorf("%s: TTL = %v, want %v", typ, spec.TTL, want)
+		}
+	}
+	if MinBuiltinTTL != 10*time.Second || MinTTL != 5*time.Minute {
+		t.Errorf("floors = %v / %v", MinBuiltinTTL, MinTTL)
 	}
 }

@@ -18,12 +18,12 @@ export function boardTtls(board: Board, ttlOf: (type: string) => number | undefi
 		.filter((t): t is number => t !== undefined);
 }
 
-const MIN_INTERVAL_S = 30;
+const MIN_INTERVAL_S = 10;
 const MAX_INTERVAL_S = 60;
 
 /**
- * How often the board polls /api/values (ADR 0026): every 60 s, or faster
- * — down to 30 s — while it shows a live card whose TTL is under a minute.
+ * How often the board polls /api/values (ADR 0026, ADR 0032): the shortest
+ * TTL of the board's integration cards, bounded to 10–60 s.
  */
 export function pollInterval(ttls: number[]): number {
 	const valid = ttls.filter((t) => Number.isFinite(t) && t > 0);
