@@ -2,8 +2,7 @@
 
 NaviDock is one program: a small web server with the dashboard built in. It runs as a Docker container (the usual way, also on Unraid and a Raspberry Pi) or as a plain binary. It needs no database: everything it keeps is in one data directory (see [Data directory](configuration.md#data-directory)).
 
-> The first release (1.0.0) is not out yet: the image and the binaries below are published from that release on. Until then, [build from source](#building-from-source).
-
+- [Requirements](#requirements)
 - [Docker](#docker)
 - [Docker Compose](#docker-compose)
 - [Unraid](#unraid)
@@ -12,6 +11,19 @@ NaviDock is one program: a small web server with the dashboard built in. It runs
 - [Checking the version](#checking-the-version)
 
 After installing, open `http://<your server>:8080`. **Login is off at first: anyone who can reach NaviDock can view and change the dashboard.** Turn it on before exposing NaviDock beyond your home network (see [Login](login.md)), and list the host names you open it by (see [Host names](login.md#host-names)).
+
+## Requirements
+Any 64-bit or 32-bit ARM board (Raspberry Pi 3 or newer), x86-64 machine or NAS that runs Docker, or Linux, macOS or Windows for the binary. Measured for 1.0 (budgets in brackets):
+
+| What | Size |
+|---|---|
+| Memory when idle, empty dashboard | about 6 MB (< 50 MB) |
+| Memory when idle, the 17-card board of the screenshots | about 6 MB (< 50 MB) |
+| JavaScript the browser loads first (gzip) | 64 kB (< 150 kB) |
+| Binary | 9.6 MB (linux/arm64) to 10.7 MB (windows/amd64) |
+| Docker image, compressed | 4.5 MB (arm64), 4.8 MB (arm/v7), 4.9 MB (amd64) |
+
+Memory grows with the number of integration cards being polled and the size of their data; it stays far below the budget on a typical homelab board.
 
 ## Docker
 
