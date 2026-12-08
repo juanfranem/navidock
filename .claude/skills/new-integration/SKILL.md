@@ -17,7 +17,7 @@ The contract is in ADR 0014–0018 and 0023; `internal/integration/news` (M4e) i
 ## 2. Manifest and texts
 - `ID` = package name; card types `<id>.<name>`; `Contract: integration.ContractVersion`; `Version` starts at `1.0.0` and is bumped when the value shape or meaning changes (it is part of the cache key).
 - Fields use the field schema (ADR 0015): `text`, `url`, `number`, `boolean`, `select`, `list`, `connection`. Defaults in the manifest, never hard-coded in `Fetch` only (but `Fetch` still copes with a missing optional value).
-- `View` is `list` or `forecast`; set `Stat: true` only if `Fetch` fills `Value.Stat`. Pick `TTL` from the upstream's update rate and rate limits; default size `W`×`H` in grid units.
+- `View` is `list`, `forecast` or `status` (rows with a state, usage and temperature, ADR 0042: build it with `integration.StatusData`/`StatusRow`, map upstream states onto `integration.States`, sizes in bytes, unknown → `unknown`; `internal/integration/unraid` is the example); set `Stat: true` only if `Fetch` fills `Value.Stat`. Pick `TTL` from the upstream's update rate and rate limits; default size `W`×`H` in grid units.
 - Every `labelKey`/`helpKey` exists in `I18n["en"]` and `I18n["es"]`. Help texts say what to type, not how the code works.
 
 ## 3. Fetch
