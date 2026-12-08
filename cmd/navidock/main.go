@@ -48,43 +48,63 @@ func main() {
 	os.Exit(code)
 }
 
-// run is main without process globals, so it can be tested.
-func run(ctx context.Context, args []string, getenv func(string) string, stderr io.Writer) int {
+// flags holds the parsed command-line settings.
+type flags struct {
+	addr, dataDir, allowedHosts, authHeader, trustedProxies *string
+	healthcheck, resetAuth, secureCookies, noPlugins        *bool
+	printVersion                                            *bool
+	oidc                                                    oidcFlags
+}
+
+// newFlagSet declares every command-line flag, with defaults from the
+// NAVIDOCK_* variables. docs/user/configuration.md must name each one
+// (TestConfigurationDocsCoverFlagsAndVariables).
+func newFlagSet(getenv func(string) string, stderr io.Writer) (*flag.FlagSet, flags) {
 	defaultAddr := ":8080"
 	if v := getenv("NAVIDOCK_ADDR"); v != "" {
 		defaultAddr = v
 	}
 	fs := flag.NewFlagSet("navidock", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	addr := fs.String("addr", defaultAddr, "listen address (env NAVIDOCK_ADDR)")
+	var f flags
+	f.addr = fs.String("addr", defaultAddr, "listen address (env NAVIDOCK_ADDR)")
 	defaultData := "./data"
 	if v := getenv("NAVIDOCK_DATA_DIR"); v != "" {
 		defaultData = v
 	}
-	dataDir := fs.String("data", defaultData, "data directory holding config.json (env NAVIDOCK_DATA_DIR)")
-	allowedHosts := fs.String("allowed-hosts", getenv("NAVIDOCK_ALLOWED_HOSTS"),
+	f.dataDir = fs.String("data", defaultData, "data directory holding config.json (env NAVIDOCK_DATA_DIR)")
+	f.allowedHosts = fs.String("allowed-hosts", getenv("NAVIDOCK_ALLOWED_HOSTS"),
 		"comma-separated host names allowed besides localhost and IP addresses (env NAVIDOCK_ALLOWED_HOSTS)")
-	healthcheck := fs.Bool("healthcheck", false, "check that the local server is healthy and exit")
-	resetAuth := fs.Bool("reset-auth", false, "turn login off (users are kept, everyone is signed out) and exit; run it while the server is stopped")
-	authHeader := fs.String("auth-header", getenv("NAVIDOCK_AUTH_HEADER"),
+	f.healthcheck = fs.Bool("healthcheck", false, "check that the local server is healthy and exit")
+	f.resetAuth = fs.Bool("reset-auth", false, "turn login off (users are kept, everyone is signed out) and exit; run it while the server is stopped")
+	f.authHeader = fs.String("auth-header", getenv("NAVIDOCK_AUTH_HEADER"),
 		"header a trusted reverse proxy uses to pass the signed-in user, e.g. Remote-User; needs -trusted-proxies (env NAVIDOCK_AUTH_HEADER)")
-	trustedProxies := fs.String("trusted-proxies", getenv("NAVIDOCK_TRUSTED_PROXIES"),
+	f.trustedProxies = fs.String("trusted-proxies", getenv("NAVIDOCK_TRUSTED_PROXIES"),
 		"comma-separated IPs/CIDRs of reverse proxies whose X-Forwarded-* and auth header are believed (env NAVIDOCK_TRUSTED_PROXIES)")
-	secureCookies := fs.Bool("secure-cookies", getenv("NAVIDOCK_SECURE_COOKIES") == "true",
+	f.secureCookies = fs.Bool("secure-cookies", getenv("NAVIDOCK_SECURE_COOKIES") == "true",
 		"mark the session cookie Secure even over plain http, e.g. behind a TLS proxy (env NAVIDOCK_SECURE_COOKIES=true)")
-	noPlugins := fs.Bool("no-plugins", getenv("NAVIDOCK_NO_PLUGINS") == "1",
+	f.noPlugins = fs.Bool("no-plugins", getenv("NAVIDOCK_NO_PLUGINS") == "1",
 		"start without loading installed plugins, to recover from a bad one (env NAVIDOCK_NO_PLUGINS=1)")
-	printVersion := fs.Bool("version", false, "print the version and exit")
-	oidcF := addOIDCFlags(fs, getenv)
+	f.printVersion = fs.Bool("version", false, "print the version and exit")
+	f.oidc = addOIDCFlags(fs, getenv)
+	return fs, f
+}
+
+// run is main without process globals, so it can be tested.
+func run(ctx context.Context, args []string, getenv func(string) string, stderr io.Writer) int {
+	fs, f := newFlagSet(getenv, stderr)
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if *printVersion {
+	if *f.printVersion {
 		if _, err := fmt.Fprintln(stdout, version); err != nil {
 			return 1
 		}
 		return 0
 	}
+	addr, dataDir, allowedHosts, authHeader := f.addr, f.dataDir, f.allowedHosts, f.authHeader
+	healthcheck, resetAuth, secureCookies, noPlugins := f.healthcheck, f.resetAuth, f.secureCookies, f.noPlugins
+	trustedProxies, oidcF := f.trustedProxies, f.oidc
 	proxies, err := server.ParseTrustedProxies(*trustedProxies)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, err)

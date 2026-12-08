@@ -67,4 +67,4 @@ Only for services with a base URL or credentials shared by several cards: declar
 
 - Add `x.New()` to `builtin.All()` (`internal/integration/builtin`); its test checks every manifest.
 - A Playwright flow against the real server: add the card through the UI, save, see its value. Serve upstream data from a local server started in the test file (see `web/e2e/news.e2e.ts`), never an external URL.
-- Document the card in the README's integrations list.
+- Document the card in `docs/user/integrations.md` (the docs test fails otherwise): a `##` section with the integration's English name, its card types as inline code, what the user types, the key's permissions, the refresh rate and what guests see.
