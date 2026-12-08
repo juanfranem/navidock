@@ -359,7 +359,9 @@ func TestStartupMigratesV6Config(t *testing.T) {
 	done := make(chan int, 1)
 	go func() { done <- run(ctx, []string{"-addr", freeAddr(t), "-data", dir}, noEnv, io.Discard) }()
 	defer func() { cancel(); <-done }()
-	for range 100 {
+	// Start-up can be slow while the whole suite runs in parallel: poll for
+	// up to 10 s instead of a fixed short count.
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
 		// The backup is written first, then the migrated file.
 		if body, _ := os.ReadFile(filepath.Join(dir, "config.json")); strings.Contains(string(body), fmt.Sprintf(`"version": %d`, config.CurrentVersion)) {
 			if bak, err := os.ReadFile(filepath.Join(dir, "config.v6.bak")); err != nil || string(bak) != v6 {
