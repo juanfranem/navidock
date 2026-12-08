@@ -280,7 +280,7 @@
 		form = null;
 	}
 
-	/** Opens the form of a card, or "Add card": the type picker when there are integration types. */
+	/** Opens the form of a card, or "Add card": always the type picker (host cards, then integrations). */
 	function openCard(sectionId: string, card?: Card) {
 		if (!card) {
 			form = { kind: 'picker', section: sectionId };
