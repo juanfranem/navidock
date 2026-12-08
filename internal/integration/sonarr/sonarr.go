@@ -59,7 +59,7 @@ func (Sonarr) Manifest() integration.Manifest {
 		"calendar":     "Sonarr: calendario",
 		"calendarHelp": "Muestra los episodios vigilados que se emiten en los próximos días, los más cercanos primero.",
 		"health":       "Sonarr: estado",
-		"healthHelp":   "Muestra las incidencias que avisa Sonarr (System → Status → Health); la estadística es el número de avisos y errores.",
+		"healthHelp":   "Muestra las incidencias de las que avisa Sonarr (System → Status → Health); la estadística es el número de avisos y errores.",
 		"limit":        "Elementos mostrados",
 		"days":         "Días por delante",
 	})

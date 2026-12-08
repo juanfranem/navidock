@@ -202,8 +202,8 @@ test.describe('in Spanish', () => {
 		await page.goto('/');
 		const health = page.locator('[data-view="list"]');
 		await expect(health.getByRole('heading')).toHaveText('Sonarr: estado');
-		await expect(health.getByRole('img', { name: 'Advertencia' })).toHaveCount(1);
-		await expect(health.getByRole('img', { name: 'Aviso informativo' })).toHaveCount(1);
+		await expect(health.getByRole('img', { name: 'Aviso', exact: true })).toHaveCount(1);
+		await expect(health.getByRole('img', { name: 'Información', exact: true })).toHaveCount(1);
 		await expect(health.getByRole('img', { name: 'Error' })).toHaveCount(1);
 		const queue = page.locator('[data-view="progress"]');
 		await expect(queue.getByRole('heading')).toHaveText('Sonarr: cola');
