@@ -51,3 +51,4 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0055](0055-documentation-site.md) | Documentation site on GitHub Pages |
 | [0056](0056-documentation-media-and-checks.md) | Documentation media, diagrams and checks: Playwright recordings, Mermaid, markdownlint, site check, lychee |
 | [0057](0057-theme-style-options.md) | Theme style options: corners, cards, buttons, density, font and background as fixed words, never CSS |
+| [0059](0059-chart-and-gauge-views.md) | The `gauge` and `chart` views, and history kept by the host |
