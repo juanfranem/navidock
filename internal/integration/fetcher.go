@@ -415,6 +415,14 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec secret
 	if err != nil {
 		return Value{}, err
 	}
+	// An upstream may echo its key (a plugin could map that field): the
+	// secret never reaches a card (M8f). The value as returned is checked
+	// too, because cleaning cuts texts and could keep only part of it.
+	if sec != nil {
+		if raw, err := json.Marshal(v); err != nil || carriesSecret(raw, sec.secret.Value) {
+			return Value{}, invalidValue("value carries the connection's secret")
+		}
+	}
 	if v, err = CheckValueWith(spec.View, spec.Stat, v, impl.Manifest().I18n["en"]); err != nil {
 		return Value{}, err
 	}
@@ -423,8 +431,6 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec secret
 		return Value{}, invalidValue("value larger than %d bytes", maxValueBytes)
 	}
 	if sec != nil && carriesSecret(b, sec.secret.Value) {
-		// An upstream may echo its key (a plugin could map that field): the
-		// secret never reaches a card (M8f).
 		return Value{}, invalidValue("value carries the connection's secret")
 	}
 	return v, nil
@@ -434,14 +440,20 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec secret
 // would match ordinary text and JSON keys of every value.
 const minEchoedSecret = 8
 
-// carriesSecret reports whether a marshalled value contains secret, written
-// the way json.Marshal writes it inside a string.
+// carriesSecret reports whether a marshalled value contains secret as text,
+// query-escaped or path-escaped (an upstream echoing the request URL), each
+// written the way json.Marshal writes it inside a string.
 func carriesSecret(value []byte, secret string) bool {
-	quoted, err := json.Marshal(secret)
-	if err != nil || len(secret) < minEchoedSecret {
+	if len(secret) < minEchoedSecret {
 		return false
 	}
-	return bytes.Contains(value, quoted[1:len(quoted)-1])
+	for _, form := range []string{secret, url.QueryEscape(secret), url.PathEscape(secret)} {
+		quoted, err := json.Marshal(form)
+		if err != nil || bytes.Contains(value, quoted[1:len(quoted)-1]) {
+			return true
+		}
+	}
+	return false
 }
 
 // env builds what one fetch or test gets: a client for conn with sec

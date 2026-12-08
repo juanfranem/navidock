@@ -392,6 +392,14 @@ func TestConnectionSecret(t *testing.T) {
 				_, _ = w.Write([]byte(`{"a":[{"t":"key is ` + strings.TrimPrefix(r.Header.Get("X-Api-Key"), "Key ") + `"}]}`))
 			},
 			wantCode: integration.CodeInvalidValue},
+		// The title is cut to 300 runes after mapping: a secret placed so the
+		// cut keeps only its start is still refused.
+		{name: "a value echoing the secret past the title limit is refused",
+			conn: func(w http.ResponseWriter, r *http.Request, _ string) {
+				key := strings.TrimPrefix(r.Header.Get("X-Api-Key"), "Key ")
+				_, _ = w.Write([]byte(`{"a":[{"t":"` + strings.Repeat("x", 300-len(key)+1) + key + `"}]}`))
+			},
+			wantCode: integration.CodeInvalidValue},
 		{name: "upstream 401",
 			conn: func(w http.ResponseWriter, _ *http.Request, _ string) {
 				w.WriteHeader(http.StatusUnauthorized)
