@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "runtime": "declarative",
+  "nameKey": "plugin.name",
+  "descriptionKey": "plugin.description",
+  "manifest": {
+    "id": "homebox",
+    "version": "1.0.0",
+    "contract": 1,
+    "connection": {
+      "labelKey": "conn",
+      "urlField": "url",
+      "fields": [
+        {"key": "url", "type": "url", "labelKey": "c.url", "helpKey": "c.url.help", "required": true}
+      ],
+      "secret": {"labelKey": "c.key", "in": "header", "name": "Authorization", "prefix": "Bearer "}
+    },
+    "cards": [
+      {
+        "type": "homebox.items",
+        "labelKey": "card.items",
+        "fields": [
+          {"key": "server", "type": "connection", "labelKey": "f.server", "required": true},
+          {"key": "location", "type": "text", "labelKey": "f.location"}
+        ],
+        "view": "list",
+        "stat": false,
+        "ttlSec": 60,
+        "w": 2,
+        "h": 2,
+        "fetch": {
+          "url": "{{connection.url}}/api/v1/items",
+          "query": {"location": "{{options.location}}"},
+          "data": {"items": {"each": "/items", "title": "/name"}}
+        }
+      }
+    ],
+    "i18n": {
+      "en": {
+        "plugin.name": "Homebox",
+        "plugin.description": "Items of a Homebox inventory.",
+        "conn": "Homebox server",
+        "c.url": "Homebox address",
+        "c.url.help": "For example http://homebox.lan:7745",
+        "c.key": "API token",
+        "card.items": "Homebox items",
+        "f.server": "Server",
+        "f.location": "Location"
+      }
+    }
+  }
+}

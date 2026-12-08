@@ -65,10 +65,11 @@ func resolve(reg *integration.Registry, c config.Connection) (integration.Connec
 }
 
 // boundSecret returns the saved secret of conn if it is still bound to it
-// (integration.Secret.BoundTo; ADR 0019 Q4 = A).
-func boundSecret(store *secrets.Store, integrationID string, conn integration.Connection) (integration.Secret, bool) {
+// (integration.Secret.BoundTo; ADR 0019 Q4 = A, ADR 0023 #75).
+func boundSecret(store *secrets.Store, reg *integration.Registry, integrationID string, conn integration.Connection) (integration.Secret, bool) {
+	source, bindable := reg.SecretSource(integrationID)
 	s, ok := store.Secret(conn.ID)
-	if !ok || !s.BoundTo(integrationID, conn) {
+	if !bindable || !ok || !s.BoundTo(integrationID, source, conn) {
 		return integration.Secret{}, false
 	}
 	return s, true
@@ -88,7 +89,7 @@ func (h connectionHandlers) state(c config.Connection) secretState {
 	}
 	reg, _ := h.cat.Snapshot()
 	conn, spec, resolved := resolve(reg, c)
-	_, bound := boundSecret(h.secrets, c.Integration, conn)
+	_, bound := boundSecret(h.secrets, reg, c.Integration, conn)
 	matches := resolved && spec != nil && bound
 	at := info.UpdatedAt
 	return secretState{Set: true, Matches: &matches, UpdatedAt: &at}
@@ -139,12 +140,14 @@ func (h connectionHandlers) secret(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPut:
 		reg, _ := h.cat.Snapshot()
 		conn, spec, resolved := resolve(reg, c)
-		if !resolved || spec == nil {
+		source, bindable := reg.SecretSource(c.Integration)
+		if !resolved || spec == nil || !bindable {
 			writeError(w, http.StatusUnprocessableEntity, "no_secret", nil)
 			return
 		}
-		// The origin comes from the stored connection, never from the client.
-		if err := h.secrets.Set(c.ID, c.Integration, conn.Origin, conn.InsecureTLS, *body.Value); err != nil {
+		// The origin, source and placement come from the stored connection
+		// and the installed integration, never from the client.
+		if err := h.secrets.SetFrom(c.ID, c.Integration, source, conn.Origin, conn.InsecureTLS, secrets.PlacementOf(spec), *body.Value); err != nil {
 			slog.Error("saving a connection secret", "err", err)
 			writeError(w, http.StatusInternalServerError, "internal", nil)
 			return
@@ -212,7 +215,7 @@ func (h connectionHandlers) test(w http.ResponseWriter, r *http.Request) {
 	default:
 		// A saved secret is used only while the draft keeps its binding, so
 		// this route cannot send it to another server.
-		if s, ok := boundSecret(h.secrets, draft.Integration, conn); ok {
+		if s, ok := boundSecret(h.secrets, reg, draft.Integration, conn); ok {
 			secret = &s
 		}
 	}

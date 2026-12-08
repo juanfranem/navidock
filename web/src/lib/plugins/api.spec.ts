@@ -73,6 +73,7 @@ const previewBody = {
 				fields: []
 			}
 		],
+		savedSecrets: [] as unknown[],
 		i18n: { en: { 'plugin.name': 'Demo' } }
 	}
 };
@@ -131,6 +132,67 @@ describe('previewPlugin', () => {
 		const g = reply(200, previewBody);
 		await previewPlugin('acme/demo', '1.1.0', g);
 		expect(body(g)).toEqual({ source: 'acme/demo', version: '1.1.0' });
+	});
+
+	it('parses the connection and drops an odd secret (M8f)', async () => {
+		const plugin = {
+			...previewBody.plugin,
+			cards: [
+				{
+					type: 'demo.card',
+					labelKey: 'card',
+					connection: true,
+					fields: [],
+					connectionFields: [{ key: 'site', labelKey: 'c.site' }, { key: 1 }]
+				}
+			],
+			connection: {
+				labelKey: 'conn',
+				urlField: { key: 'url', labelKey: 'c.url' },
+				secret: { labelKey: 'c.key', in: 'header', name: 'X-Api-Key' }
+			}
+		};
+		const res = await previewPlugin('acme/demo', undefined, reply(200, { ...previewBody, plugin }));
+		expect(res.ok && res.value.plugin.connection).toEqual(plugin.connection);
+		expect(res.ok && res.value.plugin.cards[0]).toEqual({
+			type: 'demo.card',
+			labelKey: 'card',
+			connection: true,
+			fields: [],
+			connectionFields: [{ key: 'site', labelKey: 'c.site' }]
+		});
+		const odd = { ...plugin, connection: { ...plugin.connection, secret: { in: 'cookie' } } };
+		const res2 = await previewPlugin(
+			'acme/demo',
+			undefined,
+			reply(200, { ...previewBody, plugin: odd })
+		);
+		expect(res2.ok && res2.value.plugin.connection).toEqual({
+			labelKey: 'conn',
+			urlField: { key: 'url', labelKey: 'c.url' }
+		});
+	});
+
+	// #75: where saved secrets were sent; anything odd counts as unknown.
+	it('parses the saved secrets, odd ones as unknown', async () => {
+		const plugin = {
+			...previewBody.plugin,
+			savedSecrets: [{ in: 'header', name: 'x-api-key' }, {}, { in: 'cookie', name: 'k' }, 3]
+		};
+		const res = await previewPlugin('acme/demo', undefined, reply(200, { ...previewBody, plugin }));
+		expect(res.ok && res.value.plugin.savedSecrets).toEqual([
+			{ in: 'header', name: 'x-api-key' },
+			{},
+			{},
+			{}
+		]);
+		const without = { ...previewBody.plugin, savedSecrets: undefined };
+		const res2 = await previewPlugin(
+			'acme/demo',
+			undefined,
+			reply(200, { ...previewBody, plugin: without })
+		);
+		expect(res2.ok && res2.value.plugin.savedSecrets).toEqual([]);
 	});
 
 	it('returns package problems, refused versions and the rate-limit reset', async () => {

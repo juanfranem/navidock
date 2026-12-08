@@ -1,6 +1,6 @@
 # M9b — Release 1.0: screenshots
 
-Design: [ADR 0050](../adr/0050-documentation-layout-and-checks.md). Depends on M9a (pages to put the images in).
+Design: [ADR 0054](../adr/0054-documentation-layout-and-checks.md). Depends on M9a (pages to put the images in).
 
 ## Goal
 The README and the user docs show what NaviDock looks like, with screenshots anyone can regenerate with one command, from invented data, without contacting any real service.

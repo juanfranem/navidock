@@ -23,6 +23,7 @@ import (
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/plugin"
+	"github.com/juanfranem/navidock/internal/secrets"
 )
 
 // demoPackage is a declarative plugin "demo" whose card fetches
@@ -575,6 +576,58 @@ func TestPluginPreviewMarksHostsAndTargets(t *testing.T) {
 	}
 }
 
+// connPackage is demoPackage "demo" with a connection whose secret goes where
+// placement says (the "in" and "name" members of the secret spec).
+func connPackage(version, placement string) []byte {
+	pkg := string(demoPackage("demo", version, "/v1"))
+	pkg = strings.Replace(pkg, `"fields":[{"key":"server","type":"url","labelKey":"f.server","required":true}]`,
+		`"fields":[{"key":"server","type":"connection","labelKey":"f.conn","required":true}]`, 1)
+	pkg = strings.Replace(pkg, `"url":"{{options.server}}/v1"`, `"url":"{{connection.url}}/v1","headers":{"X-Site":"{{connection.site}}"}`, 1)
+	pkg = strings.Replace(pkg, `"i18n":{"en":{`, `"connection":{"labelKey":"conn","urlField":"url","fields":[`+
+		`{"key":"url","type":"url","labelKey":"c.url","required":true},{"key":"site","type":"text","labelKey":"c.site"}],`+
+		`"secret":{"labelKey":"c.key",`+placement+`}},"i18n":{"en":{"conn":"Demo server","c.url":"Address","c.site":"Site","c.key":"API key","f.conn":"Server",`, 1)
+	return []byte(pkg)
+}
+
+// M8f AC6: the preview says where a plugin connection's requests and secret go.
+func TestPluginPreviewShowsTheConnection(t *testing.T) {
+	e := newPluginEnv(t, Options{}, true)
+	e.gh.set("acme/demo", "1.0.0", connPackage("1.0.0", `"in":"header","name":"X-Api-Key"`))
+
+	res := e.do(t, http.MethodPost, "/api/plugins/preview", `{"source":"acme/demo"}`)
+	wantStatus(t, res, http.StatusOK, "")
+	var body struct {
+		Plugin struct {
+			Cards []struct {
+				Connection       bool           `json:"connection"`
+				URLField         *previewField  `json:"urlField"`
+				Fields           []previewField `json:"fields"`
+				ConnectionFields []previewField `json:"connectionFields"`
+			} `json:"cards"`
+			Connection *previewConnection           `json:"connection"`
+			I18n       map[string]map[string]string `json:"i18n"`
+		} `json:"plugin"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	p := body.Plugin
+	want := previewConnection{LabelKey: "conn", URLField: previewField{Key: "url", LabelKey: "c.url"},
+		Secret: &previewSecret{LabelKey: "c.key", In: "header", Name: "X-Api-Key"}}
+	if p.Connection == nil || p.Connection.LabelKey != want.LabelKey || p.Connection.URLField != want.URLField || p.Connection.Secret == nil || *p.Connection.Secret != *want.Secret {
+		t.Fatalf("connection = %s", res.Body)
+	}
+	if len(p.Cards) != 1 || !p.Cards[0].Connection || p.Cards[0].URLField != nil || len(p.Cards[0].Fields) != 0 ||
+		len(p.Cards[0].ConnectionFields) != 1 || p.Cards[0].ConnectionFields[0] != (previewField{Key: "site", LabelKey: "c.site"}) {
+		t.Fatalf("cards = %s", res.Body)
+	}
+	for _, k := range []string{"conn", "c.url", "c.site", "c.key"} {
+		if p.I18n["en"][k] == "" {
+			t.Fatalf("i18n lacks %s: %v", k, p.I18n)
+		}
+	}
+}
+
 func TestPluginListHasHosts(t *testing.T) {
 	e := newPluginEnv(t, Options{}, true)
 	e.gh.set("acme/demo", "1.0.0", demoPackage("demo", "1.0.0", "/v1"))
@@ -583,4 +636,85 @@ func TestPluginListHasHosts(t *testing.T) {
 	if !strings.Contains(res.Body.String(), `"hosts":["api.example.org"]`) {
 		t.Fatalf("list = %s", res.Body)
 	}
+}
+
+// #75 (D's warning): the install and update previews say where the secrets
+// saved for this plugin id and source were sent, whatever is installed now:
+// nothing (removed), a broken version, or one that dropped the secret.
+func TestPluginPreviewHasSavedSecrets(t *testing.T) {
+	acme := integration.PluginSecretSource("github.com/Acme/Demo")
+	header := secrets.Placement{In: "header", Name: "x-api-key"}
+	tests := []struct {
+		name  string
+		saved func(t *testing.T, s *secrets.Store)
+		want  []secrets.Placement
+	}{
+		{name: "none saved", saved: func(*testing.T, *secrets.Store) {}, want: []secrets.Placement{}},
+		{name: "saved in a header", want: []secrets.Placement{header}, saved: func(t *testing.T, s *secrets.Store) {
+			mustSet(t, s.SetFrom("k1", "demo", acme, "https://a.lan", false, header, "v"))
+			mustSet(t, s.SetFrom("k2", "demo", acme, "https://b.lan", false, header, "v"))
+		}},
+		{name: "saved before placements: unknown", want: []secrets.Placement{{}, header}, saved: func(t *testing.T, s *secrets.Store) {
+			mustSet(t, s.SetFrom("k1", "demo", acme, "https://a.lan", false, secrets.Placement{}, "v"))
+			mustSet(t, s.SetFrom("k2", "demo", acme, "https://b.lan", false, header, "v"))
+		}},
+		{name: "other source or plugin", want: []secrets.Placement{}, saved: func(t *testing.T, s *secrets.Store) {
+			mustSet(t, s.SetFrom("k1", "demo", integration.PluginSecretSource("github.com/mallory/demo"), "https://a.lan", false, header, "v"))
+			mustSet(t, s.SetFrom("k2", "other", acme, "https://a.lan", false, header, "v"))
+			mustSet(t, s.Set("k3", "demo", "https://a.lan", false, "v"))
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sec := secrets.NewMemory()
+			tt.saved(t, sec)
+			e := newPluginEnv(t, Options{Secrets: sec}, true)
+			e.gh.set("acme/demo", "1.0.0", connPackage("1.0.0", `"in":"query","name":"apikey"`))
+			if got := previewSaved(t, e); !slices.Equal(got, tt.want) {
+				t.Fatalf("savedSecrets = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// (c): removing a plugin keeps its secrets, so reinstalling it from the same
+// repository previews them.
+func TestPluginPreviewAfterRemoveHasSavedSecrets(t *testing.T) {
+	sec := secrets.NewMemory()
+	header := secrets.Placement{In: "header", Name: "x-api-key"}
+	e := newPluginEnv(t, Options{Secrets: sec}, true)
+	e.gh.set("acme/demo", "1.0.0", connPackage("1.0.0", `"in":"header","name":"X-Api-Key"`))
+	e.gh.set("acme/demo", "1.1.0", connPackage("1.1.0", `"in":"query","name":"apikey"`))
+	wantStatus(t, e.install(t, "acme/demo", "1.0.0"), http.StatusCreated, "")
+	mustSet(t, sec.SetFrom("k1", "demo", integration.PluginSecretSource("github.com/acme/demo"), "https://a.lan", false, header, "v"))
+	wantStatus(t, e.do(t, http.MethodDelete, "/api/plugins/demo", ""), http.StatusNoContent, "")
+	if got := previewSaved(t, e); !slices.Equal(got, []secrets.Placement{header}) {
+		t.Fatalf("savedSecrets = %v", got)
+	}
+}
+
+func mustSet(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// previewSaved previews acme/demo and returns its savedSecrets.
+func previewSaved(t *testing.T, e *pluginEnv) []secrets.Placement {
+	t.Helper()
+	res := e.do(t, http.MethodPost, "/api/plugins/preview", `{"source":"acme/demo"}`)
+	wantStatus(t, res, http.StatusOK, "")
+	var body struct {
+		Plugin struct {
+			SavedSecrets []secrets.Placement `json:"savedSecrets"`
+		} `json:"plugin"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Plugin.SavedSecrets == nil {
+		t.Fatalf("no savedSecrets array: %s", res.Body)
+	}
+	return body.Plugin.SavedSecrets
 }

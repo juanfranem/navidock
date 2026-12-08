@@ -6,6 +6,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -62,6 +63,7 @@ func (r Declarative) New(pkg Package) (integration.Integration, error) {
 	if len(ps) > 0 {
 		return nil, &Error{Problems: ps}
 	}
+	d.source = pkg.Source
 	return d, nil
 }
 
@@ -70,7 +72,12 @@ type declarative struct {
 	manifest integration.Manifest
 	hosts    []hostPattern
 	cards    map[string]*cardFetch
+	source   string // Package.Source
 }
+
+// Source implements integration.Sourced: the repository the plugin was
+// installed from, which its connection secrets are bound to (ADR 0023, #75).
+func (d *declarative) Source() string { return d.source }
 
 // cardFetch is one card's compiled fetch block.
 type cardFetch struct {
@@ -81,6 +88,12 @@ type cardFetch struct {
 	maxBytes int64
 	data     objMap
 	stat     *objMap
+	// hasConn: the card spec has a connection field, so its requests may
+	// use {{connection.<key>}} and go to the connection's origin (M8f).
+	hasConn bool
+	// connStart: the url starts with the connection's urlField; only then
+	// does the guard allow the connection's origin.
+	connStart bool
 }
 
 type namedTemplate struct {
@@ -93,16 +106,44 @@ func (r Declarative) denied(name string) bool { return deniedHeader(name, r.Deni
 func compile(perms json.RawMessage, cards map[string]json.RawMessage, m integration.Manifest, denied func(string) bool) (*declarative, []Problem) {
 	var ps problems
 	d := &declarative{manifest: m, hosts: checkPermissions(perms, &ps), cards: map[string]*cardFetch{}}
+	var connFields map[string]integration.Field
+	var connURL string
+	if cs := m.Connection; cs != nil {
+		connFields, connURL = fieldsByKey(cs.Fields), cs.URLField
+		// The user types the secret; a plugin may not make it claim an
+		// identity (or set a header it could not set itself). Authorization
+		// is what secret headers are for.
+		if s := cs.Secret; s != nil && s.In == integration.SecretInHeader && !strings.EqualFold(s.Name, "Authorization") && denied(s.Name) {
+			ps.add("manifest.connection.secret.name", CodeDeniedHeader)
+		}
+	}
 	for i, spec := range m.Cards {
 		path := fmt.Sprintf("manifest.cards[%d].fetch", i)
-		if c, ok := compileCard(spec, cards[spec.Type], path, d.hosts, denied, m.I18n["en"], &ps); ok {
+		sc := scope{options: fieldsByKey(spec.Fields)}
+		if hasConnectionField(spec) {
+			sc.conn, sc.connURL = connFields, connURL
+		}
+		if c, ok := compileCard(spec, cards[spec.Type], path, sc, d.hosts, denied, m.I18n["en"], &ps); ok {
 			d.cards[spec.Type] = c
 		}
 	}
 	return d, ps
 }
 
-func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, hosts []hostPattern, denied func(string) bool, texts map[string]string, ps *problems) (*cardFetch, bool) {
+// fieldsByKey indexes fields by key.
+func fieldsByKey(fs []integration.Field) map[string]integration.Field {
+	out := make(map[string]integration.Field, len(fs))
+	for _, f := range fs {
+		out[f.Key] = f
+	}
+	return out
+}
+
+func hasConnectionField(spec integration.CardSpec) bool {
+	return slices.ContainsFunc(spec.Fields, func(f integration.Field) bool { return f.Type == integration.FieldConnection })
+}
+
+func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, sc scope, hosts []hostPattern, denied func(string) bool, texts map[string]string, ps *problems) (*cardFetch, bool) {
 	if raw == nil {
 		ps.add(path, CodeRequired)
 		return nil, false
@@ -122,21 +163,25 @@ func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, ho
 			ps.add(child(path, k), CodeUnknownField)
 		}
 	}
-	c := &cardFetch{spec: spec, maxBytes: defaultMaxBytes}
-	fields := map[string]integration.Field{}
-	for _, f := range spec.Fields {
-		fields[f.Key] = f
-	}
+	c := &cardFetch{spec: spec, maxBytes: defaultMaxBytes, hasConn: sc.conn != nil}
 	var rawURL string
 	if !has(obj, "url") {
 		ps.add(path+".url", CodeRequired)
 	} else if json.Unmarshal(obj["url"], &rawURL) != nil {
 		ps.add(path+".url", CodeInvalidFormat)
 	} else {
-		c.url = compileURL(rawURL, fields, hosts, path+".url", ps)
+		n := len(*ps)
+		c.url = compileURL(rawURL, sc, hosts, path+".url", ps)
+		// A connection card's requests start at the connection's address:
+		// the guard allows that origin only then, so no other server can
+		// redirect the secret to a path of its choosing.
+		if sc.conn != nil && len(*ps) == n && !c.url.startsAt(sc.connURL) {
+			ps.add(path+".url", CodeInvalidPlacement)
+		}
+		c.connStart = sc.conn != nil && c.url.startsAt(sc.connURL)
 	}
-	c.query = compileTemplates(obj["query"], fields, path+".query", nil, ps)
-	c.headers = compileTemplates(obj["headers"], fields, path+".headers", denied, ps)
+	c.query = compileTemplates(obj["query"], sc, path+".query", nil, ps)
+	c.headers = compileTemplates(obj["headers"], sc, path+".headers", denied, ps)
 	if raw, ok := obj["maxBytes"]; ok {
 		var n int64
 		if json.Unmarshal(raw, &n) != nil || n < 1 || n > maxMaxBytes {
@@ -165,7 +210,7 @@ func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, ho
 
 // compileTemplates checks an object of name → template ("query",
 // "headers"); denied, if not nil, refuses names.
-func compileTemplates(raw json.RawMessage, fields map[string]integration.Field, path string, denied func(string) bool, ps *problems) []namedTemplate {
+func compileTemplates(raw json.RawMessage, sc scope, path string, denied func(string) bool, ps *problems) []namedTemplate {
 	if raw == nil {
 		return nil
 	}
@@ -188,7 +233,7 @@ func compileTemplates(raw json.RawMessage, fields map[string]integration.Field, 
 			ps.add(p, CodeDeniedHeader)
 			continue
 		}
-		if t, ok := parseTemplate(obj[name], fields, p, ps); ok {
+		if t, ok := parseTemplate(obj[name], sc, p, ps); ok {
 			out = append(out, namedTemplate{name, t})
 		}
 	}
@@ -225,12 +270,18 @@ func child(path, key string) string {
 
 // CardTarget is where a card's request goes and which of its fields travel
 // with it, for the install preview (M8c security review): a fixed host, or
-// the address the user types in the card's url field.
+// the address the user types in the card's url field or in its connection's
+// url field (M8f).
 type CardTarget struct {
-	Host     string   // the fixed host (with its port, if any), lower case
-	Scheme   string   // the fixed host's scheme, "http" or "https"
-	URLField string   // or the key of the url field the request starts with
-	Fields   []string // other fields sent in the path, query or headers, in manifest order
+	Host     string // the fixed host (with its port, if any), lower case
+	Scheme   string // the fixed host's scheme, "http" or "https"
+	URLField string // or the key of the card's url field the request starts with
+	// Connection: or the request starts with the connection's url field.
+	Connection bool
+	Fields     []string // other card fields sent in the path, query or headers, in manifest order
+	// ConnectionFields are the connection's fields sent, its url field
+	// aside, in manifest order.
+	ConnectionFields []string
 }
 
 // Targets maps each card type of a declarative package to its target; an
@@ -247,17 +298,24 @@ func Targets(pkg Package) map[string]CardTarget {
 			continue
 		}
 		var t CardTarget
-		sent := map[string]bool{}
+		sent, sentConn := map[string]bool{}, map[string]bool{}
 		mark := func(tm template) {
 			for _, p := range tm.parts {
-				if p.key != "" {
+				switch {
+				case p.key == "":
+				case p.conn:
+					sentConn[p.key] = true
+				default:
 					sent[p.key] = true
 				}
 			}
 		}
-		if c.url.urlStart {
+		switch {
+		case c.url.urlStart && c.url.parts[0].conn:
+			t.Connection = true
+		case c.url.urlStart:
 			t.URLField = c.url.parts[0].key
-		} else {
+		default:
 			t.Host, t.Scheme = c.url.host, c.url.scheme
 		}
 		mark(c.url)
@@ -268,6 +326,14 @@ func Targets(pkg Package) map[string]CardTarget {
 		for _, f := range spec.Fields {
 			if sent[f.Key] && f.Key != t.URLField {
 				t.Fields = append(t.Fields, f.Key)
+			}
+		}
+		t.ConnectionFields = []string{}
+		if cs := pkg.Manifest.Connection; cs != nil {
+			for _, f := range cs.Fields {
+				if sentConn[f.Key] && (!t.Connection || f.Key != c.url.parts[0].key) {
+					t.ConnectionFields = append(t.ConnectionFields, f.Key)
+				}
 			}
 		}
 		out[spec.Type] = t

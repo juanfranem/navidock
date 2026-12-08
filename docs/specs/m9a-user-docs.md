@@ -1,6 +1,6 @@
 # M9a — Release 1.0: user documentation
 
-Design: [ADR 0050](../adr/0050-documentation-layout-and-checks.md) (Markdown in `docs/`, offline checks), [ADR 0051](../adr/0051-versioning.md) (versions shown to users), [ADR 0053](../adr/0053-ghcr-image-and-binaries.md) (image name, platforms, tags). Depends on M8e. Plugin connections (M8f) are added to the plugins page in M9c.
+Design: [ADR 0054](../adr/0054-documentation-layout-and-checks.md) (Markdown in `docs/`, offline checks), [ADR 0051](../adr/0051-versioning.md) (versions shown to users), [ADR 0053](../adr/0053-ghcr-image-and-binaries.md) (image name, platforms, tags). Depends on M8e. Plugin connections (M8f) are added to the plugins page in M9c.
 
 ## Goal
 A self-hoster can install, configure, use, back up, upgrade and recover NaviDock from documentation alone, starting at the README, and the docs cannot silently fall behind the code's flags, environment variables and built-in cards.

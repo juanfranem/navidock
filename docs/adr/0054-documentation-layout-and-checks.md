@@ -1,4 +1,4 @@
-# 0050 — Documentation: Markdown in the repository, checked by tests
+# 0054 — Documentation: Markdown in the repository, checked by tests
 
 Status: accepted (M9 design).
 

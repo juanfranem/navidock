@@ -79,9 +79,15 @@ func valuesHandler(cards *cardIndex, fetcher *integration.Fetcher, access action
 		entries := make(map[string]valueEntry, len(results))
 		mayAct := map[integration.ActionPolicy]bool{}
 		for id, res := range results {
+			c := index[id]
 			e := valueEntry{Result: res}
-			if c := index[id]; c.code == "" && (!c.private || writer) {
+			if c.code == "" && (!c.private || writer) {
 				e.Actions = actionsFor(r, reg, c.card, res.Value, access, mayAct)
+			}
+			if !writer && c.card.Connection != nil {
+				// ADR 0050: no links to the connection for guests. Actions
+				// target item ids, so they are computed from the full value.
+				e.Value = guestValue(res.Value, c.card.Connection.Origin, c.connName)
 			}
 			entries[id] = e
 		}
@@ -97,6 +103,9 @@ type indexedCard struct {
 	code string
 	// private: the card's integration is private (ADR 0045).
 	private bool
+	// connName: the name of the card's connection, shown to guests in place
+	// of its host (ADR 0050).
+	connName string
 }
 
 // cardIndex maps the ids of integration cards to what to fetch, rebuilt
@@ -184,6 +193,7 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 		return indexedCard{code: integration.CodeInvalidOptions}
 	}
 	card := integration.Card{Type: c.Type, Options: opts}
+	var connName string
 	for _, f := range spec.Fields {
 		if f.Type != integration.FieldConnection {
 			continue
@@ -193,7 +203,7 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 			return indexedCard{code: integration.CodeInvalidOptions}
 		}
 		if m, _, _ := reg.Integration(id); m.Connection.Secret != nil {
-			s, ok := boundSecret(ci.secrets, id, conn)
+			s, ok := boundSecret(ci.secrets, reg, id, conn)
 			switch {
 			case ok:
 				conn.SecretRev = s.Rev
@@ -202,8 +212,9 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 			}
 		}
 		card.Connection = &conn
+		connName = conns[conn.ID].Name
 	}
-	return indexedCard{card: card}
+	return indexedCard{card: card, connName: connName}
 }
 
 // connectionOf resolves the connection a card of integration id names in

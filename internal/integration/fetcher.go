@@ -304,7 +304,7 @@ func (f *Fetcher) start(reg *Registry, card Card) Pending {
 	if !running {
 		cl = &call{done: make(chan struct{})}
 		f.inflight[key] = cl
-		go f.run(key, spec, impl, card, secretSpecOf(reg, card.Type), cl)
+		go f.run(key, spec, impl, card, secretRuleOf(reg, card.Type), cl)
 	}
 	if e != nil && e.value != nil {
 		return done(e.result(now))
@@ -354,7 +354,7 @@ func (e *cacheEntry) result(now time.Time) Result {
 	return r
 }
 
-func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, sspec *SecretSpec, cl *call) {
+func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, sspec secretRule, cl *call) {
 	f.sem <- struct{}{}
 	value, err := f.fetch(spec, impl, card, sspec)
 	<-f.sem
@@ -394,9 +394,9 @@ func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, ss
 
 // fetch runs one Fetch under the deadline and checks what it returns. A
 // card whose connection needs a secret that is not saved, or was saved for
-// another integration or origin, fails with missing_secret before any
-// request is sent.
-func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec *SecretSpec) (v Value, err error) {
+// another integration, source or origin, fails with missing_secret before
+// any request is sent.
+func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec secretRule) (v Value, err error) {
 	integrationID, _, _ := SplitType(card.Type)
 	sec, err := f.bind(integrationID, sspec, card.Connection)
 	if err != nil {
@@ -415,13 +415,62 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec *Secre
 	if err != nil {
 		return Value{}, err
 	}
+	// An upstream may echo its key (a plugin could map that field): the
+	// secret never reaches a card (M8f). The value as returned is checked
+	// too, because cleaning cuts texts and could keep only part of it.
+	if sec != nil {
+		if raw, err := json.Marshal(v); err != nil || carriesSecret(raw, sec.secret.Value) {
+			return Value{}, invalidValue("value carries the connection's secret")
+		}
+	}
 	if v, err = CheckValueWith(spec.View, spec.Stat, v, impl.Manifest().I18n["en"]); err != nil {
 		return Value{}, err
 	}
-	if b, err := json.Marshal(v); err != nil || len(b) > maxValueBytes {
+	b, err := json.Marshal(v)
+	if err != nil || len(b) > maxValueBytes {
 		return Value{}, invalidValue("value larger than %d bytes", maxValueBytes)
 	}
+	if sec != nil && carriesSecret(b, sec.secret.Value) {
+		return Value{}, invalidValue("value carries the connection's secret")
+	}
 	return v, nil
+}
+
+// minEchoedSecret is the shortest secret looked for in values: a shorter one
+// would match ordinary text and JSON keys of every value.
+const minEchoedSecret = 8
+
+// carriesSecret reports whether a marshalled value contains secret as text,
+// query-escaped or path-escaped (an upstream echoing the request URL, with
+// upper- or lowercase hex), each written the way json.Marshal writes it
+// inside a string.
+func carriesSecret(value []byte, secret string) bool {
+	if len(secret) < minEchoedSecret {
+		return false
+	}
+	q, p := url.QueryEscape(secret), url.PathEscape(secret)
+	for _, form := range []string{secret, q, p, lowerHex(q), lowerHex(p)} {
+		quoted, err := json.Marshal(form)
+		if err != nil || bytes.Contains(value, quoted[1:len(quoted)-1]) {
+			return true
+		}
+	}
+	return false
+}
+
+// lowerHex lower-cases the hex digits of every %XX escape in s.
+func lowerHex(s string) string {
+	b := []byte(s)
+	for i := 0; i+2 < len(b); i++ {
+		if b[i] == '%' {
+			for j := i + 1; j <= i+2; j++ {
+				if b[j] >= 'A' && b[j] <= 'F' {
+					b[j] += 'a' - 'A'
+				}
+			}
+		}
+	}
+	return string(b)
 }
 
 // env builds what one fetch or test gets: a client for conn with sec
@@ -446,14 +495,24 @@ func (f *Fetcher) env(conn *Connection, sec *boundSecret, wait time.Duration) (E
 	return Env{HTTP: clients[0], NewHTTP: newHTTP, UserAgent: f.userAgent, Now: f.now}, closeAll
 }
 
-// secretSpecOf returns the secret spec of the integration of cardType, or
-// nil when its connections take none.
-func secretSpecOf(reg *Registry, cardType string) *SecretSpec {
+// secretRule is what binding a card's secret needs from the registry: the
+// integration's secret spec (nil when its connections take none) and its
+// SecretSource (bindable false: no secret is ever sent for it).
+type secretRule struct {
+	spec     *SecretSpec
+	source   string
+	bindable bool
+}
+
+// secretRuleOf returns the secret rule of the integration of cardType.
+func secretRuleOf(reg *Registry, cardType string) secretRule {
 	id, _, _ := SplitType(cardType)
+	var rule secretRule
 	if m, _, ok := reg.Integration(id); ok && m.Connection != nil {
-		return m.Connection.Secret
+		rule.spec = m.Connection.Secret
 	}
-	return nil
+	rule.source, rule.bindable = reg.SecretSource(id)
+	return rule
 }
 
 // boundSecret is a secret and where it goes.
@@ -464,24 +523,24 @@ type boundSecret struct {
 
 // bind returns the secret conn's requests carry: nil when the integration
 // takes none, missing_secret when none is saved for conn or the saved one is
-// bound to another integration or origin (ADR 0019 Q4 = A), nil then too
-// when the secret is optional (ADR 0045).
-func (f *Fetcher) bind(integrationID string, sspec *SecretSpec, conn *Connection) (*boundSecret, error) {
-	if sspec == nil || conn == nil {
+// bound to another integration, source or origin (ADR 0019 Q4 = A, ADR 0023
+// #75), nil then too when the secret is optional (ADR 0045).
+func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) (*boundSecret, error) {
+	if rule.spec == nil || conn == nil {
 		return nil, nil
 	}
 	var missing error = &Error{Code: CodeMissingSecret}
-	if sspec.Optional {
+	if rule.spec.Optional {
 		missing = nil
 	}
-	if f.secrets == nil {
+	if f.secrets == nil || !rule.bindable {
 		return nil, missing
 	}
 	s, ok := f.secrets.Secret(conn.ID)
-	if !ok || !s.BoundTo(integrationID, *conn) {
+	if !ok || !s.BoundTo(integrationID, rule.source, *conn) {
 		return nil, missing
 	}
-	return &boundSecret{spec: *sspec, secret: s}, nil
+	return &boundSecret{spec: *rule.spec, secret: s}, nil
 }
 
 // secretTransport adds a secret to every request, and every redirect hop,
@@ -640,7 +699,7 @@ func (f *Fetcher) Refresh(reg *Registry, card Card) Pending {
 	}
 	cl := &call{done: make(chan struct{})}
 	f.inflight[key] = cl
-	go f.run(key, spec, impl, card, secretSpecOf(reg, card.Type), cl)
+	go f.run(key, spec, impl, card, secretRuleOf(reg, card.Type), cl)
 	return Pending{cl}
 }
 
@@ -665,7 +724,7 @@ func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastRe
 // caller's. It returns nil when the upstream accepted the action.
 func (f *Fetcher) Act(ctx context.Context, reg *Registry, card Card, actor Actor, target, action string) (info *ErrorInfo) {
 	integrationID, _, _ := SplitType(card.Type)
-	sec, err := f.bind(integrationID, secretSpecOf(reg, card.Type), card.Connection)
+	sec, err := f.bind(integrationID, secretRuleOf(reg, card.Type), card.Connection)
 	if err != nil {
 		return errorInfo(err, f.now())
 	}

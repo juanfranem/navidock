@@ -4,11 +4,13 @@ import en from './i18n/en.json';
 import es from './i18n/es.json';
 import {
 	cardSends,
+	connectionSends,
 	ERROR_CODES,
 	pluginErrorMessage,
 	pluginText,
 	PROBLEM_CODES,
-	problemMessage
+	problemMessage,
+	secretWarnings
 } from './messages';
 
 const api = (status: number, code: string, resetAt?: string) => ({
@@ -122,5 +124,92 @@ describe('cardSends', () => {
 		expect(cardSends({ type: 'x', labelKey: 'x', fields: [] }, tr('en'), label, 'en')).toBe(
 			'Where this card sends its fields is unknown.'
 		);
+		// A card sending to a connection the preview does not describe.
+		expect(
+			cardSends({ type: 'x', labelKey: 'x', connection: true, fields: [] }, tr('en'), label, 'en')
+		).toBe('Where this card sends its fields is unknown.');
+	});
+
+	// M8f: requests that start at the connection's address.
+	const conn = { labelKey: 'c', urlField: { key: 'url', labelKey: 'f.url' } };
+	it('names the connection address and its fields with the card fields', () => {
+		const card = {
+			type: 'x',
+			labelKey: 'x',
+			connection: true,
+			fields: [fields[0]],
+			connectionFields: [fields[1]]
+		};
+		expect(cardSends(card, tr('en'), label, 'en', conn)).toBe(
+			'Requests go to the address in “Address” of the connection. Fields sent: “Token” and “City”.'
+		);
+		expect(cardSends(card, tr('es'), label, 'es', conn)).toBe(
+			'Las peticiones van a la dirección de «Address» de la conexión. Campos enviados: «Token» y «City».'
+		);
+	});
+});
+
+describe('connectionSends', () => {
+	const tr = (loc: 'en' | 'es') => (key: string, params?: Record<string, string | number>) =>
+		translate(loc, key, params);
+	const label = (key: string, fallback: string) =>
+		({ c: 'Homebox server', 'f.url': 'Address', 'c.key': 'API token' })[key] ?? fallback;
+	const conn = { labelKey: 'c', urlField: { key: 'url', labelKey: 'f.url' } };
+
+	it('says where the connection and its secret go', () => {
+		expect(connectionSends(conn, tr('en'), label)).toBe(
+			'“Homebox server”: requests go to the address you type in “Address”, and only under its path (type the service’s path too, such as /sonarr, if it has one).'
+		);
+		const header = {
+			...conn,
+			secret: { labelKey: 'c.key', in: 'header' as const, name: 'X-Api-Key' }
+		};
+		expect(connectionSends(header, tr('en'), label)).toBe(
+			'“Homebox server”: requests go to the address you type in “Address”, and only under its path (type the service’s path too, such as /sonarr, if it has one). The secret “API token” is sent only to that address, in the X-Api-Key header; the plugin never sees it. With it, the plugin can read anything that secret allows under that address, through GET requests repeated every few minutes.'
+		);
+		const query = { ...conn, secret: { labelKey: 'c.key', in: 'query' as const, name: 'apikey' } };
+		expect(connectionSends(query, tr('es'), label)).toBe(
+			'«Homebox server»: las peticiones van a la dirección que escribas en «Address», y solo bajo su ruta (escribe también la ruta del servicio, como /sonarr, si la tiene). El secreto «API token» se envía solo a esa dirección, como parámetro apikey de la consulta; el plugin nunca lo ve. Con él, el plugin puede leer todo lo que ese secreto permita bajo esa dirección, con peticiones GET repetidas cada pocos minutos.'
+		);
+	});
+});
+
+// #75 (D's warning): a preview warns when a saved secret would go elsewhere.
+describe('secretWarnings', () => {
+	const tr = (loc: 'en' | 'es') => (key: string, params?: Record<string, string | number>) =>
+		translate(loc, key, params);
+	// Saved places come lower-cased for headers.
+	const header = { in: 'header' as const, name: 'x-api-key' };
+	const query = { in: 'query' as const, name: 'apikey' };
+
+	it('says nothing when the saved secret stays where it was, or nothing is saved or sent', () => {
+		expect(secretWarnings([header], { in: 'header', name: 'X-Api-Key' }, tr('en'))).toEqual([]);
+		expect(secretWarnings([query], query, tr('en'))).toEqual([]);
+		expect(secretWarnings([], query, tr('en'))).toEqual([]);
+		// A version without a secret sends nothing saved.
+		expect(secretWarnings([header, {}], undefined, tr('en'))).toEqual([]);
+	});
+
+	it('warns when the saved secret would go to the query or another name', () => {
+		expect(secretWarnings([header], query, tr('en'))).toEqual([
+			'Your saved secret was typed to be sent in the x-api-key header; this version sends it as the apikey query parameter. Continue only if you trust this change.'
+		]);
+		expect(secretWarnings([header], query, tr('es'))).toEqual([
+			'Tu secreto guardado se escribió para enviarse en la cabecera x-api-key; esta versión lo envía como parámetro apikey de la consulta. Continúa solo si confías en este cambio.'
+		]);
+		expect(
+			secretWarnings([header], { in: 'header', name: 'Authorization' }, tr('en'))[0]
+		).toContain('sends it in the Authorization header');
+		// Query parameter names are case-sensitive.
+		expect(secretWarnings([query], { in: 'query', name: 'ApiKey' }, tr('en'))).toHaveLength(1);
+	});
+
+	it('warns about a saved secret whose place is unknown, once', () => {
+		expect(secretWarnings([{}, {}, query], query, tr('en'))).toEqual([
+			'You have a saved secret for this plugin; this version sends it as the apikey query parameter. Continue only if you trust where it goes.'
+		]);
+		expect(secretWarnings([{}], query, tr('es'))).toEqual([
+			'Tienes un secreto guardado para este plugin; esta versión lo envía como parámetro apikey de la consulta. Continúa solo si confías en adónde va.'
+		]);
 	});
 });
