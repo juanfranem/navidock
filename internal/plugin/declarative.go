@@ -85,6 +85,9 @@ type cardFetch struct {
 	// hasConn: the card spec has a connection field, so its requests may
 	// use {{connection.<key>}} and go to the connection's origin (M8f).
 	hasConn bool
+	// connStart: the url starts with the connection's urlField; only then
+	// does the guard allow the connection's origin.
+	connStart bool
 }
 
 type namedTemplate struct {
@@ -98,8 +101,9 @@ func compile(perms json.RawMessage, cards map[string]json.RawMessage, m integrat
 	var ps problems
 	d := &declarative{manifest: m, hosts: checkPermissions(perms, &ps), cards: map[string]*cardFetch{}}
 	var connFields map[string]integration.Field
+	var connURL string
 	if cs := m.Connection; cs != nil {
-		connFields = fieldsByKey(cs.Fields)
+		connFields, connURL = fieldsByKey(cs.Fields), cs.URLField
 		// The user types the secret; a plugin may not make it claim an
 		// identity (or set a header it could not set itself). Authorization
 		// is what secret headers are for.
@@ -111,7 +115,7 @@ func compile(perms json.RawMessage, cards map[string]json.RawMessage, m integrat
 		path := fmt.Sprintf("manifest.cards[%d].fetch", i)
 		sc := scope{options: fieldsByKey(spec.Fields)}
 		if hasConnectionField(spec) {
-			sc.conn = connFields
+			sc.conn, sc.connURL = connFields, connURL
 		}
 		if c, ok := compileCard(spec, cards[spec.Type], path, sc, d.hosts, denied, m.I18n["en"], &ps); ok {
 			d.cards[spec.Type] = c
@@ -160,7 +164,15 @@ func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, sc
 	} else if json.Unmarshal(obj["url"], &rawURL) != nil {
 		ps.add(path+".url", CodeInvalidFormat)
 	} else {
+		n := len(*ps)
 		c.url = compileURL(rawURL, sc, hosts, path+".url", ps)
+		// A connection card's requests start at the connection's address:
+		// the guard allows that origin only then, so no other server can
+		// redirect the secret to a path of its choosing.
+		if sc.conn != nil && len(*ps) == n && !c.url.startsAt(sc.connURL) {
+			ps.add(path+".url", CodeInvalidPlacement)
+		}
+		c.connStart = sc.conn != nil && c.url.startsAt(sc.connURL)
 	}
 	c.query = compileTemplates(obj["query"], sc, path+".query", nil, ps)
 	c.headers = compileTemplates(obj["headers"], sc, path+".headers", denied, ps)

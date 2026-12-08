@@ -43,7 +43,11 @@ func (d *declarative) Fetch(ctx context.Context, card integration.Card, env inte
 	if err != nil {
 		return integration.Value{}, err
 	}
-	client, err := guarded(env.HTTP, d.hosts, c.origins(opts, card.Connection))
+	connOrigin := ""
+	if c.connStart && card.Connection != nil {
+		connOrigin = card.Connection.Origin
+	}
+	client, err := guarded(env.HTTP, d.hosts, c.origins(opts, card.Connection), connOrigin)
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -101,7 +105,7 @@ func (c *cardFetch) request(ctx context.Context, vals values) (*http.Request, er
 // the guard allows besides permissions.hosts.
 func (c *cardFetch) origins(opts map[string]string, conn *integration.Connection) []string {
 	var out []string
-	if c.hasConn && conn != nil && conn.Origin != "" {
+	if c.connStart && conn != nil && conn.Origin != "" {
 		out = append(out, conn.Origin)
 	}
 	for _, f := range c.spec.Fields {

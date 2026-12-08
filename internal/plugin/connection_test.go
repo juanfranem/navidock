@@ -29,6 +29,7 @@ func connManifest(t *testing.T) integration.Manifest {
 			{Key: "url", Type: integration.FieldURL, LabelKey: "f.limit", Required: true},
 			{Key: "site", Type: integration.FieldText, LabelKey: "f.limit"},
 			{Key: "flag", Type: integration.FieldBoolean, LabelKey: "f.limit"},
+			{Key: "mirror", Type: integration.FieldURL, LabelKey: "f.limit"},
 		},
 		Secret: &integration.SecretSpec{LabelKey: "f.limit", In: integration.SecretInHeader, Name: "X-Api-Key", Prefix: "Key "},
 	}
@@ -90,7 +91,11 @@ func TestConnectionPlaceholdersCheck(t *testing.T) {
 		{"url start, path, query and header", `{"url": "{{connection.url}}/api/{{connection.site}}", "query": {"s": "{{connection.site}}"}, "headers": {"X-Site": "{{connection.site}}"}, ` + items + `}`, false, nil},
 		{"url start alone", `{"url": "{{connection.url}}", ` + items + `}`, false, nil},
 		{"url start then query", `{"url": "{{connection.url}}?a=1", ` + items + `}`, false, nil},
-		{"card url with a connection path value", `{"url": "{{options.server}}/{{connection.site}}", ` + items + `}`, false, nil},
+		// A connection card's requests start at the connection's urlField,
+		// so a redirect from another server cannot pick a path on it.
+		{"card url with a connection", `{"url": "{{options.server}}/{{connection.site}}", ` + items + `}`, false, []Problem{{Path: url, Code: CodeInvalidPlacement}}},
+		{"fixed host with a connection", `{"url": "https://api.example.org/{{connection.site}}", ` + items + `}`, false, []Problem{{Path: url, Code: CodeInvalidPlacement}}},
+		{"other url field of the connection at the start", `{"url": "{{connection.mirror}}/api", ` + items + `}`, false, []Problem{{Path: url, Code: CodeInvalidPlacement}}},
 		{"no connection field on the card", `{"url": "{{connection.url}}/", ` + items + `}`, true, []Problem{{Path: url, Code: CodeUnknownOption}}},
 		{"unknown connection field", `{"url": "{{connection.url}}/{{connection.nope}}", ` + items + `}`, false, []Problem{{Path: url, Code: CodeUnknownOption}}},
 		{"boolean connection field", `{"url": "{{connection.url}}/{{connection.flag}}", ` + items + `}`, false, []Problem{{Path: url, Code: CodeInvalidOptionType}}},
@@ -129,10 +134,43 @@ func TestConnectionTargets(t *testing.T) {
 	if !reflect.DeepEqual(got["pihole.summary"], want) {
 		t.Fatalf("connection start: %+v, want %+v", got["pihole.summary"], want)
 	}
-	got = Targets(pkg(`{"url": "{{options.server}}/x", "query": {"u": "{{connection.url}}"}, ` + items + `}`))
-	want = CardTarget{URLField: "server", Fields: []string{}, ConnectionFields: []string{"url"}}
+	got = Targets(pkg(`{"url": "{{connection.url}}/x", "query": {"u": "{{connection.mirror}}"}, ` + items + `}`))
+	want = CardTarget{Connection: true, Fields: []string{}, ConnectionFields: []string{"mirror"}}
 	if !reflect.DeepEqual(got["pihole.summary"], want) {
-		t.Fatalf("card url start: %+v, want %+v", got["pihole.summary"], want)
+		t.Fatalf("other url field sent: %+v, want %+v", got["pihole.summary"], want)
+	}
+}
+
+// A redirect that leaves the connection's origin may not come back to it:
+// another server cannot pick a path on the user's server for the secret.
+func TestConnectionGuardRefusesComingBack(t *testing.T) {
+	up := newUpstream(t, false, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Host + r.URL.Path {
+		case "nas.lan:8080/":
+			http.Redirect(w, r, "http://other.lan/x", http.StatusFound)
+		case "other.lan/x":
+			http.Redirect(w, r, "http://nas.lan:8080/admin/delete", http.StatusFound)
+		default:
+			_, _ = w.Write([]byte(`{"a":[]}`))
+		}
+	})
+	d, ps := compileConn(t, connManifest(t), "", `{"url": "{{connection.url}}/", `+items+`}`)
+	if len(ps) > 0 {
+		t.Fatal(ps)
+	}
+	// The card's own url option makes other.lan an allowed origin.
+	card := connCard(t, "http://nas.lan:8080", map[string]any{"server": "http://other.lan"}, nil)
+	_, err := d.Fetch(t.Context(), card, integration.Env{HTTP: up.client()})
+	if !errors.Is(err, outbound.ErrBlocked) {
+		t.Fatalf("err = %v, want blocked", err)
+	}
+	for range 2 {
+		up.last(t)
+	}
+	select {
+	case r := <-up.reqs:
+		t.Fatalf("the hop back reached %s%s", r.Host, r.URL.Path)
+	default:
 	}
 }
 

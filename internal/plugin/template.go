@@ -36,6 +36,9 @@ var placeholder = regexp.MustCompile(`^\{\{(options|connection)\.([A-Za-z0-9]{1,
 // nil otherwise, so {{connection.<key>}} is an unknown option).
 type scope struct {
 	options, conn map[string]integration.Field
+	// connURL is the connection's urlField: a connection card's url must
+	// start with it.
+	connURL string
 }
 
 func (s scope) field(p tpart) (integration.Field, bool) {
@@ -242,4 +245,10 @@ func validHeaderName(s string) bool {
 		return false
 	}
 	return true
+}
+
+// startsAt reports whether the template starts with the connection field
+// key (the connection's urlField).
+func (t template) startsAt(key string) bool {
+	return t.urlStart && t.parts[0].conn && t.parts[0].key == key
 }
