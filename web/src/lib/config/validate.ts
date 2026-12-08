@@ -1,7 +1,7 @@
 // Client-side mirror of internal/config/validate.go (ADR 0004), used to give
 // inline form errors before saving. The server stays the authority; the
 // shared table in testdata/cases.json keeps both sides in sync.
-import type { ClockOptions, LinkOptions, NoteOptions } from './types.js';
+import type { BookmarksOptions, ClockOptions, LinkOptions, NoteOptions } from './types.js';
 
 export type FieldProblems<K extends string> = Partial<Record<K, string>>;
 
@@ -49,19 +49,29 @@ function isImageURL(icon: string): boolean {
 	return lower.startsWith('http://') || lower.startsWith('https://');
 }
 
-export function validateLink(o: LinkOptions): FieldProblems<'label' | 'url' | 'icon'> {
-	const p: FieldProblems<'label' | 'url' | 'icon'> = {};
-	p.label = text(o.label, true, 100);
-	if (o.url === '') p.url = 'required';
-	else if (bytes(o.url) > 2048) p.url = 'too_long';
-	else if (!isWebURL(o.url)) p.url = 'invalid_url';
-	const icon = o.icon ?? '';
+/** The destination of a link (link and bookmarks cards): the server's rules. */
+function urlProblem(url: string): string | undefined {
+	if (url === '') return 'required';
+	if (bytes(url) > 2048) return 'too_long';
+	return isWebURL(url) ? undefined : 'invalid_url';
+}
+
+/** The icon of a link (link and bookmarks cards): an image URL or a short text. */
+function iconProblem(icon: string): string | undefined {
 	if (isImageURL(icon)) {
-		if (bytes(icon) > 2048) p.icon = 'too_long';
-		else if (!isWebURL(icon)) p.icon = 'invalid_url';
-	} else if (SCHEME.test(icon)) p.icon = 'invalid_url';
-	else if (bytes(icon) > 32) p.icon = 'too_long';
-	return compact(p);
+		if (bytes(icon) > 2048) return 'too_long';
+		return isWebURL(icon) ? undefined : 'invalid_url';
+	}
+	if (SCHEME.test(icon)) return 'invalid_url';
+	return bytes(icon) > 32 ? 'too_long' : undefined;
+}
+
+export function validateLink(o: LinkOptions): FieldProblems<'label' | 'url' | 'icon'> {
+	return compact({
+		label: text(o.label, true, 100),
+		url: urlProblem(o.url),
+		icon: iconProblem(o.icon ?? '')
+	});
 }
 
 const TIME_ZONE = /^[A-Za-z0-9_+/-]+$/;
@@ -86,6 +96,20 @@ export function validateClock(
 
 export function validateNote(o: NoteOptions): FieldProblems<'title' | 'text'> {
 	return compact({ title: text(o.title ?? '', false, 60), text: text(o.text, true, 2000) });
+}
+
+/** Problems of a bookmarks card by path: 'title', 'links' or 'links[2].url'. */
+export function validateBookmarks(o: BookmarksOptions): Record<string, string> {
+	const p: Record<string, string | undefined> = { title: text(o.title ?? '', false, 60) };
+	const links = o.links ?? [];
+	if (links.length === 0) p.links = 'required';
+	else if (links.length > 20) p.links = 'too_many';
+	links.forEach((l, i) => {
+		p[`links[${i}].label`] = text(l.label, true, 60);
+		p[`links[${i}].url`] = urlProblem(l.url);
+		p[`links[${i}].icon`] = iconProblem(l.icon ?? '');
+	});
+	return compact(p) as Record<string, string>;
 }
 
 export function validateBoard(

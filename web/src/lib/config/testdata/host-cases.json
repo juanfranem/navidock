@@ -1,5 +1,10 @@
 [
-	{ "name": "clock empty", "type": "clock", "options": {}, "problems": {} },
+	{
+		"name": "clock empty",
+		"type": "clock",
+		"options": {},
+		"problems": {}
+	},
 	{
 		"name": "clock full",
 		"type": "clock",
@@ -15,78 +20,412 @@
 	{
 		"name": "clock zone with signs",
 		"type": "clock",
-		"options": { "timeZone": "Etc/GMT+5" },
+		"options": {
+			"timeZone": "Etc/GMT+5"
+		},
 		"problems": {}
 	},
 	{
 		"name": "clock zone shape",
 		"type": "clock",
-		"options": { "timeZone": "Europe Madrid" },
-		"problems": { "timeZone": "invalid_format" }
+		"options": {
+			"timeZone": "Europe Madrid"
+		},
+		"problems": {
+			"timeZone": "invalid_format"
+		}
 	},
 	{
 		"name": "clock zone accents",
 		"type": "clock",
-		"options": { "timeZone": "Europé/Madrid" },
-		"problems": { "timeZone": "invalid_format" }
+		"options": {
+			"timeZone": "Europé/Madrid"
+		},
+		"problems": {
+			"timeZone": "invalid_format"
+		}
 	},
-	{ "name": "clock zone 64", "type": "clock", "options": { "timeZone": "LONG64" }, "problems": {} },
+	{
+		"name": "clock zone 64",
+		"type": "clock",
+		"options": {
+			"timeZone": "LONG64"
+		},
+		"problems": {}
+	},
 	{
 		"name": "clock zone 65",
 		"type": "clock",
-		"options": { "timeZone": "LONG65" },
-		"problems": { "timeZone": "too_long" }
+		"options": {
+			"timeZone": "LONG65"
+		},
+		"problems": {
+			"timeZone": "too_long"
+		}
 	},
-	{ "name": "clock hour auto", "type": "clock", "options": { "hour": "auto" }, "problems": {} },
-	{ "name": "clock hour 12", "type": "clock", "options": { "hour": "12" }, "problems": {} },
+	{
+		"name": "clock hour auto",
+		"type": "clock",
+		"options": {
+			"hour": "auto"
+		},
+		"problems": {}
+	},
+	{
+		"name": "clock hour 12",
+		"type": "clock",
+		"options": {
+			"hour": "12"
+		},
+		"problems": {}
+	},
 	{
 		"name": "clock hour bad",
 		"type": "clock",
-		"options": { "hour": "13" },
-		"problems": { "hour": "invalid_format" }
+		"options": {
+			"hour": "13"
+		},
+		"problems": {
+			"hour": "invalid_format"
+		}
 	},
 	{
 		"name": "clock label 60 runes",
 		"type": "clock",
-		"options": { "label": "RUNE60" },
+		"options": {
+			"label": "RUNE60"
+		},
 		"problems": {}
 	},
 	{
 		"name": "clock label 61 runes",
 		"type": "clock",
-		"options": { "label": "RUNE61" },
-		"problems": { "label": "too_long" }
+		"options": {
+			"label": "RUNE61"
+		},
+		"problems": {
+			"label": "too_long"
+		}
 	},
 	{
 		"name": "note ok",
 		"type": "note",
-		"options": { "title": "Todo", "text": "line 1\nline 2" },
+		"options": {
+			"title": "Todo",
+			"text": "line 1\nline 2"
+		},
 		"problems": {}
 	},
-	{ "name": "note text only", "type": "note", "options": { "text": "hi" }, "problems": {} },
+	{
+		"name": "note text only",
+		"type": "note",
+		"options": {
+			"text": "hi"
+		},
+		"problems": {}
+	},
 	{
 		"name": "note text required",
 		"type": "note",
-		"options": { "text": "" },
-		"problems": { "text": "required" }
+		"options": {
+			"text": ""
+		},
+		"problems": {
+			"text": "required"
+		}
 	},
 	{
 		"name": "note text blank",
 		"type": "note",
-		"options": { "text": "  \n " },
-		"problems": { "text": "required" }
+		"options": {
+			"text": "  \n "
+		},
+		"problems": {
+			"text": "required"
+		}
 	},
-	{ "name": "note text 2000", "type": "note", "options": { "text": "LONG2000" }, "problems": {} },
+	{
+		"name": "note text 2000",
+		"type": "note",
+		"options": {
+			"text": "LONG2000"
+		},
+		"problems": {}
+	},
 	{
 		"name": "note text 2001",
 		"type": "note",
-		"options": { "text": "LONG2001" },
-		"problems": { "text": "too_long" }
+		"options": {
+			"text": "LONG2001"
+		},
+		"problems": {
+			"text": "too_long"
+		}
 	},
 	{
 		"name": "note title 61",
 		"type": "note",
-		"options": { "title": "LONG61", "text": "x" },
-		"problems": { "title": "too_long" }
+		"options": {
+			"title": "LONG61",
+			"text": "x"
+		},
+		"problems": {
+			"title": "too_long"
+		}
+	},
+	{
+		"name": "bookmarks ok",
+		"type": "bookmarks",
+		"options": {
+			"title": "Media",
+			"links": [
+				{
+					"label": "Jellyfin",
+					"url": "https://jf.lan",
+					"icon": "🎬"
+				}
+			]
+		},
+		"problems": {}
+	},
+	{
+		"name": "bookmarks no links",
+		"type": "bookmarks",
+		"options": {},
+		"problems": {
+			"links": "required"
+		}
+	},
+	{
+		"name": "bookmarks empty links",
+		"type": "bookmarks",
+		"options": {
+			"links": []
+		},
+		"problems": {
+			"links": "required"
+		}
+	},
+	{
+		"name": "bookmarks 20 links",
+		"type": "bookmarks",
+		"options": {
+			"links": {
+				"REPEAT": 20,
+				"of": {
+					"label": "A",
+					"url": "http://a.lan"
+				}
+			}
+		},
+		"problems": {}
+	},
+	{
+		"name": "bookmarks 21 links",
+		"type": "bookmarks",
+		"options": {
+			"links": {
+				"REPEAT": 21,
+				"of": {
+					"label": "A",
+					"url": "http://a.lan"
+				}
+			}
+		},
+		"problems": {
+			"links": "too_many"
+		}
+	},
+	{
+		"name": "bookmarks title 61",
+		"type": "bookmarks",
+		"options": {
+			"title": "LONG61",
+			"links": [
+				{
+					"label": "A",
+					"url": "http://a.lan"
+				}
+			]
+		},
+		"problems": {
+			"title": "too_long"
+		}
+	},
+	{
+		"name": "bookmarks label blank",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": " ",
+					"url": "http://a"
+				}
+			]
+		},
+		"problems": {
+			"links[0].label": "required"
+		}
+	},
+	{
+		"name": "bookmarks label 60 runes",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "RUNE60",
+					"url": "http://a"
+				}
+			]
+		},
+		"problems": {}
+	},
+	{
+		"name": "bookmarks label 61 runes",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "RUNE61",
+					"url": "http://a"
+				}
+			]
+		},
+		"problems": {
+			"links[0].label": "too_long"
+		}
+	},
+	{
+		"name": "bookmarks url required",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "A",
+					"url": ""
+				}
+			]
+		},
+		"problems": {
+			"links[0].url": "required"
+		}
+	},
+	{
+		"name": "bookmarks javascript url on row 2",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "A",
+					"url": "http://a.lan"
+				},
+				{
+					"label": "A",
+					"url": "http://a.lan"
+				},
+				{
+					"label": "C",
+					"url": "javascript:alert(1)"
+				}
+			]
+		},
+		"problems": {
+			"links[2].url": "invalid_url"
+		}
+	},
+	{
+		"name": "bookmarks ftp url",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "A",
+					"url": "ftp://a"
+				}
+			]
+		},
+		"problems": {
+			"links[0].url": "invalid_url"
+		}
+	},
+	{
+		"name": "bookmarks icon text",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "A",
+					"url": "http://a",
+					"icon": "🎬"
+				}
+			]
+		},
+		"problems": {}
+	},
+	{
+		"name": "bookmarks icon image",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "A",
+					"url": "http://a",
+					"icon": "https://a/i.png"
+				}
+			]
+		},
+		"problems": {}
+	},
+	{
+		"name": "bookmarks icon data scheme",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "A",
+					"url": "http://a",
+					"icon": "data:image/png;base64,AA"
+				}
+			]
+		},
+		"problems": {
+			"links[0].icon": "invalid_url"
+		}
+	},
+	{
+		"name": "bookmarks icon 33 bytes",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "A",
+					"url": "http://a",
+					"icon": "LONG33"
+				}
+			]
+		},
+		"problems": {
+			"links[0].icon": "too_long"
+		}
+	},
+	{
+		"name": "bookmarks two bad rows",
+		"type": "bookmarks",
+		"options": {
+			"links": [
+				{
+					"label": "",
+					"url": "http://a"
+				},
+				{
+					"label": "B",
+					"url": "ftp://b"
+				}
+			]
+		},
+		"problems": {
+			"links[0].label": "required",
+			"links[1].url": "invalid_url"
+		}
 	}
 ]
