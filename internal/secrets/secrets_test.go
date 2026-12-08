@@ -170,3 +170,42 @@ func TestOpenRestrictsMode(t *testing.T) {
 		t.Fatalf("mode = %o, want 600", mode)
 	}
 }
+
+// #75: a plugin secret keeps the source it was saved for; a file from before
+// has none, so no plugin gets its secrets, and a built-in's needs none.
+func TestSourceBinding(t *testing.T) {
+	path := filepath.Join(t.TempDir(), FileName)
+	legacy := `{"version":1,"secrets":{"old":{"integration":"homebox","origin":"https://a.lan","value":"v","rev":"r","updatedAt":"2026-01-01T00:00:00Z"}}}`
+	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sec, ok := s.Secret("old"); !ok || sec.Source != "" {
+		t.Fatalf("legacy secret = %+v", sec)
+	}
+	if err := s.SetFrom("new", "homebox", "plugin:github.com/acme/homebox", "https://a.lan", false, "v2"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("aemet", "aemet", "https://opendata.aemet.es", false, "v3"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"source": "plugin:github.com/acme/homebox"`) || strings.Count(string(data), `"source"`) != 1 {
+		t.Fatalf("file = %s, want a source on the plugin secret only", data)
+	}
+	again, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{"old": "", "new": "plugin:github.com/acme/homebox", "aemet": ""} {
+		if sec, ok := again.Secret(id); !ok || sec.Source != want {
+			t.Errorf("%s = %+v, want source %q", id, sec, want)
+		}
+	}
+}

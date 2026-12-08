@@ -63,6 +63,7 @@ func (r Declarative) New(pkg Package) (integration.Integration, error) {
 	if len(ps) > 0 {
 		return nil, &Error{Problems: ps}
 	}
+	d.source = pkg.Source
 	return d, nil
 }
 
@@ -71,7 +72,12 @@ type declarative struct {
 	manifest integration.Manifest
 	hosts    []hostPattern
 	cards    map[string]*cardFetch
+	source   string // Package.Source
 }
+
+// Source implements integration.Sourced: the repository the plugin was
+// installed from, which its connection secrets are bound to (ADR 0023, #75).
+func (d *declarative) Source() string { return d.source }
 
 // cardFetch is one card's compiled fetch block.
 type cardFetch struct {

@@ -126,6 +126,15 @@ type pluginJSON struct {
 	// Hosts are the installed version's permissions.hosts, so the UI can
 	// mark the hosts an update adds (M8e AC6).
 	Hosts []string `json:"hosts,omitempty"`
+	// Secret is where the installed version sends its connection's secret,
+	// so the UI can warn when an update changes it (#75).
+	Secret *secretPlacement `json:"secret,omitempty"`
+}
+
+// secretPlacement is where the host puts a connection's secret.
+type secretPlacement struct {
+	In   string `json:"in"`
+	Name string `json:"name"`
 }
 
 // codeNotLoaded marks an installed plugin the catalog does not serve
@@ -155,6 +164,9 @@ func (p *pluginHandlers) writeList(w http.ResponseWriter, status int) {
 		if pkg, ok := loaded.Packages[e.ID]; ok {
 			item.NameKey = pkg.NameKey
 			item.Hosts = plugin.Hosts(pkg)
+			if c := pkg.Manifest.Connection; c != nil && c.Secret != nil {
+				item.Secret = &secretPlacement{In: c.Secret.In, Name: c.Secret.Name}
+			}
 			names[e.ID] = textsOf(pkg.Manifest.I18n, pkg.NameKey)
 		}
 		switch code, broken := p.catalog.Broken(e.ID); {

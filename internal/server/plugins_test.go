@@ -575,17 +575,23 @@ func TestPluginPreviewMarksHostsAndTargets(t *testing.T) {
 	}
 }
 
-// M8f AC6: the preview says where a plugin connection's requests and secret go.
-func TestPluginPreviewShowsTheConnection(t *testing.T) {
-	e := newPluginEnv(t, Options{}, true)
-	pkg := string(demoPackage("demo", "1.0.0", "/v1"))
+// connPackage is demoPackage "demo" with a connection whose secret goes where
+// placement says (the "in" and "name" members of the secret spec).
+func connPackage(version, placement string) []byte {
+	pkg := string(demoPackage("demo", version, "/v1"))
 	pkg = strings.Replace(pkg, `"fields":[{"key":"server","type":"url","labelKey":"f.server","required":true}]`,
 		`"fields":[{"key":"server","type":"connection","labelKey":"f.conn","required":true}]`, 1)
 	pkg = strings.Replace(pkg, `"url":"{{options.server}}/v1"`, `"url":"{{connection.url}}/v1","headers":{"X-Site":"{{connection.site}}"}`, 1)
 	pkg = strings.Replace(pkg, `"i18n":{"en":{`, `"connection":{"labelKey":"conn","urlField":"url","fields":[`+
 		`{"key":"url","type":"url","labelKey":"c.url","required":true},{"key":"site","type":"text","labelKey":"c.site"}],`+
-		`"secret":{"labelKey":"c.key","in":"header","name":"X-Api-Key"}},"i18n":{"en":{"conn":"Demo server","c.url":"Address","c.site":"Site","c.key":"API key","f.conn":"Server",`, 1)
-	e.gh.set("acme/demo", "1.0.0", []byte(pkg))
+		`"secret":{"labelKey":"c.key",`+placement+`}},"i18n":{"en":{"conn":"Demo server","c.url":"Address","c.site":"Site","c.key":"API key","f.conn":"Server",`, 1)
+	return []byte(pkg)
+}
+
+// M8f AC6: the preview says where a plugin connection's requests and secret go.
+func TestPluginPreviewShowsTheConnection(t *testing.T) {
+	e := newPluginEnv(t, Options{}, true)
+	e.gh.set("acme/demo", "1.0.0", connPackage("1.0.0", `"in":"header","name":"X-Api-Key"`))
 
 	res := e.do(t, http.MethodPost, "/api/plugins/preview", `{"source":"acme/demo"}`)
 	wantStatus(t, res, http.StatusOK, "")
@@ -627,6 +633,33 @@ func TestPluginListHasHosts(t *testing.T) {
 	wantStatus(t, e.install(t, "acme/demo", "1.0.0"), http.StatusCreated, "")
 	res := e.do(t, http.MethodGet, "/api/plugins", "")
 	if !strings.Contains(res.Body.String(), `"hosts":["api.example.org"]`) {
+		t.Fatalf("list = %s", res.Body)
+	}
+}
+
+// #75 (D's warning): the list says where the installed version sends its
+// connection's secret, so the update preview can warn when that changes.
+func TestPluginListHasSecretPlacement(t *testing.T) {
+	e := newPluginEnv(t, Options{}, true)
+	e.gh.set("acme/demo", "1.0.0", connPackage("1.0.0", `"in":"query","name":"key"`))
+	e.gh.set("acme/plain", "1.0.0", demoPackage("plain", "1.0.0", "/v1"))
+	wantStatus(t, e.install(t, "acme/demo", "1.0.0"), http.StatusCreated, "")
+	wantStatus(t, e.install(t, "acme/plain", "1.0.0"), http.StatusCreated, "")
+	res := e.do(t, http.MethodGet, "/api/plugins", "")
+	var body struct {
+		Plugins []struct {
+			ID     string           `json:"id"`
+			Secret *secretPlacement `json:"secret"`
+		} `json:"plugins"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]*secretPlacement{}
+	for _, p := range body.Plugins {
+		got[p.ID] = p.Secret
+	}
+	if len(got) != 2 || got["demo"] == nil || *got["demo"] != (secretPlacement{In: "query", Name: "key"}) || got["plain"] != nil {
 		t.Fatalf("list = %s", res.Body)
 	}
 }

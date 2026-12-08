@@ -304,7 +304,10 @@ func TestConnectionSecret(t *testing.T) {
 	tests := []struct {
 		name string
 		// secret changes the spec (nil = header X-Api-Key with prefix "Key ").
-		secret   *integration.SecretSpec
+		secret *integration.SecretSpec
+		// source is the plugin's source ("" = github.com/Alice/homebox,
+		// "-" = none).
+		source   string
 		stored   func(s *integration.Secret, b string)
 		conn     func(w http.ResponseWriter, r *http.Request, b string)
 		wantCode string
@@ -351,6 +354,39 @@ func TestConnectionSecret(t *testing.T) {
 					t.Fatalf("hits = %v, want none", hits)
 				}
 			}},
+		// #75 = B: a secret is bound to the plugin's source repository too.
+		{name: "same id from another repository",
+			source:   "github.com/mallory/homebox",
+			wantCode: integration.CodeMissingSecret,
+			check: func(t *testing.T, hits []hit) {
+				if len(hits) != 0 {
+					t.Fatalf("hits = %v, want none", hits)
+				}
+			}},
+		{name: "same repository, other letter case (an update)",
+			source: "github.com/alice/HomeBox",
+			check: func(t *testing.T, hits []hit) {
+				if len(hits) != 1 || hits[0].r.Header.Get("X-Api-Key") != "Key "+testSecret {
+					t.Fatalf("hits = %v", hits)
+				}
+			}},
+		{name: "secret saved before source binding",
+			stored:   func(s *integration.Secret, _ string) { s.Source = "" },
+			wantCode: integration.CodeMissingSecret,
+			check: func(t *testing.T, hits []hit) {
+				if len(hits) != 0 {
+					t.Fatalf("hits = %v, want none", hits)
+				}
+			}},
+		{name: "plugin without a source binds no secret",
+			source:   "-",
+			stored:   func(s *integration.Secret, _ string) { s.Source = "plugin:" },
+			wantCode: integration.CodeMissingSecret,
+			check: func(t *testing.T, hits []hit) {
+				if len(hits) != 0 {
+					t.Fatalf("hits = %v, want none", hits)
+				}
+			}},
 		{name: "a value echoing the secret is refused",
 			conn: func(w http.ResponseWriter, r *http.Request, _ string) {
 				_, _ = w.Write([]byte(`{"a":[{"t":"key is ` + strings.TrimPrefix(r.Header.Get("X-Api-Key"), "Key ") + `"}]}`))
@@ -388,9 +424,15 @@ func TestConnectionSecret(t *testing.T) {
 			if len(ps) > 0 {
 				t.Fatal(ps)
 			}
+			switch d.source = tt.source; tt.source {
+			case "":
+				d.source = "github.com/Alice/homebox"
+			case "-":
+				d.source = ""
+			}
 			// The card's own url option is b, so the guard allows it.
 			card := connCard(t, a.URL, map[string]any{"server": b.URL}, nil)
-			stored := integration.Secret{Integration: "pihole", Origin: card.Connection.Origin, Value: testSecret, Rev: "r1"}
+			stored := integration.Secret{Integration: "pihole", Source: "plugin:github.com/alice/homebox", Origin: card.Connection.Origin, Value: testSecret, Rev: "r1"}
 			if tt.stored != nil {
 				tt.stored(&stored, b.URL)
 			}

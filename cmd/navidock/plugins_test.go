@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -281,24 +282,144 @@ func TestPluginStoreSharesTheStartUpRuntime(t *testing.T) {
 }
 
 // M8f AC7: a plugin connection's secret is added by the host to requests to
-// the connection's address, and never comes back in /api/values.
+// the connection's address, and never comes back in /api/values. #75 = B: the
+// secret typed in the panel is bound to the plugin's source repository, so an
+// update from the same repository keeps it and a plugin with the same id from
+// another repository, or a secret saved before that binding, does not get it.
 func TestPluginConnectionEndToEnd(t *testing.T) {
 	const token = "tok-0123456789abcdef"
-	var gotAuth, gotQuery string
-	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotAuth, gotQuery = r.Header.Get("Authorization"), r.URL.RawQuery
-		if r.URL.Path != "/base/api/v1/items" {
-			http.NotFound(w, r)
-			return
-		}
-		_, _ = w.Write([]byte(`{"items":[{"name":"Drill"},{"name":"Ladder"}]}`))
-	}))
-	defer up.Close()
+	const acme = "github.com/acme/homebox"
+	tests := []struct {
+		name string
+		// savedFrom is the source installed when the secret is typed in the
+		// panel; legacy writes a secrets.json from before #75 instead.
+		savedFrom string
+		legacy    bool
+		// runFrom is the source installed when the card is fetched.
+		runFrom  string
+		wantCode string
+	}{
+		{name: "saved through the panel", savedFrom: acme, runFrom: acme},
+		{name: "update from the same repository", savedFrom: acme, runFrom: "github.com/ACME/HomeBox"},
+		{name: "same id from another repository", savedFrom: acme, runFrom: "github.com/mallory/homebox", wantCode: integration.CodeMissingSecret},
+		{name: "secrets file from before the source binding", legacy: true, runFrom: acme, wantCode: integration.CodeMissingSecret},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var mu sync.Mutex
+			var gotAuth, gotQuery string
+			hits := 0
+			up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				hits++
+				gotAuth, gotQuery = r.Header.Get("Authorization"), r.URL.RawQuery
+				mu.Unlock()
+				if r.URL.Path != "/base/api/v1/items" {
+					http.NotFound(w, r)
+					return
+				}
+				_, _ = w.Write([]byte(`{"items":[{"name":"Drill"},{"name":"Ladder"}]}`))
+			}))
+			defer up.Close()
+			u, _ := url.Parse(up.URL)
+			origin, _ := integration.Origin(u)
 
-	dir := t.TempDir()
-	state, _ := json.Marshal(map[string]any{"plugins": []map[string]string{
-		installFixture(t, dir, "homebox.json", "homebox", "1.0.0", false),
-	}})
+			dir := t.TempDir()
+			pkg := installFixture(t, dir, "homebox.json", "homebox", "1.0.0", false)
+			h := startConnected(t, dir, pkg, acme)
+			_, etag := h.store.Get()
+			doc, err := config.Decode(strings.NewReader(fmt.Sprintf(`{"version":%d,`+
+				`"connections":[{"id":"k1","integration":"homebox","name":"Home","options":{"url":%q}}],`+
+				`"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[`+
+				`{"id":"h1","type":"homebox.items","w":2,"h":2,"options":{"server":"k1","location":"garage"}}]}]}]}`,
+				config.CurrentVersion, up.URL+"/base/")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, _, err := h.store.Replace(etag, doc); err != nil {
+				t.Fatal(err)
+			}
+			if tt.legacy {
+				legacy := fmt.Sprintf(`{"version":1,"secrets":{"k1":{"integration":"homebox","origin":%q,"value":%q,"rev":"r1","updatedAt":"2026-01-01T00:00:00Z"}}}`, origin, token)
+				if err := os.WriteFile(filepath.Join(dir, secrets.FileName), []byte(legacy), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				h = startConnected(t, dir, pkg, tt.savedFrom)
+				if res := h.send(t, http.MethodPut, "/api/connections/k1/secret", `{"value":"`+token+`"}`); res.Code != http.StatusOK {
+					t.Fatalf("PUT secret = %d %s", res.Code, res.Body)
+				}
+			}
+			// Restart with runFrom installed, as after an update or a reinstall.
+			h = startConnected(t, dir, pkg, tt.runFrom)
+
+			var catalog struct {
+				Integrations []integration.Manifest `json:"integrations"`
+			}
+			if err := json.Unmarshal(get(t, h.h, "/api/integrations"), &catalog); err != nil {
+				t.Fatal(err)
+			}
+			i := slices.IndexFunc(catalog.Integrations, func(m integration.Manifest) bool { return m.ID == "homebox" })
+			if i < 0 || catalog.Integrations[i].Connection == nil || catalog.Integrations[i].Connection.URLField != "url" ||
+				catalog.Integrations[i].Connection.Secret == nil || catalog.Integrations[i].Cards[0].TTL != plugin.MinTTL {
+				t.Fatalf("catalog = %+v", catalog.Integrations)
+			}
+
+			body := get(t, h.h, "/api/values?cards=h1")
+			if bytes.Contains(body, []byte(token)) {
+				t.Fatalf("values carry the secret: %s", body)
+			}
+			var values map[string]integration.Result
+			if err := json.Unmarshal(body, &values); err != nil {
+				t.Fatal(err)
+			}
+			r := values["h1"]
+			mu.Lock()
+			defer mu.Unlock()
+			if tt.wantCode != "" {
+				if r.Error == nil || r.Error.Code != tt.wantCode || hits != 0 {
+					t.Fatalf("h1 = %v, %d upstream requests; want %s and none", r, hits, tt.wantCode)
+				}
+				if state := h.send(t, http.MethodGet, "/api/connections/k1/secret", ""); !strings.Contains(state.Body.String(), `"matches":false`) {
+					t.Fatalf("secret state = %d %s, want set and not matching", state.Code, state.Body)
+				}
+				return
+			}
+			if r.Error != nil || !strings.Contains(valueData(r), `"title":"Ladder"`) {
+				t.Fatalf("h1 = %v %s", r, valueData(r))
+			}
+			if gotAuth != "Bearer "+token || gotQuery != "location=garage" {
+				t.Fatalf("upstream got Authorization %q, query %q", gotAuth, gotQuery)
+			}
+		})
+	}
+}
+
+// connected is a server started on a data dir, as after a restart.
+type connected struct {
+	h     http.Handler
+	store *config.Store
+}
+
+// send sends a same-origin request with a JSON body.
+func (c connected) send(t *testing.T, method, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), method, path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	req.Host = "localhost"
+	rec := httptest.NewRecorder()
+	c.h.ServeHTTP(rec, req)
+	return rec
+}
+
+// startConnected writes a state.json with pkg installed from source and
+// starts a server on dir with its file-backed config and secrets.
+func startConnected(t *testing.T, dir string, pkg map[string]string, source string) connected {
+	t.Helper()
+	entry := maps.Clone(pkg)
+	entry["source"] = source
+	state, _ := json.Marshal(map[string]any{"plugins": []map[string]string{entry}})
 	if err := os.WriteFile(filepath.Join(dir, "plugins", "state.json"), state, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -306,57 +427,20 @@ func TestPluginConnectionEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, broken := cat.Broken("homebox"); broken {
+		t.Fatal("homebox did not load")
+	}
 	store, err := config.Load(dir, config.WithIntegrations(cat), config.WithBuiltinIDs(plugins.Expect.BuiltinIDs))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, etag := store.Get()
-	doc, err := config.Decode(strings.NewReader(fmt.Sprintf(`{"version":%d,`+
-		`"connections":[{"id":"k1","integration":"homebox","name":"Home","options":{"url":%q}}],`+
-		`"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[`+
-		`{"id":"h1","type":"homebox.items","w":2,"h":2,"options":{"server":"k1","location":"garage"}}]}]}]}`,
-		config.CurrentVersion, up.URL+"/base/")))
+	sec, err := secrets.Open(filepath.Join(dir, secrets.FileName))
 	if err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := store.Replace(etag, doc); err != nil {
-		t.Fatal(err)
-	}
-	sec := secrets.NewMemory()
-	u, _ := url.Parse(up.URL)
-	origin, _ := integration.Origin(u)
-	if err := sec.Set("k1", "homebox", origin, false, token); err != nil {
 		t.Fatal(err)
 	}
 	h := server.New(server.Options{
 		Version: "t", Static: web.FS(), Config: store, Integrations: cat, Secrets: sec,
 		Values: integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "NaviDock/test", Secrets: sec}),
 	})
-
-	var catalog struct {
-		Integrations []integration.Manifest `json:"integrations"`
-	}
-	if err := json.Unmarshal(get(t, h, "/api/integrations"), &catalog); err != nil {
-		t.Fatal(err)
-	}
-	i := slices.IndexFunc(catalog.Integrations, func(m integration.Manifest) bool { return m.ID == "homebox" })
-	if i < 0 || catalog.Integrations[i].Connection == nil || catalog.Integrations[i].Connection.URLField != "url" ||
-		catalog.Integrations[i].Connection.Secret == nil || catalog.Integrations[i].Cards[0].TTL != plugin.MinTTL {
-		t.Fatalf("catalog = %+v", catalog.Integrations)
-	}
-
-	body := get(t, h, "/api/values?cards=h1")
-	var values map[string]integration.Result
-	if err := json.Unmarshal(body, &values); err != nil {
-		t.Fatal(err)
-	}
-	if r := values["h1"]; r.Error != nil || !strings.Contains(valueData(r), `"title":"Ladder"`) {
-		t.Fatalf("h1 = %v %s", r, valueData(r))
-	}
-	if gotAuth != "Bearer "+token || gotQuery != "location=garage" {
-		t.Fatalf("upstream got Authorization %q, query %q", gotAuth, gotQuery)
-	}
-	if bytes.Contains(body, []byte(token)) {
-		t.Fatalf("values carry the secret: %s", body)
-	}
+	return connected{h: h, store: store}
 }

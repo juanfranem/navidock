@@ -1,8 +1,8 @@
 // Package secrets keeps the secrets of integration connections (API keys,
 // tokens) in <data>/secrets.json, apart from the config document: written
 // atomically with mode 0600, never exported, served or logged (ADR 0019
-// Q1 = A, ADR 0023). Each secret is bound to the integration and the origin
-// it was saved for, and carries a random revision that takes part in the
+// Q1 = A, ADR 0023). Each secret is bound to the integration, its source and
+// the origin it was saved for, and carries a random revision that takes part in the
 // value cache key instead of anything derived from the value.
 package secrets
 
@@ -36,7 +36,10 @@ type Info struct {
 }
 
 type entry struct {
-	Integration string    `json:"integration"`
+	Integration string `json:"integration"`
+	// Source is integration.Secret.Source: absent for a built-in and for a
+	// secret saved before #75, which no plugin then gets.
+	Source      string    `json:"source,omitempty"`
 	Origin      string    `json:"origin"`
 	InsecureTLS bool      `json:"insecureTls,omitempty"`
 	Value       string    `json:"value"`
@@ -116,7 +119,7 @@ func (s *Store) Secret(id string) (integration.Secret, bool) {
 	if !ok {
 		return integration.Secret{}, false
 	}
-	return integration.Secret{Integration: e.Integration, Origin: e.Origin, InsecureTLS: e.InsecureTLS, Value: e.Value, Rev: e.Rev}, true
+	return integration.Secret{Integration: e.Integration, Source: e.Source, Origin: e.Origin, InsecureTLS: e.InsecureTLS, Value: e.Value, Rev: e.Rev}, true
 }
 
 // Info returns what may be shown about id's secret.
@@ -131,15 +134,22 @@ func (s *Store) Info(id string) (Info, bool) {
 // state (the values card index) is out of date.
 func (s *Store) Generation() uint64 { return s.gen.Load() }
 
-// Set stores value for connection id, bound to integration, origin and
-// whether the connection skips certificate checks, with a new revision.
+// Set stores value for connection id of a built-in integration: SetFrom
+// with no source.
 func (s *Store) Set(id, integrationID, origin string, insecureTLS bool, value string) error {
+	return s.SetFrom(id, integrationID, "", origin, insecureTLS, value)
+}
+
+// SetFrom stores value for connection id, bound to integration, its source
+// (integration.Registry.SecretSource), origin and whether the connection
+// skips certificate checks, with a new revision.
+func (s *Store) SetFrom(id, integrationID, source, origin string, insecureTLS bool, value string) error {
 	rev := make([]byte, 8)
 	if _, err := rand.Read(rev); err != nil {
 		return err
 	}
 	return s.update(func(m map[string]entry) bool {
-		m[id] = entry{Integration: integrationID, Origin: origin, InsecureTLS: insecureTLS, Value: value, Rev: hex.EncodeToString(rev), UpdatedAt: s.now().UTC()}
+		m[id] = entry{Integration: integrationID, Source: source, Origin: origin, InsecureTLS: insecureTLS, Value: value, Rev: hex.EncodeToString(rev), UpdatedAt: s.now().UTC()}
 		return true
 	})
 }

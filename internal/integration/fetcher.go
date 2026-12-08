@@ -304,7 +304,7 @@ func (f *Fetcher) start(reg *Registry, card Card) Pending {
 	if !running {
 		cl = &call{done: make(chan struct{})}
 		f.inflight[key] = cl
-		go f.run(key, spec, impl, card, secretSpecOf(reg, card.Type), cl)
+		go f.run(key, spec, impl, card, secretRuleOf(reg, card.Type), cl)
 	}
 	if e != nil && e.value != nil {
 		return done(e.result(now))
@@ -354,7 +354,7 @@ func (e *cacheEntry) result(now time.Time) Result {
 	return r
 }
 
-func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, sspec *SecretSpec, cl *call) {
+func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, sspec secretRule, cl *call) {
 	f.sem <- struct{}{}
 	value, err := f.fetch(spec, impl, card, sspec)
 	<-f.sem
@@ -394,9 +394,9 @@ func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, ss
 
 // fetch runs one Fetch under the deadline and checks what it returns. A
 // card whose connection needs a secret that is not saved, or was saved for
-// another integration or origin, fails with missing_secret before any
-// request is sent.
-func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec *SecretSpec) (v Value, err error) {
+// another integration, source or origin, fails with missing_secret before
+// any request is sent.
+func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec secretRule) (v Value, err error) {
 	integrationID, _, _ := SplitType(card.Type)
 	sec, err := f.bind(integrationID, sspec, card.Connection)
 	if err != nil {
@@ -466,14 +466,24 @@ func (f *Fetcher) env(conn *Connection, sec *boundSecret, wait time.Duration) (E
 	return Env{HTTP: clients[0], NewHTTP: newHTTP, UserAgent: f.userAgent, Now: f.now}, closeAll
 }
 
-// secretSpecOf returns the secret spec of the integration of cardType, or
-// nil when its connections take none.
-func secretSpecOf(reg *Registry, cardType string) *SecretSpec {
+// secretRule is what binding a card's secret needs from the registry: the
+// integration's secret spec (nil when its connections take none) and its
+// SecretSource (bindable false: no secret is ever sent for it).
+type secretRule struct {
+	spec     *SecretSpec
+	source   string
+	bindable bool
+}
+
+// secretRuleOf returns the secret rule of the integration of cardType.
+func secretRuleOf(reg *Registry, cardType string) secretRule {
 	id, _, _ := SplitType(cardType)
+	var rule secretRule
 	if m, _, ok := reg.Integration(id); ok && m.Connection != nil {
-		return m.Connection.Secret
+		rule.spec = m.Connection.Secret
 	}
-	return nil
+	rule.source, rule.bindable = reg.SecretSource(id)
+	return rule
 }
 
 // boundSecret is a secret and where it goes.
@@ -484,24 +494,24 @@ type boundSecret struct {
 
 // bind returns the secret conn's requests carry: nil when the integration
 // takes none, missing_secret when none is saved for conn or the saved one is
-// bound to another integration or origin (ADR 0019 Q4 = A), nil then too
-// when the secret is optional (ADR 0045).
-func (f *Fetcher) bind(integrationID string, sspec *SecretSpec, conn *Connection) (*boundSecret, error) {
-	if sspec == nil || conn == nil {
+// bound to another integration, source or origin (ADR 0019 Q4 = A, ADR 0023
+// #75), nil then too when the secret is optional (ADR 0045).
+func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) (*boundSecret, error) {
+	if rule.spec == nil || conn == nil {
 		return nil, nil
 	}
 	var missing error = &Error{Code: CodeMissingSecret}
-	if sspec.Optional {
+	if rule.spec.Optional {
 		missing = nil
 	}
-	if f.secrets == nil {
+	if f.secrets == nil || !rule.bindable {
 		return nil, missing
 	}
 	s, ok := f.secrets.Secret(conn.ID)
-	if !ok || !s.BoundTo(integrationID, *conn) {
+	if !ok || !s.BoundTo(integrationID, rule.source, *conn) {
 		return nil, missing
 	}
-	return &boundSecret{spec: *sspec, secret: s}, nil
+	return &boundSecret{spec: *rule.spec, secret: s}, nil
 }
 
 // secretTransport adds a secret to every request, and every redirect hop,
@@ -660,7 +670,7 @@ func (f *Fetcher) Refresh(reg *Registry, card Card) Pending {
 	}
 	cl := &call{done: make(chan struct{})}
 	f.inflight[key] = cl
-	go f.run(key, spec, impl, card, secretSpecOf(reg, card.Type), cl)
+	go f.run(key, spec, impl, card, secretRuleOf(reg, card.Type), cl)
 	return Pending{cl}
 }
 
@@ -685,7 +695,7 @@ func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastRe
 // caller's. It returns nil when the upstream accepted the action.
 func (f *Fetcher) Act(ctx context.Context, reg *Registry, card Card, actor Actor, target, action string) (info *ErrorInfo) {
 	integrationID, _, _ := SplitType(card.Type)
-	sec, err := f.bind(integrationID, secretSpecOf(reg, card.Type), card.Connection)
+	sec, err := f.bind(integrationID, secretRuleOf(reg, card.Type), card.Connection)
 	if err != nil {
 		return errorInfo(err, f.now())
 	}
