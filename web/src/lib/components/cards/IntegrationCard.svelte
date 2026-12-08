@@ -14,6 +14,7 @@
 	import {
 		actionErrorKey,
 		errorKey,
+		failureCurrent,
 		errorParams,
 		listTitle,
 		percent,
@@ -128,9 +129,16 @@
 	const actions = $derived(editMode.editor ? undefined : result?.actions);
 	let busy = $state<string | null>(null);
 	let coolingDown = $state(false);
-	let failure = $state<{ target: string; code: string; status?: number } | null>(null);
+	let failure = $state<{
+		target: string;
+		code: string;
+		status?: number;
+		fetchedAt: string | null;
+	} | null>(null);
+	// Shown for 5 s, until the next act(), or until the card's value is
+	// fetched again; a poll serving the same value does not clear it.
 	const rowError = $derived(
-		failure
+		failure && failureCurrent(failure.fetchedAt, result)
 			? {
 					target: failure.target,
 					text: $t(actionErrorKey(failure.code), {
@@ -146,15 +154,6 @@
 		clearTimeout(coolTimer);
 		clearTimeout(errorTimer);
 	});
-	// A new value clears the last action's error.
-	let shown: unknown = undefined;
-	$effect(() => {
-		if (result !== shown) {
-			shown = result;
-			failure = null;
-		}
-	});
-
 	async function act(target: string, action: ActionName) {
 		if (busy || coolingDown) return;
 		busy = target;
@@ -168,7 +167,12 @@
 			if (out.result) valuesState.results[card.id] = out.result;
 			return;
 		}
-		failure = { target, code: out.code, status: out.status };
+		failure = {
+			target,
+			code: out.code,
+			status: out.status,
+			fetchedAt: result?.fetchedAt ?? null
+		};
 		clearTimeout(errorTimer);
 		errorTimer = setTimeout(() => (failure = null), 5000);
 		// Signed out meanwhile: reload the session, which shows the login button.

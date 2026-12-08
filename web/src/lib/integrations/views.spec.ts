@@ -12,6 +12,7 @@ import {
 	conditionKey,
 	errorKey,
 	errorParams,
+	failureCurrent,
 	levelKey,
 	listTitle,
 	percent,
@@ -249,5 +250,22 @@ describe('weekday', () => {
 	it('names the calendar day in any time zone', () => {
 		expect(weekday('2026-01-01', 'en')).toBe('Thu');
 		expect(weekday('bad', 'en')).toBe('bad');
+	});
+});
+
+describe('failureCurrent', () => {
+	it('keeps an action error while polls serve the same value', () => {
+		const at = '2026-12-07T10:00:00Z';
+		// A poll rebuilds the result object but keeps fetchedAt.
+		expect(failureCurrent(at, { fetchedAt: at })).toBe(true);
+		expect(failureCurrent(at, { ...{ fetchedAt: at } })).toBe(true);
+		expect(failureCurrent(null, undefined)).toBe(true);
+	});
+
+	it('drops it once the value is fetched again', () => {
+		expect(failureCurrent('2026-12-07T10:00:00Z', { fetchedAt: '2026-12-07T10:00:15Z' })).toBe(
+			false
+		);
+		expect(failureCurrent(null, { fetchedAt: '2026-12-07T10:00:15Z' })).toBe(false);
 	});
 });

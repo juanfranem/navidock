@@ -267,3 +267,15 @@ export function weekday(date: string, locale: string): string {
 	const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
 	return new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(d);
 }
+
+/**
+ * Whether a failed card action's message still belongs to what the card
+ * shows: true until the card's value is fetched again (a new fetchedAt). Polls
+ * rebuild the results but serve the same fetchedAt while the value is cached.
+ */
+export function failureCurrent(
+	fetchedAt: string | null,
+	result: { fetchedAt: string | null } | undefined
+): boolean {
+	return (result?.fetchedAt ?? null) === fetchedAt;
+}
