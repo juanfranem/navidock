@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-// TTL limits (ADR 0016).
+// TTL limits (ADR 0016; the 30 s floor for live cards is ADR 0026).
 const (
-	MinTTL = 5 * time.Minute
+	MinTTL = 30 * time.Second
 	MaxTTL = 24 * time.Hour
 )
 
@@ -18,7 +18,7 @@ var (
 	manifestIDPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,30}$`)
 	cardNamePattern   = regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`)
 	fieldKeyPattern   = regexp.MustCompile(`^[a-z][a-zA-Z0-9]{0,31}$`)
-	views             = []string{"list", "forecast"}
+	views             = []string{"list", "forecast", "progress"}
 	locales           = []string{"en", "es"}
 )
 

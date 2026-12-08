@@ -223,6 +223,19 @@ func TestMapping(t *testing.T) {
 				{"date": "2026-12-08", "condition": "clear", "min": 1, "max": 9}]}}`,
 		},
 		{
+			name: "progress view", view: "progress", response: "downloads.json",
+			data: `{"items": {"each": "/jobs", "max": 10, "title": "/name", "subtitle": "/client", "url": "/page",
+				"summary": {"concat": ["/status"]}, "progress": "/pct",
+				"state": {"path": "/status", "map": {"downloading": "active", "complete": "done"}},
+				"eta": {"path": "/ends", "type": "time"}}}`,
+			stat: `{"value": {"count": "/jobs"}}`,
+			want: `{"stat": {"value": "4"}, "data": {"items": [
+				{"title": "harbor.lights.s02e05.mkv", "subtitle": "qBittorrent", "url": "https://downloads.lan/jobs/1",
+					"summary": "downloading", "progress": 42, "state": "active", "eta": "2026-12-07T20:30:00Z"},
+				{"title": "quiet.tides.flac", "subtitle": "SABnzbd", "summary": "complete", "progress": 100, "state": "done"},
+				{"title": "paper.planets.iso", "summary": "stalled"}]}}`,
+		},
+		{
 			name: "missing array", view: "list", response: "mapping.json",
 			data: `{"items": {"each": "/nothing", "title": "/name"}}`,
 			stat: `{"value": "/nothing"}`,

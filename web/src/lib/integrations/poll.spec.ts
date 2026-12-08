@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board } from '#lib/config/types.js';
 import type { VisibilitySource } from '#lib/status/poller.js';
-import { integrationIds, pollValues, type ValuesSink } from './poll.js';
+import { boardTtls, integrationIds, pollInterval, pollValues, type ValuesSink } from './poll.js';
 
 class FakeDoc extends EventTarget implements VisibilitySource {
 	visibilityState: DocumentVisibilityState = 'visible';
@@ -32,6 +32,55 @@ const flush = async () => {
 describe('integrationIds', () => {
 	it('keeps cards whose type the catalog knows', () => {
 		expect(integrationIds(board, (t) => t.startsWith('demo.'))).toEqual(['n', 'w']);
+	});
+});
+
+describe('pollInterval (ADR 0026)', () => {
+	it.each([
+		[[], 60_000],
+		[[600, 1800], 60_000],
+		[[60], 60_000],
+		[[600, 45], 45_000],
+		[[30, 600], 30_000],
+		[[10], 30_000],
+		[[0, -5, Number.NaN], 60_000]
+	])('ttls %j → %i ms', (ttls, want) => {
+		expect(pollInterval(ttls)).toBe(want);
+	});
+});
+
+describe('boardTtls', () => {
+	it('lists the TTL of every card type the catalog knows', () => {
+		const ttl: Record<string, number> = { 'demo.news': 600, 'demo.weather': 30 };
+		expect(boardTtls(board, (t) => ttl[t])).toEqual([600, 30]);
+	});
+});
+
+describe('pollValues', () => {
+	it('polls at the given interval', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+		try {
+			const fetcher = vi.fn(() => Promise.resolve(new Response(JSON.stringify({}))));
+			const stop = pollValues(
+				['n'],
+				{ results: {}, failed: false },
+				{
+					fetcher,
+					doc: new FakeDoc(),
+					interval: pollInterval([30]),
+					now: Date.now
+				}
+			);
+			await flush();
+			vi.advanceTimersByTime(30_000);
+			await flush();
+			vi.advanceTimersByTime(30_000);
+			await flush();
+			expect(fetcher).toHaveBeenCalledTimes(3);
+			stop();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 

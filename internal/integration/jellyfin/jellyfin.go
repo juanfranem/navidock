@@ -1,5 +1,5 @@
-// Package jellyfin is the built-in "Jellyfin" integration (M5a): the newest
-// items of a Jellyfin server. The API key is a connection secret the host
+// Package jellyfin is the built-in "Jellyfin" integration: the newest
+// items of a Jellyfin server (M5a) and what it is playing now (M5b). The API key is a connection secret the host
 // injects as `Authorization: MediaBrowser Token="…"` (ADR 0023, ADR 0025);
 // this package never sees it.
 package jellyfin
@@ -34,7 +34,7 @@ func New() Jellyfin { return Jellyfin{} }
 func (Jellyfin) Manifest() integration.Manifest {
 	one, most := 1, maxLimit
 	return integration.Manifest{
-		ID: "jellyfin", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "jellyfin", Version: "1.1.0", Contract: integration.ContractVersion,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{
@@ -64,39 +64,54 @@ func (Jellyfin) Manifest() integration.Manifest {
 				{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &most,
 					Default: json.RawMessage(strconv.Itoa(defaultLimit))},
 			},
+		}, {
+			// Live (ADR 0026): playback changes within seconds.
+			Type: "jellyfin.now-playing", LabelKey: "nowPlaying", View: "progress", Stat: true,
+			TTL: 30 * time.Second, W: 2, H: 2,
+			Fields: []integration.Field{
+				{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", Required: true},
+				{Key: "showUsers", Type: integration.FieldBoolean, LabelKey: "showUsers", HelpKey: "showUsersHelp",
+					Default: json.RawMessage("false")},
+			},
 		}},
 		I18n: map[string]map[string]string{
 			"en": {
-				"connection":   "Jellyfin server",
-				"url":          "Server address",
-				"urlHelp":      "The address you open Jellyfin at, e.g. http://192.168.1.10:8096 or https://media.example.com/jellyfin.",
-				"key":          "API key",
-				"keyHelp":      "In Jellyfin: Dashboard → API Keys → add a key named NaviDock. The key has administrator rights; NaviDock only reads.",
-				"latest":       "Jellyfin: recently added",
-				"server":       "Jellyfin server",
-				"kind":         "Show",
-				"cardHelp":     "Shows the whole server's newest items (not a single user's).",
-				"kindAll":      "Movies, episodes and albums",
-				"kindMovies":   "Movies",
-				"kindEpisodes": "Episodes",
-				"kindAlbums":   "Music albums",
-				"limit":        "Items shown",
+				"connection":    "Jellyfin server",
+				"url":           "Server address",
+				"urlHelp":       "The address you open Jellyfin at, e.g. http://192.168.1.10:8096 or https://media.example.com/jellyfin.",
+				"key":           "API key",
+				"keyHelp":       "In Jellyfin: Dashboard → API Keys → add a key named NaviDock. The key has administrator rights; NaviDock only reads.",
+				"latest":        "Jellyfin: recently added",
+				"server":        "Jellyfin server",
+				"kind":          "Show",
+				"cardHelp":      "Shows the whole server's newest items (not a single user's).",
+				"kindAll":       "Movies, episodes and albums",
+				"kindMovies":    "Movies",
+				"kindEpisodes":  "Episodes",
+				"kindAlbums":    "Music albums",
+				"limit":         "Items shown",
+				"nowPlaying":    "Jellyfin: now playing",
+				"showUsers":     "Show user and device names",
+				"showUsersHelp": "Off: only the app is shown (e.g. Android TV). Turn on only if everyone who sees this board may see who is watching what.",
 			},
 			"es": {
-				"connection":   "Servidor Jellyfin",
-				"url":          "Dirección del servidor",
-				"urlHelp":      "La dirección con la que abres Jellyfin, p. ej. http://192.168.1.10:8096 o https://media.example.com/jellyfin.",
-				"key":          "Clave de la API",
-				"keyHelp":      "En Jellyfin: Panel de control → Claves API → añade una clave llamada NaviDock. La clave tiene permisos de administrador; NaviDock solo lee.",
-				"latest":       "Jellyfin: añadido recientemente",
-				"server":       "Servidor Jellyfin",
-				"kind":         "Mostrar",
-				"cardHelp":     "Muestra lo más nuevo de todo el servidor (no de un usuario concreto).",
-				"kindAll":      "Películas, episodios y álbumes",
-				"kindMovies":   "Películas",
-				"kindEpisodes": "Episodios",
-				"kindAlbums":   "Álbumes de música",
-				"limit":        "Elementos mostrados",
+				"connection":    "Servidor Jellyfin",
+				"url":           "Dirección del servidor",
+				"urlHelp":       "La dirección con la que abres Jellyfin, p. ej. http://192.168.1.10:8096 o https://media.example.com/jellyfin.",
+				"key":           "Clave de la API",
+				"keyHelp":       "En Jellyfin: Panel de control → Claves API → añade una clave llamada NaviDock. La clave tiene permisos de administrador; NaviDock solo lee.",
+				"latest":        "Jellyfin: añadido recientemente",
+				"server":        "Servidor Jellyfin",
+				"kind":          "Mostrar",
+				"cardHelp":      "Muestra lo más nuevo de todo el servidor (no de un usuario concreto).",
+				"kindAll":       "Películas, episodios y álbumes",
+				"kindMovies":    "Películas",
+				"kindEpisodes":  "Episodios",
+				"kindAlbums":    "Álbumes de música",
+				"limit":         "Elementos mostrados",
+				"nowPlaying":    "Jellyfin: reproduciendo ahora",
+				"showUsers":     "Mostrar nombres de usuario y dispositivo",
+				"showUsersHelp": "Desactivado: solo se muestra la aplicación (p. ej. Android TV). Actívalo solo si todos los que ven este tablero pueden saber quién ve qué.",
 			},
 		},
 	}
@@ -111,8 +126,9 @@ var includeTypes = map[string]string{
 }
 
 type options struct {
-	Kind  string `json:"kind"`
-	Limit int    `json:"limit"`
+	Kind      string `json:"kind"`
+	Limit     int    `json:"limit"`
+	ShowUsers bool   `json:"showUsers"`
 }
 
 type connOptions struct {
@@ -142,11 +158,17 @@ func baseURL(c *integration.Connection) (*url.URL, error) {
 	return u, nil
 }
 
-// Fetch implements integration.Integration: the server's newest items.
+// Fetch implements integration.Integration.
 func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
 	var o options
 	err := json.Unmarshal(card.Options, &o)
 	base, berr := baseURL(card.Connection)
+	if card.Type == "jellyfin.now-playing" {
+		if err != nil || berr != nil {
+			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}
+		}
+		return nowPlaying(ctx, env, base, o.ShowUsers)
+	}
 	if o.Kind == "" {
 		o.Kind = defaultKind
 	}
@@ -181,6 +203,31 @@ func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integratio
 		return integration.Value{}, err
 	}
 	return integration.Value{Data: data}, nil
+}
+
+// nowPlaying is the server's sessions that play something (ADR 0025
+// Decision 2): GET /Sessions with the key alone, no user needed.
+func nowPlaying(ctx context.Context, env integration.Env, base *url.URL, showUsers bool) (integration.Value, error) {
+	u := base.JoinPath("Sessions")
+	u.RawQuery = url.Values{"activeWithinSeconds": {"960"}}.Encode()
+	body, err := get(ctx, env, u.String())
+	if err != nil {
+		return integration.Value{}, err
+	}
+	now := time.Now
+	if env.Now != nil {
+		now = env.Now
+	}
+	d, err := parseSessions(body, base, showUsers, now())
+	if err != nil {
+		return integration.Value{}, err
+	}
+	data, err := json.Marshal(d)
+	if err != nil {
+		return integration.Value{}, err
+	}
+	// The stat label stays empty: the UI shows the card's name (ADR 0024).
+	return integration.Value{Data: data, Stat: &integration.Stat{Value: strconv.Itoa(len(d.Items))}}, nil
 }
 
 // TestConnection implements integration.ConnectionTester: GET /System/Info,

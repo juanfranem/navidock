@@ -663,3 +663,24 @@ func TestNewHTTPClientsAreIndependent(t *testing.T) {
 		t.Fatalf("error %+v", res.Error)
 	}
 }
+
+func TestBackOff(t *testing.T) {
+	tests := []struct {
+		n    int
+		ttl  time.Duration
+		want time.Duration
+	}{
+		{1, time.Hour, 5 * time.Minute},
+		{2, time.Hour, 10 * time.Minute},
+		{3, time.Hour, 20 * time.Minute},
+		{5, time.Hour, time.Hour},
+		// A live card keeps the 5 min floor after an error instead of its 30 s TTL.
+		{1, 30 * time.Second, 5 * time.Minute},
+		{3, 30 * time.Second, 5 * time.Minute},
+	}
+	for _, tt := range tests {
+		if got := backOff(tt.n, tt.ttl); got != tt.want {
+			t.Errorf("backOff(%d, %v) = %v, want %v", tt.n, tt.ttl, got, tt.want)
+		}
+	}
+}

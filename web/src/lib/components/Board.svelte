@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getStatus } from '#lib/api/status.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
-	import { integrationIds, pollValues } from '#lib/integrations/poll.js';
+	import { boardTtls, integrationIds, pollInterval, pollValues } from '#lib/integrations/poll.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
 	import { boardColumns } from '#lib/config/layout.js';
 	import { startPolling } from '#lib/status/poller.js';
@@ -49,9 +49,15 @@
 		integrationIds(board, (type) => catalogState.polls(type)).join(',')
 	);
 
+	// Faster while a live card is on the board (ADR 0026); a number, so the
+	// poll restarts only when the interval really changes.
+	const interval = $derived(
+		pollInterval(boardTtls(board, (type) => catalogState.lookup(type)?.spec.ttlSec))
+	);
+
 	$effect(() => {
 		if (integrationKey === '') return;
-		return pollValues(integrationKey.split(','), valuesState);
+		return pollValues(integrationKey.split(','), valuesState, { interval });
 	});
 </script>
 

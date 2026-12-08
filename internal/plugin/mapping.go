@@ -33,7 +33,7 @@ type viewShape struct {
 	arrays []arraySpec
 }
 
-// shapes are the view data shapes (ADR 0017) with their array limits.
+// shapes are the view data shapes (ADR 0017, ADR 0024) with their array limits.
 var shapes = map[string]viewShape{
 	"list": {arrays: []arraySpec{{name: "items", max: 50, fields: []outField{
 		{name: "title", required: true}, {name: "url"}, {name: "source"}, {name: "time"}, {name: "summary"},
@@ -46,6 +46,10 @@ var shapes = map[string]viewShape{
 			{name: "precipProb", kind: kInt},
 		}}},
 	},
+	"progress": {arrays: []arraySpec{{name: "items", max: 50, fields: []outField{
+		{name: "title", required: true}, {name: "subtitle"}, {name: "summary"}, {name: "url"},
+		{name: "progress", kind: kInt}, {name: "state"}, {name: "eta"},
+	}}}},
 }
 
 // statShape is integration.Stat.

@@ -10,6 +10,27 @@ export function integrationIds(board: Board, known: (type: string) => boolean): 
 		.map((c) => c.id);
 }
 
+/** TTLs in seconds of the board's integration cards whose type `ttlOf` knows. */
+export function boardTtls(board: Board, ttlOf: (type: string) => number | undefined): number[] {
+	return board.sections
+		.flatMap((s) => s.cards)
+		.map((c) => ttlOf(c.type))
+		.filter((t): t is number => t !== undefined);
+}
+
+const MIN_INTERVAL_S = 30;
+const MAX_INTERVAL_S = 60;
+
+/**
+ * How often the board polls /api/values (ADR 0026): every 60 s, or faster
+ * — down to 30 s — while it shows a live card whose TTL is under a minute.
+ */
+export function pollInterval(ttls: number[]): number {
+	const valid = ttls.filter((t) => Number.isFinite(t) && t > 0);
+	const smallest = Math.min(MAX_INTERVAL_S, ...valid);
+	return Math.max(MIN_INTERVAL_S, smallest) * 1000;
+}
+
 /** Where polled values go; `failed` is set while /api/values itself fails. */
 export interface ValuesSink {
 	results: ValueMap;

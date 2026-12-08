@@ -27,6 +27,7 @@ Consequences: "latest" is not grouped by series (several new episodes of one sho
 
 ## Decision 3 — Now playing hides user names unless the card asks for them
 Now playing lists sessions of every user. Dashboards are often visible to guests (ADR 0013 Q1) or shown on a wall tablet. The `jellyfin.nowPlaying` card has a boolean `showUsers` option, **default off**: off → subtitle is the client name ("Jellyfin Web", "Android TV"); on → "user · device". Device names can contain a person's name, so they are shown only with `showUsers` on.
+(M5b: the card type is spelled `jellyfin.now-playing`, since card names are lowercase with hyphens per ADR 0014; with `showUsers` off the names are left out of the value, not only hidden.)
 
 ## Decision 4 — Paths, links and compatibility
 - The connection URL may carry a sub-path; requests are `base + "/Items"` etc. with the trailing slash trimmed and any query or fragment of the URL ignored. The secret binding stays per origin (ADR 0019 Q4): two Jellyfin paths on one origin are the same server.
