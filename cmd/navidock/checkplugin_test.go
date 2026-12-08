@@ -67,6 +67,10 @@ func TestRunCheckPlugin(t *testing.T) {
 		{"runtime problems", brokenExample(t, func(d map[string]any) {
 			card(d)["fetch"].(map[string]any)["url"] = "https://evil.example/{{options.list}}"
 		}), 1, "manifest.cards[0].fetch.url: host_not_permitted\n"},
+		// A key with terminal escape codes must not reach the terminal as is.
+		{"control characters in a key", brokenExample(t, func(d map[string]any) {
+			d["\x1b[2K\rok weather 1.0.0"] = true
+		}), 1, "unknown_field\n"},
 		{"not JSON", writeTemp(t, []byte("{")), 1, "invalid_json\n"},
 		{"too large", writeTemp(t, []byte(`{"x":"`+strings.Repeat("a", 256<<10)+`"}`)), 1, "too_large\n"},
 	}
@@ -89,6 +93,22 @@ func TestRunCheckPluginMissingFile(t *testing.T) {
 	t.Cleanup(func() { stdout = os.Stdout })
 	code := run(context.Background(), []string{"-check-plugin", filepath.Join(t.TempDir(), "nope.json")}, noEnv, &stderr)
 	if code != 1 || out.String() != "" || !strings.Contains(stderr.String(), "nope.json") {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, out.String(), stderr.String())
+	}
+}
+
+// An empty value (an unset shell variable) is still check mode: exit 1,
+// never a server start on the data dir.
+func TestRunCheckPluginEmptyPath(t *testing.T) {
+	blocker := filepath.Join(t.TempDir(), "data")
+	if err := os.WriteFile(blocker, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out, stderr strings.Builder
+	stdout = &out
+	t.Cleanup(func() { stdout = os.Stdout })
+	code := run(context.Background(), []string{"-check-plugin", "", "-data", blocker, "-addr", "127.0.0.1:0"}, noEnv, &stderr)
+	if code != 1 || out.String() != "" || !strings.Contains(stderr.String(), "check-plugin:") {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, out.String(), stderr.String())
 	}
 }

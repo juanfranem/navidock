@@ -63,6 +63,48 @@ func TestBuiltinsOnlyKeysAreRefused(t *testing.T) {
 	}
 }
 
+// The refusal checks the decoded manifest, so key case does not get around it
+// (encoding/json matches keys case-insensitively), and import is refused on
+// connection fields too.
+func TestBuiltinsOnlyKeysIgnoreCase(t *testing.T) {
+	tests := []struct {
+		name string
+		edit func(m map[string]any)
+		path string
+	}{
+		{"Private", func(m map[string]any) { m["Private"] = true }, "manifest.private"},
+		{"TESTABLE", func(m map[string]any) { addConnectionTo(m)["TESTABLE"] = true }, "manifest.connection.testable"},
+		{"import on a connection field", func(m map[string]any) {
+			addConnectionTo(m)["fields"].([]any)[0].(map[string]any)["Import"] = "youtube-takeout"
+		}, "manifest.connection.fields[0].import"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var doc map[string]any
+			if err := json.Unmarshal(readExample(t, "public-api.json"), &doc); err != nil {
+				t.Fatal(err)
+			}
+			tt.edit(doc["manifest"].(map[string]any))
+			data, err := json.Marshal(doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = Parse(data, declarativeExpect("example/navidock-public-api", "1.0.0"))
+			want := Problem{Path: tt.path, Code: CodeUnsupportedFeature}
+			for _, p := range problemsOf(t, err) {
+				if p == want {
+					return
+				}
+			}
+			t.Fatalf("problems = %v, want %v", err, want)
+		})
+	}
+}
+
+func addConnectionTo(m map[string]any) map[string]any {
+	return addConnection(map[string]any{"manifest": m})
+}
+
 func firstCard(d map[string]any) map[string]any {
 	return d["manifest"].(map[string]any)["cards"].([]any)[0].(map[string]any)
 }

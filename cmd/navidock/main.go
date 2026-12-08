@@ -105,7 +105,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		}
 		return 0
 	}
-	if *f.checkPlugin != "" {
+	// Check mode when the flag is given at all: an empty value (an unset
+	// shell variable) is a read error, never a server start.
+	checking := false
+	fs.Visit(func(fl *flag.Flag) { checking = checking || fl.Name == "check-plugin" })
+	if checking {
 		return checkPlugin(*f.checkPlugin, *f.authHeader, stdout, stderr)
 	}
 	addr, dataDir, allowedHosts, authHeader := f.addr, f.dataDir, f.allowedHosts, f.authHeader

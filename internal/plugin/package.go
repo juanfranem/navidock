@@ -170,6 +170,10 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	}
 	slices.Sort(keys)
 	for _, k := range keys {
+		// Only plain names go into a path: it is printed (UI, -check-plugin).
+		if !pathKey.MatchString(k) {
+			k = ""
+		}
 		add(k, CodeUnknownField)
 	}
 	source, err := ParseSource(expect.Source)

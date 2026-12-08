@@ -377,6 +377,10 @@ var limitCell = regexp.MustCompile(`^(\d+)\s*(KiB|MiB|min|h|characters)?\b`)
 
 // TestReferenceLimits: AC5, each number of ref:limits is the constant's.
 func TestReferenceLimits(t *testing.T) {
+	// Plugin cards are clamped by both floors; the docs state one number.
+	if MinTTL != integration.MinTTL {
+		t.Fatalf("plugin.MinTTL %v != integration.MinTTL %v", MinTTL, integration.MinTTL)
+	}
 	want := map[string]int64{
 		AssetName:           MaxSize,
 		"fetch":             maxFetchBlock,

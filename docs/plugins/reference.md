@@ -2,7 +2,7 @@
 
 Every key, view field, limit and problem code of a `navidock-plugin.json` package, format 1, contract 1. The [author guide](README.md) explains how they fit together; the [examples](examples/) are complete packages.
 
-These tables are checked against NaviDock's code by its test suite (`internal/plugin/reference_test.go`): a key, limit or code that is not listed here does not exist, and everything listed here is what the loader accepts. Keys are case-sensitive. Unknown keys are refused at the top level of the package, in `permissions`, in `fetch` blocks and in mappings, and ignored inside `manifest`: do not rely on that, a later contract may give them a meaning.
+These tables are checked against NaviDock's code by its test suite (`internal/plugin/reference_test.go`): a key, limit or code that is not listed here does not exist, and everything listed here is what the loader accepts. Write keys exactly as listed: outside `manifest` they are case-sensitive; inside it a key in another letter case may be accepted, so do not rely on that. Unknown keys are refused at the top level of the package, in `permissions`, in `fetch` blocks and in mappings, and ignored inside `manifest`: do not rely on that, a later contract may give them a meaning.
 
 ## Package envelope
 

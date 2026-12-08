@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strconv"
 
 	"github.com/juanfranem/navidock/internal/integration/builtin"
 	"github.com/juanfranem/navidock/internal/plugin"
@@ -43,7 +44,7 @@ func checkPlugin(path, authHeader string, out, stderr io.Writer) int {
 	var perr *plugin.Error
 	switch {
 	case err == nil:
-		_, _ = fmt.Fprintf(out, "ok %s %s\n", pkg.Manifest.ID, pkg.Version)
+		_, _ = fmt.Fprintln(out, printable("ok "+pkg.Manifest.ID+" "+pkg.Version))
 		return 0
 	case errors.As(err, &perr):
 		lines := make([]string, 0, len(perr.Problems))
@@ -52,7 +53,7 @@ func checkPlugin(path, authHeader string, out, stderr io.Writer) int {
 			if p.Path != "" {
 				line = p.Path + ": " + p.Code
 			}
-			lines = append(lines, line)
+			lines = append(lines, printable(line))
 		}
 		slices.Sort(lines)
 		for _, l := range slices.Compact(lines) {
@@ -62,6 +63,17 @@ func checkPlugin(path, authHeader string, out, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "check-plugin:", err)
 	}
 	return 1
+}
+
+// printable returns s, or s quoted when it holds a character that is not
+// printable: a package from someone else must not send terminal escape codes.
+func printable(s string) string {
+	for _, r := range s {
+		if !strconv.IsPrint(r) {
+			return strconv.Quote(s)
+		}
+	}
+	return s
 }
 
 // readPackage reads at most plugin.MaxSize+1 bytes of the file, so Parse

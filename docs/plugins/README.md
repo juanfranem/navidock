@@ -311,7 +311,7 @@ Run `navidock -check-plugin navidock-plugin.json` first. The most common problem
 | You see | Change |
 |---|---|
 | `invalid_json` | The file is not valid JSON (a trailing comma, a missing quote), or a value has the wrong type at that path. |
-| `unknown_field` | A misspelt key (keys are case-sensitive), or a key at the wrong level. |
+| `unknown_field` | A misspelt key (write keys exactly as listed), or a key at the wrong level. |
 | `missing_label` | Add the text to `manifest.i18n.en`. |
 | `version_mismatch` | The release tag and `manifest.version` differ. |
 | `host_not_permitted` | Add the `url` host to `permissions.hosts`, or start the url with a `url` field. |
