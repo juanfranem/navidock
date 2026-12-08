@@ -10,16 +10,26 @@ import (
 	"sync"
 
 	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/secrets"
 )
 
 // configHandler serves GET/HEAD/PUT /api/config (ADR 0005). A saved
-// document drops the secrets of the connections it no longer has.
-func configHandler(store *config.Store, sec *secrets.Store, writes *sync.Mutex) http.HandlerFunc {
+// document drops the secrets of the connections it no longer has. Callers
+// without write access get the redacted guestConfig (ADR 0049).
+func configHandler(store *config.Store, cat *integration.Catalog, sec *secrets.Store, writes *sync.Mutex, canWrite func(*http.Request) bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
 			body, etag := store.Get()
+			if !canWrite(r) {
+				var err error
+				if body, etag, err = guestConfig(body, cat.Current()); err != nil {
+					slog.Error("redacting config", "err", err)
+					writeError(w, http.StatusInternalServerError, "internal", nil)
+					return
+				}
+			}
 			if r.Method == http.MethodHead {
 				body = nil
 			}
