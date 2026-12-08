@@ -1,15 +1,24 @@
 <script lang="ts">
 	import { safeHref } from '#lib/config/links.js';
+	import { remoteImagesBlocked } from '#lib/config/remoteImages.js';
 	import { locale } from '#lib/i18n/index.js';
 	import { relativeTime, type ListItem } from '#lib/integrations/views.js';
 	import LevelIcon from './LevelIcon.svelte';
 
-	/** The `list` view (ADR 0017); everything is rendered as text. */
+	/**
+	 * The `list` view (ADR 0017); everything is rendered as text, plus a
+	 * YouTube thumbnail per item (M7e) only while remote images are allowed:
+	 * otherwise no <img> exists, so nothing is requested.
+	 */
 	let {
 		items,
 		now,
 		titleOf = (item) => item.title
 	}: { items: ListItem[]; now: number; titleOf?: (item: ListItem) => string } = $props();
+
+	const blockRemote = $derived(remoteImagesBlocked());
+	/** Thumbnails that failed to load; their rows fall back to text only. */
+	let failed = $state<Record<string, true>>({});
 </script>
 
 <ul class="list">
@@ -17,25 +26,41 @@
 		{@const href = item.url ? safeHref(item.url) : undefined}
 		{@const when = item.time ? relativeTime(item.time, now, $locale) : ''}
 		{@const title = titleOf(item)}
-		<li data-level={item.level}>
-			<div class="head">
-				{#if item.level}<LevelIcon level={item.level} />{/if}
-				{#if href}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the feed, not an app route -->
-					<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>{title}</a>
-				{:else}
-					<span class="title" title={item.summary}>{title}</span>
+		{@const image = !blockRemote && item.image && !failed[item.image] ? item.image : undefined}
+		<li data-level={item.level} class:has-image={image}>
+			{#if image}
+				<img
+					class="thumb"
+					src={image}
+					alt=""
+					loading="lazy"
+					width="96"
+					height="54"
+					onerror={() => (failed[image] = true)}
+				/>
+			{/if}
+			<div class="text">
+				<div class="head">
+					{#if item.level}<LevelIcon level={item.level} />{/if}
+					{#if href}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the feed, not an app route -->
+						<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>
+							{title}
+						</a>
+					{:else}
+						<span class="title" title={item.summary}>{title}</span>
+					{/if}
+				</div>
+				{#if item.source || when}
+					<span class="meta">
+						{item.source ?? ''}{item.source && when ? ' · ' : ''}{#if item.time && when}<time
+								datetime={item.time}
+							>
+								{when}
+							</time>{/if}
+					</span>
 				{/if}
 			</div>
-			{#if item.source || when}
-				<span class="meta">
-					{item.source ?? ''}{item.source && when ? ' · ' : ''}{#if item.time && when}<time
-							datetime={item.time}
-						>
-							{when}
-						</time>{/if}
-				</span>
-			{/if}
 		</li>
 	{/each}
 </ul>
@@ -48,8 +73,19 @@
 		padding: 0;
 		list-style: none;
 		font-size: 0.875rem;
+		/* Thumbnails follow the list's own width, not the window's. */
+		container-type: inline-size;
 	}
 	li {
+		display: grid;
+		min-width: 0;
+	}
+	li.has-image {
+		grid-template-columns: 96px minmax(0, 1fr);
+		gap: 0.5rem;
+		align-items: start;
+	}
+	.text {
 		display: grid;
 		gap: 0.125rem;
 		min-width: 0;
@@ -62,6 +98,23 @@
 	}
 	.head > :global(.level) {
 		margin-top: 0.15rem;
+	}
+	.thumb {
+		display: block;
+		width: 96px;
+		height: 54px;
+		border-radius: 0.25rem;
+		background: var(--border);
+		object-fit: cover;
+	}
+	/* Too narrow for a thumbnail and a readable title: text only. */
+	@container (max-width: 16rem) {
+		li.has-image {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.thumb {
+			display: none;
+		}
 	}
 	a,
 	.title {

@@ -15,6 +15,7 @@ const (
 var (
 	channelIDPattern  = regexp.MustCompile(`^UC[A-Za-z0-9_-]{22}$`)
 	playlistIDPattern = regexp.MustCompile(`^(PL|UU|OL)[A-Za-z0-9_-]{10,64}$`)
+	videoIDPattern    = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 	youtubeHosts      = map[string]bool{"youtube.com": true, "www.youtube.com": true, "m.youtube.com": true}
 )
 

@@ -36,8 +36,8 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M5b | Media: Jellyfin now playing, `progress` view & live cards | M5a | done |
 | M5c | Media: Jellyfin libraries & `counts` view | M5a | done |
 | M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | done |
-| M5e | Media: Radarr & Lidarr | M5d | todo |
-| M5f | Media: Prowlarr & Bazarr | M5c, M5d | todo |
+| M5e | Media: Radarr & Lidarr | M5d | done |
+| M5f | Media: Prowlarr & Bazarr | M5c, M5d | done |
 | M6a | Home: Home Assistant entities (read-only) | M4d3 | done |
 | M6b | Home: Home Assistant toggles & actions 🔒 | M6a | todo |
 | M6c | Home: Frigate connection & events 🔒 | M6a | done |
@@ -47,7 +47,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M7b | Unraid: connection, status view & array card 🔒 | M4d3 | done |
 | M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | done |
 | M7d | Unraid: start/stop containers & VMs 🔒🏛 | M6b, M7c | todo |
-| M7e | YouTube: thumbnails 🔒 | M7a | todo |
+| M7e | YouTube: thumbnails 🔒 | M7a | done |
 | M7f | YouTube: import subscriptions from Google Takeout | M7a | done |
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |
@@ -111,8 +111,8 @@ Designed and split: new views `progress` and `counts`, an optional `level` on `l
 - **M5b — Jellyfin now playing, `progress` view & live cards** ([spec](specs/m5b-jellyfin-now-playing.md)): `progress` view (Go check, TS reader, shared cases, renderer, plugin shape), stat label fallback, `MinTTL` 30 s and poll interval from the board's smallest TTL (ADR 0026), `jellyfin.now-playing` (`/Sessions?activeWithinSeconds=960`, progress = position / runtime, paused state, `eta`, `showUsers` option default off, `stat` = active streams, TTL 30 s).
 - **M5c — Jellyfin libraries & `counts` view** ([spec](specs/m5c-jellyfin-libraries.md)): `counts` view (label or manifest `labelKey`, `Intl.NumberFormat`, plugin shape), `jellyfin.libraries` (`/Library/MediaFolders` + one item count per library, bounded concurrency 2, label = the user's library name).
 - **M5d — \*arr base & Sonarr** ([spec](specs/m5d-arr-sonarr.md)): `internal/integration/arr` helper (connection spec with `X-Api-Key`, status test, health, paged queue → `progress`, calendar window), `level` on `list` items, `sonarr` cards `queue`, `calendar`, `health`. Fixtures from the Sonarr OpenAPI file.
-- **M5e — Radarr & Lidarr**: the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums).
-- **M5f — Prowlarr & Bazarr**: `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing); `bazarr.health`, `bazarr.wanted` (`counts` with `labelKey`s, from `/api/badges`).
+- **M5e — Radarr & Lidarr** ([spec](specs/m5e-radarr-lidarr.md)): the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums); Radarr calendar `release` option (any / cinemas / digital / physical, each movie once); links `/movie/<titleSlug>` and `/artist/<MusicBrainz id>`; Lidarr's failed states in the shared queue mapping.
+- **M5f — Prowlarr & Bazarr** ([spec](specs/m5f-prowlarr-bazarr.md)): `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing = enabled indexers whose `indexerstatus.disabledTill` is in the future); `bazarr` on the `arr` request helper with its own parsing (`X-API-KEY`, `/api/system/status` test), `bazarr.health` (issues as warnings), `bazarr.wanted` (`counts` with `labelKey`s from `/api/badges`: episodes, movies, paused providers).
 - **Artwork (posters, album covers):** answered in [#60](https://github.com/juanfranem/navidock/issues/60), M5-Q1 = A: no images for now; revisit together with the M6 image route (M6-Q5 = A).
 
 ## M6 — Home 🔒🏛
@@ -131,7 +131,7 @@ Designed and split: YouTube through the public channel feeds with the news parse
 - **M7b — Unraid: connection, status view & array card 🔒** ([spec](specs/m7b-unraid-array.md)) (Q3 = A): `unraid` connection (`url`, `insecureTls`, API key in `x-api-key`, Test with `info.os.hostname`), the `status` view (Go/TS checkers on shared cases, `StatusView` renderer, 7 translated states), `unraid.array` card (array state and capacity as summary, parity/data/cache disks with state, usage and temperature; `stat` = used %). Fixtures shaped by the published GraphQL schema.
 - **M7c — Unraid: Docker containers & VMs 🔒** ([spec](specs/m7c-unraid-docker-vms.md)) (Q3): `unraid.docker` (state, web UI link) and `unraid.vms` cards on the `status` view, `stat` = running/total, partial GraphQL errors (VMs disabled) handled.
 - **M7d — Unraid: start/stop containers & VMs 🔒🏛** (Q4 = B; needs M6b and M7c): reuses the card action contract of [ADR 0043](adr/0043-card-actions.md) built in M6b; adds an `unraid` actor with policy `ActSignedIn` (only signed-in users while login is on; no actions with login off), targets taken from the ids in the last fetched value, `start`/`stop`/`restart` by last state, GraphQL mutations with the id as a variable; an optional `id` on `status` view items; row buttons with a confirmation dialog for stop/restart. Spec written when M7c is done.
-- **M7e — YouTube: thumbnails 🔒** (Q1): browser-loaded behind the remote-icons setting (B) or server-proxied (C); a `list` item thumbnail or a small `videos` view, decided in its spec. Dropped if Q1 = A.
+- **M7e — YouTube: thumbnails 🔒** ([spec](specs/m7e-youtube-thumbnails.md)) (Q1 = B): an optional `image` on `list` items, only the exact form `https://i.ytimg.com/vi/<id>/mqdefault.jpg` (server-built from a validated id, re-checked by `CheckValue` and the UI reader), loaded by the browser only while "Load icons from other sites" is on; hidden in cards narrower than 16rem.
 - **M7f — YouTube: import subscriptions from Google Takeout** ([spec](specs/m7f-youtube-takeout-import.md)): read `subscriptions.csv` in the browser (id column found by content, so localised exports work) and fill the channels field through a new `import` field hint; nothing uploaded but the ids. Up to 50 per card: the overflow is reported, splitting into several cards is left for later. Data API key or OAuth variants only if Q2 = B/C (new sub-milestone then).
 
 ## M8 — External plugins from GitHub URL 🔒🏛

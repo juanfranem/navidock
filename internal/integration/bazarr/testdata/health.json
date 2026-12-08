@@ -1,0 +1,7 @@
+{
+  "data": [
+    { "object": "/media/tv", "issue": "Bazarr doesn't have write permission to this directory." },
+    { "object": "Missing languages profile", "issue": "Harbor Lights has no languages profile." },
+    { "object": "Empty issue", "issue": "" }
+  ]
+}
