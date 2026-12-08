@@ -52,3 +52,17 @@ Everything else (architecture, dependencies, UI design) you decide; record non-t
 - `make vuln`, `make audit`, `make docker`, `make fmt`
 - Dev with hot reload: `go run ./cmd/navidock -data ./data` (API :8080; `./data` is gitignored) + `cd web && npm run dev` (UI :5173, proxies `/api`).
 - Frontend imports use `#lib/<path>.js` (SvelteKit 3 subpath imports need the extension).
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues (`gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` (separate from `needs-maintainer`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
