@@ -140,6 +140,14 @@ const rows = [
 		kind: 'sensor',
 		state: '<img src=x onerror=alert(1)>',
 		icon: 'mdi:lightbulb'
+	},
+	{
+		id: 'lock.back_door',
+		name: 'Back door',
+		status: 'ok',
+		kind: 'sensor',
+		stateKey: 'unlocked',
+		icon: 'lock'
 	}
 ];
 
@@ -171,7 +179,7 @@ test('an entities card shows icons, names and values', async ({ page, request })
 	const view = page.locator('[data-view="entities"]').first();
 	await expect(view.getByRole('heading')).toHaveText('Home Assistant entities');
 	const items = view.getByTestId('entity');
-	await expect(items).toHaveCount(6);
+	await expect(items).toHaveCount(7);
 	await expect(items.nth(0)).toContainText('Living room temperature');
 	await expect(items.nth(0)).toContainText('21.5 °C');
 	await expect(items.nth(0).locator('svg[data-icon="temperature"]')).toHaveCount(1);
@@ -194,6 +202,16 @@ test('an entities card shows icons, names and values', async ({ page, request })
 	await expect(items.nth(5)).toContainText('<img src=x onerror=alert(1)>');
 	await expect(view.locator('img, b')).toHaveCount(0);
 	await expect(items.nth(5).locator('svg[data-icon="generic"]')).toHaveCount(1);
+	// An unlocked lock draws an open padlock, a closed door a closed one.
+	await expect(items.nth(6).locator('svg[data-icon="lock"]')).toHaveAttribute('data-open', 'true');
+	await expect(items.nth(1).locator('svg[data-icon="door"]')).toHaveAttribute('data-open', 'false');
+	// A cut name shows the friendly name and the id as its tooltip.
+	await expect(
+		items.nth(0).getByTitle('Living room temperature (sensor.living_room_temperature)')
+	).toHaveCount(1);
+	// The rows scroll in a region keyboards can focus.
+	const region = view.getByRole('region', { name: 'List of Home Assistant entities' });
+	await expect(region).toHaveAttribute('tabindex', '0');
 
 	// At the default size (2×2) no row is wider than the card.
 	const overflow = await view.evaluate((el) =>
@@ -201,6 +219,11 @@ test('an entities card shows icons, names and values', async ({ page, request })
 	);
 	expect(overflow).toBe(false);
 	await expect(items.nth(0).getByText('21.5 °C')).toBeInViewport();
+	// Names keep room: at least 6 characters wide in every row.
+	const narrowest = await view.evaluate((el) =>
+		Math.min(...[...el.querySelectorAll<HTMLElement>('.name')].map((n) => n.clientWidth))
+	);
+	expect(narrowest).toBeGreaterThanOrEqual(40);
 
 	// The stat variant without a number shows the first row; the list
 	// section shows the stat.
@@ -246,6 +269,17 @@ test.describe('in Spanish', () => {
 		await expect(items.nth(3)).toContainText('No disponible');
 		await expect(items.nth(4)).toContainText('Entidad no encontrada');
 		await expect(page.locator('[data-view="entities"]').nth(2)).toContainText('21,5');
+		// Longer Spanish words still leave every name 6 characters at 2×2.
+		const narrowest = await page
+			.locator('[data-view="entities"]')
+			.first()
+			.evaluate((el) =>
+				Math.min(...[...el.querySelectorAll<HTMLElement>('.name')].map((n) => n.clientWidth))
+			);
+		expect(narrowest).toBeGreaterThanOrEqual(40);
+		await expect(
+			page.getByRole('region', { name: 'Lista de Entidades de Home Assistant' })
+		).toHaveCount(1);
 	});
 });
 

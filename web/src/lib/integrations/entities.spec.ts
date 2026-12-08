@@ -59,7 +59,13 @@ describe('vocabularies', () => {
 			expect(Object.hasOwn(en, `entities.state.${k}`)).toBe(true);
 			expect(Object.hasOwn(es, `entities.state.${k}`)).toBe(true);
 		}
-		for (const k of ['entities.unavailable', 'entities.notFound', 'entities.on', 'entities.off']) {
+		for (const k of [
+			'entities.unavailable',
+			'entities.notFound',
+			'entities.on',
+			'entities.off',
+			'entities.list'
+		]) {
 			expect(Object.hasOwn(en, k)).toBe(true);
 			expect(Object.hasOwn(es, k)).toBe(true);
 		}

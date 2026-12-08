@@ -237,6 +237,7 @@
 	"condition.unknown": "Tiempo desconocido",
 	"entities.unavailable": "No disponible",
 	"entities.notFound": "Entidad no encontrada",
+	"entities.list": "Lista de {title}",
 	"entities.on": "Encendido",
 	"entities.off": "Apagado",
 	"entities.state.on": "Encendido",

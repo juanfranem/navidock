@@ -237,6 +237,7 @@
 	"condition.unknown": "Unknown weather",
 	"entities.unavailable": "Unavailable",
 	"entities.notFound": "Entity not found",
+	"entities.list": "List of {title}",
 	"entities.on": "On",
 	"entities.off": "Off",
 	"entities.state.on": "On",
