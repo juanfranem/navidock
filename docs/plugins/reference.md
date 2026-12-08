@@ -171,8 +171,8 @@ Each view's `data` mapping has these keys. Array keys take an array mapping (`ea
 | `days` | array (up to 7) | yes | One entry per day, at least one. |
 | `days[].date` | date | yes | The day. A day without it is skipped. |
 | `days[].condition` | text | yes | One of `clear`, `partly-cloudy`, `cloudy`, `overcast`, `fog`, `drizzle`, `rain`, `showers`, `thunderstorm`, `snow`, `sleet`, `hail`, `windy`, `unknown`; use `map` with `"default": "unknown"`. Any other value makes the whole value `invalid_value`. |
-| `days[].min` | integer | yes | Lowest temperature, °C, −90 to 70. |
-| `days[].max` | integer | yes | Highest temperature, °C, −90 to 70. |
+| `days[].min` | integer | yes | Lowest temperature, whole degrees, −90 to 140. |
+| `days[].max` | integer | yes | Highest temperature, whole degrees, −90 to 140. |
 | `days[].precipProb` | integer | no | Chance of precipitation, 0–100. |
 
 ### `progress`

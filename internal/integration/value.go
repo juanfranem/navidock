@@ -56,7 +56,7 @@ const (
 	maxListItems     = 50
 	maxForecastDays  = 7
 	minTemperature   = -90
-	maxTemperature   = 70
+	maxTemperature   = 140 // wide enough for °F (Open-Meteo imperial)
 )
 
 func invalidValue(format string, args ...any) error {
