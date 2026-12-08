@@ -11,8 +11,10 @@ import (
 )
 
 // event is the part of Frigate's EventResponse the card shows. sub_label (a
-// recognised face or plate), thumbnails and ids are never read (ADR 0045).
+// recognised face or plate) and inline thumbnails are never read (ADR 0045);
+// the id names the event's thumbnail (ADR 0047).
 type event struct {
+	ID        string   `json:"id"`
 	Label     string   `json:"label"`
 	Camera    string   `json:"camera"`
 	Zones     []string `json:"zones"`
@@ -38,6 +40,9 @@ type listItem struct {
 	TitleKey string `json:"titleKey,omitempty"`
 	Source   string `json:"source,omitempty"`
 	Time     string `json:"time,omitempty"`
+	// Image references the event's thumbnail, served by the host's image
+	// route for this card (ADR 0047).
+	Image string `json:"image,omitempty"`
 }
 
 // listData builds the list of the newest limit usable events, in Frigate's
@@ -53,6 +58,9 @@ func listData(events []event, limit int) map[string][]listItem {
 			continue
 		}
 		it := listItem{Title: label, Source: camera}
+		if integration.ImageTargetPattern.MatchString(e.ID) {
+			it.Image = imageRef + e.ID
+		}
 		if knownLabels[label] {
 			it.TitleKey = "label." + label
 		}
@@ -120,6 +128,9 @@ func texts() map[string]map[string]string {
 		"labels":      "Objects",
 		"labelsHelp":  "Labels to show, e.g. person or car. Empty: all objects.",
 		"limit":       "Events shown",
+		"cameraCard":  "Frigate camera",
+		"camera":      "Camera",
+		"cameraHelp":  "Camera name as in Frigate's config, e.g. front_door. The card shows its latest snapshot.",
 	}
 	es := map[string]string{
 		"connection":  "Frigate",
@@ -134,6 +145,9 @@ func texts() map[string]map[string]string {
 		"labels":      "Objetos",
 		"labelsHelp":  "Etiquetas que mostrar, p. ej. person o car. Vacío: todos los objetos.",
 		"limit":       "Eventos mostrados",
+		"cameraCard":  "Cámara de Frigate",
+		"camera":      "Cámara",
+		"cameraHelp":  "Nombre de la cámara como en la configuración de Frigate, p. ej. front_door. La tarjeta muestra su última imagen.",
 	}
 	for k, v := range labelTexts {
 		en["label."+k], es["label."+k] = v[0], v[1]

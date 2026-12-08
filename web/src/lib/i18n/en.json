@@ -197,6 +197,8 @@
 	"integration.precip": "{p}% chance of precipitation",
 	"integration.temps": "min {min}°, max {max}°",
 	"integration.emptyProgress": "Nothing in progress right now",
+	"integration.image.alt": "Snapshot of {name}",
+	"integration.image.failed": "Image not available",
 	"integration.progressOf": "Progress of {title}",
 	"integration.eta": "Ends {when}",
 	"integration.state.active": "In progress",

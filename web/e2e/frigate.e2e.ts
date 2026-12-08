@@ -3,11 +3,12 @@ import type { AddressInfo } from 'node:net';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expect, seed, SCHEMA_VERSION, test } from './helpers';
 
-// The built-in Frigate integration (M6c) against the real server and a local
-// Frigate this file starts, never the network. It answers GET /api/events
-// with events of the last hours, like Frigate's port 5000 (no login), and
-// records every request so the test can check the query and that no
-// Authorization header was sent.
+// The built-in Frigate integration (M6c, M6d) against the real server and a
+// local Frigate this file starts, never the network. It answers GET
+// /api/events with events of the last hours, like Frigate's port 5000 (no
+// login), and the snapshot and thumbnail endpoints with a tiny PNG; it
+// records every request so the test can check the query, that no
+// Authorization header was sent and that guests cause no request.
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -18,6 +19,13 @@ const PASSWORD = 'password1';
 let frigate: http.Server;
 let base: string;
 let seen: { method: string; path: string; query: URLSearchParams; auth: string | undefined }[] = [];
+
+/** A tiny 16x9 PNG, what the fake Frigate serves for every image. */
+const PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAE0lEQVR4nGNocHAgCTGMahgUGgA0/ZABSTGDhQAAAABJRU5ErkJggg==',
+	'base64'
+);
+const IMAGE_PATH = /^\/api\/(front_door\/latest\.jpg|events\/[^/]+\/thumbnail\.jpg)$/;
 
 /** Three events, newest first, the way Frigate's EventResponse has them. */
 function events() {
@@ -56,6 +64,11 @@ test.beforeAll(async () => {
 			query: url.searchParams,
 			auth: req.headers.authorization
 		});
+		if (req.method === 'GET' && IMAGE_PATH.test(url.pathname)) {
+			res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+			res.end(PNG);
+			return;
+		}
 		if (req.method !== 'GET' || url.pathname !== '/api/events') {
 			res.writeHead(404).end('{"message":"Not found"}');
 			return;
@@ -73,9 +86,14 @@ test.afterAll(async () => {
 
 /**
  * A board with a Frigate events card and its stat variant; `fresh` adds a
- * card with other options (so another cache entry) that no one loaded yet.
+ * card with other options (so another cache entry) that no one loaded yet,
+ * `camera` a camera card, `blockRemote` turns remote images off.
  */
-async function seedCards(request: APIRequestContext, fresh = false) {
+async function seedCards(
+	request: APIRequestContext,
+	fresh = false,
+	{ camera = false, blockRemote = false } = {}
+) {
 	const card = (id: string, extra: Record<string, unknown> = {}) => ({
 		id,
 		type: 'frigate.events',
@@ -88,6 +106,7 @@ async function seedCards(request: APIRequestContext, fresh = false) {
 		request,
 		JSON.stringify({
 			version: SCHEMA_VERSION,
+			...(blockRemote ? { settings: { blockRemoteIcons: true } } : {}),
 			connections: [{ id: 'cNvr', integration: 'frigate', name: 'NVR', options: { url: base } }],
 			boards: [
 				{
@@ -100,8 +119,19 @@ async function seedCards(request: APIRequestContext, fresh = false) {
 							title: 'Cameras',
 							span: 2,
 							cards: [
-								card('fList'),
+								card('fList', camera ? { w: 4, h: 4 } : {}),
 								card('fStat', { w: 1, h: 1, variant: 'stat' }),
+								...(camera
+									? [
+											{
+												id: 'fCam',
+												type: 'frigate.camera',
+												w: 2,
+												h: 2,
+												options: { connection: 'cNvr', camera: 'front_door' }
+											}
+										]
+									: []),
 								...(fresh
 									? [
 											card('fFresh', {
@@ -189,22 +219,127 @@ test('a Frigate connection and an events card against a local Frigate', async ({
 	await expect(items.nth(1)).toContainText('Car');
 	// A label NaviDock has no text for is shown as Frigate sends it.
 	await expect(items.nth(2)).toContainText('zebra');
-	// No images, no links.
-	await expect(view.locator('img, a')).toHaveCount(0);
+	// No links; thumbnails only from NaviDock's own image route (M6d).
+	await expect(view.locator('a')).toHaveCount(0);
+	const thumbs = view.locator('img');
+	await expect(thumbs).toHaveCount(3);
+	for (const src of await thumbs.evaluateAll((els) => els.map((e) => e.getAttribute('src'))))
+		expect(src).toMatch(/^\/api\/cards\/[^/]+\/image\?target=[0-9.]+-[abc]$/);
 	expect(secretPuts).toEqual([]);
 
-	// Every request was a GET of the last 24 h, filtered, without thumbnails
-	// and without an Authorization header.
-	expect(seen.length).toBeGreaterThan(1);
-	for (const r of seen) {
+	// Every events request was a GET of the last 24 h, filtered, without
+	// inline thumbnails and without an Authorization header.
+	const eventReqs = seen.filter((r) => r.path === '/api/events');
+	expect(eventReqs.length).toBeGreaterThan(1);
+	expect(seen.every((r) => r.auth === undefined)).toBe(true);
+	for (const r of eventReqs) {
 		expect(r).toMatchObject({ method: 'GET', path: '/api/events', auth: undefined });
 		expect(r.query.get('include_thumbnails')).toBe('0');
 	}
-	const fetchReq = seen.at(-1)!;
+	const fetchReq = eventReqs.at(-1)!;
 	expect(fetchReq.query.get('cameras')).toBe('front_door');
 	expect(fetchReq.query.get('limit')).toBe('100');
 	const after = Number(fetchReq.query.get('after'));
 	expect(Math.abs(after - (Date.now() / 1000 - 86400))).toBeLessThan(600);
+});
+
+/** Waits until every <img> of loc has loaded and has a size. */
+async function expectLoaded(loc: ReturnType<Page['locator']>) {
+	await expect
+		.poll(() =>
+			loc.evaluateAll((els) =>
+				els.every(
+					(e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0
+				)
+			)
+		)
+		.toBe(true);
+}
+
+test('the camera snapshot and event thumbnails come from NaviDock (M6d)', async ({
+	page,
+	request
+}) => {
+	await seedCards(request, false, { camera: true, blockRemote: true });
+	seen = [];
+	await page.clock.install();
+	const res = await page.goto('/');
+	// The CSP is unchanged: images only from NaviDock itself and data: URLs.
+	expect(res?.headers()['content-security-policy']).toContain("img-src 'self' data:;");
+
+	const camera = page.locator('[data-view="image"]');
+	await expect(camera.getByRole('heading')).toHaveText('Frigate camera');
+	const snap = camera.getByRole('img', { name: 'Snapshot of front_door' });
+	await expect(snap).toHaveAttribute('src', '/api/cards/fCam/image?target=front_door&v=0');
+	await expect(snap).toHaveAttribute('loading', 'lazy');
+	await expectLoaded(camera.locator('img'));
+
+	// Thumbnails load from the same route even with remote images off.
+	const thumbs = page.locator('[data-view="list"]').first().locator('img');
+	await expect(thumbs).toHaveCount(3);
+	await expectLoaded(thumbs);
+
+	const images = seen.filter((r) => IMAGE_PATH.test(r.path));
+	const snapReq = images.find((r) => r.path === '/api/front_door/latest.jpg');
+	expect(snapReq?.query.get('height')).toBe('480');
+	expect(images.filter((r) => r.path.endsWith('/thumbnail.jpg'))).toHaveLength(3);
+
+	// Every 10 s the snapshot is asked for again.
+	await page.clock.runFor(10_000);
+	await expect(snap).toHaveAttribute('src', '/api/cards/fCam/image?target=front_door&v=1');
+	await expectLoaded(camera.locator('img'));
+	await expect(camera.getByRole('status')).toHaveCount(0);
+
+	// The route answers with the checked type and strict headers.
+	const img = await page.request.get('/api/cards/fCam/image?target=front_door', {
+		headers: { 'Sec-Fetch-Site': 'same-origin' }
+	});
+	expect(img.status()).toBe(200);
+	expect(img.headers()['content-type']).toBe('image/png');
+	expect(img.headers()['cache-control']).toBe('no-store');
+	expect(img.headers()['x-content-type-options']).toBe('nosniff');
+	// A camera the card does not show is not served.
+	expect((await page.request.get('/api/cards/fCam/image?target=garden')).status()).toBe(404);
+});
+
+test('a snapshot that cannot be fetched says so', async ({ page, request }) => {
+	await seed(
+		request,
+		JSON.stringify({
+			version: SCHEMA_VERSION,
+			connections: [{ id: 'cNvr', integration: 'frigate', name: 'NVR', options: { url: base } }],
+			boards: [
+				{
+					id: 'bHome',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 'sCams',
+							title: 'Cameras',
+							span: 2,
+							cards: [
+								{
+									id: 'fGone',
+									type: 'frigate.camera',
+									w: 2,
+									h: 2,
+									options: { connection: 'cNvr', camera: 'back_yard' }
+								}
+							]
+						}
+					]
+				}
+			]
+		})
+	);
+	await page.goto('/');
+	const camera = page.locator('[data-view="image"]');
+	await expect(camera.getByRole('status')).toHaveText('Image not available');
+	await expect(camera.getByRole('img', { name: 'Snapshot of back_yard' })).toHaveCSS(
+		'opacity',
+		'0'
+	);
 });
 
 test.describe('in Spanish', () => {
@@ -232,6 +367,27 @@ test.describe('with login on', () => {
 			res = await page.request.put('/api/auth/settings', { data: body });
 		}
 		expect(res.ok()).toBe(true);
+	});
+
+	test('guests get no camera image and Frigate sees no request (M6d)', async ({
+		page,
+		request
+	}) => {
+		await seedCards(request, false, { camera: true });
+		await signIn(page);
+		await page.goto('/');
+		await expectLoaded(page.locator('[data-view="image"] img'));
+
+		await page.context().clearCookies();
+		seen = [];
+		await page.reload();
+		const camera = page.locator('[data-view="image"]');
+		await expect(camera).toContainText('Sign in to see this card');
+		await expect(page.locator('img')).toHaveCount(0);
+		const res = await page.request.get('/api/cards/fCam/image?target=front_door');
+		expect(res.status()).toBe(401);
+		expect(await res.text()).not.toContain('PNG');
+		expect(seen).toEqual([]);
 	});
 
 	test('guests see no Frigate events', async ({ page, request }) => {

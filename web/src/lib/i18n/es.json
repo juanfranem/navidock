@@ -197,6 +197,8 @@
 	"integration.precip": "{p} % de probabilidad de precipitación",
 	"integration.temps": "mín. {min}°, máx. {max}°",
 	"integration.emptyProgress": "Ahora mismo no hay nada en curso",
+	"integration.image.alt": "Imagen de {name}",
+	"integration.image.failed": "Imagen no disponible",
 	"integration.progressOf": "Progreso de {title}",
 	"integration.eta": "Termina {when}",
 	"integration.state.active": "En curso",

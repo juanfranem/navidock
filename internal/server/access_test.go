@@ -63,6 +63,7 @@ func TestRouteAccessClasses(t *testing.T) {
 		"/api/connections/{id}/secret":    "write",
 		"/api/connections/{id}/test":      "write",
 		"/api/cards/{cardId}/action":      "write",
+		"/api/cards/{cardId}/image":       "write",
 	}
 	_, got := apiRoutes(Options{Version: "t", Static: builtUI, Config: testStore(t), Auth: testAuth(t),
 		Plugins: &PluginOptions{Store: &plugin.Store{DataDir: t.TempDir()}}})

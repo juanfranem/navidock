@@ -20,7 +20,7 @@ var (
 	manifestIDPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,30}$`)
 	cardNamePattern   = regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`)
 	fieldKeyPattern   = regexp.MustCompile(`^[a-z][a-zA-Z0-9]{0,31}$`)
-	views             = []string{"list", "forecast", "progress", "status", "counts", "entities"}
+	views             = []string{"list", "forecast", "progress", "status", "counts", "entities", "image"}
 	locales           = []string{"en", "es"}
 )
 
@@ -37,7 +37,7 @@ type entry struct {
 	impl    Integration
 	version string
 	// builtin is set for integrations compiled in; only they may act
-	// (ADR 0043 Decision 2).
+	// (ADR 0043 Decision 2) or serve images (ADR 0047).
 	builtin bool
 }
 

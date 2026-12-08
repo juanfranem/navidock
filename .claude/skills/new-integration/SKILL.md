@@ -51,6 +51,7 @@ Only for services with a base URL or credentials shared by several cards: declar
 - **Follow-up URLs** from a response (AEMET's `datos`) are followed only on the same scheme and host; anything else is `invalid_response` with no request.
 - **Optional secret** (`SecretSpec.Optional`, ADR 0045): the connection also works without one (Frigate's port 5000); without a secret bound to it the host sends none.
 - **Private integrations** (`Manifest.Private`, ADR 0033 Q7 = B): cameras and similar; guests get `sign_in_required` and the card is not fetched for them (`internal/integration/frigate`).
+- **Images** (built-ins only, ADR 0047): implement `integration.Imager` (`ImageTargets` from the saved options and/or the last value, `ImageURL` on the connection's origin, both pure); the host fetches, checks (JPEG/PNG/WebP, ≤ 2 MiB), caches and serves them at `/api/cards/{cardId}/image?target=…`. Use the `image` view for a card that is one image, or `image: "card-image:<target>"` on `list` items (`internal/integration/frigate` `images.go`).
 - **Implement `ConnectionTester`** with one cheap request so the dialog's "Test" works; map its errors like `Fetch`.
 - **Tests**: run at least one fetch through `integration.NewFetcher` with an in-memory `SecretSource` and assert the header on the `httptest` side, plus one with no secret asserting `missing_secret` and no request.
 - Help texts say where the user gets the key and whether it expires.
