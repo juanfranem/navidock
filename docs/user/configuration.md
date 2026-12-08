@@ -5,7 +5,7 @@ NaviDock has two kinds of settings:
 - **Host settings**, given as command-line flags or `NAVIDOCK_*` environment variables: where it listens and stores its data, how it trusts your reverse proxy, single sign-on. They are read at start-up and are deliberately not editable from the web panel. This page lists all of them.
 - **Dashboard settings**, changed in the web UI and stored in the data directory: boards, cards, connections, theme, login on/off, users, plugins. See [Settings in the web UI](#settings-in-the-web-ui).
 
-Each flag has a matching variable; when both are given, the flag wins. In Docker, pass variables with `-e NAME=value` (or `environment:` in Compose) and flags after the image name (`docker run … ghcr.io/juanfranem/navidock:1 -no-plugins`).
+Most flags have a matching variable (see the tables); when both are given, the flag wins. In Docker, pass variables with `-e NAME=value` (or `environment:` in Compose) and flags after the image name (`docker run … ghcr.io/juanfranem/navidock:1 -no-plugins`).
 
 ## Server
 

@@ -5,7 +5,7 @@ A plugin adds card types for a service NaviDock does not support out of the box.
 Plugins come from third parties. Install only plugins whose authors you trust, and read the preview before installing.
 
 ## Installing a plugin
-Plugins are published as releases of a GitHub repository. Installing needs a signed-in user (or one named by your trusted proxy, see [Login](login.md)).
+Plugins are published as releases of a GitHub repository. Installing, updating or removing a plugin needs a signed-in user (or one named by your trusted proxy, see [Login](login.md)).
 
 1. **Edit** → **Plugins** → **Add plugin**.
 2. Paste the repository address, e.g. `https://github.com/<owner>/<repo>`, and choose **Review**.

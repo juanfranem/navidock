@@ -43,6 +43,5 @@ A pre-release skips step 1: `make release-tag RELEASE_VERSION=1.1.0-rc.1` (its n
 
 `go run ./cmd/release next` prints the version the next release would get; `navidock -version` prints a binary's version (`dev-<sha>` for builds that are not a release).
 
-
 ## Security
 Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
