@@ -184,7 +184,7 @@ const vmEntry = (winState: string, withActions = true) => ({
 		? {
 				actions:
 					winState === 'running'
-						? { [VM.ubuntu]: ['start'], [VM.win]: ['stop', 'restart'] }
+						? { [VM.ubuntu]: ['start'], [VM.win]: ['stop'] }
 						: { [VM.ubuntu]: ['start'], [VM.win]: ['start'] }
 			}
 		: {})
@@ -217,17 +217,23 @@ test('status rows with actions get buttons, stop asks first', async ({ page, req
 	// A paused row has no actions; the others show theirs in a fixed order.
 	await expect(rows.nth(0).getByRole('button')).toHaveCount(0);
 	await expect(rows.nth(1).getByRole('button')).toHaveText(['Start']);
-	await expect(rows.nth(2).getByRole('button')).toHaveText(['Stop', 'Restart']);
+	await expect(rows.nth(2).getByRole('button')).toHaveText(['Stop']);
 	await expect(rows.nth(2).getByRole('button', { name: 'Stop Windows 11' })).toBeVisible();
-	// The stat variant and the list section show no controls.
-	for (const n of [1, 2]) {
-		await expect(page.locator('[data-view="status"]').nth(n).getByRole('button')).toHaveCount(0);
-	}
+	// The stat variant and the list section show their value but no controls:
+	// the only action buttons on the page are the full card's two.
+	await expect(page.locator('[data-view="status"]').nth(1)).toContainText('1/3');
+	await expect(page.locator('[data-view="status"]').nth(2)).toContainText('1/3');
+	await expect(page.getByTestId('status-action')).toHaveCount(2);
 
-	// Stop asks first: Cancel and Escape send nothing.
+	// Stop asks first, says what Unraid does and focuses Cancel; Cancel and
+	// Escape send nothing.
 	const dialog = page.getByRole('dialog', { name: 'Stop Windows 11?' });
 	await rows.nth(2).getByRole('button', { name: 'Stop Windows 11' }).click();
 	await expect(dialog).toBeVisible();
+	await expect(dialog).toHaveAccessibleDescription(
+		'Unraid asks the VM to shut down and forces it off if it is still running after about 10 seconds.'
+	);
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeHidden();
 	await rows.nth(2).getByRole('button', { name: 'Stop Windows 11' }).click();
@@ -273,31 +279,36 @@ test('status rows with actions get buttons, stop asks first', async ({ page, req
 	await expect(page.getByTestId('status-action')).toHaveCount(0);
 });
 
-test('restart asks first and a values entry without actions has no buttons', async ({
-	page,
-	request
-}) => {
+test('stopping by keyboard keeps the focus in the row', async ({ page, request }) => {
 	await seedCards(request, base);
 	await routeValues(page);
-	const posts: unknown[] = [];
-	await page.route('**/api/cards/*/action', async (route) => {
-		posts.push(route.request().postDataJSON());
-		await route.fulfill({ json: { ok: true } });
-	});
+	await page.route('**/api/cards/*/action', (route) =>
+		route.fulfill({ json: { ok: true, result: vmEntry('stopped') } })
+	);
 	await page.goto('/');
 	const rows = page.locator('[data-view="status"]').first().getByRole('listitem');
-	await rows.nth(2).getByRole('button', { name: 'Restart Windows 11' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Restart Windows 11?' });
-	await dialog.getByRole('button', { name: 'Restart', exact: true }).click();
-	await expect.poll(() => posts.length).toBe(1);
-	expect(posts[0]).toEqual({ target: VM.win, action: 'restart' });
+	const button = rows.nth(2).getByTestId('status-action');
+	await expect(button).toHaveText('Stop');
+	await button.focus();
+	await page.keyboard.press('Enter');
+	const dialog = page.getByRole('dialog', { name: 'Stop Windows 11?' });
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(dialog.getByRole('button', { name: 'Stop', exact: true })).toBeFocused();
+	await page.keyboard.press('Enter');
+	// The row's button turns into Start and keeps the focus.
+	await expect(button).toHaveText('Start');
+	await expect(button).toBeFocused();
+});
 
-	await page.unrouteAll({ behavior: 'ignoreErrors' });
+test('a values entry without actions has no buttons', async ({ page, request }) => {
+	await seedCards(request, base);
 	await routeValues(page, false);
-	await page.reload();
+	await page.goto('/');
 	const view = page.locator('[data-view="status"]').first();
 	await expect(view.getByRole('listitem')).toHaveCount(3);
 	await expect(view.getByRole('button')).toHaveCount(0);
+	await expect(page.getByTestId('status-action')).toHaveCount(0);
 });
 
 test.describe('in Spanish', () => {
@@ -309,10 +320,13 @@ test.describe('in Spanish', () => {
 		await page.goto('/');
 		const rows = page.locator('[data-view="status"]').first().getByRole('listitem');
 		await expect(rows.nth(1).getByRole('button')).toHaveText(['Iniciar']);
-		await expect(rows.nth(2).getByRole('button')).toHaveText(['Detener', 'Reiniciar']);
+		await expect(rows.nth(2).getByRole('button')).toHaveText(['Detener']);
 		await rows.nth(2).getByRole('button', { name: 'Detener Windows 11' }).click();
 		const dialog = page.getByRole('dialog', { name: '¿Detener Windows 11?' });
 		await expect(dialog.getByRole('button')).toHaveText(['Cancelar', 'Detener']);
+		await expect(dialog).toHaveAccessibleDescription(
+			'Unraid pide a la máquina virtual que se apague y la fuerza a apagarse si sigue en marcha tras unos 10 segundos.'
+		);
 	});
 });
 
@@ -375,6 +389,9 @@ test('a signed-in user starts and stops containers on a local Unraid', async ({
 	await expect(stop).toHaveAttribute('aria-disabled', 'false', { timeout: 3000 });
 	await stop.click();
 	const dialog = page.getByRole('dialog', { name: 'Stop plex?' });
+	await expect(dialog).toHaveAccessibleDescription(
+		'Docker gives the container 10 seconds to stop, then kills it.'
+	);
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	expect(mutations()).toHaveLength(1);
 	await stop.click();

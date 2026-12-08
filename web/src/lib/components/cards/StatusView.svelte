@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import type { ActionName, CardActions } from '#lib/api/integrations.js';
 	import { safeHref } from '#lib/config/links.js';
 	import { locale, t } from '#lib/i18n/index.js';
@@ -27,6 +28,7 @@
 		disabled = false,
 		busy = null,
 		rowError = null,
+		noteOf,
 		onAction
 	}: {
 		status: Status;
@@ -41,8 +43,11 @@
 		busy?: string | null;
 		/** A failed action's message, shown under its row. */
 		rowError?: { target: string; text: string } | null;
+		/** What a confirmed action does upstream, shown under the question ('' for none). */
+		noteOf?: (action: ActionName) => string;
 		onAction?: (target: string, action: ActionName) => void;
 	} = $props();
+	const uid = $props.id();
 
 	const ORDER: ActionName[] = ['start', 'stop', 'restart'];
 	/** The actions a row offers, in a fixed order: only ids the server listed. */
@@ -55,12 +60,17 @@
 	/** Stop and restart wait here for the user's confirmation. */
 	let pending = $state<{ target: string; action: 'stop' | 'restart'; name: string } | null>(null);
 	let dialog = $state<HTMLDialogElement>();
+	let cancel = $state<HTMLButtonElement>();
+	const note = $derived(pending ? (noteOf?.(pending.action) ?? '') : '');
 
-	function click(row: StatusRow, action: ActionName) {
+	async function click(row: StatusRow, action: ActionName) {
 		if (disabled || !row.id) return;
 		if (action === 'stop' || action === 'restart') {
 			pending = { target: row.id, action, name: row.name };
+			// Let the dialog's content render before it opens and takes the focus.
+			await tick();
 			dialog?.showModal();
+			cancel?.focus();
 			return;
 		}
 		onAction?.(row.id, action);
@@ -130,7 +140,7 @@
 				{@render details(row)}
 				{#if acts.length > 0}
 					<span class="acts">
-						{#each acts as a (a)}
+						{#each acts as a, j (j)}
 							<button
 								type="button"
 								class="act"
@@ -157,15 +167,21 @@
 	<dialog
 		bind:this={dialog}
 		class="confirm"
-		aria-label={pending
-			? $t(`actions.confirm.${pending.action}`, { name: pending.name })
-			: undefined}
+		aria-labelledby="{uid}-question"
+		aria-describedby={note ? `${uid}-note` : undefined}
 		onclose={() => (pending = null)}
 	>
 		{#if pending}
-			<p class="question">{$t(`actions.confirm.${pending.action}`, { name: pending.name })}</p>
+			<p class="question" id="{uid}-question">
+				{$t(`actions.confirm.${pending.action}`, { name: pending.name })}
+			</p>
+			{#if note}
+				<p class="note" id="{uid}-note">{note}</p>
+			{/if}
 			<div class="buttons">
-				<button type="button" onclick={() => dialog?.close()}>{$t('actions.cancel')}</button>
+				<button type="button" bind:this={cancel} onclick={() => dialog?.close()}>
+					{$t('actions.cancel')}
+				</button>
 				<button type="button" class="danger" onclick={confirm}>
 					{$t(`actions.${pending.action}`)}
 				</button>
@@ -326,7 +342,13 @@
 	}
 	.question {
 		margin: 0 0 1rem;
+		font-weight: 600;
 		overflow-wrap: anywhere;
+	}
+	.note {
+		margin: -0.5rem 0 1rem;
+		color: var(--muted);
+		font-size: 0.875rem;
 	}
 	.buttons {
 		display: flex;
