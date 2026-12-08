@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { iconKind } from '#lib/config/links.js';
-	import { editMode } from '#lib/config/mode.svelte.js';
-	import { configState } from '#lib/config/state.svelte.js';
+	import { remoteImagesBlocked } from '#lib/config/remoteImages.js';
 	import type { LinkOptions } from '#lib/config/types.js';
 
 	/** Icon + label of a link card; shared by the view and edit mode. */
@@ -9,15 +8,7 @@
 
 	/** The icon URL that failed to load; a new URL gets a fresh try. */
 	let failedSrc = $state<string>();
-	/**
-	 * The dashboard setting; while editing, the draft's (a live preview). The
-	 * page's CSP may block remote images until a reload (ADR 0011), so they
-	 * are not tried then either.
-	 */
-	const blockRemote = $derived(
-		(editMode.editor?.draft ?? configState.doc)?.settings?.blockRemoteIcons === true ||
-			!configState.remoteImagesAllowed
-	);
+	const blockRemote = $derived(remoteImagesBlocked());
 	const kind = $derived(
 		failedSrc === options.icon ? 'letter' : iconKind(options.icon, blockRemote)
 	);

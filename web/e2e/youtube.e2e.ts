@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { expect, seed, SCHEMA_VERSION, test } from './helpers';
 
 // The built-in YouTube integration against the real server (M7a): the card
@@ -201,4 +201,173 @@ test('cancelling the file picker keeps the card form open', async ({ page }) => 
 		.evaluate((el) => el.dispatchEvent(new Event('cancel', { bubbles: true })));
 	await expect(dlg).toBeVisible();
 	await expect(channels.getByLabel('Item 1', { exact: true })).toHaveValue(CHANNEL);
+});
+
+// M7e: thumbnails. i.ytimg.com is intercepted and answered with a tiny local
+// 16x9 image, so no request ever leaves the machine; the counter proves whether
+// the browser asked for one at all.
+const PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAE0lEQVR4nGNocHAgCTGMahgUGgA0/ZABSTGDhQAAAABJRU5ErkJggg==',
+	'base64'
+);
+const thumbUrl = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+
+async function seedThumbs(
+	request: APIRequestContext,
+	{ block, w, span }: { block: boolean; w: number; span: number }
+) {
+	await seed(
+		request,
+		JSON.stringify({
+			version: SCHEMA_VERSION,
+			...(block ? { settings: { blockRemoteIcons: true } } : {}),
+			boards: [
+				{
+					id: 'bHome',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 'sVideos',
+							title: 'Videos',
+							span,
+							cards: [
+								{
+									id: 'cVideos',
+									type: 'youtube.videos',
+									w,
+									h: 4,
+									options: { channels: [CHANNEL], limit: 15, hideShorts: true }
+								}
+							]
+						}
+					]
+				}
+			]
+		})
+	);
+}
+
+async function routeThumbs(page: Page): Promise<string[]> {
+	const requested: string[] = [];
+	await page.route('https://i.ytimg.com/**', (route) => {
+		requested.push(route.request().url());
+		return route.fulfill({ contentType: 'image/png', body: PNG });
+	});
+	await page.route('**/api/values*', async (route) => {
+		const ids = new URL(route.request().url()).searchParams.get('cards')?.split(',') ?? [];
+		const value = {
+			value: {
+				data: {
+					items: [
+						{
+							title: 'Building a tiny homelab',
+							url: 'https://www.youtube.com/watch?v=vidA0000001',
+							source: 'Fictional Workshop',
+							time: '2026-12-07T10:00:00Z',
+							image: thumbUrl('vidA0000001')
+						},
+						{
+							title: 'A video without a thumbnail',
+							url: 'https://www.youtube.com/watch?v=vidA0000003',
+							source: 'Fictional Workshop',
+							time: '2026-12-05T12:00:00Z'
+						}
+					]
+				}
+			},
+			fetchedAt: '2026-12-07T20:00:00Z',
+			stale: false,
+			error: null
+		};
+		await route.fulfill({ json: Object.fromEntries(ids.map((id) => [id, value])) });
+	});
+	return requested;
+}
+
+test('thumbnails load from i.ytimg.com while remote images are allowed', async ({
+	page,
+	request
+}) => {
+	await seedThumbs(request, { block: false, w: 4, span: 2 });
+	const requested = await routeThumbs(page);
+	await page.goto('/');
+	const list = page.locator('[data-view="list"]');
+	await expect(list.getByRole('link', { name: 'A video without a thumbnail' })).toBeVisible();
+	const img = list.locator('img');
+	await expect(img).toHaveCount(1);
+	await expect(img).toHaveAttribute('src', thumbUrl('vidA0000001'));
+	await expect(img).toHaveAttribute('alt', '');
+	await expect(img).toHaveAttribute('loading', 'lazy');
+	// Fixed 16:9 size from the attributes: no layout shift when it arrives.
+	await expect(img).toHaveAttribute('width', '96');
+	await expect(img).toHaveAttribute('height', '54');
+	await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(16);
+	expect(requested).toEqual([thumbUrl('vidA0000001')]);
+	const box = (await img.boundingBox())!;
+	const listBox = (await list.boundingBox())!;
+	expect(box.width).toBeCloseTo(96, 0);
+	expect(box.height).toBeCloseTo(54, 0);
+	expect(box.x + box.width).toBeLessThan(listBox.x + listBox.width);
+	// The title sits right of the thumbnail.
+	const title = (await list.getByRole('link', { name: 'Building a tiny homelab' }).boundingBox())!;
+	expect(title.x).toBeGreaterThanOrEqual(box.x + box.width);
+
+	// Turning the setting off in the edit draft hides them at once.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('button', { name: 'Dashboard settings' }).click();
+	const dlg = page.getByRole('dialog', { name: 'Dashboard settings' });
+	await dlg.getByLabel('Load icons from other sites').setChecked(false);
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(page.locator('[data-view="list"] img')).toHaveCount(0);
+});
+
+test('with remote images off no thumbnail is requested', async ({ page, request }) => {
+	await seedThumbs(request, { block: true, w: 2, span: 2 });
+	const requested = await routeThumbs(page);
+	const seen: string[] = [];
+	page.on('request', (r) => {
+		if (new URL(r.url()).hostname === 'i.ytimg.com') seen.push(r.url());
+	});
+	await page.goto('/');
+	const list = page.locator('[data-view="list"]');
+	await expect(list.getByRole('link', { name: 'Building a tiny homelab' })).toBeVisible();
+	await expect(list.locator('img')).toHaveCount(0);
+	// Edit mode keeps them off too.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	expect(requested).toEqual([]);
+	expect(seen).toEqual([]);
+});
+
+test('a narrow card hides the thumbnail and keeps the text', async ({ page, request }) => {
+	await seedThumbs(request, { block: false, w: 1, span: 1 });
+	await routeThumbs(page);
+	await page.setViewportSize({ width: 600, height: 900 });
+	await page.goto('/');
+	const list = page.locator('[data-view="list"]');
+	const link = list.getByRole('link', { name: 'Building a tiny homelab' });
+	await expect(link).toBeVisible();
+	const listBox = (await list.getByRole('list').boundingBox())!;
+	expect(listBox.width).toBeLessThan(256);
+	await expect(list.locator('img')).toBeHidden();
+	const linkBox = (await link.boundingBox())!;
+	expect(linkBox.x).toBeCloseTo(listBox.x, 0);
+});
+
+test('a thumbnail that fails to load is dropped', async ({ page, request }) => {
+	await seedThumbs(request, { block: false, w: 4, span: 2 });
+	await routeThumbs(page);
+	// Registered last, so it wins over the image answer of routeThumbs.
+	const failed: string[] = [];
+	await page.route('https://i.ytimg.com/**', (route) => {
+		failed.push(route.request().url());
+		return route.fulfill({ status: 404, body: '' });
+	});
+	await page.goto('/');
+	const list = page.locator('[data-view="list"]');
+	await expect.poll(() => failed).toEqual([thumbUrl('vidA0000001')]);
+	await expect(list.locator('img')).toHaveCount(0);
+	await expect(list.getByRole('link', { name: 'Building a tiny homelab' })).toBeVisible();
 });
