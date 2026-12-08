@@ -125,13 +125,14 @@ describe('getCatalog', () => {
 		expect(got![2].cards).toEqual([]);
 	});
 
-	it('reads the secret prefix and suffix', async () => {
+	it('reads the secret prefix, suffix and optional', async () => {
 		const secret = {
 			labelKey: 'key',
 			in: 'header',
 			name: 'Authorization',
 			prefix: 'MediaBrowser Token="',
-			suffix: '"'
+			suffix: '"',
+			optional: true
 		};
 		const got = await getCatalog(
 			json({

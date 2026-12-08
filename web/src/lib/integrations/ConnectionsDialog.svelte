@@ -11,6 +11,7 @@
 	import {
 		connectionOrigin,
 		keyState,
+		keyWarning,
 		MAX_CONNECTIONS,
 		usedBy,
 		type KeyState
@@ -108,7 +109,7 @@
 						{#if state}
 							<span
 								class="state"
-								class:warn={state === 'other' || state === 'none'}
+								class:warn={!!m?.connection && keyWarning(m.connection, state)}
 								data-state={state}
 							>
 								{$t(STATE_KEYS[state])}

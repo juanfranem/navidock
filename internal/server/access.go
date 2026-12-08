@@ -71,6 +71,12 @@ func (t *routeTable) writeOnly(pattern string, h http.HandlerFunc) {
 	t.mux.Handle(pattern, t.guard(func(*http.Request) Access { return AccessWrite }, h))
 }
 
+// canWrite reports whether r has write access: always while there is no
+// gate (login off).
+func (t *routeTable) canWrite(r *http.Request) bool {
+	return t.gate == nil || t.gate.Allow(r, AccessWrite)
+}
+
 func (t *routeTable) guard(access func(*http.Request) Access, h http.HandlerFunc) http.Handler {
 	if t.gate == nil {
 		return h

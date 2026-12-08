@@ -218,6 +218,7 @@
 	"integration.error.blocked_address": "That address is not allowed",
 	"integration.error.invalid_value": "The data could not be shown",
 	"integration.error.missing_secret": "A key or password for this service is missing",
+	"integration.error.sign_in_required": "Sign in to see this card",
 	"integration.error.not_installed": "Plugin “{id}” is not installed",
 	"integration.error.plugin_error": "Plugin “{id}” failed to load",
 	"integration.error.invalid_options": "The plugin does not accept these options. Edit this card",

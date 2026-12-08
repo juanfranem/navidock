@@ -54,6 +54,31 @@
     "read": null
   },
   {
+    "name": "a titleKey of the manifest texts is kept",
+    "keys": ["label.person"],
+    "data": {"items": [{"title": "person", "titleKey": "label.person", "source": "front_door"}]},
+    "want": {"items": [{"title": "person", "titleKey": "label.person", "source": "front_door"}]}
+  },
+  {
+    "name": "an unknown titleKey is dropped, the item kept with its title",
+    "keys": ["label.person"],
+    "data": {"items": [{"title": "zebra", "titleKey": "label.zebra"}]},
+    "want": {"items": [{"title": "zebra"}]}
+  },
+  {
+    "name": "a titleKey without a title: the item is skipped",
+    "keys": ["label.person"],
+    "data": {"items": [{"titleKey": "label.person"}]},
+    "want": {"items": []}
+  },
+  {
+    "name": "a titleKey that is not text makes the value invalid (the reader drops it)",
+    "keys": ["label.person"],
+    "data": {"items": [{"title": "A", "titleKey": 3}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  },
+  {
     "name": "a YouTube thumbnail is kept",
     "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]},
     "want": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]}

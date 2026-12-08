@@ -68,6 +68,8 @@ export interface SecretSpec {
 	prefix?: string;
 	/** Goes after the value, header only. */
 	suffix?: string;
+	/** The connection also works without a secret (ADR 0045). */
+	optional?: boolean;
 }
 
 /** The connection an integration's cards share (ADR 0023). */
@@ -136,6 +138,7 @@ function parseSecret(v: unknown): SecretSpec | null {
 	if (isString(v.helpKey)) s.helpKey = v.helpKey;
 	if (isString(v.prefix)) s.prefix = v.prefix;
 	if (isString(v.suffix)) s.suffix = v.suffix;
+	if (v.optional === true) s.optional = true;
 	return s;
 }
 

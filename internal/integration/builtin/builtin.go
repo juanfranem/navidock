@@ -5,6 +5,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
+	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
 	"github.com/juanfranem/navidock/internal/integration/lidarr"
@@ -23,5 +24,6 @@ func All() []integration.Integration {
 		sonarr.New(), homeassistant.New(),
 		radarr.New(), lidarr.New(),
 		prowlarr.New(), bazarr.New(),
+		frigate.New(),
 	}
 }

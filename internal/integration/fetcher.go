@@ -450,12 +450,16 @@ type boundSecret struct {
 
 // bind returns the secret conn's requests carry: nil when the integration
 // takes none, missing_secret when none is saved for conn or the saved one is
-// bound to another integration or origin (ADR 0019 Q4 = A).
+// bound to another integration or origin (ADR 0019 Q4 = A), nil then too
+// when the secret is optional (ADR 0045).
 func (f *Fetcher) bind(integrationID string, sspec *SecretSpec, conn *Connection) (*boundSecret, error) {
 	if sspec == nil || conn == nil {
 		return nil, nil
 	}
-	missing := &Error{Code: CodeMissingSecret}
+	var missing error = &Error{Code: CodeMissingSecret}
+	if sspec.Optional {
+		missing = nil
+	}
 	if f.secrets == nil {
 		return nil, missing
 	}
@@ -553,7 +557,7 @@ func (r Result) String() string {
 // same semaphore, deadline and outbound client, and secret injection when
 // the integration takes a secret (ADR 0023 Decision 4). secret is the one to
 // send, already checked by the caller to belong to conn; nil with a sspec
-// is missing_secret. ctx is the caller's (the HTTP request's): a caller that
+// is missing_secret, or no secret when it is optional. ctx is the caller's (the HTTP request's): a caller that
 // goes away stops waiting. It returns nil when the check passes.
 func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, conn Connection, sspec *SecretSpec, secret *Secret) (info *ErrorInfo) {
 	select {
@@ -565,11 +569,12 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 	ctx, cancel := context.WithTimeout(ctx, f.deadline)
 	defer cancel()
 	var bound *boundSecret
-	if sspec != nil {
-		if secret == nil {
-			return errorInfo(&Error{Code: CodeMissingSecret}, f.now())
-		}
+	switch {
+	case sspec == nil:
+	case secret != nil:
 		bound = &boundSecret{spec: *sspec, secret: *secret}
+	case !sspec.Optional:
+		return errorInfo(&Error{Code: CodeMissingSecret}, f.now())
 	}
 	defer func() {
 		if p := recover(); p != nil {

@@ -4,6 +4,7 @@ import type { ConfigDocument, Connection } from '#lib/config/types.js';
 import {
 	connectionOrigin,
 	keyState,
+	keyWarning,
 	plainHttp,
 	sameBinding,
 	usedBy,
@@ -17,6 +18,17 @@ const spec: ConnectionSpec = {
 	insecureTls: true,
 	testable: true
 };
+
+describe('keyWarning', () => {
+	const secret = { labelKey: 'k', in: 'header' as const, name: 'Authorization' };
+	it('warns about a key for another address, and a missing key unless it is optional', () => {
+		expect(keyWarning({ ...spec, secret }, 'other')).toBe(true);
+		expect(keyWarning({ ...spec, secret }, 'none')).toBe(true);
+		expect(keyWarning({ ...spec, secret: { ...secret, optional: true } }, 'other')).toBe(true);
+		expect(keyWarning({ ...spec, secret: { ...secret, optional: true } }, 'none')).toBe(false);
+		expect(keyWarning({ ...spec, secret }, 'saved')).toBe(false);
+	});
+});
 
 describe('connection address', () => {
 	it('is the origin of the url field, or the fixed origin', () => {

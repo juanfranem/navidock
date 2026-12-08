@@ -1,11 +1,14 @@
 // Data shapes of the integration views (ADR 0017). The server already checked
 // and cleaned every value; these readers only make sure the UI never breaks
 // on a shape it does not expect (an older or newer server).
-import type { FetchError } from '#lib/api/integrations.js';
+import type { FetchError, Manifest } from '#lib/api/integrations.js';
 import type { MessageKey } from '#lib/i18n/index.js';
+import { integrationText } from './text.js';
 
 export interface ListItem {
 	title: string;
+	/** A key of the card's manifest texts naming the item (ADR 0045). */
+	titleKey?: string;
 	url?: string;
 	source?: string;
 	time?: string;
@@ -49,15 +52,21 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 
 /**
  * `list` data, or null when it is not a list. Items without a title are
- * dropped. Shared cases with the Go check:
+ * dropped; a `titleKey` is kept only if `known` (the manifest's English keys)
+ * has it. Shared cases with the Go check:
  * internal/integration/testdata/list-cases.json.
  */
-export function readList(data: unknown): ListItem[] | null {
+export function readList(
+	data: unknown,
+	known: (key: string) => boolean = () => false
+): ListItem[] | null {
 	if (!isObject(data) || !Array.isArray(data.items)) return null;
 	const out: ListItem[] = [];
 	for (const raw of data.items) {
 		if (!isObject(raw) || !str(raw.title)) continue;
 		const item: ListItem = { title: raw.title as string };
+		const key = str(raw.titleKey);
+		if (key && known(key)) item.titleKey = key;
 		for (const k of ['url', 'source', 'time', 'summary'] as const) {
 			const v = str(raw[k]);
 			if (v) item[k] = v;
@@ -68,6 +77,12 @@ export function readList(data: unknown): ListItem[] | null {
 		out.push(item);
 	}
 	return out;
+}
+
+/** What a list item is called: its titleKey's text in `locale`, else its title. */
+export function listTitle(item: ListItem, manifest: Manifest | undefined, locale: string): string {
+	if (!item.titleKey || !manifest) return item.title;
+	return integrationText(manifest, item.titleKey, locale);
 }
 
 /** `forecast` data, or null when it is not a forecast. Days missing a number are dropped. */
@@ -185,6 +200,8 @@ export const ERROR_CODES = [
 	'blocked_address',
 	'invalid_value',
 	'missing_secret',
+	// A private integration's card asked for by a guest (ADR 0045).
+	'sign_in_required',
 	// Cards of external plugins, never fetched (ADR 0021).
 	'not_installed',
 	'plugin_error',
