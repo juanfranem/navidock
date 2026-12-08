@@ -73,7 +73,7 @@ describe('getCatalog', () => {
 						id: 'demo',
 						version: '1',
 						contract: 1,
-						cards: ['list', 'forecast', 'status'].map((view) => ({
+						cards: ['list', 'forecast', 'status', 'counts'].map((view) => ({
 							...card,
 							type: `demo.${view}`,
 							view
@@ -83,7 +83,7 @@ describe('getCatalog', () => {
 				]
 			})
 		);
-		expect(got![0].cards.map((c) => c.view)).toEqual(['list', 'forecast', 'status']);
+		expect(got![0].cards.map((c) => c.view)).toEqual(['list', 'forecast', 'status', 'counts']);
 	});
 
 	it('parses the connection spec and keeps connection fields only with one', async () => {

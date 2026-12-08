@@ -64,11 +64,20 @@ func invalidValue(format string, args ...any) error {
 // removed, trimmed, cut to its limit), http/https links only, RFC 3339 times
 // in UTC. Things that are wrong but optional are dropped; a value the view
 // cannot show is an *Error with code invalid_value. The stat summary is kept
-// only if the card type allows it.
+// only if the card type allows it. It knows no manifest texts, so `counts`
+// items with a labelKey are dropped: the fetcher uses CheckValueWith.
 func CheckValue(view string, stat bool, v Value) (Value, error) {
+	return CheckValueWith(view, stat, v, nil)
+}
+
+// CheckValueWith is CheckValue for a card whose manifest has the English
+// texts texts: a `counts` labelKey must be one of their keys (ADR 0024).
+func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (Value, error) {
 	var out Value
 	var err error
 	switch view {
+	case "counts":
+		out.Data, err = checkCounts(v.Data, texts)
 	case "list":
 		out.Data, err = checkList(v.Data)
 	case "forecast":
@@ -358,6 +367,73 @@ func checkUsage(raw json.RawMessage) *Usage {
 		return nil
 	}
 	return &Usage{Used: used, Total: total}
+}
+
+// CountItem is one named number of the `counts` view (ADR 0024): exactly
+// one of Label (data text, e.g. a library name) or LabelKey (a key of the
+// card's own manifest texts).
+type CountItem struct {
+	Label    string `json:"label,omitempty"`
+	LabelKey string `json:"labelKey,omitempty"`
+	Value    int64  `json:"value"`
+	URL      string `json:"url,omitempty"`
+}
+
+// CountsData is the data of the `counts` view.
+type CountsData struct {
+	Items []CountItem `json:"items"`
+}
+
+// Limits of the `counts` view (ADR 0024).
+const (
+	maxCountItems = 20
+	maxCountLabel = 100
+	maxCountValue = 1<<53 - 1
+)
+
+// checkCounts checks the `counts` view: a bad value or both label kinds make
+// the value invalid; an item without a label, or whose labelKey is not in
+// texts, is skipped.
+func checkCounts(raw json.RawMessage, texts map[string]string) (json.RawMessage, error) {
+	var in struct {
+		Items *[]struct {
+			CountItem
+			Value json.RawMessage `json:"value"`
+		} `json:"items"`
+	}
+	if err := decodeData(raw, &in); err != nil {
+		return nil, err
+	}
+	if in.Items == nil {
+		return nil, invalidValue("counts: no items")
+	}
+	out := CountsData{Items: make([]CountItem, 0, min(len(*in.Items), maxCountItems))}
+	for i, raw := range *in.Items {
+		if len(out.Items) == maxCountItems {
+			break
+		}
+		it := raw.CountItem
+		n, ok := boundedInt(raw.Value, 0, maxCountValue)
+		if !ok {
+			return nil, invalidValue("counts item %d: value %s", i, raw.Value)
+		}
+		if it.Label != "" && it.LabelKey != "" {
+			return nil, invalidValue("counts item %d: both label and labelKey", i)
+		}
+		it.Value = n
+		it.Label = cleanText(it.Label, maxCountLabel)
+		if _, known := texts[it.LabelKey]; it.LabelKey != "" && !known {
+			continue
+		}
+		if it.Label == "" && it.LabelKey == "" {
+			continue
+		}
+		if !IsWebURL(it.URL) || len(it.URL) > maxURLLength || hasUserinfo(it.URL) {
+			it.URL = ""
+		}
+		out.Items = append(out.Items, it)
+	}
+	return json.Marshal(out)
 }
 
 // boundedInt reads a whole JSON number within [lo, hi].

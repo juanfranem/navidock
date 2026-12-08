@@ -294,3 +294,73 @@ func TestReadBody(t *testing.T) {
 		}
 	}
 }
+
+// countsCase is one entry of testdata/counts-cases.json, shared with the
+// UI's readCounts (web/src/lib/integrations/counts.spec.ts). Keys are the
+// manifest's English text keys; Want is the cleaned data, or null when the
+// value is invalid_value.
+type countsCase struct {
+	Name string          `json:"name"`
+	Keys []string        `json:"keys"`
+	Data json.RawMessage `json:"data"`
+	Want json.RawMessage `json:"want"`
+}
+
+func TestCheckValueCounts(t *testing.T) {
+	raw, err := os.ReadFile("testdata/counts-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []countsCase
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range cases {
+		t.Run(tt.Name, func(t *testing.T) {
+			texts := map[string]string{}
+			for _, k := range tt.Keys {
+				texts[k] = "text of " + k
+			}
+			got, err := CheckValueWith("counts", false, Value{Data: tt.Data}, texts)
+			if string(tt.Want) == "null" {
+				checkValueResult(t, got, err, "")
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			var gotV, wantV any
+			if err := json.Unmarshal(got.Data, &gotV); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(tt.Want, &wantV); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(gotV, wantV) {
+				t.Fatalf("data\n %s\nwant\n %s", got.Data, tt.Want)
+			}
+			again, err := CheckValueWith("counts", false, got, texts)
+			if err != nil || string(again.Data) != string(got.Data) {
+				t.Fatalf("second check: %s, %v", again.Data, err)
+			}
+		})
+	}
+
+	var items []string
+	for range 25 {
+		items = append(items, `{"label":"L","value":1}`)
+	}
+	got, err := CheckValue("counts", true, Value{
+		Stat: &Stat{Value: "3"},
+		Data: json.RawMessage(`{"items":[` + strings.Join(items, ",") + `]}`),
+	})
+	if err != nil || strings.Count(string(got.Data), `"label"`) != 20 || got.Stat == nil {
+		t.Fatalf("25 items → %s %+v, %v; want the first 20 and the stat", got.Data, got.Stat, err)
+	}
+
+	// Plain CheckValue knows no manifest keys: label keys are dropped.
+	got, err = CheckValue("counts", false, Value{Data: json.RawMessage(`{"items":[{"labelKey":"a","value":1}]}`)})
+	if err != nil || string(got.Data) != `{"items":[]}` {
+		t.Fatalf("CheckValue with a label key → %s, %v", got.Data, err)
+	}
+}
