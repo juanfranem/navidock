@@ -63,6 +63,12 @@ func (Frigate) ImageTargets(card integration.Card, last *integration.Value) []st
 	return nil
 }
 
+// LiveTarget implements integration.LiveImager (ADR 0048): only a camera
+// card's snapshot changes; event thumbnails never do.
+func (Frigate) LiveTarget(card integration.Card, _ string) bool {
+	return card.Type == cameraType
+}
+
 // ImageURL implements integration.Imager, with Frigate's endpoints (OpenAPI
 // docs/static/frigate-api.yaml): GET /api/{camera}/latest.jpg?height= for a
 // camera, GET /api/events/{id}/thumbnail.jpg for an event, under the

@@ -90,6 +90,9 @@ func (camFake) ImageTargets(card integration.Card, last *integration.Value) []st
 	return out
 }
 
+// LiveTarget: the camera snapshot is live, event thumbnails are not.
+func (camFake) LiveTarget(card integration.Card, _ string) bool { return card.Type == "cam.snap" }
+
 func (camFake) ImageURL(card integration.Card, target string) (*url.URL, error) {
 	var o struct {
 		URL string `json:"url"`
@@ -254,6 +257,21 @@ func TestImageRouteLive(t *testing.T) {
 	}
 	if n.Load() != 3 {
 		t.Errorf("refusals reached upstream: %d", n.Load())
+	}
+
+	// An event thumbnail is not live: live=1 keeps the 5 s cache.
+	if res := do(t, h, http.MethodGet, "/api/values?cards=evts"); res.Code != http.StatusOK {
+		t.Fatal(res.Code)
+	}
+	for i := range 2 {
+		res := getWith(t, h, fmt.Sprintf("/api/cards/evts/image?target=evt-1&live=1&v=%d", i), nil)
+		if res.Code != http.StatusOK {
+			t.Fatalf("thumbnail: %d %s", res.Code, res.Body)
+		}
+		advance(3 * time.Second)
+	}
+	if n.Load() != 4 {
+		t.Errorf("live=1 on a thumbnail: %d upstream requests, want 4 (one fetch)", n.Load())
 	}
 }
 

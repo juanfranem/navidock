@@ -207,3 +207,15 @@ func TestImagesThroughTheFetcher(t *testing.T) {
 		t.Errorf("requests = %v", paths)
 	}
 }
+
+// M6e: only camera snapshots are live (ADR 0048); event thumbnails keep the
+// normal image cache.
+func TestLiveTarget(t *testing.T) {
+	var li integration.LiveImager = New()
+	if !li.LiveTarget(cameraCard(t, "http://frigate.lan:5000", "front_door"), "front_door") {
+		t.Error("camera snapshot not live")
+	}
+	if li.LiveTarget(card(t, "http://frigate.lan:5000", nil), "1796719800.512345-abc123") {
+		t.Error("event thumbnail live")
+	}
+}

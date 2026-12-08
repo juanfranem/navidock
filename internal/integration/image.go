@@ -60,6 +60,15 @@ type Imager interface {
 	ImageURL(card Card, target string) (*url.URL, error)
 }
 
+// LiveImager is optionally implemented by an Imager whose targets include
+// images that change (camera snapshots, ADR 0048). Only for those does a
+// live request refetch after liveImageInterval; every other target (and
+// every target of an Imager without this method) keeps the normal cache.
+type LiveImager interface {
+	// LiveTarget reports whether target of card is a live image. Pure.
+	LiveTarget(card Card, target string) bool
+}
+
 // Imager returns the image source of cardType's integration, only for
 // built-in integrations: a plugin implementing the interface is ignored.
 func (r *Registry) Imager(cardType string) (Imager, bool) {
@@ -116,11 +125,13 @@ func (f *Fetcher) Image(ctx context.Context, reg *Registry, card Card, target st
 	return f.image(ctx, reg, card, target, false)
 }
 
-// LiveImage is Image for the live camera view (ADR 0048): the cached image
-// is also refetched once its fetch started liveImageInterval ago, so one
-// image is fetched upstream at most every liveImageInterval per (card key,
-// target), however many viewers ask. The new fetch replaces the shared
-// entry; a running fetch is always shared.
+// LiveImage is Image for the live camera view (ADR 0048): for a target its
+// Imager reports as live (LiveImager), the cached image is also refetched
+// once its fetch started liveImageInterval ago, so one image is fetched
+// upstream at most every liveImageInterval per (card key, target), however
+// many viewers ask. The new fetch replaces the shared entry in place (the
+// cache does not grow, so it is never busy and evicts nothing); a running
+// fetch is always shared. Other targets get Image.
 func (f *Fetcher) LiveImage(ctx context.Context, reg *Registry, card Card, target string) (Image, *ErrorInfo) {
 	return f.image(ctx, reg, card, target, true)
 }
@@ -130,13 +141,21 @@ func (f *Fetcher) image(ctx context.Context, reg *Registry, card Card, target st
 	if !ok || !slices.Contains(imager.ImageTargets(card, f.Last(reg, card)), target) {
 		return Image{}, &ErrorInfo{Code: CodeNotFound, At: f.now().UTC()}
 	}
+	if li, ok := imager.(LiveImager); !ok || !li.LiveTarget(card, target) {
+		live = false
+	}
 	key := Key(card, reg.Version(card.Type)) + "\x00" + target
 	f.mu.Lock()
 	now := f.now()
 	c := f.images[key]
-	if c == nil || c.finished && (now.Sub(c.at) >= imageCacheTTL || live && now.Sub(c.started) >= liveImageInterval) {
-		// Replaced, not counted: a live refetch never evicts another image.
-		delete(f.images, key)
+	switch {
+	case c != nil && c.finished && now.Sub(c.at) < imageCacheTTL && live && now.Sub(c.started) >= liveImageInterval:
+		// A live refetch of a cached image takes its place: the cache does
+		// not grow, so no other image is evicted and it is never busy.
+		c = &imageCall{done: make(chan struct{}), started: now}
+		f.images[key] = c
+		go f.runImage(reg, card, imager, target, c)
+	case c == nil || c.finished && now.Sub(c.at) >= imageCacheTTL:
 		f.pruneImages(now)
 		if len(f.images) >= maxImageEntries {
 			f.mu.Unlock()
