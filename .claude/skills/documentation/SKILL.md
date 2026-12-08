@@ -1,6 +1,7 @@
 ---
 name: documentation
 description: Maintain NaviDock's documentation - README, the docs site in docs/, screenshots, recordings and diagrams - and keep it true to the code. Use when a change is user-visible, when asked to write, update, restructure, audit or review docs, to add a page, or to regenerate docs media.
+model: sonnet
 ---
 
 # Documentation

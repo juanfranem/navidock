@@ -85,7 +85,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M14e | Server: Proxmox, Portainer, Uptime Kuma & Glances 🔒 | M12d | todo |
 | M14f | Server: Docker without Portainer 🔒 | M14e | todo |
 | M14g | Apps: Immich, Nextcloud, Paperless & Speedtest Tracker | M12d | todo |
-| M15 | Tooling: a model per skill and agent, by kind of work | – | todo |
+| M15 | Tooling: a model per skill and agent, by kind of work | – | done |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).
@@ -230,3 +230,4 @@ Independent of the product milestones and cheap, so it can run first: every late
 - **Sonnet**: implementation (TDD loops, a new integration, docs pages, UI checks in the browser).
 - **Haiku**: reading and summarising files, searches, log and test-output summaries.
 The chosen model per skill, agent and step is listed in one table in `docs/agents/`, so the rule is written once.
+Done ([spec](specs/m15-model-per-skill.md)): the table is [`docs/agents/models.md`](https://github.com/juanfranem/navidock/blob/main/docs/agents/models.md); a docs test keeps it equal to the `model` line of every skill and agent.

@@ -1,6 +1,7 @@
 ---
 name: new-integration
 description: Add a built-in NaviDock integration (a Go package under internal/integration with its own card types). Use when a milestone adds a service such as AEMET, Jellyfin, the *arr apps, Home Assistant or Unraid.
+model: sonnet
 ---
 
 # New built-in integration
