@@ -19,6 +19,9 @@ const (
 	maxConcurrentImages = 2
 	imageCacheTTL       = 5 * time.Second
 	maxImageEntries     = 32
+	// liveImageInterval: a live request (ADR 0048, ADR 0033 Q8 = A) gets a
+	// new image once the cached one's fetch started this long ago.
+	liveImageInterval = 2 * time.Second
 )
 
 // imageDeadline bounds one image fetch, the wait for a free slot included;
@@ -81,6 +84,7 @@ type Image struct {
 // image while it runs and for imageCacheTTL after it finished.
 type imageCall struct {
 	done     chan struct{}
+	started  time.Time
 	finished bool // under Fetcher.mu
 	at       time.Time
 	img      Image
@@ -109,6 +113,19 @@ func SniffImage(b []byte) string {
 // cached or running (busy when all of them run). ctx only bounds the wait: a
 // fetch that started keeps running and fills the cache.
 func (f *Fetcher) Image(ctx context.Context, reg *Registry, card Card, target string) (Image, *ErrorInfo) {
+	return f.image(ctx, reg, card, target, false)
+}
+
+// LiveImage is Image for the live camera view (ADR 0048): the cached image
+// is also refetched once its fetch started liveImageInterval ago, so one
+// image is fetched upstream at most every liveImageInterval per (card key,
+// target), however many viewers ask. The new fetch replaces the shared
+// entry; a running fetch is always shared.
+func (f *Fetcher) LiveImage(ctx context.Context, reg *Registry, card Card, target string) (Image, *ErrorInfo) {
+	return f.image(ctx, reg, card, target, true)
+}
+
+func (f *Fetcher) image(ctx context.Context, reg *Registry, card Card, target string, live bool) (Image, *ErrorInfo) {
 	imager, ok := reg.Imager(card.Type)
 	if !ok || !slices.Contains(imager.ImageTargets(card, f.Last(reg, card)), target) {
 		return Image{}, &ErrorInfo{Code: CodeNotFound, At: f.now().UTC()}
@@ -117,13 +134,15 @@ func (f *Fetcher) Image(ctx context.Context, reg *Registry, card Card, target st
 	f.mu.Lock()
 	now := f.now()
 	c := f.images[key]
-	if c == nil || c.finished && now.Sub(c.at) >= imageCacheTTL {
+	if c == nil || c.finished && (now.Sub(c.at) >= imageCacheTTL || live && now.Sub(c.started) >= liveImageInterval) {
+		// Replaced, not counted: a live refetch never evicts another image.
+		delete(f.images, key)
 		f.pruneImages(now)
 		if len(f.images) >= maxImageEntries {
 			f.mu.Unlock()
 			return Image{}, &ErrorInfo{Code: CodeImagesBusy, At: now.UTC()}
 		}
-		c = &imageCall{done: make(chan struct{})}
+		c = &imageCall{done: make(chan struct{}), started: now}
 		f.images[key] = c
 		go f.runImage(reg, card, imager, target, c)
 	}
