@@ -145,6 +145,8 @@ func TestVMStates(t *testing.T) {
 	}
 }
 
+const infoRefused = `{"errors":[{"message":"Forbidden resource","path":["info"],"extensions":{"code":"FORBIDDEN"}}],"data":null}`
+
 func TestDockerAndVMsPartial(t *testing.T) {
 	tests := []struct {
 		name, typ, fixture string
@@ -155,7 +157,9 @@ func TestDockerAndVMsPartial(t *testing.T) {
 		{"vms null", "unraid.vms", "", []byte(`{"data":{"vms":null,"info":{"os":{"hostname":"tower"}}}}`), "", `{"summary":{"name":"tower","state":"stopped"},"items":[]}`},
 		{"Docker off", "unraid.docker", "", []byte(`{"errors":[{"message":"Docker is not running"}],"data":{"docker":null,"info":{"os":{"hostname":""}}}}`), "", `{"summary":{"name":"127.0.0.1","state":"stopped"},"items":[]}`},
 		{"Docker refused", "unraid.docker", "docker-forbidden.json", nil, integration.CodeUpstreamUnauthorized, ""},
-		{"info refused, containers shown", "unraid.docker", "docker-info-forbidden.json", nil, "", `{"summary":{"name":"127.0.0.1","state":"ok"},"items":[{"name":"plex","state":"running"}]}`},
+		// info is non-null in the schema: refusing it nulls the whole data.
+		{"info refused (docker)", "unraid.docker", "", []byte(infoRefused), integration.CodeUpstreamUnauthorized, ""},
+		{"info refused (vms)", "unraid.vms", "", []byte(infoRefused), integration.CodeUpstreamUnauthorized, ""},
 		{"nothing usable", "unraid.vms", "", []byte(`{"errors":[{"message":"boom"}],"data":{"vms":null,"info":null}}`), integration.CodeInvalidResponse, ""},
 	}
 	for _, tt := range tests {
