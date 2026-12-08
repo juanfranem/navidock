@@ -52,5 +52,116 @@
     "data": [1],
     "want": null,
     "read": null
+  },
+  {
+    "name": "a YouTube thumbnail is kept",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]}
+  },
+  {
+    "name": "ids may use letters, digits, dash and underscore",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/a-Z_09bcdEF/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/a-Z_09bcdEF/mqdefault.jpg"}]}
+  },
+  {
+    "name": "another host is dropped",
+    "data": {"items": [{"title": "A", "image": "https://evil.example/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a look-alike host is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com.evil.example/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "user info is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com@evil.example/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "http is dropped",
+    "data": {"items": [{"title": "A", "image": "http://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "upper-case scheme or host is dropped",
+    "data": {"items": [{"title": "A", "image": "HTTPS://I.YTIMG.COM/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a port is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com:8443/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "another file name is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/maxresdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "another path is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/an/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a query is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg?x=1"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a fragment is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg#x"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an id of 10 characters is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an id of 12 characters is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA00000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an id with other characters is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA%2E00001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "path traversal is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/../../x/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "surrounding spaces are not trimmed into a valid URL",
+    "data": {"items": [{"title": "A", "image": " https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a trailing newline is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg\n"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a data URL is dropped",
+    "data": {"items": [{"title": "A", "image": "data:image/png;base64,iVBORw0KGgo="}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an empty image is omitted",
+    "data": {"items": [{"title": "A", "image": ""}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an item without a title is still skipped",
+    "data": {"items": [{"title": "", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}, {"title": "B"}]},
+    "want": {"items": [{"title": "B"}]}
+  },
+  {
+    "name": "a non-string image makes the value invalid in Go and is dropped by the reader",
+    "data": {"items": [{"title": "A", "image": 5}]},
+    "want": null,
+    "read": [{"title": "A"}]
   }
 ]

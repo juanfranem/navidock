@@ -161,6 +161,12 @@ func Invalid(err error) error {
 	return &integration.Error{Code: integration.CodeInvalidResponse, Err: err}
 }
 
+// Value marshals data into a Value with an optional stat; for apps that
+// parse their own answers (Bazarr).
+func Value(data any, stat *integration.Stat) (integration.Value, error) {
+	return value(data, stat)
+}
+
 // value marshals data into a Value with an optional count stat.
 func value(data any, stat *integration.Stat) (integration.Value, error) {
 	raw, err := json.Marshal(data)

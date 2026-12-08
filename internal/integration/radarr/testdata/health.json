@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "source": "IndexerStatusCheck",
+    "type": "warning",
+    "message": "Indexers unavailable due to failures: Harbor Index",
+    "wikiUrl": "https://wiki.servarr.com/radarr/system#indexers-are-unavailable-due-to-failures"
+  },
+  {
+    "id": 2,
+    "source": "UpdateCheck",
+    "type": "notice",
+    "message": "New update is available",
+    "wikiUrl": "https://wiki.servarr.com/radarr/system#new-update-is-available"
+  },
+  {
+    "id": 3,
+    "source": "RootFolderCheck",
+    "type": "error",
+    "message": "Missing root folder: /media/library",
+    "wikiUrl": "https://wiki.servarr.com/radarr/system#missing-root-folder"
+  },
+  {
+    "id": 4,
+    "source": "DownloadClientCheck",
+    "type": "ok",
+    "message": "Download clients are fine",
+    "wikiUrl": "https://wiki.servarr.com/radarr/system"
+  }
+]

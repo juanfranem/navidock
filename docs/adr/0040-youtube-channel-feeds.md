@@ -34,3 +34,6 @@ Option 1 with parser option a.
 - M7a is server-only plus texts: no new view, no UI component, no secret, no new dependency.
 - "Subscriptions" are a list the user maintains (≤ 50 channels per card, several cards if needed). The Takeout CSV import (M7f) and Data API/OAuth variants are additive options or new card types; none needs a rewrite of the feed path.
 - Up to 50 feed requests per card per TTL (30 min) to YouTube; fetched 4 at a time, each body ≤ 1 MiB, one failing channel does not hide the others. If YouTube retires the feeds, the card shows `upstream_status`, and option 2 becomes the fallback.
+
+## Update (M7e)
+Q1 = B: items carry an optional `image`, the thumbnail `https://i.ytimg.com/vi/<id>/mqdefault.jpg` built from the validated id in the video link; `CheckValue` keeps only that exact URL form, and the UI shows it only while "Load icons from other sites" is on. See the [M7e spec](../specs/m7e-youtube-thumbnails.md).
