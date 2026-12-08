@@ -72,7 +72,7 @@ func TestConnectionSecretName(t *testing.T) {
 			if tt.denied {
 				want = []Problem{{Path: "manifest.connection.secret.name", Code: CodeDeniedHeader}}
 			}
-			if !reflect.DeepEqual([]Problem(ps), want) {
+			if !reflect.DeepEqual(ps, want) {
 				t.Fatalf("problems %v, want %v", ps, want)
 			}
 		})
@@ -110,7 +110,7 @@ func TestConnectionPlaceholdersCheck(t *testing.T) {
 				m.Cards[0].Fields = m.Cards[0].Fields[:len(m.Cards[0].Fields)-1]
 			}
 			_, ps := compileConn(t, m, `{"hosts":["api.example.org"]}`, tt.fetch)
-			if !reflect.DeepEqual([]Problem(ps), tt.want) {
+			if !reflect.DeepEqual(ps, tt.want) {
 				t.Fatalf("problems %v, want %v", ps, tt.want)
 			}
 		})

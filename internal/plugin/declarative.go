@@ -310,7 +310,7 @@ func Targets(pkg Package) map[string]CardTarget {
 		t.ConnectionFields = []string{}
 		if cs := pkg.Manifest.Connection; cs != nil {
 			for _, f := range cs.Fields {
-				if sentConn[f.Key] && !(t.Connection && f.Key == c.url.parts[0].key) {
+				if sentConn[f.Key] && (!t.Connection || f.Key != c.url.parts[0].key) {
 					t.ConnectionFields = append(t.ConnectionFields, f.Key)
 				}
 			}
