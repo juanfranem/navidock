@@ -1,0 +1,294 @@
+// Package homeassistant is the built-in "Home Assistant" integration: the
+// state of a list of entities, read-only (M6a, ADR 0030). The long-lived
+// access token is a connection secret the host injects as
+// `Authorization: Bearer …` (ADR 0023, ADR 0033 Q1); this package never
+// sees it.
+package homeassistant
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/juanfranem/navidock/internal/integration"
+)
+
+const (
+	maxEntities  = 20
+	maxBodyBytes = 256 << 10
+	// workers is how many states are asked for at once (ADR 0030).
+	workers = 4
+)
+
+// entityID is what Home Assistant accepts as an entity id: domain.object_id.
+var entityID = regexp.MustCompile(`^[a-z0-9_]+\.[a-z0-9_]+$`)
+
+// HomeAssistant implements integration.Integration, OptionsValidator and
+// ConnectionTester.
+type HomeAssistant struct{}
+
+// New returns the Home Assistant integration.
+func New() HomeAssistant { return HomeAssistant{} }
+
+// Manifest implements integration.Integration.
+func (HomeAssistant) Manifest() integration.Manifest {
+	return integration.Manifest{
+		ID: "homeassistant", Version: "1.0.0", Contract: integration.ContractVersion,
+		Connection: &integration.ConnectionSpec{
+			LabelKey: "connection",
+			Fields: []integration.Field{
+				{Key: "url", Type: integration.FieldURL, LabelKey: "url", HelpKey: "urlHelp", Required: true},
+			},
+			URLField:    "url",
+			InsecureTLS: true,
+			Secret: &integration.SecretSpec{
+				LabelKey: "access", HelpKey: "accessHelp",
+				In: integration.SecretInHeader, Name: "Authorization", Prefix: "Bearer ",
+			},
+		},
+		Cards: []integration.CardSpec{{
+			// LAN service without quotas: states change by the second (ADR 0032).
+			Type: "homeassistant.entities", LabelKey: "entities", View: "entities", Stat: true,
+			TTL: 15 * time.Second, W: 2, H: 2,
+			Fields: []integration.Field{
+				{Key: "connection", Type: integration.FieldConnection, LabelKey: "instance", Required: true},
+				{Key: "entities", Type: integration.FieldList, Items: integration.FieldText, MaxItems: maxEntities,
+					MaxLength: 255, LabelKey: "entityIds", HelpKey: "entitiesHelp", Required: true},
+			},
+		}},
+		I18n: map[string]map[string]string{
+			"en": {
+				"connection":   "Home Assistant",
+				"url":          "Address",
+				"urlHelp":      "Address of Home Assistant, e.g. http://homeassistant.local:8123",
+				"access":       "Long-lived access token",
+				"accessHelp":   "Create a long-lived access token in Home Assistant (your profile → Security). Use a dedicated Home Assistant user: the token can do anything that user can.",
+				"entities":     "Home Assistant entities",
+				"instance":     "Home Assistant",
+				"entityIds":    "Entities",
+				"entitiesHelp": "Entity ids, one per line, up to 20, e.g. sensor.living_room_temperature (Settings → Entities in Home Assistant)",
+			},
+			"es": {
+				"connection":   "Home Assistant",
+				"url":          "Dirección",
+				"urlHelp":      "Dirección de Home Assistant, p. ej. http://homeassistant.local:8123",
+				"access":       "Token de acceso de larga duración",
+				"accessHelp":   "Crea un token de acceso de larga duración en Home Assistant (tu perfil → Seguridad). Usa un usuario de Home Assistant dedicado: el token puede hacer todo lo que puede ese usuario.",
+				"entities":     "Entidades de Home Assistant",
+				"instance":     "Home Assistant",
+				"entityIds":    "Entidades",
+				"entitiesHelp": "Ids de entidad, uno por línea, hasta 20, p. ej. sensor.living_room_temperature (Ajustes → Entidades en Home Assistant)",
+			},
+		},
+	}
+}
+
+type options struct {
+	Entities []string `json:"entities"`
+}
+
+// ValidateOptions implements integration.OptionsValidator: every entry must
+// be an entity id.
+func (HomeAssistant) ValidateOptions(_ string, raw json.RawMessage, path string) []integration.Problem {
+	var o options
+	if json.Unmarshal(raw, &o) != nil {
+		return []integration.Problem{{Path: path, Code: "invalid_format"}}
+	}
+	var problems []integration.Problem
+	for i, id := range o.Entities {
+		if !entityID.MatchString(id) {
+			problems = append(problems, integration.Problem{Path: fmt.Sprintf("%s.entities[%d]", path, i), Code: "invalid_format"})
+		}
+	}
+	return problems
+}
+
+// baseURL is the connection's URL without query or fragment and without a
+// trailing slash; a sub-path (HA behind a reverse proxy's /ha) is kept.
+func baseURL(c *integration.Connection) (*url.URL, error) {
+	if c == nil {
+		return nil, errors.New("no connection")
+	}
+	var o struct {
+		URL string `json:"url"`
+	}
+	if err := json.Unmarshal(c.Options, &o); err != nil {
+		return nil, err
+	}
+	u, err := url.Parse(o.URL)
+	if err != nil {
+		return nil, err
+	}
+	if u.Scheme != "http" && u.Scheme != "https" || u.Host == "" {
+		return nil, errors.New("not an http(s) URL")
+	}
+	u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
+	u.Path = strings.TrimRight(u.Path, "/")
+	u.RawPath = strings.TrimRight(u.RawPath, "/")
+	return u, nil
+}
+
+// Fetch implements integration.Integration: GET /api/states/<id> for each
+// entity, at most four at a time, rows in the configured order. A missing
+// entity is a not_found row; any other failure fails the card.
+func (HomeAssistant) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
+	var o options
+	err := json.Unmarshal(card.Options, &o)
+	base, berr := baseURL(card.Connection)
+	if err != nil || berr != nil || len(o.Entities) == 0 || len(o.Entities) > maxEntities {
+		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}
+	}
+	for _, id := range o.Entities {
+		if !entityID.MatchString(id) {
+			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: fmt.Errorf("entity id %q", id)}
+		}
+	}
+	rows, err := fetchAll(ctx, env, base, o.Entities)
+	if err != nil {
+		return integration.Value{}, err
+	}
+	data, err := json.Marshal(integration.EntitiesData{Items: rows})
+	if err != nil {
+		return integration.Value{}, err
+	}
+	return integration.Value{Data: data, Stat: stat(rows)}, nil
+}
+
+// fetchAll asks for every entity with a pool of workers. The first error
+// stops the requests not yet sent; a refused token wins over other errors,
+// so the card says what to fix.
+func fetchAll(ctx context.Context, env integration.Env, base *url.URL, ids []string) ([]integration.Entity, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	rows := make([]integration.Entity, len(ids))
+	var (
+		mu       sync.Mutex
+		firstErr error
+		wg       sync.WaitGroup
+	)
+	fail := func(err error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if firstErr == nil || unauthorized(err) && !unauthorized(firstErr) {
+			firstErr = err
+		}
+		cancel()
+	}
+	next := make(chan int)
+	for range min(workers, len(ids)) {
+		wg.Go(func() {
+			for i := range next {
+				row, err := fetchOne(ctx, env, base, ids[i])
+				if err != nil {
+					fail(err)
+					continue
+				}
+				rows[i] = row
+			}
+		})
+	}
+send:
+	for i := range ids {
+		select {
+		case next <- i:
+		case <-ctx.Done():
+			break send
+		}
+	}
+	close(next)
+	wg.Wait()
+	if firstErr == nil && ctx.Err() != nil {
+		firstErr = ctx.Err()
+	}
+	if firstErr != nil {
+		return nil, firstErr
+	}
+	return rows, nil
+}
+
+func unauthorized(err error) bool {
+	var e *integration.Error
+	return errors.As(err, &e) && e.Code == integration.CodeUpstreamUnauthorized
+}
+
+// fetchOne reads one state object; 404 is a not_found row.
+func fetchOne(ctx context.Context, env integration.Env, base *url.URL, id string) (integration.Entity, error) {
+	if ctx.Err() != nil {
+		return integration.Entity{}, ctx.Err()
+	}
+	u := base.JoinPath("api", "states", url.PathEscape(id))
+	status, body, err := get(ctx, env, u.String())
+	if err != nil {
+		return integration.Entity{}, err
+	}
+	if status == http.StatusNotFound {
+		return integration.Entity{ID: id, Name: id, Status: "not_found", Kind: "sensor", Icon: "generic"}, nil
+	}
+	if serr := integration.StatusError(status); serr != nil {
+		return integration.Entity{}, serr
+	}
+	so, err := parseState(body)
+	if err != nil {
+		return integration.Entity{}, err
+	}
+	return toEntity(id, so), nil
+}
+
+// TestConnection implements integration.ConnectionTester: GET /api/, which
+// answers {"message": "API running."} to a valid token.
+func (HomeAssistant) TestConnection(ctx context.Context, conn integration.Connection, env integration.Env) error {
+	base, err := baseURL(&conn)
+	if err != nil {
+		return &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	u := base.JoinPath("api")
+	u.Path += "/"
+	if u.RawPath != "" {
+		u.RawPath += "/"
+	}
+	status, body, err := get(ctx, env, u.String())
+	if err != nil {
+		return err
+	}
+	if serr := integration.StatusError(status); serr != nil {
+		return serr
+	}
+	var msg struct {
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal(body, &msg); err != nil || msg.Message != "API running." {
+		return invalid(errors.Join(err, errors.New("not the Home Assistant API")))
+	}
+	return nil
+}
+
+// get asks for u as JSON and returns the status and the body, read with at
+// most maxBodyBytes (only for 2xx answers).
+func get(ctx context.Context, env integration.Env, u string) (int, []byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return 0, nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	resp, err := env.HTTP.Do(req)
+	if err != nil {
+		return 0, nil, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		_ = resp.Body.Close()
+		return resp.StatusCode, nil, nil
+	}
+	body, err := integration.ReadBody(resp, maxBodyBytes)
+	return resp.StatusCode, body, err
+}
+
+func invalid(err error) error {
+	return &integration.Error{Code: integration.CodeInvalidResponse, Err: err}
+}

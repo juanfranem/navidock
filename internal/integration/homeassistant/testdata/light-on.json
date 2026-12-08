@@ -1,0 +1,21 @@
+{
+	"entity_id": "light.kitchen",
+	"state": "on",
+	"attributes": {
+		"supported_color_modes": [
+			"brightness"
+		],
+		"color_mode": "brightness",
+		"brightness": 180,
+		"friendly_name": "Kitchen",
+		"supported_features": 32
+	},
+	"last_changed": "2026-12-07T09:01:00+00:00",
+	"last_reported": "2026-12-07T09:01:00+00:00",
+	"last_updated": "2026-12-07T09:01:00+00:00",
+	"context": {
+		"id": "01JEQ8Z4N6W2K7XQ5R3T9V1B0C",
+		"parent_id": null,
+		"user_id": null
+	}
+}
