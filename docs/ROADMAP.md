@@ -61,6 +61,31 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M9c | Release 1.0: plugin author guide | M8f, M9a | done |
 | M9d | Release 1.0: versioning, release automation, GHCR image & binaries | M0 | done |
 | M9e | Release 1.0: release checklist & 1.0.0 tag | M8f, M9a, M9b, M9c, M9d | done |
+| M10a | Docs: card gallery with a screenshot of every card | M9b | todo |
+| M10b | Docs: card styles & views gallery for plugin authors | M10a | todo |
+| M10c | Docs: one page per integration | M10a | todo |
+| M10d | Docs: example dashboards to import | M10a | todo |
+| M11a | Widgets: clock/date & note cards | M4c | todo |
+| M11b | Widgets: bookmarks group card | M11a | todo |
+| M11c | Widgets: web search card 🔒 | M11a | todo |
+| M11d | Widgets: Open-Meteo forecast (no key) | M4f | todo |
+| M11e | Widgets: calendar from an iCal URL 🔒 | M4e | todo |
+| M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | todo |
+| M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | todo |
+| M12c | Media: one "upcoming" card across the \*arr apps 🏛 | M5e | todo |
+| M12d | Views: `chart` (sparkline) & `gauge` | M4c | todo |
+| M13a | Home Assistant: cameras 🔒, sensor history, climate & covers (read-only) | M6d, M12d | todo |
+| M13b | Unraid: system info, shares, UPS & notifications 🔒 | M7c, M12d | todo |
+| M13c | AEMET: municipality search, hourly forecast & warnings | M4f | todo |
+| M13d | YouTube @handles, news thumbnails 🔒 & Frigate stats | M7e, M6c | todo |
+| M14a | Downloads: qBittorrent, Transmission & SABnzbd 🔒 | M5d | todo |
+| M14b | Network: Pi-hole & AdGuard Home 🔒 | M12d | todo |
+| M14c | Media: Jellyseerr/Overseerr & Tautulli | M12a | todo |
+| M14d | Media: Plex 🔒 | M12a | todo |
+| M14e | Server: Proxmox, Portainer, Uptime Kuma & Glances 🔒 | M12d | todo |
+| M14f | Server: Docker without Portainer 🔒 | M14e | todo |
+| M14g | Apps: Immich, Nextcloud, Paperless & Speedtest Tracker | M12d | todo |
+| M15 | Tooling: a model per skill and agent, by kind of work | – | todo |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).
@@ -160,3 +185,48 @@ Designed and split: docs are Markdown in `docs/` checked by offline Go tests (li
 - **M9c — Plugin author guide** ([spec](specs/m9c-plugin-author-guide.md)): `docs/plugins/` guide, reference tables and example packages (incl. a connection with a secret, `{{connection.<key>}}`, binding), tests that the examples load and run against `httptest` and that every reference table and limit equals the code; `navidock -check-plugin <file>` for offline checks.
 - **M9d — Versioning, release automation, GHCR image & binaries** ([spec](specs/m9d-release-automation.md)): `internal/release` + `cmd/release` (`next`, `changelog`, `notes`, `tags`, `check-tag`), `-version`, Makefile `VERSION`/`dist`/`release-prepare`/`release-tag`, `arm/v7` image, `release.yml` with per-job permissions and a dry-run dispatch, PR-title check, `actionlint`.
 - **M9e — Release checklist & 1.0.0** ([spec](specs/m9e-release-1-0.md)): 1.0 polish (README, SECURITY.md, issue template), budget numbers, `v1.0.0-rc.1` pre-release and smoke test, GHCR package made public by the maintainer, `chore(release): 1.0.0` PR, `v1.0.0` tag.
+
+## M10 — Documentation: cards with pictures
+Today the integrations page is text only: no card has a screenshot. Screenshots come from the existing `make screenshots` script (canned data, ADR 0054), so they are regenerated, never hand-made.
+- **M10a — Card gallery**: a new user page listing every card type (link and all built-in integration cards) with a screenshot, what it is for and its options; the screenshot script shoots one image per card type; a docs test fails when a built-in card type has no screenshot.
+- **M10b — Card styles & views gallery**: Compact, Tile, Glance and list sections side by side in the user guide; in the plugin guide, every host view a plugin can use with a screenshot and the JSON value that produces it.
+- **M10c — One page per integration**: split `docs/user/integrations.md` into a page per integration (screenshot, connection steps, key permissions, options table, refresh time, what guests see); old anchors keep working.
+- **M10d — Example dashboards**: importable config files (media, home, server) with a screenshot each, checked by a test that they load with the current schema.
+
+## M11 — Widgets: cards that need no service
+Today the only card without an integration is the link card.
+- **M11a — Clock/date & note**: a clock card (time zone, 12/24 h, date) and a plain-text note card; rendered in the browser, no fetch.
+- **M11b — Bookmarks group**: several links in one card.
+- **M11c — Web search 🔒**: a search box that opens the chosen engine in the browser. Sends typed text to another site: which engines and whether custom URLs are allowed is a maintainer decision.
+- **M11d — Open-Meteo forecast**: forecast for any place without a key (fixed origin, `forecast` view + `stat`); AEMET stays for Spain.
+- **M11e — Calendar from an iCal URL 🔒**: upcoming events of 1–5 `.ics` addresses (`list` view), with the news outbound rules (M4-Q3, Q5); in-house parser of the needed subset.
+
+## M12 — Artwork & new views 🏛
+- **M12a — `posters` view & Jellyfin artwork 🔒**: a grid-of-covers view and covers on `jellyfin.latest` / `now-playing` through the M6d image route. Reopens M5-Q1 (#60): images of a public integration shown to guests need an answer.
+- **M12b — \*arr posters, wanted & disk space 🔒**: posters on queue and calendar cards, a `wanted` counts card and a disk-space card on the shared `arr` helper.
+- **M12c — Upcoming across the \*arr apps 🏛**: one card merging the Sonarr, Radarr and Lidarr calendars; the first card using several connections, so the contract change is designed first.
+- **M12d — `chart` & `gauge` views**: a small history line and a round meter (Go + TS checkers on shared cases, plugin shapes); where history is kept (memory only, bounded) is recorded in an ADR.
+
+## M13 — More from today's integrations
+- **M13a — Home Assistant**: camera entities on the image route 🔒 (deferred in M6d), a sensor history card (`chart`), climate and cover states read-only.
+- **M13b — Unraid 🔒**: CPU, memory and uptime (`gauge`/`status`), shares, UPS and notifications; needs more key permissions, listed in the docs.
+- **M13c — AEMET**: pick the municipality by name (bundled INE list), hourly forecast, weather warnings.
+- **M13d — Small ones**: YouTube @handles, news thumbnails 🔒 (remote images, as M7-Q1), Frigate camera and detector stats.
+
+## M14 — New integrations 🏛
+Each one follows the `new-integration` skill: user-URL connection with a host-injected key (ADR 0019), fixtures from the official API docs, read-only unless said. 🔒 marks a way of signing in the host does not have yet (login with user and password, session cookie, token pairs) or a wider reach.
+- **M14a — Downloads 🔒**: qBittorrent, Transmission, SABnzbd (`progress` queue + `stat` speed).
+- **M14b — Network 🔒**: Pi-hole, AdGuard Home (queries, blocked %, `chart`); no enable/disable action at first.
+- **M14c — Jellyseerr/Overseerr & Tautulli**: pending requests, activity and history.
+- **M14d — Plex 🔒**: latest, now playing, libraries; a Plex token reaches the whole account.
+- **M14e — Server 🔒**: Proxmox (nodes, guests), Portainer (containers), Uptime Kuma (monitors), Glances (host usage).
+- **M14f — Docker without Portainer 🔒**: only if the maintainer accepts a way to reach the Docker API (socket proxy); otherwise dropped.
+- **M14g — Apps**: Immich, Nextcloud, Paperless-ngx, Speedtest Tracker (`counts` / `chart`).
+
+## M15 — Tooling: a model per skill and agent
+Independent of the product milestones and cheap, so it can run first: every later milestone then costs less. No new skill or agent is created; only the existing ones in `.claude/skills/` (`milestone`, `new-integration`, `documentation`, `playwright-cli`) and `.claude/agents/` (`architect`, `pr-reviewer`, `security-reviewer`, `ui-verifier`) are adapted, through their `model` setting and, in `milestone`, the model asked for at each delegated step.
+- **Fable**: only work that needs deep reasoning (security review, a design that touches several subsystems or a public contract).
+- **Opus**: plans and analysis (specs, ADRs, splitting a milestone, pull request review).
+- **Sonnet**: implementation (TDD loops, a new integration, docs pages, UI checks in the browser).
+- **Haiku**: reading and summarising files, searches, log and test-output summaries.
+The chosen model per skill, agent and step is listed in one table in `docs/agents/`, so the rule is written once.
