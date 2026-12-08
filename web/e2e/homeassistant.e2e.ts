@@ -83,7 +83,13 @@ async function seedCards(request: Parameters<typeof seed>[0]) {
 							span: 2,
 							cards: [entityCard('hList'), entityCard('hStat', { w: 1, h: 1, variant: 'stat' })]
 						},
-						{ id: 'sRows', title: 'Rows', span: 1, layout: 'list', cards: [entityCard('hRow')] }
+						{ id: 'sRows', title: 'Rows', span: 1, layout: 'list', cards: [entityCard('hRow')] },
+						{
+							id: 'sSmall',
+							title: 'Small',
+							span: 2,
+							cards: [entityCard('h11', { w: 1, h: 1 }), entityCard('h21', { w: 2, h: 1 })]
+						}
 					]
 				}
 			]
@@ -205,6 +211,25 @@ test('an entities card shows icons, names and values', async ({ page, request })
 	await expect(row).toContainText('Living room temperature');
 	await expect(row).toContainText('21.5');
 	await expect(row.getByTestId('entity')).toHaveCount(0);
+
+	// One-row cards (1×1 and 2×1): the whole value shows, the name gives way.
+	for (const n of [3, 4]) {
+		const small = page.locator('[data-view="entities"]').nth(n);
+		await expect(small).toContainText('21.5');
+		const fits = await small.evaluate((card) => {
+			const box = card.getBoundingClientRect();
+			const figure = card.querySelector('.figure');
+			const value = card.querySelector('.value');
+			if (!figure || !value) return 'no value';
+			const f = figure.getBoundingClientRect();
+			if (f.left < box.left || f.right > box.right)
+				return `figure ${f.left}-${f.right} out of ${box.left}-${box.right}`;
+			if (value.scrollWidth > value.clientWidth) return 'value cut';
+			return figure.textContent?.replace(/\s/g, '') ?? '';
+		});
+		expect(fits).toBe('21.5°C');
+		await expect(small.getByTitle('Living room temperature')).toHaveCount(1);
+	}
 });
 
 test.describe('in Spanish', () => {
