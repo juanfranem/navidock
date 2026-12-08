@@ -170,7 +170,7 @@
 		gap: 0.75rem;
 		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		background: var(--card-bg);
 	}
 	.info {
@@ -197,7 +197,7 @@
 	button {
 		padding: 0.25rem 0.625rem;
 		border: 1px solid var(--border);
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--card-bg);
 		color: inherit;
 		font: inherit;

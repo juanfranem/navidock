@@ -90,7 +90,7 @@
 		height: 100%;
 		padding: 0;
 		border: 0;
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: none;
 		color: inherit;
 		cursor: zoom-in;
@@ -105,7 +105,7 @@
 		max-width: 100%;
 		height: auto;
 		max-height: 100%;
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--border);
 		object-fit: contain;
 	}

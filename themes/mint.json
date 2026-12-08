@@ -1,6 +1,12 @@
 {
-  "navidockTheme": 1,
+  "navidockTheme": 2,
   "mode": "light",
+  "style": {
+    "corners": "round",
+    "cards": "raised",
+    "buttons": "soft",
+    "density": "roomy"
+  },
   "light": {
     "bg": "#eff8f4",
     "fg": "#14302a",

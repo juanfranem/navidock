@@ -22,10 +22,26 @@ const (
 var themeImportTimeout = 10 * time.Second
 
 // themeFile is the published theme format (M2d spec): the settings.theme
-// object plus a format version.
+// object plus a format version. Version 2 adds "style" (ADR 0057); a version
+// 1 file may not carry it, so the NaviDock releases that only know version 1
+// refuse a styled file by its version, not by an unknown key.
 type themeFile struct {
 	NavidockTheme *int `json:"navidockTheme"`
 	config.Theme
+}
+
+// supported reports whether the file states a format version this binary reads.
+func (f themeFile) supported() bool {
+	if f.NavidockTheme == nil {
+		return false
+	}
+	switch *f.NavidockTheme {
+	case 1:
+		return f.Style == config.Style{}
+	case 2:
+		return true
+	}
+	return false
 }
 
 // themeImportHandler serves POST /api/theme/import (ADR 0011, option B): it
@@ -65,7 +81,7 @@ func themeImportHandler(userAgent string) http.HandlerFunc {
 			return
 		}
 		var file themeFile
-		if err := config.DecodeStrict(body, &file); err != nil || file.NavidockTheme == nil || *file.NavidockTheme != 1 {
+		if err := config.DecodeStrict(body, &file); err != nil || !file.supported() {
 			writeError(w, http.StatusUnprocessableEntity, "invalid_theme", nil)
 			return
 		}

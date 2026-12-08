@@ -44,7 +44,8 @@
 		background: var(--card-bg-hover);
 	}
 	a[aria-current='page'] {
-		background: var(--accent);
-		color: var(--accent-fg);
+		background: var(--btn-bg);
+		box-shadow: var(--btn-ring);
+		color: var(--btn-fg);
 	}
 </style>

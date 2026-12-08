@@ -5,11 +5,15 @@
 	import {
 		DEFAULTS,
 		SCHEMES,
+		STYLE_KEYS,
+		STYLE_OPTIONS,
 		TOKENS,
 		type Scheme,
+		type StyleOption,
 		type Theme,
 		type Token
 	} from '#lib/theme/tokens.js';
+	import { isStyleValue } from '#lib/theme/validate.js';
 	import FormDialog from './FormDialog.svelte';
 
 	/** Colour scheme and colours (M2a, ADR 0009); undefined = all defaults. */
@@ -43,6 +47,15 @@
 	function setMode(mode: string) {
 		if (mode === 'light' || mode === 'dark') theme.mode = mode;
 		else delete theme.mode;
+	}
+
+	// A style option (ADR 0057); its default is stored as nothing at all.
+	function setStyle(option: StyleOption, value: string) {
+		const style: Record<string, string> = { ...theme.style };
+		if (value === STYLE_OPTIONS[option][0] || !isStyleValue(option, value)) delete style[option];
+		else style[option] = value;
+		if (Object.keys(style).length) theme.style = style;
+		else delete theme.style;
 	}
 
 	// Import from a web address (M2d): the server fetches and validates it; the
@@ -131,6 +144,24 @@
 			</label>
 		{/each}
 	</fieldset>
+	<fieldset>
+		<legend>{$t('theme.style')}</legend>
+		<div class="tokens">
+			{#each STYLE_KEYS as option (option)}
+				<label class="option">
+					{$t(`theme.style.${option}` as MessageKey)}
+					<select
+						value={theme.style?.[option] ?? STYLE_OPTIONS[option][0]}
+						onchange={(e) => setStyle(option, e.currentTarget.value)}
+					>
+						{#each STYLE_OPTIONS[option] as v (v)}
+							<option value={v}>{$t(`theme.style.${option}.${v}` as MessageKey)}</option>
+						{/each}
+					</select>
+				</label>
+			{/each}
+		</div>
+	</fieldset>
 	{#each SCHEMES as scheme (scheme)}
 		<fieldset>
 			<legend>{$t(`theme.colors.${scheme}` as MessageKey)}</legend>
@@ -174,7 +205,7 @@
 	fieldset {
 		margin: 0 0 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 	}
 	legend {
 		font-size: 0.875rem;
@@ -195,7 +226,7 @@
 	.import .secondary {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		background: var(--card-bg);
 		color: inherit;
 		font: inherit;
@@ -235,6 +266,15 @@
 		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
 		gap: 0.375rem 0.75rem;
 	}
+	.option {
+		margin-bottom: 0;
+		font-size: 0.875rem;
+	}
+	.option select {
+		display: block;
+		width: 100%;
+		margin-top: 0.25rem;
+	}
 	.token {
 		display: flex;
 		align-items: center;
@@ -246,13 +286,13 @@
 		height: 1.75rem;
 		padding: 0;
 		border: 1px solid var(--border);
-		border-radius: 0.25rem;
+		border-radius: var(--radius-xs);
 		background: none;
 	}
 	.reset {
 		padding: 0 0.375rem;
 		border: 1px solid var(--border);
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--card-bg);
 		color: inherit;
 		cursor: pointer;

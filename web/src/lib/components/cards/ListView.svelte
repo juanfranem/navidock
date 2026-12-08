@@ -111,7 +111,7 @@
 		display: block;
 		width: 96px;
 		height: 54px;
-		border-radius: 0.25rem;
+		border-radius: var(--radius-xs);
 		background: var(--border);
 		object-fit: cover;
 	}

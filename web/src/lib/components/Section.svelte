@@ -58,7 +58,7 @@
 		display: grid;
 		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
 		grid-auto-rows: var(--row-h);
-		gap: 0.5rem;
+		gap: var(--gap);
 	}
 	.cell {
 		grid-column: span var(--w);
@@ -80,7 +80,7 @@
 		overflow-wrap: anywhere;
 		padding: 0.75rem;
 		border: 1px dashed var(--muted);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		color: var(--muted);
 		font-size: 0.75rem;
 	}

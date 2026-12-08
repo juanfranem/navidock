@@ -323,8 +323,9 @@
 		gap: 0.5rem;
 		height: 100%;
 		padding: 0.75rem;
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--card-bg);
+		box-shadow: var(--card-shadow);
 		overflow: hidden;
 	}
 	.body {
@@ -425,7 +426,7 @@
 	}
 	.bar {
 		height: 0.75rem;
-		border-radius: 0.25rem;
+		border-radius: var(--radius-xs);
 		background: var(--border);
 		animation: pulse 1.5s ease-in-out infinite;
 	}
@@ -446,7 +447,7 @@
 		align-self: flex-start;
 		padding: 0.25rem 0.625rem;
 		border: 1px solid var(--border);
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--bg);
 		color: inherit;
 		font: inherit;

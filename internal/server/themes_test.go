@@ -36,15 +36,21 @@ func TestBundledThemes(t *testing.T) {
 			if err := config.DecodeStrict(data, &file); err != nil {
 				t.Fatal(err)
 			}
-			if file.NavidockTheme == nil || *file.NavidockTheme != 1 {
-				t.Fatal("navidockTheme must be 1")
+			if !file.supported() {
+				t.Fatal("navidockTheme must be 1, or 2 with a style")
 			}
 			if problems := config.ValidateTheme(file.Theme); len(problems) > 0 {
 				t.Fatalf("invalid theme: %v", problems)
 			}
 
-			// A bundled theme forces its scheme and sets every colour of it,
-			// so it looks the same on every device.
+			// A bundled theme changes the shape of the interface, not only
+			// its colours (ADR 0057).
+			if file.Style == (config.Style{}) {
+				t.Error("style is not set")
+			}
+
+			// It forces its scheme and sets every colour of it, so it looks
+			// the same on every device.
 			var p config.Palette
 			switch file.Mode {
 			case "light":

@@ -1,6 +1,10 @@
 {
-  "navidockTheme": 1,
+  "navidockTheme": 2,
   "mode": "dark",
+  "style": {
+    "cards": "raised",
+    "font": "serif"
+  },
   "dark": {
     "bg": "#17110e",
     "fg": "#f3e9e2",

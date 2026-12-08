@@ -55,8 +55,9 @@
 		gap: 0.75rem;
 		height: 100%;
 		padding: 0.75rem;
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--card-bg);
+		box-shadow: var(--card-shadow);
 		color: inherit;
 		text-decoration: none;
 		overflow: hidden;

@@ -33,7 +33,7 @@
 		place-items: center;
 		width: 2.5rem;
 		height: 2.5rem;
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		background: var(--icon-bg);
 		font-size: 1.25rem;
 		font-weight: 600;

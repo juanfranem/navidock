@@ -265,7 +265,7 @@
 	button {
 		padding: 0.25rem 0.625rem;
 		border: 1px solid var(--border);
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--card-bg);
 		color: inherit;
 		font: inherit;

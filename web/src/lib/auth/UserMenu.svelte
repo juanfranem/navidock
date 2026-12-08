@@ -123,7 +123,7 @@
 	.name {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		cursor: pointer;
 		list-style: none;
 	}
@@ -140,13 +140,13 @@
 		margin-top: 0.25rem;
 		padding: 0.25rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		background: var(--bg);
 	}
 	.items button {
 		padding: 0.5rem 0.75rem;
 		border: 0;
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: none;
 		color: inherit;
 		font: inherit;
