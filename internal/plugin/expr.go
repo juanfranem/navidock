@@ -3,6 +3,7 @@ package plugin
 import (
 	"encoding/json"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -13,6 +14,10 @@ const (
 	maxConcat   = 8
 	maxEnumKeys = 100
 )
+
+// exprKeys are the keys an object expression may have (ADR 0022 mapping
+// table); each form allows only its own combination of them.
+var exprKeys = []string{"path", "type", "unit", "map", "default", "const", "count", "concat"}
 
 type exprKind int
 
@@ -69,6 +74,11 @@ func parseExpr(raw json.RawMessage, inConcat bool) (*expr, bool) {
 	obj, ok := object(raw)
 	if !ok {
 		return nil, false
+	}
+	for k := range obj {
+		if !slices.Contains(exprKeys, k) {
+			return nil, false
+		}
 	}
 	pointerAt := func(key string) ([]string, bool) {
 		var p string
