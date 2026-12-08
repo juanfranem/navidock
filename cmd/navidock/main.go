@@ -51,6 +51,7 @@ func main() {
 // flags holds the parsed command-line settings.
 type flags struct {
 	addr, dataDir, allowedHosts, authHeader, trustedProxies *string
+	checkPlugin                                             *string
 	healthcheck, resetAuth, secureCookies, noPlugins        *bool
 	printVersion                                            *bool
 	oidc                                                    oidcFlags
@@ -85,6 +86,8 @@ func newFlagSet(getenv func(string) string, stderr io.Writer) (*flag.FlagSet, fl
 		"mark the session cookie Secure even over plain http, e.g. behind a TLS proxy (env NAVIDOCK_SECURE_COOKIES=true)")
 	f.noPlugins = fs.Bool("no-plugins", getenv("NAVIDOCK_NO_PLUGINS") == "1",
 		"start without loading installed plugins, to recover from a bad one (env NAVIDOCK_NO_PLUGINS=1)")
+	f.checkPlugin = fs.String("check-plugin", "",
+		"check a navidock-plugin.json file as an install would, offline, print its problems and exit")
 	f.printVersion = fs.Bool("version", false, "print the version and exit")
 	f.oidc = addOIDCFlags(fs, getenv)
 	return fs, f
@@ -101,6 +104,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 			return 1
 		}
 		return 0
+	}
+	if *f.checkPlugin != "" {
+		return checkPlugin(*f.checkPlugin, *f.authHeader, stdout, stderr)
 	}
 	addr, dataDir, allowedHosts, authHeader := f.addr, f.dataDir, f.allowedHosts, f.authHeader
 	healthcheck, resetAuth, secureCookies, noPlugins := f.healthcheck, f.resetAuth, f.secureCookies, f.noPlugins
