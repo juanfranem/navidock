@@ -277,6 +277,35 @@ func (c *cardFetch) mapValue(doc any) (integration.Value, error) {
 	return v, nil
 }
 
+// checkCountLabels checks a `counts` items mapping at install time (ADR
+// 0024): label and labelKey are never both mapped, and a constant labelKey
+// must be one of the plugin's English texts. A labelKey read from the
+// response can only be checked per value (integration.CheckValueWith).
+func checkCountLabels(m objMap, texts map[string]string, path string, ps *problems) {
+	for _, a := range m.arrays {
+		var label, key *expr
+		for _, f := range a.fields {
+			switch f.out.name {
+			case "label":
+				label = f.e
+			case "labelKey":
+				key = f.e
+			}
+		}
+		p := path + "." + a.name + ".labelKey"
+		if label != nil && key != nil {
+			ps.add(p, CodeInvalidFormat)
+			continue
+		}
+		if key != nil && key.kind == exConst {
+			s, ok := key.lit.(string)
+			if _, known := texts[s]; !ok || !known {
+				ps.add(p, integration.CodeMissingLabel)
+			}
+		}
+	}
+}
+
 // pluginViews are the host views a plugin may declare: those with a data
 // shape above. A new host view is offered to plugins only once its mapping
 // is added here (ADR 0042).

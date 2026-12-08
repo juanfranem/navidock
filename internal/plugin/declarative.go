@@ -95,14 +95,14 @@ func compile(perms json.RawMessage, cards map[string]json.RawMessage, m integrat
 	d := &declarative{manifest: m, hosts: checkPermissions(perms, &ps), cards: map[string]*cardFetch{}}
 	for i, spec := range m.Cards {
 		path := fmt.Sprintf("manifest.cards[%d].fetch", i)
-		if c, ok := compileCard(spec, cards[spec.Type], path, d.hosts, denied, &ps); ok {
+		if c, ok := compileCard(spec, cards[spec.Type], path, d.hosts, denied, m.I18n["en"], &ps); ok {
 			d.cards[spec.Type] = c
 		}
 	}
 	return d, ps
 }
 
-func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, hosts []hostPattern, denied func(string) bool, ps *problems) (*cardFetch, bool) {
+func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, hosts []hostPattern, denied func(string) bool, texts map[string]string, ps *problems) (*cardFetch, bool) {
 	if raw == nil {
 		ps.add(path, CodeRequired)
 		return nil, false
@@ -148,6 +148,9 @@ func compileCard(spec integration.CardSpec, raw json.RawMessage, path string, ho
 		ps.add(path+".data", CodeRequired)
 	} else {
 		c.data = compileObject(raw, shapes[spec.View], path+".data", ps)
+		if spec.View == "counts" {
+			checkCountLabels(c.data, texts, path+".data", ps)
+		}
 	}
 	if raw, ok := obj["stat"]; ok {
 		if !spec.Stat {

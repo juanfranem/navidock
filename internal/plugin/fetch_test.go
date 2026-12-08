@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -252,8 +253,8 @@ func TestMapping(t *testing.T) {
 			want: `{"data": {"items": [{"labelKey": "f.limit", "value": 12}, {"labelKey": "f.limit", "value": 7}]}}`,
 		},
 		{
-			name: "counts view with an unknown label key", view: "counts", response: "indexers.json",
-			data: `{"items": {"each": "/indexers", "max": 1, "labelKey": {"const": "nope"}, "value": "/enabled"}}`,
+			name: "counts view with a label key from the response that is not a text", view: "counts", response: "indexers.json",
+			data: `{"items": {"each": "/indexers", "max": 1, "labelKey": "/name", "value": "/enabled"}}`,
 			want: `{"data": {"items": []}}`,
 		},
 		{
@@ -416,5 +417,36 @@ func TestGuardRefusesUndeclaredFirstRequest(t *testing.T) {
 	_, err := impl.Fetch(t.Context(), integration.Card{Type: "pihole.summary", Options: opts}, integration.Env{HTTP: up.client()})
 	if !errors.Is(err, outbound.ErrBlocked) {
 		t.Fatalf("err = %v, want blocked", err)
+	}
+}
+
+// ADR 0024: a counts mapping never maps both label kinds, and a constant
+// labelKey is one of the plugin's English texts.
+func TestCountsMappingLabels(t *testing.T) {
+	const items = "manifest.cards[0].fetch.data.items.labelKey"
+	tests := []struct {
+		name, data string
+		want       []Problem
+	}{
+		{"label from data", `{"items": {"each": "/x", "label": "/name", "value": "/n"}}`, nil},
+		{"known constant key", `{"items": {"each": "/x", "labelKey": {"const": "f.limit"}, "value": "/n"}}`, nil},
+		{"key from data", `{"items": {"each": "/x", "labelKey": "/key", "value": "/n"}}`, nil},
+		{"unknown constant key", `{"items": {"each": "/x", "labelKey": {"const": "nope"}, "value": "/n"}}`,
+			[]Problem{{Path: items, Code: integration.CodeMissingLabel}}},
+		{"number constant key", `{"items": {"each": "/x", "labelKey": {"const": 7}, "value": "/n"}}`,
+			[]Problem{{Path: items, Code: integration.CodeMissingLabel}}},
+		{"both label kinds", `{"items": {"each": "/x", "label": "/name", "labelKey": {"const": "f.limit"}, "value": "/n"}}`,
+			[]Problem{{Path: items, Code: CodeInvalidFormat}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := checkBase(t)
+			m.Cards[0].View = "counts"
+			fetch := `{"url": "{{options.server}}/", "data": ` + tt.data + `}`
+			_, ps := compile(nil, map[string]json.RawMessage{"pihole.summary": json.RawMessage(fetch)}, m, Declarative{}.denied)
+			if !slices.Equal(ps, tt.want) {
+				t.Fatalf("problems %v, want %v", ps, tt.want)
+			}
+		})
 	}
 }
