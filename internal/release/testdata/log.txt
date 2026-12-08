@@ -1,0 +1,15 @@
+c9docs: M9 design (#90)
+c8feat(plugins): connection picker for plugin cards (#89)
+c7fix: guest config hides secrets (#88)
+
+* fix: redact
+* feat!: not counted
+c6perf(dashboard): render cards lazily (#87)
+c5feat(config)!: drop schema v1 migration (#86)
+c4Merge branch 'main' into x
+c3feat: M6e live camera view (#85)
+c2Revert "feat: tiles" (#84)
+c1fix(auth): session expiry
+
+BREAKING-CHANGE: sessions now expire after 30 days
+c0chore: bump deps (#83)
