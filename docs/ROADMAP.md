@@ -54,7 +54,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M8c | Plugins: runtime & loading installed plugins 🔒 | M8b | done |
 | M8d | Plugins: install, update, rollback & remove from GitHub 🔒 | M8c | done |
 | M8e | Plugins: Plugins dialog (UI) 🔒 | M8d | done |
-| M8f | Plugins: connections & secrets 🔒 | M4d2, M8c | blocked (needs maintainer) #90 |
+| M8f | Plugins: connections & secrets 🔒 | M4d2, M8c | done |
 | M9 | Release 1.0 | all | todo |
 
 ## M0 — Scaffolding

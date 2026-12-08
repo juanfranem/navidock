@@ -269,6 +269,46 @@ func TestConnectionGuard(t *testing.T) {
 	}
 }
 
+// #90 = A: requests to the connection stay under the path of the typed URL,
+// on the first request and on every redirect hop.
+func TestConnectionGuardPath(t *testing.T) {
+	tests := []struct {
+		name, connURL, url, redirect string
+		blocked                      bool
+	}{
+		{"under the path", "http://nas.lan:8080/sonarr", "{{connection.url}}/api/v3/queue", "", false},
+		{"the path itself, with a query", "http://nas.lan:8080/sonarr/", "{{connection.url}}?x=1", "", false},
+		{"root allows every path", "http://nas.lan:8080", "{{connection.url}}/other/api", "", false},
+		{"dot segments leave the path", "http://nas.lan:8080/sonarr", "{{connection.url}}/../radarr/api", "", true},
+		{"escaped dot segments", "http://nas.lan:8080/sonarr", "{{connection.url}}/%2e%2e/radarr/api", "", true},
+		{"escaped slash", "http://nas.lan:8080/sonarr", "{{connection.url}}/..%2Fradarr", "", true},
+		{"redirect within the path", "http://nas.lan:8080/sonarr", "{{connection.url}}/", "http://nas.lan:8080/sonarr/login", false},
+		{"redirect out of the path", "http://nas.lan:8080/sonarr", "{{connection.url}}/", "http://nas.lan:8080/radarr/api", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			up := newUpstream(t, false, func(w http.ResponseWriter, r *http.Request) {
+				if tt.redirect != "" && r.URL.Path == "/sonarr/" {
+					http.Redirect(w, r, tt.redirect, http.StatusFound)
+					return
+				}
+				_, _ = w.Write([]byte(`{"a":[]}`))
+			})
+			d, ps := compileConn(t, connManifest(t), "", `{"url": "`+tt.url+`", `+items+`}`)
+			if len(ps) > 0 {
+				t.Fatal(ps)
+			}
+			_, err := d.Fetch(t.Context(), connCard(t, tt.connURL, nil, nil), integration.Env{HTTP: up.client()})
+			switch {
+			case tt.blocked && !errors.Is(err, outbound.ErrBlocked):
+				t.Fatalf("err = %v, want blocked", err)
+			case !tt.blocked && err != nil:
+				t.Fatalf("err = %v, want allowed", err)
+			}
+		})
+	}
+}
+
 // secretsMap is an in-memory integration.SecretSource.
 type secretsMap map[string]integration.Secret
 

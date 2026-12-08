@@ -43,11 +43,11 @@ func (d *declarative) Fetch(ctx context.Context, card integration.Card, env inte
 	if err != nil {
 		return integration.Value{}, err
 	}
-	connOrigin := ""
+	var conn connScope
 	if c.connStart && card.Connection != nil {
-		connOrigin = card.Connection.Origin
+		conn = newConnScope(card.Connection.Origin, vals.conn[d.manifest.Connection.URLField])
 	}
-	client, err := guarded(env.HTTP, d.hosts, c.origins(opts, card.Connection), connOrigin)
+	client, err := guarded(env.HTTP, d.hosts, c.origins(opts, card.Connection), conn)
 	if err != nil {
 		return integration.Value{}, err
 	}

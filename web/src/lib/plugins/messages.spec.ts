@@ -158,18 +158,18 @@ describe('connectionSends', () => {
 
 	it('says where the connection and its secret go', () => {
 		expect(connectionSends(conn, tr('en'), label)).toBe(
-			'“Homebox server”: requests go to the address you type in “Address”.'
+			'“Homebox server”: requests go to the address you type in “Address”, and only under its path.'
 		);
 		const header = {
 			...conn,
 			secret: { labelKey: 'c.key', in: 'header' as const, name: 'X-Api-Key' }
 		};
 		expect(connectionSends(header, tr('en'), label)).toBe(
-			'“Homebox server”: requests go to the address you type in “Address”. The secret “API token” is sent only to that address, in the X-Api-Key header; the plugin never sees it.'
+			'“Homebox server”: requests go to the address you type in “Address”, and only under its path. The secret “API token” is sent only to that address, in the X-Api-Key header; the plugin never sees it. With it, the plugin can read anything that secret allows under that address, through GET requests repeated every few minutes.'
 		);
 		const query = { ...conn, secret: { labelKey: 'c.key', in: 'query' as const, name: 'apikey' } };
 		expect(connectionSends(query, tr('es'), label)).toBe(
-			'«Homebox server»: las peticiones van a la dirección que escribas en «Address». El secreto «API token» se envía solo a esa dirección, como parámetro apikey de la consulta; el plugin nunca lo ve.'
+			'«Homebox server»: las peticiones van a la dirección que escribas en «Address», y solo bajo su ruta. El secreto «API token» se envía solo a esa dirección, como parámetro apikey de la consulta; el plugin nunca lo ve. Con él, el plugin puede leer todo lo que ese secreto permita bajo esa dirección, con peticiones GET repetidas cada pocos minutos.'
 		);
 	});
 });
