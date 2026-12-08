@@ -21,7 +21,7 @@ Add a "Home Assistant" connection in **Connections** with its address (e.g. `htt
 
 ## Key permissions
 
-**Use a dedicated Home Assistant user**: the token can do anything that user can, though NaviDock only uses it to read the card's entities and switch the ones listed under Controls.
+**Use a dedicated Home Assistant user that is not an administrator**: the token can do anything that user can, though NaviDock only uses it to read the card's entities and switch the ones listed under Controls.
 
 ## Options
 
