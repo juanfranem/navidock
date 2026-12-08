@@ -54,6 +54,7 @@ const UPSTREAM_ROUTES = [
 	/^\/api\/values$/,
 	/^\/api\/status$/,
 	/^\/api\/cards\/[^/]+\/image$/,
+	/^\/api\/cards\/[^/]+\/action$/,
 	/^\/api\/plugins(\/.*)?$/,
 	/^\/api\/connections\/[^/]+\/test$/,
 	/^\/api\/theme\/import$/
