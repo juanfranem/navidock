@@ -21,7 +21,7 @@ Option 2.
 
 **Views in M4** (later milestones add e.g. `media`, `queue`, `calendar`, `entities`):
 - `list` — `{ "items": [ { "title", "url"?, "source"?, "time"?, "summary"? } ] }`; ≤ 50 items, `title` 1–300, `source` ≤ 100, `summary` ≤ 500. Used by news.
-- `forecast` — `{ "place", "issuedAt"?, "days": [ { "date": "YYYY-MM-DD", "condition", "min", "max", "precipProb"? } ] }`; 1–7 days, `place` ≤ 100, temperatures integer degrees (°C, or °F for cards that ask for it) in [-90, 140], `precipProb` integer 0–100. Used by AEMET.
+- `forecast` — `{ "place", "issuedAt"?, "days": [ { "date": "YYYY-MM-DD", "condition", "min", "max", "precipProb"? } ] }`; 1–7 days, `place` ≤ 100, temperatures integer degrees (°C, or °F for cards that ask for it) in [-130, 140], `precipProb` integer 0–100. Used by AEMET.
 
 **Condition vocabulary** (host-translated, host-drawn icons): `clear`, `partly-cloudy`, `cloudy`, `overcast`, `fog`, `drizzle`, `rain`, `showers`, `thunderstorm`, `snow`, `sleet`, `hail`, `windy`, `unknown`. Integrations map their upstream codes onto it (AEMET `estadoCielo` codes → this list), so the UI never shows upstream-language text it cannot translate, and a second weather provider reuses everything.
 
