@@ -41,4 +41,4 @@ From Frigate's OpenAPI: snapshot `GET {base}/api/{camera}/latest.jpg?height=480`
 ## Consequences
 - One route and one set of checks for every future image (HA `camera.*` entities need only an `Imager` and a card type; deferred).
 - Images cost at most 2 concurrent upstream requests and ≤ 32 × 2 MiB of memory in the worst case, usually a few hundred kB for 5 s; nothing is held while nobody looks.
-- An event thumbnail is only served while the event is in the card's cached value; after a restart the first values poll must run before thumbnails load (they fail once and the UI drops them until the next render).
+- An event thumbnail is only served while the event is in the card's cached value; the UI only shows items from that value, so in practice they match. A thumbnail asked for after the value was dropped (card edited, value evicted) is `404` and the UI drops it.
