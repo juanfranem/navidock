@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "source": "IndexerStatusCheck",
+    "type": "warning",
+    "message": "Indexers unavailable due to failures: Harbor Index",
+    "wikiUrl": "https://wiki.servarr.com/sonarr/system#indexers-are-unavailable-due-to-failures"
+  },
+  {
+    "id": 2,
+    "source": "UpdateCheck",
+    "type": "notice",
+    "message": "New update is available",
+    "wikiUrl": "https://wiki.servarr.com/sonarr/system#new-update-is-available"
+  },
+  {
+    "id": 3,
+    "source": "DownloadClientCheck",
+    "type": "error",
+    "message": "Unable to communicate with Night Ferry Downloads",
+    "wikiUrl": "https://wiki.servarr.com/sonarr/system#unable-to-communicate-with-download-client"
+  },
+  {
+    "id": 4,
+    "source": "RootFolderCheck",
+    "type": "ok",
+    "message": "Root folders are fine",
+    "wikiUrl": "https://wiki.servarr.com/sonarr/system"
+  },
+  {
+    "id": 5,
+    "source": "FutureCheck",
+    "type": "critical",
+    "message": "A check type this version does not know",
+    "wikiUrl": "javascript:alert(1)"
+  }
+]

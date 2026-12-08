@@ -54,6 +54,33 @@ func TestCheckValueList(t *testing.T) {
 	}
 }
 
+// TestCheckValueListShared runs testdata/list-cases.json, shared with the TS
+// reader (views.spec.ts); same format as progress-cases.json.
+func TestCheckValueListShared(t *testing.T) {
+	raw, err := os.ReadFile("testdata/list-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []progressCase
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range cases {
+		t.Run(tt.Name, func(t *testing.T) {
+			got, err := CheckValue("list", false, Value{Data: tt.Data})
+			want := ""
+			if string(tt.Want) != "null" {
+				var buf bytes.Buffer
+				if err := json.Compact(&buf, tt.Want); err != nil {
+					t.Fatal(err)
+				}
+				want = buf.String()
+			}
+			checkValueResult(t, got, err, want)
+		})
+	}
+}
+
 func TestCheckValueForecast(t *testing.T) {
 	day := func(extra string) string {
 		return `{"date":"2026-12-07","condition":"rain","min":-2,"max":9` + extra + `}`
