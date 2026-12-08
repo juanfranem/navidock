@@ -11,6 +11,8 @@ export interface ListItem {
 	time?: string;
 	summary?: string;
 	level?: Level;
+	/** A YouTube thumbnail URL (M7e); see THUMBNAIL. */
+	image?: string;
 }
 
 /** The `level` of `list` items (ADR 0024), in the order the Go side lists them. */
@@ -18,6 +20,13 @@ export const LEVELS = ['info', 'warning', 'error'] as const;
 export type Level = (typeof LEVELS)[number];
 
 export const levelKey = (l: Level): MessageKey => `integration.level.${l}`;
+
+/**
+ * The only image a `list` item may carry (M7e, Q1 = B): a YouTube thumbnail
+ * of a well-formed video id. Same pattern as Go's integration.ThumbnailPattern
+ * (shared cases in internal/integration/testdata/list-cases.json).
+ */
+export const THUMBNAIL = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/mqdefault\.jpg$/;
 
 export interface ForecastDay {
 	date: string;
@@ -54,6 +63,8 @@ export function readList(data: unknown): ListItem[] | null {
 			if (v) item[k] = v;
 		}
 		if ((LEVELS as readonly unknown[]).includes(raw.level)) item.level = raw.level as Level;
+		const image = str(raw.image);
+		if (image && THUMBNAIL.test(image)) item.image = image;
 		out.push(item);
 	}
 	return out;

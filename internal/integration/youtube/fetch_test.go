@@ -30,6 +30,7 @@ const (
 	idNotAtom  = "UCnavidockNotAtomXml0001"
 	idTooLarge = "UCnavidockTooLargeBody01"
 	idUndated  = "UCnavidockUndatedEntry01"
+	idBadIDs   = "UCnavidockBadVideoIds001"
 )
 
 const undatedFeed = `<?xml version="1.0" encoding="UTF-8"?>
@@ -38,6 +39,17 @@ const undatedFeed = `<?xml version="1.0" encoding="UTF-8"?>
  <entry><title>No date at all</title><link rel="alternate" href="https://www.youtube.com/watch?v=vidU0000001"/></entry>
  <entry><title>Shorts only in the query</title><link rel="alternate" href="https://www.youtube.com/watch?v=vidU0000002&amp;from=/shorts/x"/>
   <published>2026-01-01T00:00:00+00:00</published></entry>
+</feed>
+`
+
+// badIDsFeed has links whose video id the thumbnail rule refuses (M7e).
+const badIDsFeed = `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+ <title>Odd Links</title>
+ <entry><title>Ten characters</title><link rel="alternate" href="https://www.youtube.com/watch?v=vidB000001"/>
+  <published>2026-12-07T10:00:00+00:00</published></entry>
+ <entry><title>Odd host</title><link rel="alternate" href="https://videos.example/watch?v=vidB0000002"/>
+  <published>2026-12-06T10:00:00+00:00</published></entry>
 </feed>
 `
 
@@ -95,6 +107,9 @@ func newUpstream(t *testing.T) *upstream {
 			return
 		case idUndated:
 			_, _ = w.Write([]byte(undatedFeed))
+			return
+		case idBadIDs:
+			_, _ = w.Write([]byte(badIDsFeed))
 			return
 		}
 		name, ok := files[id]
@@ -218,14 +233,63 @@ func TestChannelItems(t *testing.T) {
 	_, items := fetch(t, u, map[string]any{"channels": []string{chanA}, "hideShorts": false})
 	src := "Fictional Workshop"
 	want := []listItem{
-		{Title: "Building a tiny homelab", URL: "https://www.youtube.com/watch?v=vidA0000001", Source: src, Time: "2026-12-07T10:00:00Z"},
-		{Title: "Quick tip: label your cables", URL: "https://www.youtube.com/shorts/vidA0000002", Source: src, Time: "2026-12-07T08:00:00Z"},
-		{Title: "Rack rebuild, part 2", URL: "https://www.youtube.com/watch?v=vidA0000003", Source: src, Time: "2026-12-05T12:00:00Z"},
-		{Title: "Is this fan too loud?", URL: "https://www.youtube.com/shorts/vidA0000004", Source: src, Time: "2026-12-04T09:00:00Z"},
-		{Title: "Rack rebuild, part 1", URL: "https://www.youtube.com/watch?v=vidA0000005", Source: src, Time: "2026-11-20T12:00:00Z"},
+		{Title: "Building a tiny homelab", URL: "https://www.youtube.com/watch?v=vidA0000001", Image: thumb("vidA0000001"), Source: src, Time: "2026-12-07T10:00:00Z"},
+		{Title: "Quick tip: label your cables", URL: "https://www.youtube.com/shorts/vidA0000002", Image: thumb("vidA0000002"), Source: src, Time: "2026-12-07T08:00:00Z"},
+		{Title: "Rack rebuild, part 2", URL: "https://www.youtube.com/watch?v=vidA0000003", Image: thumb("vidA0000003"), Source: src, Time: "2026-12-05T12:00:00Z"},
+		{Title: "Is this fan too loud?", URL: "https://www.youtube.com/shorts/vidA0000004", Image: thumb("vidA0000004"), Source: src, Time: "2026-12-04T09:00:00Z"},
+		{Title: "Rack rebuild, part 1", URL: "https://www.youtube.com/watch?v=vidA0000005", Image: thumb("vidA0000005"), Source: src, Time: "2026-11-20T12:00:00Z"},
 	}
 	if !slices.Equal(items, want) {
 		t.Fatalf("items:\n got %+v\nwant %+v", items, want)
+	}
+}
+
+// thumb is the thumbnail URL the server builds for a video id (M7e).
+func thumb(id string) string { return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg" }
+
+// M7e AC2/AC3: the thumbnail comes from a validated video id in the link;
+// anything else gives no image.
+func TestThumbnail(t *testing.T) {
+	tests := []struct{ link, want string }{
+		{"https://www.youtube.com/watch?v=vidA0000001", thumb("vidA0000001")},
+		{"https://youtube.com/watch?v=a-Z_09bcdEF&t=10", thumb("a-Z_09bcdEF")},
+		{"http://m.youtube.com/watch?feature=x&v=vidA0000001", thumb("vidA0000001")},
+		{"https://www.youtube.com/shorts/vidA0000002", thumb("vidA0000002")},
+		{"https://WWW.YouTube.com/shorts/vidA0000002/", thumb("vidA0000002")},
+		{"https://www.youtube.com/watch?v=vidA000001", ""},   // 10 characters
+		{"https://www.youtube.com/watch?v=vidA00000001", ""}, // 12 characters
+		{"https://www.youtube.com/watch?v=vidA%2E00001", ""}, // a dot
+		{"https://www.youtube.com/watch?v=../../x/abcd", ""},
+		{"https://www.youtube.com/shorts/vidA000000/2", ""},
+		{"https://www.youtube.com/watch", ""},
+		{"https://www.youtube.com/playlist?v=vidA0000001", ""},
+		{"https://youtu.be/vidA0000001", ""},
+		{"https://evil.example/watch?v=vidA0000001", ""},
+		{"https://www.youtube.com.evil.example/watch?v=vidA0000001", ""},
+		{"https://user@www.youtube.com/watch?v=vidA0000001", ""},
+		{"https://www.youtube.com:8443/watch?v=vidA0000001", ""},
+		{"ftp://www.youtube.com/watch?v=vidA0000001", ""},
+		{"", ""},
+		{"%zz", ""},
+	}
+	for _, tt := range tests {
+		if got := thumbnail(tt.link); got != tt.want {
+			t.Errorf("thumbnail(%q) = %q, want %q", tt.link, got, tt.want)
+		}
+	}
+}
+
+// M7e AC3: an item whose link has no valid id keeps its text, without image.
+func TestNoImageForInvalidID(t *testing.T) {
+	u := newUpstream(t)
+	_, items := fetch(t, u, map[string]any{"channels": []string{idBadIDs}})
+	if titles(items) != "Ten characters|Odd host" {
+		t.Fatalf("titles = %s", titles(items))
+	}
+	for _, it := range items {
+		if it.Image != "" {
+			t.Fatalf("item with an invalid id got an image: %+v", it)
+		}
 	}
 }
 
