@@ -1,0 +1,234 @@
+name: Release
+
+# Publishes a release for a vX.Y.Z[-pre] tag on main: the GitHub Release
+# with the CHANGELOG.md notes, six binaries + SHA256SUMS, and the
+# multi-arch image ghcr.io/juanfranem/navidock (ADR 0052, ADR 0053).
+#
+# Dry run (the default for manual runs): builds the dispatched ref with the
+# given version; logs in, pushes and publishes nothing, needs no tag:
+#   gh workflow run release.yml --ref main -f version=0.0.0-dryrun.1 -f dry-run=true
+# Re-run the release of an existing tag (dispatch on the tag itself):
+#   gh workflow run release.yml --ref v1.2.3 -f version=1.2.3 -f dry-run=false
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without "v": X.Y.Z or X.Y.Z-pre'
+        required: true
+        type: string
+      dry-run:
+        description: Build everything, but log in, push and publish nothing
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  prepare:
+    name: Prepare (tag, changelog, image tags)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      latest: ${{ steps.meta.outputs.latest }}
+      dry_run: ${{ steps.meta.outputs.dry_run }}
+      created: ${{ steps.meta.outputs.created }}
+      image_tags: ${{ steps.meta.outputs.image_tags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - id: meta
+        name: Check the tag, write the notes, compute the image tags
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = push ]; then
+            version="${GITHUB_REF_NAME#v}"
+            dry_run=false
+          else
+            version="$INPUT_VERSION"
+            # Anything but an explicit false is a dry run.
+            if [ "$INPUT_DRY_RUN" = false ]; then dry_run=false; else dry_run=true; fi
+          fi
+          # Validate the format before the value is used anywhere else.
+          go run ./cmd/release check-tag -format-only "v$version"
+          if [ "$dry_run" = true ]; then
+            go run ./cmd/release notes -generate "$version" > notes.md
+          else
+            if [ "$GITHUB_REF" != "refs/tags/v$version" ]; then
+              echo "::error::A release builds the tag v$version: push the tag, or dispatch with --ref v$version."
+              exit 1
+            fi
+            go run ./cmd/release check-tag "v$version"
+            git fetch --no-tags --quiet origin +refs/heads/main:refs/remotes/origin/main
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::v$version is not on main: releases are only made from commits on main."
+              exit 1
+            fi
+            go run ./cmd/release notes "$version" > notes.md
+          fi
+          tag_list=$(go run ./cmd/release tags "$version")
+          read -ra tags <<< "$tag_list"
+          prerelease=false
+          if [[ $version == *-* ]]; then prerelease=true; fi
+          latest=false
+          for t in "${tags[@]}"; do
+            if [ "$t" = latest ]; then latest=true; fi
+          done
+          {
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+            echo "latest=$latest"
+            echo "dry_run=$dry_run"
+            echo "created=$(git log -1 --format=%cI)"
+            echo "image_tags<<EOF"
+            for t in "${tags[@]}"; do echo "ghcr.io/juanfranem/navidock:$t"; done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### NaviDock $version (dry run: $dry_run)"
+            echo
+            echo "Image tags: ${tags[*]}"
+            echo
+            cat notes.md
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  binaries:
+    name: Binaries
+    needs: [ci, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No dependency caches in this workflow: release artifacts are built
+      # from a clean download, never from a cache another run wrote.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Build the binaries and SHA256SUMS
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          make dist VERSION="$VERSION"
+          test "$(./dist/navidock-"$VERSION"-linux-amd64 -version)" = "$VERSION"
+          cat dist/SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  image:
+    name: Image (GHCR)
+    needs: [ci, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to GHCR
+        if: needs.prepare.outputs.dry_run == 'false'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          push: ${{ needs.prepare.outputs.dry_run == 'false' }}
+          tags: ${{ needs.prepare.outputs.image_tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/juanfranem/navidock
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ needs.prepare.outputs.created }}
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.title=NaviDock
+            org.opencontainers.image.description=Self-hosted, lightweight homelab dashboard
+          build-args: VERSION=${{ needs.prepare.outputs.version }}
+          provenance: mode=max
+          sbom: true
+
+  publish:
+    name: GitHub Release
+    needs: [prepare, binaries, image]
+    if: needs.prepare.outputs.dry_run == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+          path: .
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          LATEST: ${{ needs.prepare.outputs.latest }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          files=(dist/navidock-"$VERSION"-* dist/SHA256SUMS)
+          if gh release view "$tag" > /dev/null 2>&1; then
+            # A re-run after a partial failure: finish the uploads.
+            gh release upload "$tag" "${files[@]}" --clobber
+            exit 0
+          fi
+          flags=(--verify-tag --title "NaviDock $VERSION" --notes-file notes.md)
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          if [ "$LATEST" = true ]; then flags+=(--latest); else flags+=(--latest=false); fi
+          gh release create "$tag" "${flags[@]}" "${files[@]}"
