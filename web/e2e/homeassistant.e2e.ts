@@ -235,23 +235,37 @@ test('an entities card shows icons, names and values', async ({ page, request })
 	await expect(row).toContainText('21.5');
 	await expect(row.getByTestId('entity')).toHaveCount(0);
 
-	// One-row cards (1×1 and 2×1): the whole value shows, the name gives way.
-	for (const n of [3, 4]) {
-		const small = page.locator('[data-view="entities"]').nth(n);
-		await expect(small).toContainText('21.5');
-		const fits = await small.evaluate((card) => {
-			const box = card.getBoundingClientRect();
-			const figure = card.querySelector('.figure');
-			const value = card.querySelector('.value');
-			if (!figure || !value) return 'no value';
-			const f = figure.getBoundingClientRect();
-			if (f.left < box.left || f.right > box.right)
-				return `figure ${f.left}-${f.right} out of ${box.left}-${box.right}`;
-			if (value.scrollWidth > value.clientWidth) return 'value cut';
-			return figure.textContent?.replace(/\s/g, '') ?? '';
-		});
-		expect(fits).toBe('21.5°C');
-		await expect(small.getByTitle('Living room temperature')).toHaveCount(1);
+	// One-row cards (1×1 and 2×1): the whole value shows inside the card's
+	// padding, the name gives way. Checked again with wider text, as fonts
+	// differ between systems.
+	for (const spacing of ['normal', '0.08em']) {
+		// Set through the DOM: the page's CSP refuses injected style tags.
+		await page
+			.locator('[data-view="entities"]')
+			.evaluateAll(
+				(cards: HTMLElement[], s) => cards.forEach((c) => (c.style.letterSpacing = s)),
+				spacing
+			);
+		for (const n of [3, 4]) {
+			const small = page.locator('[data-view="entities"]').nth(n);
+			await expect(small).toContainText('21.5');
+			const fits = await small.evaluate((card) => {
+				const style = getComputedStyle(card);
+				const box = card.getBoundingClientRect();
+				const left = box.left + parseFloat(style.paddingLeft);
+				const right = box.right - parseFloat(style.paddingRight);
+				const figure = card.querySelector('.figure');
+				const value = card.querySelector('.value');
+				if (!figure || !value) return 'no value';
+				const f = figure.getBoundingClientRect();
+				if (f.left < left - 0.5 || f.right > right + 0.5)
+					return `figure ${f.left}-${f.right} out of ${left}-${right}`;
+				if (value.scrollWidth > value.clientWidth) return 'value cut';
+				return figure.textContent?.replace(/\s/g, '') ?? '';
+			});
+			expect(fits, `card ${n}, letter-spacing ${spacing}`).toBe('21.5°C');
+			await expect(small.getByTitle('Living room temperature')).toHaveCount(1);
+		}
 	}
 });
 

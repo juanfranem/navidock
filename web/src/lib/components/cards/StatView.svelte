@@ -76,4 +76,33 @@
 		color: inherit;
 		font-size: 0.875rem;
 	}
+	/* Narrow rows (a 1×1 cell): the decorative parts give way before the value,
+	   first the label, then the icon, then the value drops a size step. */
+	.row {
+		container: stat-row / inline-size;
+	}
+	@container stat-row (max-width: 7rem) {
+		.label {
+			display: none;
+		}
+		.figure {
+			margin-inline: auto;
+		}
+	}
+	@container stat-row (max-width: 5rem) {
+		.figure > :global(.condition) {
+			display: none;
+		}
+	}
+	@container stat-row (max-width: 4rem) {
+		.figure {
+			gap: 0.125rem;
+		}
+		.row .value {
+			font-size: 0.875rem;
+		}
+		.unit {
+			font-size: 0.75rem;
+		}
+	}
 </style>
