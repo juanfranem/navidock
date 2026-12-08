@@ -1,0 +1,26 @@
+{
+  "id": 1042,
+  "service": "ookla",
+  "ping": 12.4,
+  "download": 117875000,
+  "upload": 51500000,
+  "download_bits": 943000000,
+  "upload_bits": 412000000,
+  "download_bits_human": "943 Mbps",
+  "upload_bits_human": "412 Mbps",
+  "benchmarks": null,
+  "healthy": true,
+  "status": "completed",
+  "scheduled": true,
+  "comments": null,
+  "data": {
+    "isp": "Example ISP",
+    "ping": {"low": 11.8, "high": 13.1, "jitter": 0.6, "latency": 12.4},
+    "type": "result",
+    "server": {"id": 12345, "host": "speedtest.example.net", "name": "Example City", "country": "US"},
+    "timestamp": "2025-01-15T08:30:00Z",
+    "packetLoss": 0
+  },
+  "created_at": "2025-01-15T08:30:05.000000Z",
+  "updated_at": "2025-01-15T08:30:05.000000Z"
+}
