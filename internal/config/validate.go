@@ -62,10 +62,17 @@ func (e *ValidationError) Error() string {
 type cardType struct {
 	validate  func(options json.RawMessage, path string) []Problem
 	canonical func(options json.RawMessage) (json.RawMessage, error)
+	// options is the struct the options decode into (its JSON keys are listed
+	// by HostCardTypes); variants are the card variants allowed.
+	options  any
+	variants []string
 }
 
+// cardTypes are the host card types (ADR 0058): no integration behind them.
 var cardTypes = map[string]cardType{
-	"link": {validate: validateLink, canonical: canonicalLink},
+	"link":  {validate: validateLink, canonical: canonicalLink, options: LinkOptions{}, variants: []string{"compact", "tile"}},
+	"clock": {validate: validateClock, canonical: canonicalClock, options: ClockOptions{}, variants: []string{"compact"}},
+	"note":  {validate: validateNote, canonical: canonicalNote, options: NoteOptions{}, variants: []string{"compact"}},
 }
 
 // Validate returns every rule the document breaks (ADR 0004); nil means
@@ -154,7 +161,7 @@ func validate(doc Document, types integrationTypes) []Problem {
 // card checks a card's variant and options by its type.
 func (v *validator) card(cp string, c Card, types integrationTypes) {
 	if ct, ok := cardTypes[c.Type]; ok {
-		v.oneOf(cp+".variant", c.Variant, "compact", "tile")
+		v.oneOf(cp+".variant", c.Variant, ct.variants...)
 		v.problems = append(v.problems, ct.validate(c.Options, cp+".options")...)
 		return
 	}
