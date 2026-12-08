@@ -35,7 +35,7 @@
     "want": {"items": [{"title": "1", "state": "active"}, {"title": "2", "state": "paused"}, {"title": "3", "state": "queued"}, {"title": "4", "state": "warning"}, {"title": "5", "state": "error"}, {"title": "6", "state": "done"}]}
   },
   {
-    "name": "unknown states are dropped",
+    "name": "a state that is not text makes the value invalid (the reader skips it)",
     "data": {"items": [{"title": "A", "state": "downloading"}, {"title": "B", "state": "Active"}, {"title": "C", "state": 1}]},
     "want": null,
     "read": [{"title": "A"}, {"title": "B"}, {"title": "C"}]

@@ -19,3 +19,7 @@ Option 1.
 ## Consequences
 - With a live card visible, one upstream request per card every ~30 s, only while someone looks. Public upstreams keep long TTLs set by their integrations; plugin manifests may now ask for 30 s too, which the M8 install preview already shows.
 - No new transport, goroutine or timer per card.
+
+## Amendment (M5b review)
+- **Plugins keep the 5 min floor** (`plugin.MinTTL`); the 30 s floor applies to built-in cards only. Plugins call third-party URLs and a shorter plugin TTL would be a new security decision (STOP list: running third-party plugin code), so the previous behaviour stays until an ADR for live plugin cards.
+- **Errors still back off at least 5 min**, whatever the TTL: a live card with a revoked key or a rate-limited upstream does not retry every 30 s (`backOff` floor).

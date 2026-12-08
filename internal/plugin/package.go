@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -25,6 +26,11 @@ const (
 	Format  = 1
 	maxName = 60  // characters of the plugin name, in every locale
 	maxText = 500 // characters of any other i18n text (the description too)
+
+	// MinTTL is the shortest cache time a plugin card may ask for. Plugins
+	// call third-party URLs, so they keep the 5 min floor; the 30 s floor of
+	// ADR 0026 is for built-in cards only.
+	MinTTL = 5 * time.Minute
 )
 
 // Problem codes of a package; manifest problems use integration's codes.
@@ -211,7 +217,7 @@ func Parse(data []byte, expect Expect) (Package, error) {
 		return Package{}, &Error{Problems: ps}
 	}
 	for i, c := range m.Cards {
-		m.Cards[i].TTL = min(max(c.TTL, integration.MinTTL), integration.MaxTTL)
+		m.Cards[i].TTL = min(max(c.TTL, MinTTL), integration.MaxTTL)
 	}
 	sum := sha256.Sum256(data)
 	return Package{
