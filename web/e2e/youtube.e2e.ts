@@ -189,3 +189,16 @@ test('a file that is not a Takeout export leaves the list unchanged', async ({ p
 	);
 	await expect(dlg.getByRole('group', { name: 'Channels' }).getByRole('textbox')).toHaveCount(0);
 });
+
+test('cancelling the file picker keeps the card form open', async ({ page }) => {
+	const dlg = await openNewCard(page);
+	const channels = dlg.getByRole('group', { name: 'Channels' });
+	await channels.getByRole('button', { name: '+ Add' }).click();
+	await channels.getByLabel('Item 1', { exact: true }).fill(CHANNEL);
+	// Browsers fire a bubbling "cancel" on the file input when the picker is dismissed.
+	await dlg
+		.locator('input[type="file"]')
+		.evaluate((el) => el.dispatchEvent(new Event('cancel', { bubbles: true })));
+	await expect(dlg).toBeVisible();
+	await expect(channels.getByLabel('Item 1', { exact: true })).toHaveValue(CHANNEL);
+});
