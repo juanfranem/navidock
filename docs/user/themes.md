@@ -25,7 +25,7 @@ NaviDock's repository has ten themes ready to import, in its [`themes/`](https:/
 https://raw.githubusercontent.com/juanfranem/navidock/main/themes/amethyst.json
 ```
 
-Each theme always uses one scheme, light or dark, whatever the visitor's device prefers, and sets every [colour](#colours) of it. All of them keep text at the WCAG AA contrast level. They are also a good starting point for [your own theme](#creating-a-theme).
+Each theme always uses one scheme, light or dark, whatever the visitor's device prefers, and sets every [colour](#colours) of it. In all of them the text, secondary text, accent and error colours keep the WCAG AA contrast level on the page and on cards. They are also a good starting point for [your own theme](#creating-a-theme).
 
 | Theme | Scheme | File | Look |
 |---|---|---|---|

@@ -66,7 +66,9 @@ test.describe('dark', () => {
 
 // One shot per ready-made theme in themes/: the demo board with that theme
 // saved in it, as after importing the file.
-for (const file of readdirSync(THEMES).sort()) {
+for (const file of readdirSync(THEMES)
+	.filter((f) => f.endsWith('.json'))
+	.sort()) {
 	const name = path.basename(file, '.json');
 
 	test(`theme-${name}.png`, async ({ page, request, baseURL }) => {

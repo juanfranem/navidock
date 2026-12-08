@@ -68,7 +68,8 @@ func TestBundledThemes(t *testing.T) {
 				return
 			}
 
-			// WCAG AA for text (4.5:1) on every surface text is drawn on.
+			// WCAG AA for text (4.5:1) of the theme's own colour pairs. White
+			// text on danger buttons is product CSS and is not covered here.
 			pairs := [][2]string{
 				{"fg", "bg"}, {"fg", "cardBg"}, {"fg", "cardBgHover"}, {"fg", "iconBg"},
 				{"muted", "bg"}, {"muted", "cardBg"}, {"muted", "cardBgHover"},
