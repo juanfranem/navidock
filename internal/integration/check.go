@@ -98,6 +98,10 @@ func checkManifest(m Manifest, o CheckOptions) []issue {
 	return out
 }
 
+// maxNamedConnections bounds the connection fields of one card that name an
+// integration (ADR 0060).
+const maxNamedConnections = 4
+
 // checkCard checks a card spec; hasConn says whether the manifest declares
 // a connection, which a "connection" field needs.
 func checkCard(c CardSpec, p string, views []string, label labelCheck, hasConn bool) []issue {
@@ -118,17 +122,37 @@ func checkCard(c CardSpec, p string, views []string, label labelCheck, hasConn b
 	}
 	add(label(p+".labelKey", c.LabelKey))
 	out = append(out, checkFields(c.Fields, p, label)...)
-	conns := 0
+	classic, named := 0, 0
 	for j, f := range c.Fields {
+		fp := fmt.Sprintf("%s.fields[%d]", p, j)
+		if f.Integration != "" && f.Type != FieldConnection {
+			add(newIssue(fp+".integration", codeInvalidFormat, "field %q: integration is for connection fields", f.Key))
+			continue
+		}
 		if f.Type != FieldConnection {
 			continue
 		}
-		fp := fmt.Sprintf("%s.fields[%d]", p, j)
-		conns++
+		if f.Integration != "" {
+			// A field naming an integration (ADR 0060): 1–4 per card, optional
+			// allowed, never together with a classic one.
+			named++
+			switch {
+			case !manifestIDPattern.MatchString(f.Integration):
+				add(newIssue(fp+".integration", codeInvalidFormat, "field %q: integration must match %s", f.Key, manifestIDPattern))
+			case named > maxNamedConnections:
+				add(newIssue(fp+".type", codeTooMany, "field %q: at most %d connection fields per card", f.Key, maxNamedConnections))
+			case classic > 0:
+				add(newIssue(fp+".integration", codeInvalidFormat, "field %q: cannot mix connection fields with and without integration", f.Key))
+			}
+			continue
+		}
+		classic++
 		switch {
+		case named > 0:
+			add(newIssue(fp+".integration", codeInvalidFormat, "field %q: cannot mix connection fields with and without integration", f.Key))
 		case !hasConn:
 			add(newIssue(fp+".type", CodeUnknownType, "field %q: a connection field needs a manifest connection", f.Key))
-		case conns > 1:
+		case classic > 1:
 			add(newIssue(fp+".type", codeDuplicate, "field %q: at most one connection field per card", f.Key))
 		case !f.Required:
 			add(newIssue(fp+".required", codeInvalidFormat, "field %q: a connection field is required", f.Key))
