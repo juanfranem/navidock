@@ -20,6 +20,19 @@
 			"text": "Saturday: update the NAS.\nBack up the photos first.\nRouter password is in the safe."
 		}
 	},
+	"bookmarks": {
+		"h": 3,
+		"options": {
+			"title": "Media",
+			"links": [
+				{ "label": "Jellyfin", "url": "http://jellyfin.home.lan:8096", "icon": "🎬" },
+				{ "label": "Photos", "url": "http://photos.home.lan", "icon": "ICON:photos" },
+				{ "label": "Files", "url": "http://files.home.lan", "icon": "ICON:files" },
+				{ "label": "Router", "url": "http://192.168.1.1", "icon": "ICON:router" },
+				{ "label": "Sonarr", "url": "http://sonarr.home.lan:8989" }
+			]
+		}
+	},
 	"news.feed": {
 		"h": 4,
 		"options": { "sources": ["https://news.example.com/feed.xml"] },

@@ -78,4 +78,23 @@
 		overflow-wrap: anywhere;
 		font-size: 0.875rem;
 	}
+	/* One-column cells: icon above a small label, as in the link card, so the label keeps its width. */
+	@container (max-width: 8rem) {
+		.card {
+			padding: 0.375rem;
+		}
+		.title {
+			font-size: 0.75rem;
+		}
+		a,
+		.row {
+			flex-direction: column;
+			gap: 0.125rem;
+			text-align: center;
+		}
+		.label {
+			max-width: 100%;
+			font-size: 0.75rem;
+		}
+	}
 </style>

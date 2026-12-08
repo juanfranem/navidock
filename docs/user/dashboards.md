@@ -1,6 +1,6 @@
 # Dashboards
 
-A dashboard is a set of **boards** (tabs, each at its own address `/b/<slug>`). A board holds **sections**, and a section holds **cards**: link cards to your services, clock and note cards, and integration cards with live data (see [Integrations](integrations.md)).
+A dashboard is a set of **boards** (tabs, each at its own address `/b/<slug>`). A board holds **sections**, and a section holds **cards**: link cards to your services, clock, note and bookmarks cards, and integration cards with live data (see [Integrations](integrations.md)).
 
 ## Boards and sections
 - Boards are listed in the header in their order; the first one opens at `/`.
@@ -21,6 +21,14 @@ Two cards need no service at all and make no request to the server once the page
 
 Both are listed with their options in the [Card gallery](cards.md#clock).
 
+## Bookmarks cards
+A bookmarks card puts several links in one card: an optional **Title** and 1 to 20 links, each with a **Label**, a **URL** and an optional **Icon**, filled in as for a [link card](#link-cards). It needs no service and makes no request to the server once the page is loaded.
+- In the form, **Add link** adds a row, and each row has buttons to move it up or down and to remove it. All of them work from the keyboard. A 21st link is refused.
+- Links open in the same tab, and there is no status dot. A long list scrolls inside the card.
+- Image icons follow the same setting as link cards (see [Icons and privacy](#icons-and-privacy)).
+
+It is listed with its options in the [Card gallery](cards.md#bookmarks).
+
 ## Status checks
 A link card can show whether its service is online. The NaviDock server (not your browser) checks the card's saved URL with a `HEAD` request (a `GET` when the service does not accept `HEAD`), at most every 30 s per card, and only while a dashboard showing that card is open. It never follows redirects, never reads the response body, verifies TLS certificates (each card can opt out for self-signed certificates), and refuses link-local and cloud-metadata addresses such as `169.254.169.254` (also through NAT64). Upgrading from a config written before this feature keeps a copy of the old file as `config.v1.bak`.
 
@@ -36,9 +44,9 @@ Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** 
 
 ![Edit mode: the toolbar on top, each section and card with its handle and settings button](../images/edit-mode.png)
 
-**Add card** first asks what kind of card: a link, a [clock or a note](#clock-and-note-cards), or one of the integration cards (see [Integrations](integrations.md)).
+**Add card** first asks what kind of card: a link, a [clock or a note](#clock-and-note-cards), [bookmarks](#bookmarks-cards), or one of the integration cards (see [Integrations](integrations.md)).
 
-![The "What kind of card?" dialog listing Link, Clock and date, Note and the integration card types](../images/add-card.png)
+![The "What kind of card?" dialog listing Link, Clock and date, Note, Bookmarks and the integration card types](../images/add-card.png)
 
 ## Card styles and list sections
 - Each card has a **Style**: **Compact** (icon beside the label, the default), **Tile** (icon above the label), or, for integration cards that summarise a number, **Glance** (one big value, e.g. new news items in the last 24 hours).
