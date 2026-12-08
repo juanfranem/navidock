@@ -20,10 +20,17 @@ const maxValueCards = 200
 // fetched are left out and show up on the next poll.
 var valuesDeadline = 10 * time.Second
 
+// valueEntry is one card of GET /api/values: the cached result, shared by
+// every caller, plus the actions this caller may take on it (ADR 0043
+// Decision 4), left out when there are none or the caller may not act.
+type valueEntry struct {
+	integration.Result
+	Actions map[string][]string `json:"actions,omitempty"`
+}
+
 // valuesHandler serves GET /api/values?cards=<id>,<id>. Cards are looked up
 // in the stored config, so the server only fetches for cards the user saved.
-func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integration.Fetcher, sec *secrets.Store) http.HandlerFunc {
-	cards := cardIndex{store: store, cat: cat, fetcher: fetcher, secrets: sec}
+func valuesHandler(cards *cardIndex, fetcher *integration.Fetcher, access actionAccess) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", "GET")
@@ -64,8 +71,17 @@ func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integ
 				results[id] = res
 			}
 		}
+		entries := make(map[string]valueEntry, len(results))
+		mayAct := map[integration.ActionPolicy]bool{}
+		for id, res := range results {
+			e := valueEntry{Result: res}
+			if c := index[id]; c.code == "" {
+				e.Actions = actionsFor(r, reg, c.card, res.Value, access, mayAct)
+			}
+			entries[id] = e
+		}
 		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, http.StatusOK, results)
+		writeJSON(w, http.StatusOK, entries)
 	}
 }
 

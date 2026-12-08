@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
@@ -61,6 +62,8 @@ type Options struct {
 	// Gate guards protected API routes; nil with no Auth allows everything
 	// (ADR 0012). Tests set it to a fake.
 	Gate Gate
+	// Now is the clock of the card action rate limit; nil means time.Now.
+	Now func() time.Time
 }
 
 // apiRoutes builds the API mux. Every route is registered as public or
@@ -112,7 +115,11 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	if values == nil {
 		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: sec})
 	}
-	t.protected("/api/values", valuesHandler(opts.Config, opts.Integrations, values, sec))
+	cards := &cardIndex{store: opts.Config, cat: opts.Integrations, fetcher: values, secrets: sec}
+	access := actionAccess{svc: opts.Auth, proxy: proxy}
+	t.protected("/api/values", valuesHandler(cards, values, access))
+	acts := &actionHandler{cards: cards, fetcher: values, access: access, proxies: opts.TrustedProxies, limiter: newActionLimiter(opts.Now)}
+	t.writeOnly("/api/cards/{cardId}/action", acts.serve)
 	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes}
 	t.writeOnly("/api/connections/{id}/secret", conns.secret)
 	t.writeOnly("/api/connections/{id}/test", conns.test)
