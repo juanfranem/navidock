@@ -5,7 +5,7 @@ Every card type NaviDock can show, with a picture of it, what it is for and its 
 Options marked "required" must be filled in. A card's **Style**, **Width** and **Height** work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
 
 - Your own services: [`link`](#link)
-- News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast)
+- News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms)
 
@@ -68,6 +68,20 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `connection` | Your AEMET account (the connection holding your key) | required |
 | `municipality` | The 5-digit INE code of the town, for example 28079 for Madrid | required |
+
+## `openmeteo.forecast`
+
+![The Open-Meteo forecast card: five days with the sky, the lowest and highest temperature and the chance of rain](../images/cards/openmeteo.forecast.png)
+
+**Open-Meteo forecast.** The weather forecast of any place in the world for the coming days, with no account or key. Setup: [Open-Meteo forecast](integrations.md#open-meteo-forecast). Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `name` | A label shown on the card, up to 60 characters | empty |
+| `latitude` | Latitude in degrees, with a dot, from -90 to 90, for example 40.4168 | required |
+| `longitude` | Longitude in degrees, with a dot, from -180 to 180, for example -3.7038 | required |
+| `units` | `metric` (°C) or `imperial` (°F) | `metric` |
+| `days` | How many days to show, 1 to 7 | 5 |
 
 ## `jellyfin.latest`
 

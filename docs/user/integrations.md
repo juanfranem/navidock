@@ -3,7 +3,7 @@
 Integration cards show live data from your services; add them in edit mode with **+ Add card**. Each section below names the card types (as stored in `config.json`, e.g. `jellyfin.latest`), what to type, which permissions the key needs, how often the data is refreshed and what guests see. Plugins add more card types (see [Plugins](plugins.md)).
 
 - [Connections and secrets](#connections-and-secrets)
-- [News](#news) · [AEMET forecast](#aemet-forecast) · [Home Assistant entities](#home-assistant-entities) · [Frigate](#frigate) · [Jellyfin](#jellyfin)
+- [News](#news) · [AEMET forecast](#aemet-forecast) · [Open-Meteo forecast](#open-meteo-forecast) · [Home Assistant entities](#home-assistant-entities) · [Frigate](#frigate) · [Jellyfin](#jellyfin)
 - [Sonarr](#sonarr) · [Radarr and Lidarr](#radarr-and-lidarr) · [Prowlarr](#prowlarr) · [Bazarr](#bazarr) · [Unraid](#unraid) · [YouTube](#youtube)
 
 ## Connections and secrets
@@ -32,6 +32,13 @@ The newest items of up to 10 RSS 2.0 or Atom 1.0 feeds, merged and sorted by dat
 Card: `aemet.forecast` · connection: "AEMET OpenData account".
 
 The 7-day forecast of a Spanish municipality (sky, min/max, chance of rain) from [AEMET OpenData](https://opendata.aemet.es); the compact style shows today's maximum. Add an "AEMET OpenData account" in **Connections** with your free API key (keys expire every 3 months), then a card with the 5-digit INE municipality code (e.g. 28079 for Madrid). Refreshed every 30 minutes. Guests see it.
+
+## Open-Meteo forecast
+Card: `openmeteo.forecast` · no connection, no key.
+
+The forecast of any place in the world (sky, min/max, chance of rain, 1 to 7 days) from [Open-Meteo](https://open-meteo.com); the compact style shows today's maximum. Type the place's latitude and longitude as decimal degrees with a dot (for example 40.4168 and -3.7038; right-click a place on a map to copy them), an optional name for the card, and metric (°C) or imperial (°F). There is no search by name. Only the coordinates are sent to `api.open-meteo.com`. Refreshed every 30 minutes, which keeps a homelab far below the daily request cap of Open-Meteo's free service, which is for non-commercial use. Guests see it. In Spain, [AEMET forecast](#aemet-forecast) is an alternative.
+
+Weather data by [Open-Meteo.com](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Home Assistant entities
 Card: `homeassistant.entities` · connection: "Home Assistant".

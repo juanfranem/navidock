@@ -1,0 +1,19 @@
+{
+  "latitude": 33.45,
+  "longitude": -112.07,
+  "timezone": "America/Phoenix",
+  "daily_units": {
+    "time": "iso8601",
+    "weather_code": "wmo code",
+    "temperature_2m_max": "°F",
+    "temperature_2m_min": "°F",
+    "precipitation_probability_max": "%"
+  },
+  "daily": {
+    "time": ["2026-07-08", "2026-07-09"],
+    "weather_code": [0, 2],
+    "temperature_2m_max": [118.4, 116.9],
+    "temperature_2m_min": [89.6, 88.0],
+    "precipitation_probability_max": [0, 5]
+  }
+}

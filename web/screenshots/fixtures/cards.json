@@ -45,6 +45,31 @@
 			}
 		}
 	},
+	"openmeteo.forecast": {
+		"h": 3,
+		"options": { "name": "Madrid", "latitude": "40.4168", "longitude": "-3.7038" },
+		"result": {
+			"value": {
+				"stat": { "value": "13", "unit": "°C", "label": "Madrid", "condition": "partly-cloudy" },
+				"data": {
+					"place": "Madrid",
+					"days": [
+						{
+							"date": "@day+0",
+							"condition": "partly-cloudy",
+							"min": 4,
+							"max": 13,
+							"precipProb": 10
+						},
+						{ "date": "@day+1", "condition": "clear", "min": 2, "max": 12, "precipProb": 0 },
+						{ "date": "@day+2", "condition": "rain", "min": 6, "max": 11, "precipProb": 80 },
+						{ "date": "@day+3", "condition": "showers", "min": 5, "max": 10, "precipProb": 60 },
+						{ "date": "@day+4", "condition": "cloudy", "min": 3, "max": 9, "precipProb": 20 }
+					]
+				}
+			}
+		}
+	},
 	"aemet.forecast": {
 		"h": 3,
 		"options": { "connection": "conn", "municipality": "28079" },

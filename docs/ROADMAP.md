@@ -68,7 +68,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M11a | Widgets: clock/date & note cards | M4c | doing |
 | M11b | Widgets: bookmarks group card | M11a | todo |
 | M11c | Widgets: web search card 🔒 | M11a | blocked (needs maintainer) #110 |
-| M11d | Widgets: Open-Meteo forecast (no key) | M4f | doing |
+| M11d | Widgets: Open-Meteo forecast (no key) | M4f | done |
 | M11e | Widgets: calendar from an iCal URL 🔒 | M4e | blocked (needs maintainer) #110 |
 | M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | blocked (needs maintainer) #110 |
 | M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | blocked (needs maintainer) #110 |
@@ -200,7 +200,7 @@ Today the only card without an integration is the link card.
 - **M11a — Clock/date & note**: a clock card (time zone, 12/24 h, date) and a plain-text note card; rendered in the browser, no fetch.
 - **M11b — Bookmarks group**: several links in one card.
 - **M11c — Web search 🔒**: a search box that opens the chosen engine in the browser. Sends typed text to another site: which engines and whether custom URLs are allowed is a maintainer decision.
-- **M11d — Open-Meteo forecast**: forecast for any place without a key (fixed origin, `forecast` view + `stat`); AEMET stays for Spain.
+- **M11d — Open-Meteo forecast** ([spec](specs/m11d-open-meteo.md), done): forecast for any place without a key (fixed origin, `forecast` view + `stat`); AEMET stays for Spain.
 - **M11e — Calendar from an iCal URL 🔒**: upcoming events of 1–5 `.ics` addresses (`list` view), with the news outbound rules (M4-Q3, Q5); in-house parser of the needed subset.
 
 ## M12 — Artwork & new views 🏛
