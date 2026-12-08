@@ -47,7 +47,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M7b | Unraid: connection, status view & array card 🔒 | M4d3 | done |
 | M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | done |
 | M7d | Unraid: start/stop containers & VMs 🔒🏛 | M6b, M7c | todo |
-| M7e | YouTube: thumbnails 🔒 | M7a | todo |
+| M7e | YouTube: thumbnails 🔒 | M7a | doing |
 | M7f | YouTube: import subscriptions from Google Takeout | M7a | done |
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |
