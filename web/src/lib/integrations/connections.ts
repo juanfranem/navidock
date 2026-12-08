@@ -80,6 +80,11 @@ export function keyState(
 	return status.matches && saved && sameBinding(spec, draft, saved) ? 'saved' : 'other';
 }
 
+/** Whether a key state needs the user's attention: a key for another address, or none when one is needed. */
+export function keyWarning(spec: ConnectionSpec, state: KeyState): boolean {
+	return state === 'other' || (state === 'none' && !spec.secret?.optional);
+}
+
 /** Problems of a connection form, with the server's paths (`name`, `options.<key>`). */
 export function validateConnection(
 	spec: ConnectionSpec,

@@ -12,6 +12,7 @@ import {
 	errorKey,
 	errorParams,
 	levelKey,
+	listTitle,
 	percent,
 	pluginId,
 	readForecast,
@@ -55,6 +56,31 @@ const listCases = JSON.parse(
 	)
 ) as ProgressCase[];
 
+describe('listTitle', () => {
+	const manifest = {
+		id: 'frigate',
+		version: '1.0.0',
+		contract: 1,
+		cards: [],
+		i18n: { en: { 'label.person': 'Person' }, es: { 'label.person': 'Persona' } }
+	};
+	it('translates a titleKey in the locale, else falls back to the title', () => {
+		expect(listTitle({ title: 'person', titleKey: 'label.person' }, manifest, 'es')).toBe(
+			'Persona'
+		);
+		expect(listTitle({ title: 'person', titleKey: 'label.person' }, manifest, 'fr')).toBe('Person');
+		expect(listTitle({ title: 'zebra' }, manifest, 'es')).toBe('zebra');
+		expect(listTitle({ title: 'person', titleKey: 'label.person' }, undefined, 'es')).toBe(
+			'person'
+		);
+	});
+	it('drops a titleKey without a known check', () => {
+		expect(readList({ items: [{ title: 'person', titleKey: 'label.person' }] })).toEqual([
+			{ title: 'person' }
+		]);
+	});
+});
+
 describe('readList (shared cases)', () => {
 	it('has cases', () => {
 		expect(listCases.length).toBeGreaterThan(5);
@@ -63,7 +89,8 @@ describe('readList (shared cases)', () => {
 	for (const c of listCases) {
 		it(c.name, () => {
 			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
-			expect(readList(c.data)).toEqual(want);
+			const keys = new Set(c.keys ?? []);
+			expect(readList(c.data, (k) => keys.has(k))).toEqual(want);
 		});
 	}
 
@@ -108,6 +135,7 @@ interface ProgressCase {
 	data: unknown;
 	want: { items: unknown[] } | null;
 	read?: unknown[] | null;
+	keys?: string[];
 }
 
 // The same file the Go tests run (internal/integration/value_test.go).

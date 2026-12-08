@@ -11,10 +11,12 @@
 	import {
 		errorKey,
 		errorParams,
+		listTitle,
 		percent,
 		readForecast,
 		readList,
-		readProgress
+		readProgress,
+		type ListItem
 	} from '#lib/integrations/views.js';
 	import { readStatus, stateKey } from '#lib/integrations/status.js';
 	import {
@@ -51,7 +53,10 @@
 		Object.hasOwn(valuesState.results, card.id) ? valuesState.results[card.id] : undefined
 	);
 	const value = $derived(result?.value ?? null);
-	const list = $derived(entry?.spec.view === 'list' && value ? readList(value.data) : null);
+	const list = $derived(
+		entry?.spec.view === 'list' && value ? readList(value.data, manifestKeys(entry.manifest)) : null
+	);
+	const itemTitle = (item: ListItem) => listTitle(item, entry?.manifest, $locale);
 	const forecast = $derived(
 		entry?.spec.view === 'forecast' && value ? readForecast(value.data) : null
 	);
@@ -149,7 +154,7 @@
 							{forecast?.place || title}
 						</span>
 						{#if list?.[0]}
-							<span class="row-text">{list[0].title}</span>
+							<span class="row-text">{itemTitle(list[0])}</span>
 						{:else if progress?.[0]}
 							{@const p = progress[0]}
 							<span class="row-text">
@@ -183,7 +188,7 @@
 							{$t(progress ? 'integration.emptyProgress' : 'integration.empty')}
 						</p>
 					{:else if list}
-						<div class="scroll"><ListView items={list} {now} /></div>
+						<div class="scroll"><ListView items={list} {now} titleOf={itemTitle} /></div>
 					{:else if forecast}
 						<ForecastView {forecast} />
 					{:else if progress}

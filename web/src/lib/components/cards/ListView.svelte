@@ -10,7 +10,11 @@
 	 * YouTube thumbnail per item (M7e) only while remote images are allowed:
 	 * otherwise no <img> exists, so nothing is requested.
 	 */
-	let { items, now }: { items: ListItem[]; now: number } = $props();
+	let {
+		items,
+		now,
+		titleOf = (item) => item.title
+	}: { items: ListItem[]; now: number; titleOf?: (item: ListItem) => string } = $props();
 
 	const blockRemote = $derived(remoteImagesBlocked());
 	/** Thumbnails that failed to load; their rows fall back to text only. */
@@ -21,6 +25,7 @@
 	{#each items as item, i (i)}
 		{@const href = item.url ? safeHref(item.url) : undefined}
 		{@const when = item.time ? relativeTime(item.time, now, $locale) : ''}
+		{@const title = titleOf(item)}
 		{@const image = !blockRemote && item.image && !failed[item.image] ? item.image : undefined}
 		<li data-level={item.level} class:has-image={image}>
 			{#if image}
@@ -40,10 +45,10 @@
 					{#if href}
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the feed, not an app route -->
 						<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>
-							{item.title}
+							{title}
 						</a>
 					{:else}
-						<span class="title" title={item.summary}>{item.title}</span>
+						<span class="title" title={item.summary}>{title}</span>
 					{/if}
 				</div>
 				{#if item.source || when}

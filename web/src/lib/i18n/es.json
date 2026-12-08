@@ -218,6 +218,7 @@
 	"integration.error.blocked_address": "Esa dirección no está permitida",
 	"integration.error.invalid_value": "Los datos no se pudieron mostrar",
 	"integration.error.missing_secret": "Falta una clave o contraseña para este servicio",
+	"integration.error.sign_in_required": "Inicia sesión para ver esta tarjeta",
 	"integration.error.not_installed": "El plugin «{id}» no está instalado",
 	"integration.error.plugin_error": "El plugin «{id}» no se pudo cargar",
 	"integration.error.invalid_options": "El plugin no acepta estas opciones. Edita esta tarjeta",

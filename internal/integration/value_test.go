@@ -67,7 +67,11 @@ func TestCheckValueListShared(t *testing.T) {
 	}
 	for _, tt := range cases {
 		t.Run(tt.Name, func(t *testing.T) {
-			got, err := CheckValue("list", false, Value{Data: tt.Data})
+			texts := map[string]string{}
+			for _, k := range tt.Keys {
+				texts[k] = "text of " + k
+			}
+			got, err := CheckValueWith("list", false, Value{Data: tt.Data}, texts)
 			want := ""
 			if string(tt.Want) != "null" {
 				var buf bytes.Buffer
@@ -127,6 +131,8 @@ type progressCase struct {
 	Name string          `json:"name"`
 	Data json.RawMessage `json:"data"`
 	Want json.RawMessage `json:"want"`
+	// Keys are the manifest's English text keys (list titleKey).
+	Keys []string `json:"keys"`
 }
 
 func TestCheckValueProgress(t *testing.T) {
