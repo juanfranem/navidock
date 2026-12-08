@@ -121,7 +121,7 @@ test('a Jellyfin libraries card: counts in the user locale', async ({ page, brow
 		'Audiobooks'
 	]);
 	await expect(view.getByRole('definition')).toHaveText([
-		/^1.2Ms*1,234,567$/,
+		/^1\.2M\s*1,234,567$/,
 		'12,345',
 		'1,500',
 		'87',
@@ -138,6 +138,10 @@ test('a Jellyfin libraries card: counts in the user locale', async ({ page, brow
 	await expect(view.getByRole('definition').nth(3)).toBeInViewport();
 	await view.getByRole('definition').last().scrollIntoViewIfNeeded();
 	await expect(view.getByRole('definition').last()).toBeInViewport();
+	// The scrolling list is a named region reachable by keyboard.
+	const region = view.getByRole('region', { name: 'Jellyfin: libraries: all numbers' });
+	await region.focus();
+	await expect(region).toBeFocused();
 
 	expect(seen.filter((r) => r.path === '/media/Items').length).toBe(5);
 	for (const r of seen) {
@@ -190,4 +194,25 @@ test('a Jellyfin libraries card: counts in the user locale', async ({ page, brow
 	await expect(row.locator('[aria-hidden="true"]')).toHaveText('1.2M');
 	await expect(row.locator('.sr-only')).toHaveText('1,234,567');
 	await expect(row.getByTitle('1,234,567')).toBeVisible();
+	await expect(view.locator('.row-title')).toHaveAttribute('title', 'Jellyfin: libraries');
+
+	// At 1×1 the number is never cut: the label gives way, with a tooltip.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByTestId('integration-face').filter({ hasText: 'Jellyfin: libraries' }).click();
+	await edit.getByLabel('Width').selectOption('1');
+	await edit.getByRole('button', { name: 'Apply' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(toolbar).toHaveCount(0);
+	await expect(row.locator('.count-label')).toHaveAttribute('title', 'Movies');
+	const [cardBox, numberBox] = await Promise.all([
+		view.boundingBox(),
+		row.locator('.count-number').boundingBox()
+	]);
+	expect(numberBox!.x).toBeGreaterThanOrEqual(cardBox!.x);
+	expect(numberBox!.x + numberBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
+	expect(
+		await row
+			.locator('.count-number')
+			.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.clientWidth > 0)
+	).toBe(true);
 });

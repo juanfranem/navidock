@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { safeHref } from '#lib/config/links.js';
+	import { t } from '#lib/i18n/index.js';
 	import type { CountItem } from '#lib/integrations/counts.js';
 	import CountNumber from './CountNumber.svelte';
 
@@ -8,12 +9,20 @@
 	 * in the UI locale, each with its label below. A description list, so a
 	 * screen reader reads "Movies, 1,234"; big numbers are shown compact
 	 * ("1.2M") with the full number for screen readers and as a tooltip. In a
-	 * narrow card each item is one row, label left and number right.
+	 * narrow card each item is one row, label left and number right. The list
+	 * scrolls inside the card (by keyboard too); its bottom edge fades, so a
+	 * row that does not fit is never shown cut in half.
 	 */
-	let { items, labelOf }: { items: CountItem[]; labelOf: (item: CountItem) => string } = $props();
+	let {
+		items,
+		labelOf,
+		title
+	}: { items: CountItem[]; labelOf: (item: CountItem) => string; title: string } = $props();
 </script>
 
-<div class="frame">
+<!-- A scrolling region must be reachable by keyboard. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="frame" role="region" tabindex="0" aria-label={$t('counts.region', { title })}>
 	<dl class="counts">
 		{#each items as item, i (i)}
 			{@const label = labelOf(item)}
@@ -36,13 +45,23 @@
 <style>
 	/* The layout follows the card's width, not the window's. */
 	.frame {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
 		container-type: inline-size;
+		mask-image: linear-gradient(to bottom, #000 calc(100% - 0.75rem), transparent);
+	}
+	.frame:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
 	}
 	.counts {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
 		gap: 0.5rem 0.75rem;
 		margin: 0;
+		/* Room under the last row, so it clears the fade when scrolled to. */
+		padding-bottom: 0.75rem;
 	}
 	/* The number above its label; the markup keeps label → number for reading. */
 	.count {

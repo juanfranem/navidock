@@ -134,7 +134,9 @@
 						<span class="row-title">{statusRow.name}</span>
 						<span class="row-text">{$t(stateKey(statusRow.state))}</span>
 					{:else}
-						<span class="row-title">{forecast?.place || title}</span>
+						<span class="row-title" title={forecast?.place || title}>
+							{forecast?.place || title}
+						</span>
 						{#if list?.[0]}
 							<span class="row-text">{list[0].title}</span>
 						{:else if progress?.[0]}
@@ -144,7 +146,12 @@
 							</span>
 						{:else if counts?.items[0]}
 							{@const c = counts.items[0]}
-							<span class="row-text">{countName(c)} <CountNumber value={c.value} /></span>
+							{@const name = countName(c)}
+							<!-- The number is never cut: the label shrinks first. -->
+							<span class="row-text count-row">
+								<span class="count-label" title={name}>{name}</span>
+								<span class="count-number"><CountNumber value={c.value} /></span>
+							</span>
 						{:else if forecast?.days[0]}
 							{@const d = forecast.days[0]}
 							<span class="row-text">
@@ -169,7 +176,7 @@
 					{:else if progress}
 						<div class="scroll"><ProgressView items={progress} {now} /></div>
 					{:else if counts}
-						<div class="scroll"><CountsView items={counts.items} labelOf={countName} /></div>
+						<CountsView items={counts.items} labelOf={countName} {title} />
 					{/if}
 				{/if}
 			</div>
@@ -287,6 +294,17 @@
 	}
 	.row-text {
 		color: var(--muted);
+	}
+	.count-row {
+		flex-shrink: 1;
+	}
+	.count-label {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.count-number {
+		flex-shrink: 0;
 	}
 	.skeleton {
 		display: grid;
