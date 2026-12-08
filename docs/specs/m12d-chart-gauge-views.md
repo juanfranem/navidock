@@ -61,7 +61,7 @@ Each one must be verifiable by an automated test (or by the ui-verifier for visu
 - Plugin `chart.points`: items lacking `t` or `v` are skipped first, then the last `max` of the rest are kept.
 - Ring colours use only existing tokens: accent (none/info), a mix of `--danger` and `--ok` (warning), `--danger` (error). A warning or error also shows `LevelIcon` and is named in `aria-valuetext`. `viewColors.spec.ts` checks the two components hold no colour literal.
 - Sizes (gzip): initial JS 64.0 → 64.1 kB (en/es texts and the `View` list only); the lazy integration-card chunk 15.2 → 17.5 kB.
-- Part 2 (AC8–AC9, `Env.Record`) is milestone M12e.
+- Part 2 (AC8–AC9, `Env.Record`) is milestone M12e ([spec](m12e-chart-history.md)).
 
 ## Risks / open questions
 - Size: about 2,300 changed lines in total; hence the two PRs above. The roadmap may show them as two rows: `M12d` "Views: `chart` (sparkline) & `gauge`" (part 1, depends on M4c) and `M12e` "Chart history kept by the host" (part 2, depends on M12d; needed by M13b and M14e, not by M13a or M14b, whose services have their own history).

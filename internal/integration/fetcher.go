@@ -93,6 +93,8 @@ type Fetcher struct {
 	// keep is the last set given to Retain (nil: keep everything), so a
 	// fetch that finishes after its card was removed is not cached.
 	keep map[string]bool
+	// hist is the chart history of Env.Record (ADR 0059), memory only.
+	hist *history
 }
 
 type cacheEntry struct {
@@ -137,6 +139,7 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 		cache:         map[string]*cacheEntry{},
 		inflight:      map[string]*call{},
 		queued:        map[string]*call{},
+		hist:          newHistory(),
 	}
 }
 
@@ -342,6 +345,7 @@ func (f *Fetcher) Retain(keep map[string]bool) {
 		}
 	}
 	f.keep = keep
+	f.hist.retain(keep)
 }
 
 func (e *cacheEntry) result(now time.Time) Result {
@@ -356,7 +360,7 @@ func (e *cacheEntry) result(now time.Time) Result {
 
 func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, sspec secretRule, cl *call) {
 	f.sem <- struct{}{}
-	value, err := f.fetch(spec, impl, card, sspec)
+	value, err := f.fetch(key, spec, impl, card, sspec)
 	<-f.sem
 
 	f.mu.Lock()
@@ -396,7 +400,7 @@ func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, ss
 // card whose connection needs a secret that is not saved, or was saved for
 // another integration, source or origin, fails with missing_secret before
 // any request is sent.
-func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec secretRule) (v Value, err error) {
+func (f *Fetcher) fetch(key string, spec CardSpec, impl Integration, card Card, sspec secretRule) (v Value, err error) {
 	integrationID, _, _ := SplitType(card.Type)
 	sec, err := f.bind(integrationID, sspec, card.Connection)
 	if err != nil {
@@ -411,6 +415,7 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec secret
 	}()
 	env, closeAll := f.env(card.Connection, sec, 0)
 	defer closeAll()
+	env.Recorder = f.recorder(key, spec.TTL)
 	v, err = impl.Fetch(ctx, card, env)
 	if err != nil {
 		return Value{}, err
