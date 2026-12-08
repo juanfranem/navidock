@@ -42,6 +42,8 @@ Versions are SemVer tags `vX.Y.Z` on `main` ([ADR 0051](docs/adr/0051-versioning
 
 A pre-release skips step 1: `make release-tag RELEASE_VERSION=1.1.0-rc.1` (its notes are generated from the commits). To try the pipeline without publishing anything: `gh workflow run release.yml --ref main -f version=0.0.0-dryrun.1 -f dry-run=true`. If a release fails after the tag was pushed, fix the cause and re-run the failed jobs, or dispatch it on the tag: `gh workflow run release.yml --ref vX.Y.Z -f version=X.Y.Z -f dry-run=false`.
 
+The release also publishes the [documentation site](https://juanfranem.github.io/navidock/) when it becomes `latest` ([ADR 0055](docs/adr/0055-documentation-site.md)). One-time setup: Pages uses **GitHub Actions** as its source, and the `github-pages` environment allows deployments from `main` and from tags `v*`. To publish docs fixes between releases: `gh workflow run docs.yml --ref main` (only while `main` has no unreleased user-visible changes).
+
 `go run ./cmd/release next` prints the version the next release would get; `navidock -version` prints a binary's version (`dev-<sha>` for builds that are not a release).
 
 ## Security
