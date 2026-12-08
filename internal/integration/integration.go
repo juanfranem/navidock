@@ -71,9 +71,10 @@ type ConnectionSpec struct {
 type SecretSpec struct {
 	LabelKey string `json:"labelKey"`
 	HelpKey  string `json:"helpKey,omitempty"`
-	// In is "header" or "query".
+	// In is "header" or "query", or, for built-ins only, "session" (ADR 0062;
+	// "basic" is named but not built yet).
 	In string `json:"in"`
-	// Name is the header name or the query parameter.
+	// Name is the header name or the query parameter; empty for "session".
 	Name string `json:"name"`
 	// Prefix goes before the value, header only (e.g. "Bearer ").
 	Prefix string `json:"prefix,omitempty"`
@@ -83,13 +84,67 @@ type SecretSpec struct {
 	// Optional lets a connection work without a secret (ADR 0045): with none
 	// bound to it, requests go out without one.
 	Optional bool `json:"optional,omitempty"`
+	// UserField is the key of a "text" field of the same connection holding
+	// the user name that goes with the secret (the password), for "session"
+	// (ADR 0062). Built-ins only.
+	UserField string `json:"userField,omitempty"`
+	// Session says how the host signs in and keeps the session, for "session"
+	// only (ADR 0062). Built-ins only.
+	Session *SessionSpec `json:"session,omitempty"`
 }
 
 // Where a secret goes.
 const (
 	SecretInHeader = "header"
 	SecretInQuery  = "query"
+	// SecretInBasic is HTTP Basic (ADR 0062, built in M14a2): not accepted yet.
+	SecretInBasic = "basic"
+	// SecretInSession is a login that answers a session the host sends back
+	// (ADR 0062): built-ins only.
+	SecretInSession = "session"
 )
+
+// SessionSpec describes a login-then-session sign-in as data, so one host
+// component does it and integrations never hold the password or the session
+// (ADR 0062 Decision 1). Only the form body, a cookie that comes back and a
+// cookie that goes out are built; the other shapes are for M14b.
+type SessionSpec struct {
+	Login SessionLogin `json:"login"`
+	Value SessionValue `json:"value"`
+	Send  SessionSend  `json:"send"`
+	// Expired are the statuses, out of 401 and 403, that mean "sign in again"
+	// on a request that carried the session.
+	Expired []int `json:"expired"`
+	// Referer makes the host set Referer and Origin to the connection's origin
+	// on the login and on session requests.
+	Referer bool `json:"referer,omitempty"`
+}
+
+// SessionLogin is the login request: always a POST to the connection's
+// address plus Path.
+type SessionLogin struct {
+	// Path starts with "/", without ".", ".." or empty segments, query or fragment.
+	Path string `json:"path"`
+	// Body is "form" (only one built).
+	Body string `json:"body"`
+	// User and Password are the names of the form parameters.
+	User     string `json:"user"`
+	Password string `json:"password"`
+}
+
+// SessionValue says where the session is in the login answer.
+type SessionValue struct {
+	// From is "cookie" (only one built): the first Set-Cookie whose name is in Names.
+	From string `json:"from"`
+	// Names are exact cookie names or prefixes ending in "*".
+	Names []string `json:"names"`
+}
+
+// SessionSend says how the host sends the session back.
+type SessionSend struct {
+	// In is "cookie" (only one built), under the name the server gave.
+	In string `json:"in"`
+}
 
 // ConnectionTester is implemented by integrations whose connection can be
 // checked with one cheap request (ADR 0023 Decision 4).
@@ -170,6 +225,11 @@ type Connection struct {
 	// Origin is derived by the host: the URLField value's origin or the
 	// spec's fixed Origin (see Origin).
 	Origin string
+	// URL is the address the user typed (the URLField value) or, for a fixed
+	// upstream, the Origin. The host builds a session login from it, so a
+	// sub-path such as /qbittorrent is kept; integrations read their own
+	// options. Empty means Origin.
+	URL string
 	// SecretRev is the revision of the bound secret, "" if none (M4d2); it
 	// only takes part in the cache key.
 	SecretRev string
