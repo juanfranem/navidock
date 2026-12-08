@@ -9,6 +9,17 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms)
 
+## Card styles
+
+A card can be drawn in more than one **Style**, chosen in the card's editor, and a section can use the **List** layout. Here are the four looks side by side, each drawn from made-up data. More in [Dashboards](dashboards.md#card-styles-and-list-sections).
+
+| Compact | Tile | Glance | List section |
+|---|---|---|---|
+| ![Two link cards in the Compact style: a small icon beside the label and a green dot](../images/styles/compact.png) | ![Two link cards in the Tile style: a large icon above the label](../images/styles/tile.png) | ![Two cards in the Glance style: one big value with a unit and a label](../images/styles/stat.png) | ![A section in the List layout: one dense row per card](../images/styles/list-section.png) |
+| The default of every card: the icon beside the label. Use it for a row of links. | Link cards only: the icon above the label, in a bigger card. Use it for the few services you open most. | Integration cards that boil down to a number: one big value with a unit and a label, such as new items in the last 24 hours. Not every card offers it. | A section **Layout**, not a card style: one full-width row per card. Use it to keep a long list of links short. |
+
+Plugin authors: the views a plugin card can use are shown in the [views gallery](../plugins/views.md).
+
 ## `link`
 
 ![A link card: an icon, the label "Router" and a green dot saying the service is online](../images/cards/link.png)
