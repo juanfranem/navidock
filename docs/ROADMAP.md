@@ -62,28 +62,29 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M9d | Release 1.0: versioning, release automation, GHCR image & binaries | M0 | done |
 | M9e | Release 1.0: release checklist & 1.0.0 tag | M8f, M9a, M9b, M9c, M9d | done |
 | M10a | Docs: card gallery with a screenshot of every card | M9b | done |
-| M10b | Docs: card styles & views gallery for plugin authors | M10a | todo |
+| M10b | Docs: card styles & views gallery for plugin authors | M10a | doing |
 | M10c | Docs: one page per integration | M10a | todo |
 | M10d | Docs: example dashboards to import | M10a | todo |
-| M11a | Widgets: clock/date & note cards | M4c | todo |
+| M11a | Widgets: clock/date & note cards | M4c | doing |
 | M11b | Widgets: bookmarks group card | M11a | todo |
-| M11c | Widgets: web search card 🔒 | M11a | todo |
-| M11d | Widgets: Open-Meteo forecast (no key) | M4f | todo |
-| M11e | Widgets: calendar from an iCal URL 🔒 | M4e | todo |
-| M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | todo |
-| M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | todo |
+| M11c | Widgets: web search card 🔒 | M11a | blocked (needs maintainer) #110 |
+| M11d | Widgets: Open-Meteo forecast (no key) | M4f | doing |
+| M11e | Widgets: calendar from an iCal URL 🔒 | M4e | blocked (needs maintainer) #110 |
+| M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | blocked (needs maintainer) #110 |
+| M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | blocked (needs maintainer) #110 |
 | M12c | Media: one "upcoming" card across the \*arr apps 🏛 | M5e | todo |
-| M12d | Views: `chart` (sparkline) & `gauge` | M4c | todo |
+| M12d | Views: `chart` (sparkline) & `gauge` | M4c | doing |
+| M12e | Views: chart history kept by the host | M12d | todo |
 | M13a | Home Assistant: cameras 🔒, sensor history, climate & covers (read-only) | M6d, M12d | todo |
-| M13b | Unraid: system info, shares, UPS & notifications 🔒 | M7c, M12d | todo |
+| M13b | Unraid: system info, shares, UPS & notifications 🔒 | M7c, M12e | blocked (needs maintainer) #110 |
 | M13c | AEMET: municipality search, hourly forecast & warnings | M4f | todo |
 | M13d | YouTube @handles, news thumbnails 🔒 & Frigate stats | M7e, M6c | todo |
-| M14a | Downloads: qBittorrent, Transmission & SABnzbd 🔒 | M5d | todo |
-| M14b | Network: Pi-hole & AdGuard Home 🔒 | M12d | todo |
+| M14a | Downloads: qBittorrent, Transmission & SABnzbd 🔒 | M5d | blocked (needs maintainer) #110 |
+| M14b | Network: Pi-hole & AdGuard Home 🔒 | M12d | blocked (needs maintainer) #110 |
 | M14c | Media: Jellyseerr/Overseerr & Tautulli | M12a | todo |
-| M14d | Media: Plex 🔒 | M12a | todo |
-| M14e | Server: Proxmox, Portainer, Uptime Kuma & Glances 🔒 | M12d | todo |
-| M14f | Server: Docker without Portainer 🔒 | M14e | todo |
+| M14d | Media: Plex 🔒 | M12a | blocked (needs maintainer) #110 |
+| M14e | Server: Proxmox, Portainer, Uptime Kuma & Glances 🔒 | M12e | blocked (needs maintainer) #110 |
+| M14f | Server: Docker without Portainer 🔒 | M14e | blocked (needs maintainer) #110 |
 | M14g | Apps: Immich, Nextcloud, Paperless & Speedtest Tracker | M12d | todo |
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |
 
@@ -194,6 +195,7 @@ Today the integrations page is text only: no card has a screenshot. Screenshots 
 - **M10d — Example dashboards**: importable config files (media, home, server) with a screenshot each, checked by a test that they load with the current schema.
 
 ## M11 — Widgets: cards that need no service
+The 12 security questions of M11–M14 are asked together in [#110](https://github.com/juanfranem/navidock/issues/110); the 🔒 milestones wait for it, the others do not.
 Today the only card without an integration is the link card.
 - **M11a — Clock/date & note**: a clock card (time zone, 12/24 h, date) and a plain-text note card; rendered in the browser, no fetch.
 - **M11b — Bookmarks group**: several links in one card.
@@ -205,7 +207,8 @@ Today the only card without an integration is the link card.
 - **M12a — `posters` view & Jellyfin artwork 🔒**: a grid-of-covers view and covers on `jellyfin.latest` / `now-playing` through the M6d image route. Reopens M5-Q1 (#60): images of a public integration shown to guests need an answer.
 - **M12b — \*arr posters, wanted & disk space 🔒**: posters on queue and calendar cards, a `wanted` counts card and a disk-space card on the shared `arr` helper.
 - **M12c — Upcoming across the \*arr apps 🏛**: one card merging the Sonarr, Radarr and Lidarr calendars; the first card using several connections, so the contract change is designed first.
-- **M12d — `chart` & `gauge` views**: a small history line and a round meter (Go + TS checkers on shared cases, plugin shapes); where history is kept (memory only, bounded) is recorded in an ADR.
+- **M12d — `chart` & `gauge` views**: a small history line and a round meter (Go + TS checkers on shared cases, plugin shapes). Designed in ADR 0059 and split: M12d builds the two views, M12e the history the host keeps.
+- **M12e — Chart history kept by the host**: for services that only give a current number, the host records a sample at each fetch (memory only, bounded, lost at restart; ADR 0059). Needed by M13b and M14e.
 
 ## M13 — More from today's integrations
 - **M13a — Home Assistant**: camera entities on the image route 🔒 (deferred in M6d), a sensor history card (`chart`), climate and cover states read-only.
