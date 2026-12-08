@@ -230,4 +230,4 @@ Independent of the product milestones and cheap, so it can run first: every late
 - **Sonnet**: implementation (TDD loops, a new integration, docs pages, UI checks in the browser).
 - **Haiku**: reading and summarising files, searches, log and test-output summaries.
 The chosen model per skill, agent and step is listed in one table in `docs/agents/`, so the rule is written once.
-Done ([spec](specs/m15-model-per-skill.md)): the table is [`docs/agents/models.md`](agents/models.md); a docs test keeps it equal to the `model` line of every skill and agent.
+Done ([spec](specs/m15-model-per-skill.md)): the table is [`docs/agents/models.md`](https://github.com/juanfranem/navidock/blob/main/docs/agents/models.md); a docs test keeps it equal to the `model` line of every skill and agent.

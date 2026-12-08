@@ -26,7 +26,7 @@ Stop only in these cases, then report in Spanish (≤10 lines):
 
 ## 0. Resume check (always first)
 State lives in GitHub and the repo, never only in the conversation. Before picking anything new:
-1. `git fetch && git status`; list open PRs: `gh pr list --author @me`.
+1. `git fetch && git status`; list open PRs: `gh pr list --author @me`. (A lot to read, such as long logs or many issue threads: an `Explore` agent with `model: haiku` reads and summarises.)
 2. **Answered questions:** `gh issue list --label needs-maintainer --state open`. For each, read the comments (`gh issue view <n> --comments`). If the maintainer (`juanfranem`) has answered after the last question:
    - Record the decision in the spec/ADR of that milestone, close the issue with a short comment linking where it was recorded, set the milestone from `blocked` back to `doing`, and resume it (it takes priority over new work).
 3. **Unfinished milestone** (status `doing`): switch to its branch `milestone/mN-*` and continue from its state:
