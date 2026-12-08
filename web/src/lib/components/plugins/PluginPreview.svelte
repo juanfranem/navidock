@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
 	import type { Preview } from '#lib/plugins/api.js';
-	import { cardSends, pluginText, problemMessage } from '#lib/plugins/messages.js';
+	import { cardSends, connectionSends, pluginText, problemMessage } from '#lib/plugins/messages.js';
 	import { sourceURL } from '#lib/plugins/sources.js';
 
 	/**
@@ -85,6 +85,10 @@
 				<p class="hint legend" data-testid="plugin-hosts-legend">{$t('plugins.hostsLegend')}</p>
 			{/if}
 		</dd>
+		{#if p.connection}
+			<dt>{$t('plugins.connection')}</dt>
+			<dd data-testid="plugin-connection">{connectionSends(p.connection, $t, text)}</dd>
+		{/if}
 	</dl>
 	<label>
 		{$t('plugins.digest')}
@@ -103,7 +107,7 @@
 	<ul class="sends" data-testid="plugin-sends">
 		{#each p.cards as c (c.type)}
 			<li>
-				<strong>{text(c.labelKey, c.type)}</strong>: {cardSends(c, $t, text, $locale)}
+				<strong>{text(c.labelKey, c.type)}</strong>: {cardSends(c, $t, text, $locale, p.connection)}
 			</li>
 		{/each}
 	</ul>

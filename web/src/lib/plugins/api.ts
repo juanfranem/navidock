@@ -49,10 +49,23 @@ export interface PreviewCard {
 	host?: string;
 	/** The fixed host's scheme: "http" or "https". */
 	scheme?: string;
-	/** …or the url field whose address it goes to. */
+	/** …or the url field whose address it goes to… */
 	urlField?: PreviewField;
+	/** …or the address of the plugin's connection (M8f). */
+	connection?: boolean;
 	/** The other fields sent with it. */
 	fields: PreviewField[];
+	/** The connection's fields sent with it. */
+	connectionFields?: PreviewField[];
+}
+
+/** Where a plugin connection's requests and secret go (M8f, Q6 = B). */
+export interface PreviewConnection {
+	labelKey: string;
+	/** The url field whose address the user types. */
+	urlField: PreviewField;
+	/** Where the host puts the secret, if the connection takes one. */
+	secret?: { labelKey: string; in: 'header' | 'query'; name: string };
 }
 
 export interface PluginPreview {
@@ -66,6 +79,7 @@ export interface PluginPreview {
 	/** Risky hosts: loopback, private or wide_wildcard. */
 	hostRisks: Record<string, string>;
 	cards: PreviewCard[];
+	connection?: PreviewConnection;
 	i18n: Texts;
 }
 
@@ -148,6 +162,22 @@ function card(v: unknown): PreviewCard | null {
 	if (str(v.scheme)) out.scheme = v.scheme;
 	const url = field(v.urlField);
 	if (url) out.urlField = url;
+	if (v.connection === true) out.connection = true;
+	if (Array.isArray(v.connectionFields))
+		out.connectionFields = v.connectionFields
+			.map(field)
+			.filter((f): f is PreviewField => f !== null);
+	return out;
+}
+
+function connection(v: unknown): PreviewConnection | null {
+	if (!isObject(v) || !str(v.labelKey)) return null;
+	const url = field(v.urlField);
+	if (!url) return null;
+	const out: PreviewConnection = { labelKey: v.labelKey, urlField: url };
+	const s = v.secret;
+	if (isObject(s) && str(s.labelKey) && str(s.name) && (s.in === 'header' || s.in === 'query'))
+		out.secret = { labelKey: s.labelKey, in: s.in, name: s.name };
 	return out;
 }
 
@@ -194,6 +224,8 @@ function parsePreview(b: Obj): Preview | null {
 		i18n: texts(p.i18n)
 	};
 	if (str(p.publishedAt)) plugin.publishedAt = p.publishedAt;
+	const conn = connection(p.connection);
+	if (conn) plugin.connection = conn;
 	return { source: b.source, versions: candidates(b.versions), plugin };
 }
 

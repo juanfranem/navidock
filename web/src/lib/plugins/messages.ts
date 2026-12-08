@@ -1,5 +1,5 @@
 import { addMessages, type MessageKey } from '#lib/i18n/index.js';
-import type { PluginError, PreviewCard, Texts } from './api.js';
+import type { PluginError, PreviewCard, PreviewConnection, Texts } from './api.js';
 import en from './i18n/en.json';
 import es from './i18n/es.json';
 
@@ -73,7 +73,8 @@ export const PROBLEM_CODES = [
 	'checksum_mismatch',
 	'missing_package',
 	'id_mismatch',
-	'not_loaded'
+	'not_loaded',
+	'unsupported_feature'
 ] as const;
 
 const has = (list: readonly string[], code: string) => list.includes(code);
@@ -122,28 +123,38 @@ export function pluginText(
 
 type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
 
+type Label = (key: string, fallback: string) => string;
+
 /**
  * Where a card's requests go and which of its fields travel with them, as
- * sentences (M8c review). `label` gives a manifest text by key.
+ * sentences (M8c review). `label` gives a manifest text by key; `connection`
+ * is the plugin's connection, for cards sending to its address (M8f).
  */
 export function cardSends(
 	card: PreviewCard,
 	t: Translate,
-	label: (key: string, fallback: string) => string,
-	locale: string
+	label: Label,
+	locale: string,
+	connection?: PreviewConnection
 ): string {
 	const quote = (key: string, fallback: string) =>
 		t('plugins.fieldName', { name: label(key, fallback) });
-	if (!card.host && !card.urlField) return t('plugins.sendsUnknown');
+	const conn = card.connection ? connection : undefined;
+	if (!card.host && !card.urlField && !conn) return t('plugins.sendsUnknown');
 	const out = [
 		card.host
 			? t('plugins.sendsHost', { host: card.scheme ? `${card.scheme}://${card.host}` : card.host })
-			: t('plugins.sendsURL', { field: quote(card.urlField!.labelKey, card.urlField!.key) })
+			: conn
+				? t('plugins.sendsConnection', {
+						field: quote(conn.urlField.labelKey, conn.urlField.key)
+					})
+				: t('plugins.sendsURL', { field: quote(card.urlField!.labelKey, card.urlField!.key) })
 	];
-	if (card.fields.length === 0) {
+	const sent = [...card.fields, ...(card.connectionFields ?? [])];
+	if (sent.length === 0) {
 		out.push(t('plugins.sendsNone'));
 	} else {
-		const names = card.fields.map((f) => quote(f.labelKey, f.key));
+		const names = sent.map((f) => quote(f.labelKey, f.key));
 		out.push(
 			t('plugins.sendsFields', {
 				fields: new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)
@@ -151,5 +162,28 @@ export function cardSends(
 		);
 		if (card.scheme === 'http') out.push(t('plugins.plainHttp'));
 	}
+	return out.join(' ');
+}
+
+/**
+ * Where a plugin connection's requests go and, if it takes a secret, where
+ * the host puts it (M8f, Q6 = B).
+ */
+export function connectionSends(conn: PreviewConnection, t: Translate, label: Label): string {
+	const quote = (key: string, fallback: string) =>
+		t('plugins.fieldName', { name: label(key, fallback) });
+	const out = [
+		t('plugins.connectionTo', {
+			name: quote(conn.labelKey, ''),
+			field: quote(conn.urlField.labelKey, conn.urlField.key)
+		})
+	];
+	if (conn.secret)
+		out.push(
+			t(conn.secret.in === 'header' ? 'plugins.secretHeader' : 'plugins.secretQuery', {
+				secret: quote(conn.secret.labelKey, ''),
+				name: conn.secret.name
+			})
+		);
 	return out.join(' ');
 }

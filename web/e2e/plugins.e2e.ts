@@ -614,3 +614,63 @@ test.describe('plugins dialog', () => {
 		await expect(page.getByTestId('integration-error')).toHaveText('Plugin “rss” is not installed');
 	});
 });
+
+test.describe('plugin connections (M8f)', () => {
+	test('the preview says where the connection and its secret go, then installs', async ({
+		page
+	}) => {
+		const s = await mock(page);
+		const base = preview();
+		const withConnection = {
+			...base,
+			plugin: {
+				...base.plugin,
+				hosts: [],
+				hostRisks: {},
+				cards: [
+					{
+						type: 'rss.feed',
+						labelKey: 'card',
+						connection: true,
+						fields: [],
+						connectionFields: [{ key: 'site', labelKey: 'c.site' }]
+					}
+				],
+				connection: {
+					labelKey: 'conn',
+					urlField: { key: 'url', labelKey: 'c.url' },
+					secret: { labelKey: 'c.key', in: 'header', name: 'X-Api-Key' }
+				},
+				i18n: {
+					en: {
+						...base.plugin.i18n.en,
+						conn: 'Feed server',
+						'c.url': 'Server address',
+						'c.site': 'Site',
+						'c.key': 'API key'
+					}
+				}
+			}
+		};
+		s.answers['POST /api/plugins/preview'] = { status: 200, json: withConnection };
+		s.answers['POST /api/plugins'] = { status: 201, json: installed() };
+		const dlg = await openPlugins(page);
+		await dlg.getByRole('button', { name: /Add plugin/ }).click();
+		const add = page.getByRole('dialog', { name: 'Add plugin' });
+		await add.getByLabel('GitHub repository').fill('acme/navidock-rss');
+		await add.getByRole('button', { name: 'Review' }).click();
+		const pv = add.getByTestId('plugin-preview');
+		await expect(pv.getByTestId('plugin-connection')).toHaveText(
+			'“Feed server”: requests go to the address you type in “Server address”. The secret “API key” is sent only to that address, in the X-Api-Key header; the plugin never sees it.'
+		);
+		await expect(pv.getByTestId('plugin-sends').locator('li')).toHaveText([
+			'RSS feed: Requests go to the address in “Server address” of the connection. Fields sent: “Site”.'
+		]);
+		await add.getByRole('button', { name: 'Install' }).click();
+		expect(s.calls.at(-1)).toEqual({
+			method: 'POST',
+			path: '/api/plugins',
+			body: { source: 'github.com/acme/navidock-rss', version: '1.0.0', sha256: SHA }
+		});
+	});
+});

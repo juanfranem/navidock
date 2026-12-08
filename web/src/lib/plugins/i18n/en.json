@@ -116,5 +116,11 @@
 	"plugins.fieldName": "“{name}”",
 	"plugins.sendsUnknown": "Where this card sends its fields is unknown.",
 	"plugins.plainHttp": "They travel unencrypted, over plain http.",
-	"plugins.hostsLegend": "⚠ marks hosts on this computer, on your local network or covering a whole domain. Unmarked hosts are not checked: a public name can still point into your network."
+	"plugins.hostsLegend": "⚠ marks hosts on this computer, on your local network or covering a whole domain. Unmarked hosts are not checked: a public name can still point into your network.",
+	"plugins.connection": "Connection",
+	"plugins.connectionTo": "{name}: requests go to the address you type in {field}.",
+	"plugins.secretHeader": "The secret {secret} is sent only to that address, in the {name} header; the plugin never sees it.",
+	"plugins.secretQuery": "The secret {secret} is sent only to that address, as the {name} query parameter; the plugin never sees it.",
+	"plugins.sendsConnection": "Requests go to the address in {field} of the connection.",
+	"plugins.problem.unsupported_feature": "not available to plugins (a connection with a fixed address)"
 }

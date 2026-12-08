@@ -4,6 +4,7 @@ import en from './i18n/en.json';
 import es from './i18n/es.json';
 import {
 	cardSends,
+	connectionSends,
 	ERROR_CODES,
 	pluginErrorMessage,
 	pluginText,
@@ -121,6 +122,53 @@ describe('cardSends', () => {
 	it('says when the destination is unknown', () => {
 		expect(cardSends({ type: 'x', labelKey: 'x', fields: [] }, tr('en'), label, 'en')).toBe(
 			'Where this card sends its fields is unknown.'
+		);
+		// A card sending to a connection the preview does not describe.
+		expect(
+			cardSends({ type: 'x', labelKey: 'x', connection: true, fields: [] }, tr('en'), label, 'en')
+		).toBe('Where this card sends its fields is unknown.');
+	});
+
+	// M8f: requests that start at the connection's address.
+	const conn = { labelKey: 'c', urlField: { key: 'url', labelKey: 'f.url' } };
+	it('names the connection address and its fields with the card fields', () => {
+		const card = {
+			type: 'x',
+			labelKey: 'x',
+			connection: true,
+			fields: [fields[0]],
+			connectionFields: [fields[1]]
+		};
+		expect(cardSends(card, tr('en'), label, 'en', conn)).toBe(
+			'Requests go to the address in “Address” of the connection. Fields sent: “Token” and “City”.'
+		);
+		expect(cardSends(card, tr('es'), label, 'es', conn)).toBe(
+			'Las peticiones van a la dirección de «Address» de la conexión. Campos enviados: «Token» y «City».'
+		);
+	});
+});
+
+describe('connectionSends', () => {
+	const tr = (loc: 'en' | 'es') => (key: string, params?: Record<string, string | number>) =>
+		translate(loc, key, params);
+	const label = (key: string, fallback: string) =>
+		({ c: 'Homebox server', 'f.url': 'Address', 'c.key': 'API token' })[key] ?? fallback;
+	const conn = { labelKey: 'c', urlField: { key: 'url', labelKey: 'f.url' } };
+
+	it('says where the connection and its secret go', () => {
+		expect(connectionSends(conn, tr('en'), label)).toBe(
+			'“Homebox server”: requests go to the address you type in “Address”.'
+		);
+		const header = {
+			...conn,
+			secret: { labelKey: 'c.key', in: 'header' as const, name: 'X-Api-Key' }
+		};
+		expect(connectionSends(header, tr('en'), label)).toBe(
+			'“Homebox server”: requests go to the address you type in “Address”. The secret “API token” is sent only to that address, in the X-Api-Key header; the plugin never sees it.'
+		);
+		const query = { ...conn, secret: { labelKey: 'c.key', in: 'query' as const, name: 'apikey' } };
+		expect(connectionSends(query, tr('es'), label)).toBe(
+			'«Homebox server»: las peticiones van a la dirección que escribas en «Address». El secreto «API token» se envía solo a esa dirección, como parámetro apikey de la consulta; el plugin nunca lo ve.'
 		);
 	});
 });

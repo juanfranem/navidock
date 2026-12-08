@@ -116,5 +116,11 @@
 	"plugins.fieldName": "«{name}»",
 	"plugins.sendsUnknown": "No se sabe adónde envía esta tarjeta sus campos.",
 	"plugins.plainHttp": "Viajan sin cifrar, por http.",
-	"plugins.hostsLegend": "⚠ marca los hosts de este equipo, de tu red local o que abarcan un dominio entero. Los hosts sin marca no se comprueban: un nombre público también puede apuntar a tu red."
+	"plugins.hostsLegend": "⚠ marca los hosts de este equipo, de tu red local o que abarcan un dominio entero. Los hosts sin marca no se comprueban: un nombre público también puede apuntar a tu red.",
+	"plugins.connection": "Conexión",
+	"plugins.connectionTo": "{name}: las peticiones van a la dirección que escribas en {field}.",
+	"plugins.secretHeader": "El secreto {secret} se envía solo a esa dirección, en la cabecera {name}; el plugin nunca lo ve.",
+	"plugins.secretQuery": "El secreto {secret} se envía solo a esa dirección, como parámetro {name} de la consulta; el plugin nunca lo ve.",
+	"plugins.sendsConnection": "Las peticiones van a la dirección de {field} de la conexión.",
+	"plugins.problem.unsupported_feature": "no disponible para plugins (una conexión con dirección fija)"
 }

@@ -133,6 +133,45 @@ describe('previewPlugin', () => {
 		expect(body(g)).toEqual({ source: 'acme/demo', version: '1.1.0' });
 	});
 
+	it('parses the connection and drops an odd secret (M8f)', async () => {
+		const plugin = {
+			...previewBody.plugin,
+			cards: [
+				{
+					type: 'demo.card',
+					labelKey: 'card',
+					connection: true,
+					fields: [],
+					connectionFields: [{ key: 'site', labelKey: 'c.site' }, { key: 1 }]
+				}
+			],
+			connection: {
+				labelKey: 'conn',
+				urlField: { key: 'url', labelKey: 'c.url' },
+				secret: { labelKey: 'c.key', in: 'header', name: 'X-Api-Key' }
+			}
+		};
+		const res = await previewPlugin('acme/demo', undefined, reply(200, { ...previewBody, plugin }));
+		expect(res.ok && res.value.plugin.connection).toEqual(plugin.connection);
+		expect(res.ok && res.value.plugin.cards[0]).toEqual({
+			type: 'demo.card',
+			labelKey: 'card',
+			connection: true,
+			fields: [],
+			connectionFields: [{ key: 'site', labelKey: 'c.site' }]
+		});
+		const odd = { ...plugin, connection: { ...plugin.connection, secret: { in: 'cookie' } } };
+		const res2 = await previewPlugin(
+			'acme/demo',
+			undefined,
+			reply(200, { ...previewBody, plugin: odd })
+		);
+		expect(res2.ok && res2.value.plugin.connection).toEqual({
+			labelKey: 'conn',
+			urlField: { key: 'url', labelKey: 'c.url' }
+		});
+	});
+
 	it('returns package problems, refused versions and the rate-limit reset', async () => {
 		const problems = [{ path: 'manifest.cards[0].view', code: 'unsupported_view' }];
 		expect(
