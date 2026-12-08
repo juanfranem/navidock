@@ -4,7 +4,7 @@ Every card type NaviDock can show, with a picture of it, what it is for and its 
 
 Options marked "required" must be filled in. A card's **Style**, **Width** and **Height** work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
 
-- Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note)
+- Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms)
@@ -59,6 +59,17 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `title` | A heading above the text, up to 60 characters | empty |
 | `text` | The note, up to 2000 characters | required |
+
+## `bookmarks`
+
+![A bookmarks card: the title "Media" above a list of links, each with an icon and a name](../images/cards/bookmarks.png)
+
+**Bookmarks.** Several links in one card: a list of up to 20 links with an optional title. It needs no connection and has no status check. Each link opens in the same tab, and a long list scrolls inside the card. Remote icons follow the **Load icons from other sites** setting, as in the link card. See [Bookmarks cards](dashboards.md#bookmarks-cards).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `title` | A heading above the list, up to 60 characters | empty |
+| `links` | The links, 1 to 20. Each has a `label` (up to 60 characters), a `url` (`http://` or `https://`) and an optional `icon` (an emoji or short text, or the address of an image; empty shows the first letter of the label) | required |
 
 ## `news.feed`
 

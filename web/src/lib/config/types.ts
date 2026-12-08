@@ -1,4 +1,4 @@
-// Mirrors the config document schema v11 (docs/adr/0004, 0009, 0010, 0011, 0023, 0057, 0058). Kept by hand: the
+// Mirrors the config document schema v12 (docs/adr/0004, 0009, 0010, 0011, 0023, 0057, 0058). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
 import type { Theme } from '#lib/theme/tokens.js';
 
@@ -85,6 +85,19 @@ export interface ClockOptions {
 export interface NoteOptions {
 	title?: string;
 	text: string;
+}
+
+/** One link of a "bookmarks" card: the url and icon rules of the link card. */
+export interface Bookmark {
+	label: string;
+	url: string;
+	icon?: string;
+}
+
+/** Options of a "bookmarks" card (M11b, ADR 0058): 1 to 20 links. */
+export interface BookmarksOptions {
+	title?: string;
+	links: Bookmark[];
 }
 
 /** One validation problem reported by the server (path + stable code). */

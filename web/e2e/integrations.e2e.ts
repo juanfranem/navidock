@@ -346,6 +346,7 @@ test.describe('editing', () => {
 			/Link/,
 			/Clock and date/,
 			/Note/,
+			/Bookmarks/,
 			'News',
 			'Weather',
 			'Cancel'
@@ -363,6 +364,7 @@ test.describe('editing', () => {
 			/Link/,
 			/Clock and date/,
 			/Note/,
+			/Bookmarks/,
 			'Cancel'
 		]);
 		await picker.getByRole('button', { name: /Link/ }).click();

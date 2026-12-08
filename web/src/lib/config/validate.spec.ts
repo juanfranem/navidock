@@ -4,12 +4,13 @@ import cases from './testdata/cases.json';
 import hostCases from './testdata/host-cases.json';
 import {
 	validateBoard,
+	validateBookmarks,
 	validateClock,
 	validateLink,
 	validateNote,
 	validateSection
 } from './validate.js';
-import type { LinkOptions, NoteOptions } from './types.js';
+import type { BookmarksOptions, LinkOptions, NoteOptions } from './types.js';
 
 /** "LONG<n>" in a URL expands to n extra "a"s, to keep the fixture readable. */
 function expand(o: LinkOptions): LinkOptions {
@@ -22,19 +23,35 @@ describe('validateLink (shared with Go: testdata/cases.json)', () => {
 	});
 });
 
-/** "LONG<n>" is n letters "a", "RUNE<n>" is n letters "é" (same tokens as the Go test). */
+/**
+ * "LONG<n>" is n letters "a", "RUNE<n>" is n letters "é", at any depth; {REPEAT: n, of: x}
+ * is n copies of x (same tokens as the Go test).
+ */
 function expandToken(v: unknown): unknown {
-	const m = typeof v === 'string' ? /^(LONG|RUNE)(\d+)$/.exec(v) : null;
-	return m ? (m[1] === 'LONG' ? 'a' : 'é').repeat(Number(m[2])) : v;
+	if (typeof v === 'string') {
+		const m = /^(LONG|RUNE)(\d+)$/.exec(v);
+		return m ? (m[1] === 'LONG' ? 'a' : 'é').repeat(Number(m[2])) : v;
+	}
+	if (Array.isArray(v)) return v.map(expandToken);
+	if (v && typeof v === 'object') {
+		const o = v as Record<string, unknown>;
+		if (typeof o.REPEAT === 'number') {
+			return Array.from({ length: o.REPEAT }, () => expandToken(structuredClone(o.of)));
+		}
+		return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, expandToken(x)]));
+	}
+	return v;
 }
 
-describe('validateClock / validateNote (shared with Go: testdata/host-cases.json)', () => {
+describe('validateClock / validateNote / validateBookmarks (shared with Go: testdata/host-cases.json)', () => {
 	it.each(hostCases.map((c) => [c.name, c] as const))('%s', (_, c) => {
-		const options = Object.fromEntries(
-			Object.entries(c.options).map(([k, v]) => [k, expandToken(v)])
-		);
+		const options = expandToken(c.options) as Record<string, unknown>;
 		const got =
-			c.type === 'clock' ? validateClock(options) : validateNote(options as unknown as NoteOptions);
+			c.type === 'clock'
+				? validateClock(options)
+				: c.type === 'bookmarks'
+					? validateBookmarks(options as unknown as BookmarksOptions)
+					: validateNote(options as unknown as NoteOptions);
 		expect(got).toEqual(c.problems);
 	});
 

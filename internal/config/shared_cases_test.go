@@ -30,13 +30,38 @@ func TestSharedHostCases(t *testing.T) {
 	token := regexp.MustCompile(`^(LONG|RUNE)(\d+)$`)
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
-			for k, v := range c.Options {
-				if s, ok := v.(string); ok {
-					if m := token.FindStringSubmatch(s); m != nil {
+			// Strings expand at any depth; {"REPEAT": n, "of": x} is n copies of x.
+			var expand func(v any) any
+			expand = func(v any) any {
+				switch x := v.(type) {
+				case string:
+					if m := token.FindStringSubmatch(x); m != nil {
 						n, _ := strconv.Atoi(m[2])
-						c.Options[k] = strings.Repeat(map[string]string{"LONG": "a", "RUNE": "é"}[m[1]], n)
+						return strings.Repeat(map[string]string{"LONG": "a", "RUNE": "é"}[m[1]], n)
+					}
+				case []any:
+					for i := range x {
+						x[i] = expand(x[i])
+					}
+				case map[string]any:
+					if n, ok := x["REPEAT"].(float64); ok {
+						out := make([]any, int(n))
+						for i := range out {
+							b, _ := json.Marshal(x["of"])
+							var copyOf any
+							_ = json.Unmarshal(b, &copyOf)
+							out[i] = expand(copyOf)
+						}
+						return out
+					}
+					for k := range x {
+						x[k] = expand(x[k])
 					}
 				}
+				return v
+			}
+			for k, v := range c.Options {
+				c.Options[k] = expand(v)
 			}
 			opts, err := json.Marshal(c.Options)
 			if err != nil {

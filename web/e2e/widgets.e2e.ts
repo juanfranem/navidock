@@ -176,7 +176,7 @@ test('both types are added, edited and removed in edit mode, with no value reque
 	await dlg.getByLabel('Hour format').selectOption('24');
 	await dlg.getByLabel('Show the date').uncheck();
 	await dlg.getByLabel('Show seconds').check();
-	await dlg.getByLabel('Label').fill('Spain');
+	await dlg.getByLabel('Label', { exact: true }).fill('Spain');
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 
 	await pickType(page, /^Note/);
@@ -239,4 +239,189 @@ test('both types are added, edited and removed in edit mode, with no value reque
 	expect(await serverCards(request)).toEqual([]);
 
 	expect(valueRequests).toEqual([]);
+});
+
+const links = (n: number) =>
+	Array.from({ length: n }, (_, i) => ({
+		label: `Service ${i + 1} with a rather long name`,
+		url: `http://svc${i + 1}.lan/`,
+		icon: i === 0 ? '🎬' : undefined
+	}));
+
+test('bookmarks render each link as an anchor and keep icons local when remote ones are off (M11b AC3)', async ({
+	page,
+	request
+}) => {
+	const raw = JSON.parse(
+		doc([
+			{
+				id: 'bk',
+				type: 'bookmarks',
+				options: {
+					title: 'Media',
+					links: [
+						{ label: 'Jellyfin', url: 'http://jf.lan/', icon: '🎬' },
+						{
+							label: 'Radarr',
+							url: 'http://radarr.lan:7878/',
+							icon: 'https://icons.example/radarr.png'
+						},
+						{ label: 'Sonarr', url: 'http://sonarr.lan/' }
+					]
+				}
+			}
+		])
+	) as { settings?: Record<string, unknown> };
+	raw.settings = { blockRemoteIcons: true };
+	await seed(request, JSON.stringify(raw));
+	const images: string[] = [];
+	page.on('request', (r) => {
+		if (r.url().startsWith('https://icons.example/')) images.push(r.url());
+	});
+	await page.goto('/');
+	const card = page.getByTestId('bookmarks');
+	await expect(card).toContainText('Media');
+	const jf = card.getByRole('link', { name: 'Jellyfin' });
+	await expect(jf).toHaveAttribute('href', 'http://jf.lan/');
+	await expect(jf).not.toHaveAttribute('target', /.+/);
+	await expect(jf.locator('.icon')).toHaveText('🎬');
+	await expect(card.getByRole('link', { name: 'Radarr' }).locator('.icon')).toHaveText('R');
+	await expect(card.getByRole('link', { name: 'Sonarr' }).locator('.icon')).toHaveText('S');
+	await expect(card.locator('img')).toHaveCount(0);
+	expect(images).toEqual([]);
+});
+
+test('a long list scrolls inside a 2x1 and a 1-column card without clipping labels (M11b)', async ({
+	page,
+	request
+}) => {
+	await seed(
+		request,
+		doc([
+			{ id: 'wide', type: 'bookmarks', w: 2, h: 1, options: { title: 'Wide', links: links(20) } },
+			{ id: 'thin', type: 'bookmarks', w: 1, h: 1, options: { title: 'Thin', links: links(20) } }
+		])
+	);
+	await page.goto('/');
+	const lists = page.getByTestId('bookmarks-list');
+	await expect(lists).toHaveCount(2);
+	for (let i = 0; i < 2; i++) {
+		const m = await lists.nth(i).evaluate((el) => {
+			const labels = [...el.querySelectorAll<HTMLElement>('.label')];
+			return {
+				client: el.clientHeight,
+				scroll: el.scrollHeight,
+				// A label wraps rather than being cut: it never overflows its own box.
+				cutLabels: labels.filter((l) => l.scrollWidth > l.clientWidth).length
+			};
+		});
+		expect(m.scroll).toBeGreaterThan(m.client);
+		expect(m.cutLabels).toBe(0);
+		await expect(lists.nth(i)).toBeInViewport();
+	}
+	const cards = page.getByTestId('bookmarks');
+	for (let i = 0; i < 2; i++) {
+		const box = (await cards.nth(i).boundingBox())!;
+		expect(box.height).toBeLessThan(300);
+	}
+});
+
+test('bookmarks are added, edited, reordered and removed in edit mode, with no value request (M11b AC4, AC5)', async ({
+	page,
+	request
+}) => {
+	await seed(request, doc([]));
+	const valueRequests: string[] = [];
+	page.on('request', (r) => {
+		if (r.url().includes('/api/values')) valueRequests.push(r.url());
+	});
+	await startEditing(page);
+	await pickType(page, /Bookmarks/);
+	let dlg = page.getByRole('dialog', { name: 'New card' });
+
+	// An empty first row is refused with per-row errors; a bad scheme too.
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(dlg.getByText('required', { exact: true })).toHaveCount(2);
+	await dlg.getByLabel('Label', { exact: true }).fill('Jellyfin');
+	await dlg.getByLabel('URL', { exact: true }).fill('javascript:alert(1)');
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(dlg.getByText('must be an http:// or https:// address')).toBeVisible();
+	await dlg.getByLabel('URL', { exact: true }).fill('http://jf.lan');
+	await dlg.getByLabel('Title').fill('Media');
+
+	// Two more rows, reordered with the keyboard.
+	await dlg.getByRole('button', { name: 'Add link' }).click();
+	await dlg.getByLabel('Label', { exact: true }).nth(1).fill('Radarr');
+	await dlg.getByLabel('URL', { exact: true }).nth(1).fill('http://radarr.lan');
+	await dlg.getByRole('button', { name: 'Add link' }).click();
+	await dlg.getByLabel('Label', { exact: true }).nth(2).fill('Sonarr');
+	await dlg.getByLabel('URL', { exact: true }).nth(2).fill('http://sonarr.lan');
+	await dlg.getByRole('button', { name: 'Move link 3 up' }).focus();
+	await page.keyboard.press('Enter');
+	// Focus follows the moved row, so the same key moves it again.
+	await page.keyboard.press('Enter');
+	await expect(dlg.getByLabel('Label', { exact: true }).nth(0)).toHaveValue('Sonarr');
+	await expect(dlg.getByRole('button', { name: 'Move link 1 up' })).toBeDisabled();
+	await dlg.getByRole('button', { name: 'Remove link 2' }).click();
+	await expect(dlg.getByLabel('Label', { exact: true })).toHaveCount(2);
+	// Focus stays in the list after a row is removed (keyboard users).
+	await expect(dlg.getByLabel('Label', { exact: true }).nth(1)).toBeFocused();
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	expect(await serverCards(request)).toMatchObject([
+		{
+			type: 'bookmarks',
+			options: {
+				title: 'Media',
+				links: [
+					{ label: 'Sonarr', url: 'http://sonarr.lan' },
+					{ label: 'Radarr', url: 'http://radarr.lan' }
+				]
+			}
+		}
+	]);
+	await expect(page.getByTestId('bookmarks').locator('.label')).toHaveText(['Sonarr', 'Radarr']);
+
+	// Edit.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('button', { name: 'Media', exact: true }).first().click();
+	dlg = page.getByRole('dialog', { name: 'Edit card' });
+	await expect(dlg.getByLabel('Label', { exact: true }).nth(1)).toHaveValue('Radarr');
+	await dlg.getByLabel('Label', { exact: true }).nth(1).fill('Radarr 4K');
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	expect(await serverCards(request)).toMatchObject([
+		{ options: { links: [{ label: 'Sonarr' }, { label: 'Radarr 4K' }] } }
+	]);
+
+	// Remove.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('button', { name: 'Media', exact: true }).first().click();
+	page.once('dialog', (d) => void d.accept());
+	await page
+		.getByRole('dialog', { name: 'Edit card' })
+		.getByRole('button', { name: 'Delete card' })
+		.click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	expect(await serverCards(request)).toEqual([]);
+	expect(valueRequests).toEqual([]);
+});
+
+test('the form refuses a 21st link (M11b AC4)', async ({ page, request }) => {
+	await seed(
+		request,
+		doc([{ id: 'bk', type: 'bookmarks', options: { title: 'Full', links: links(19) } }])
+	);
+	await startEditing(page);
+	await page.getByRole('button', { name: 'Full', exact: true }).first().click();
+	const dlg = page.getByRole('dialog', { name: 'Edit card' });
+	const add = dlg.getByRole('button', { name: 'Add link' });
+	await expect(dlg.getByLabel('Label', { exact: true })).toHaveCount(19);
+	await add.click();
+	await expect(dlg.getByLabel('Label', { exact: true })).toHaveCount(20);
+	await expect(add).toBeDisabled();
+	await expect(dlg.getByText('A card holds at most 20 links.')).toBeVisible();
 });

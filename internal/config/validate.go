@@ -73,6 +73,8 @@ var cardTypes = map[string]cardType{
 	"link":  {validate: validateLink, canonical: canonicalLink, options: LinkOptions{}, variants: []string{"compact", "tile"}},
 	"clock": {validate: validateClock, canonical: canonicalClock, options: ClockOptions{}, variants: []string{"compact"}},
 	"note":  {validate: validateNote, canonical: canonicalNote, options: NoteOptions{}, variants: []string{"compact"}},
+
+	"bookmarks": {validate: validateBookmarks, canonical: canonicalBookmarks, options: BookmarksOptions{}, variants: []string{"compact"}},
 }
 
 // Validate returns every rule the document breaks (ADR 0004); nil means
@@ -276,30 +278,40 @@ func validateLink(raw json.RawMessage, path string) []Problem {
 	}
 	v := validator{}
 	v.text(path+".label", o.Label, true, 100)
-	switch {
-	case o.URL == "":
-		v.add(path+".url", CodeRequired)
-	case len(o.URL) > 2048:
-		v.add(path+".url", CodeTooLong)
-	case !isWebURL(o.URL):
-		v.add(path+".url", CodeInvalidURL)
-	}
-	// An icon is an image URL if it starts with http(s):// (any case),
-	// otherwise short text such as an emoji, never a URL with another scheme.
-	switch {
-	case IsImageURL(o.Icon):
-		switch {
-		case len(o.Icon) > 2048:
-			v.add(path+".icon", CodeTooLong)
-		case !isWebURL(o.Icon):
-			v.add(path+".icon", CodeInvalidURL)
-		}
-	case hasScheme(o.Icon):
-		v.add(path+".icon", CodeInvalidURL)
-	case len(o.Icon) > 32:
-		v.add(path+".icon", CodeTooLong)
-	}
+	v.linkURL(path+".url", o.URL)
+	v.linkIcon(path+".icon", o.Icon)
 	return v.problems
+}
+
+// linkURL checks the destination of a link (the link and bookmarks cards).
+func (v *validator) linkURL(path, url string) {
+	switch {
+	case url == "":
+		v.add(path, CodeRequired)
+	case len(url) > 2048:
+		v.add(path, CodeTooLong)
+	case !isWebURL(url):
+		v.add(path, CodeInvalidURL)
+	}
+}
+
+// linkIcon checks the icon of a link. An icon is an image URL if it starts
+// with http(s):// (any case), otherwise short text such as an emoji, never a
+// URL with another scheme.
+func (v *validator) linkIcon(path, icon string) {
+	switch {
+	case IsImageURL(icon):
+		switch {
+		case len(icon) > 2048:
+			v.add(path, CodeTooLong)
+		case !isWebURL(icon):
+			v.add(path, CodeInvalidURL)
+		}
+	case hasScheme(icon):
+		v.add(path, CodeInvalidURL)
+	case len(icon) > 32:
+		v.add(path, CodeTooLong)
+	}
 }
 
 // IsImageURL reports whether a link icon is an image URL rather than text.
