@@ -36,7 +36,11 @@ test.use({
 test('every card type has a fixture', async ({ request }) => {
 	const res = await request.get('/api/integrations');
 	const { integrations } = (await res.json()) as { integrations: Manifest[] };
-	const types = integrations.flatMap((m) => m.cards.map((c) => c.type)).concat('link');
+	// The host card types (ADR 0058) are not in the catalog; the Go docs test
+	// (internal/docscheck) keeps this list honest through config.HostCardTypes.
+	const types = integrations
+		.flatMap((m) => m.cards.map((c) => c.type))
+		.concat('link', 'clock', 'note');
 	expect(types.filter((t) => !Object.hasOwn(fixtures, t))).toEqual([]);
 	expect(Object.keys(fixtures).filter((t) => !types.includes(t))).toEqual([]);
 });
@@ -101,6 +105,13 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 		if (type === 'link') {
 			await expect(page.locator('[data-testid="status"].up')).toBeVisible();
 			await expect(card.locator('img')).toHaveCount(1);
+			await idle(page);
+		} else if (type === 'clock') {
+			// Host cards have no value to wait for (ADR 0058).
+			await expect(page.getByTestId('clock-time')).toHaveText('11:00');
+			await idle(page);
+		} else if (type === 'note') {
+			await expect(page.getByTestId('note-text')).toBeVisible();
 			await idle(page);
 		} else {
 			await settled(page);

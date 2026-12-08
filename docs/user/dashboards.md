@@ -1,6 +1,6 @@
 # Dashboards
 
-A dashboard is a set of **boards** (tabs, each at its own address `/b/<slug>`). A board holds **sections**, and a section holds **cards**: link cards to your services and integration cards with live data (see [Integrations](integrations.md)).
+A dashboard is a set of **boards** (tabs, each at its own address `/b/<slug>`). A board holds **sections**, and a section holds **cards**: link cards to your services, clock and note cards, and integration cards with live data (see [Integrations](integrations.md)).
 
 ## Boards and sections
 - Boards are listed in the header in their order; the first one opens at `/`.
@@ -13,6 +13,13 @@ A link card opens one of your services. In its dialog you set:
 - **Icon**: an emoji or short text, an image address (`https://…/icon.png`, see [Icons and privacy](#icons-and-privacy)), or nothing (the first letter of the label).
 - **Open in a new tab**, **Width** and **Height**.
 - **Show if the service is online**: a status dot (see [Status checks](#status-checks)).
+
+## Clock and note cards
+Two cards need no service at all and make no request to the server once the page is loaded.
+- **Clock and date** shows the time and date in a time zone you type (for example `Europe/Madrid`; the form suggests the names your browser knows and refuses the others). Leave it empty to show each viewer's own time zone. The format follows the interface language, with **Hour format** to force 12 or 24 hours, and **Show seconds** and **Show the date** as options. If a saved time zone is not known to a viewer's browser, the card says so instead of showing a wrong time.
+- **Note** shows a title and some text (up to 2000 characters), exactly as typed and with its line breaks. It is plain text: HTML and links in it are shown as characters, never run. A long note scrolls inside the card.
+
+Both are listed with their options in the [Card gallery](cards.md#clock).
 
 ## Status checks
 A link card can show whether its service is online. The NaviDock server (not your browser) checks the card's saved URL with a `HEAD` request (a `GET` when the service does not accept `HEAD`), at most every 30 s per card, and only while a dashboard showing that card is open. It never follows redirects, never reads the response body, verifies TLS certificates (each card can opt out for self-signed certificates), and refuses link-local and cloud-metadata addresses such as `169.254.169.254` (also through NAT64). Upgrading from a config written before this feature keeps a copy of the old file as `config.v1.bak`.
@@ -29,9 +36,9 @@ Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** 
 
 ![Edit mode: the toolbar on top, each section and card with its handle and settings button](../images/edit-mode.png)
 
-**Add card** first asks what kind of card: a link or one of the integration cards (see [Integrations](integrations.md)).
+**Add card** first asks what kind of card: a link, a [clock or a note](#clock-and-note-cards), or one of the integration cards (see [Integrations](integrations.md)).
 
-![The "What kind of card?" dialog listing Link and the integration card types](../images/add-card.png)
+![The "What kind of card?" dialog listing Link, Clock and date, Note and the integration card types](../images/add-card.png)
 
 ## Card styles and list sections
 - Each card has a **Style**: **Compact** (icon beside the label, the default), **Tile** (icon above the label), or, for integration cards that summarise a number, **Glance** (one big value, e.g. new news items in the last 24 hours).
