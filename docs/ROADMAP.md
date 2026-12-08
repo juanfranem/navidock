@@ -37,7 +37,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M5c | Media: Jellyfin libraries & `counts` view | M5a | done |
 | M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | done |
 | M5e | Media: Radarr & Lidarr | M5d | todo |
-| M5f | Media: Prowlarr & Bazarr | M5c, M5d | todo |
+| M5f | Media: Prowlarr & Bazarr | M5c, M5d | done |
 | M6a | Home: Home Assistant entities (read-only) | M4d3 | done |
 | M6b | Home: Home Assistant toggles & actions 🔒 | M6a | todo |
 | M6c | Home: Frigate connection & events 🔒 | M6a | todo |
@@ -112,7 +112,7 @@ Designed and split: new views `progress` and `counts`, an optional `level` on `l
 - **M5c — Jellyfin libraries & `counts` view** ([spec](specs/m5c-jellyfin-libraries.md)): `counts` view (label or manifest `labelKey`, `Intl.NumberFormat`, plugin shape), `jellyfin.libraries` (`/Library/MediaFolders` + one item count per library, bounded concurrency 2, label = the user's library name).
 - **M5d — \*arr base & Sonarr** ([spec](specs/m5d-arr-sonarr.md)): `internal/integration/arr` helper (connection spec with `X-Api-Key`, status test, health, paged queue → `progress`, calendar window), `level` on `list` items, `sonarr` cards `queue`, `calendar`, `health`. Fixtures from the Sonarr OpenAPI file.
 - **M5e — Radarr & Lidarr**: the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums).
-- **M5f — Prowlarr & Bazarr**: `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing); `bazarr.health`, `bazarr.wanted` (`counts` with `labelKey`s, from `/api/badges`).
+- **M5f — Prowlarr & Bazarr** ([spec](specs/m5f-prowlarr-bazarr.md)): `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing = enabled indexers whose `indexerstatus.disabledTill` is in the future); `bazarr` on the `arr` request helper with its own parsing (`X-API-KEY`, `/api/system/status` test), `bazarr.health` (issues as warnings), `bazarr.wanted` (`counts` with `labelKey`s from `/api/badges`: episodes, movies, paused providers).
 - **Artwork (posters, album covers):** answered in [#60](https://github.com/juanfranem/navidock/issues/60), M5-Q1 = A: no images for now; revisit together with the M6 image route (M6-Q5 = A).
 
 ## M6 — Home 🔒🏛

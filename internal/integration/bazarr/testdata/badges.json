@@ -1,0 +1,9 @@
+{
+  "episodes": 37,
+  "movies": 4,
+  "providers": 1,
+  "status": 2,
+  "sonarr_signalr": "Connected",
+  "radarr_signalr": "Connected",
+  "announcements": 0
+}
