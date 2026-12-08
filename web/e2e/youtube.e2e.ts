@@ -355,3 +355,19 @@ test('a narrow card hides the thumbnail and keeps the text', async ({ page, requ
 	const linkBox = (await link.boundingBox())!;
 	expect(linkBox.x).toBeCloseTo(listBox.x, 0);
 });
+
+test('a thumbnail that fails to load is dropped', async ({ page, request }) => {
+	await seedThumbs(request, { block: false, w: 4, span: 2 });
+	await routeThumbs(page);
+	// Registered last, so it wins over the image answer of routeThumbs.
+	const failed: string[] = [];
+	await page.route('https://i.ytimg.com/**', (route) => {
+		failed.push(route.request().url());
+		return route.fulfill({ status: 404, body: '' });
+	});
+	await page.goto('/');
+	const list = page.locator('[data-view="list"]');
+	await expect.poll(() => failed).toEqual([thumbUrl('vidA0000001')]);
+	await expect(list.locator('img')).toHaveCount(0);
+	await expect(list.getByRole('link', { name: 'Building a tiny homelab' })).toBeVisible();
+});
