@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "runtime": "declarative",
+  "nameKey": "plugin.name",
+  "descriptionKey": "plugin.description",
+  "manifest": {
+    "id": "paperless",
+    "version": "1.0.0",
+    "contract": 1,
+    "connection": {
+      "labelKey": "conn.label",
+      "urlField": "url",
+      "fields": [
+        {"key": "url", "type": "url", "labelKey": "conn.url", "helpKey": "conn.url.help", "required": true}
+      ],
+      "secret": {
+        "labelKey": "conn.token",
+        "helpKey": "conn.token.help",
+        "in": "header",
+        "name": "Authorization",
+        "prefix": "Token "
+      }
+    },
+    "cards": [
+      {
+        "type": "paperless.filetypes",
+        "labelKey": "card.filetypes",
+        "fields": [
+          {"key": "server", "type": "connection", "labelKey": "f.server", "required": true}
+        ],
+        "view": "counts",
+        "stat": true,
+        "ttlSec": 1800,
+        "w": 2,
+        "h": 2,
+        "fetch": {
+          "url": "{{connection.url}}/api/statistics/",
+          "headers": {"Accept": "application/json"},
+          "data": {
+            "items": {
+              "each": "/document_file_type_counts",
+              "max": 10,
+              "label": "/mime_type",
+              "value": "/mime_type_count"
+            }
+          },
+          "stat": {
+            "value": {"path": "/documents_total", "type": "text"},
+            "unit": {"const": "docs"},
+            "label": {"const": "Paperless-ngx"}
+          }
+        }
+      }
+    ],
+    "i18n": {
+      "en": {
+        "plugin.name": "Paperless-ngx file types",
+        "plugin.description": "How many documents of each file type a Paperless-ngx server holds.",
+        "conn.label": "Paperless-ngx server",
+        "conn.url": "Server address",
+        "conn.url.help": "For example http://nas.lan:8000, with the path if Paperless-ngx runs under one",
+        "conn.token": "API token",
+        "conn.token.help": "Your profile in Paperless-ngx → API auth token",
+        "card.filetypes": "Paperless-ngx: file types",
+        "f.server": "Server"
+      },
+      "es": {
+        "plugin.name": "Tipos de archivo de Paperless-ngx",
+        "plugin.description": "Cuántos documentos de cada tipo de archivo guarda un servidor Paperless-ngx.",
+        "conn.label": "Servidor Paperless-ngx",
+        "conn.url": "Dirección del servidor",
+        "conn.url.help": "Por ejemplo http://nas.lan:8000, con la ruta si Paperless-ngx funciona bajo una",
+        "conn.token": "Token de la API",
+        "conn.token.help": "Tu perfil en Paperless-ngx → token de autenticación de la API",
+        "card.filetypes": "Paperless-ngx: tipos de archivo",
+        "f.server": "Servidor"
+      }
+    }
+  }
+}

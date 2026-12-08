@@ -126,5 +126,5 @@
 	"plugins.secretPlaceHeader": "en la cabecera {name}",
 	"plugins.secretPlaceQuery": "como parámetro {name} de la consulta",
 	"plugins.sendsConnection": "Las peticiones van a la dirección de {field} de la conexión.",
-	"plugins.problem.unsupported_feature": "no disponible para plugins (una conexión con dirección fija)"
+	"plugins.problem.unsupported_feature": "solo las integraciones incluidas pueden usar esto"
 }

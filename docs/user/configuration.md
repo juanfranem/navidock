@@ -67,8 +67,9 @@ See [Host names](login.md#host-names).
 | Flag | Variable | Default | Meaning |
 |---|---|---|---|
 | `-no-plugins` | `NAVIDOCK_NO_PLUGINS` | off | Set to `1` to start without loading installed plugins, to recover from a bad one. Nothing in `plugins/` changes. |
+| `-check-plugin` | — | — | `navidock -check-plugin navidock-plugin.json` checks a plugin package as an install on this version would, prints `ok <id> <version>` or one `<path>: <code>` line per problem, and exits (0 valid, 1 not). It is for plugin authors: it reads only that file, opens no data directory and contacts no server. |
 
-See [Plugins](plugins.md).
+See [Plugins](plugins.md) and the [plugin author guide](../plugins/README.md).
 
 ## Settings in the web UI
 These are not environment variables. Open **Edit** (top of the page) and use the edit toolbar:

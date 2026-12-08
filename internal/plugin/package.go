@@ -49,8 +49,9 @@ const (
 	CodeTooLong             = "too_long"
 	CodeInvalidText         = "invalid_text"
 	CodeInvalidKey          = "invalid_key"
-	// CodeUnsupportedFeature: the manifest uses something plugins cannot
-	// use (a connection with a fixed origin, ADR 0021 Q6 = B).
+	// CodeUnsupportedFeature: the manifest uses something only built-ins
+	// may use (a connection with a fixed origin, ADR 0021 Q6 = B; see
+	// builtinsOnly).
 	CodeUnsupportedFeature = "unsupported_feature"
 )
 
@@ -160,11 +161,7 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	}
 	var ps []Problem
 	add := func(path, code string) { ps = append(ps, Problem{Path: path, Code: code}) }
-	if m.Connection != nil && m.Connection.Origin != "" {
-		// A plugin-chosen fixed origin would send the user's secret to a host
-		// the plugin picked: ADR 0021 Q6 option C, not B (ADR 0023).
-		add("manifest.connection.origin", CodeUnsupportedFeature)
-	}
+	ps = append(ps, builtinsOnly(m)...)
 	keys := make([]string, 0, len(top))
 	for k := range top {
 		if !slices.Contains(topLevelKeys, k) {
@@ -173,6 +170,10 @@ func Parse(data []byte, expect Expect) (Package, error) {
 	}
 	slices.Sort(keys)
 	for _, k := range keys {
+		// Only plain names go into a path: it is printed (UI, -check-plugin).
+		if !pathKey.MatchString(k) {
+			k = ""
+		}
 		add(k, CodeUnknownField)
 	}
 	source, err := ParseSource(expect.Source)
@@ -231,6 +232,44 @@ func Parse(data []byte, expect Expect) (Package, error) {
 		Manifest:       m,
 		Fetch:          fetch,
 	}, nil
+}
+
+// builtinsOnly reports the manifest keys only built-in integrations may
+// use (docs/plugins/reference.md, M9c AC6), checked on the decoded values so
+// a key's letter case does not matter:
+//   - connection.origin: a plugin-chosen fixed origin would send the user's
+//     secret to a host the plugin picked (ADR 0021 Q6 option C, not B; ADR 0023);
+//   - private: guests' access to private integrations (ADR 0033 Q7 = B) is
+//     for built-ins reviewed with it;
+//   - connection.testable: set by the registry, never declared;
+//   - a field's import: the YouTube subscriptions import of a built-in.
+func builtinsOnly(m integration.Manifest) []Problem {
+	var ps []Problem
+	add := func(path string) { ps = append(ps, Problem{Path: path, Code: CodeUnsupportedFeature}) }
+	if m.Private {
+		add("manifest.private")
+	}
+	if c := m.Connection; c != nil {
+		if c.Origin != "" {
+			add("manifest.connection.origin")
+		}
+		if c.Testable {
+			add("manifest.connection.testable")
+		}
+		for j, f := range c.Fields {
+			if f.Import != "" {
+				add(fmt.Sprintf("manifest.connection.fields[%d].import", j))
+			}
+		}
+	}
+	for i, c := range m.Cards {
+		for j, f := range c.Fields {
+			if f.Import != "" {
+				add(fmt.Sprintf("manifest.cards[%d].fields[%d].import", i, j))
+			}
+		}
+	}
+	return ps
 }
 
 // decodeManifest decodes the manifest card by card, so a type error inside a

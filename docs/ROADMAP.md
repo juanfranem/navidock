@@ -57,7 +57,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M8f | Plugins: connections & secrets 🔒 | M4d2, M8c | done |
 | M9a | Release 1.0: user documentation | M8e | done |
 | M9b | Release 1.0: screenshots | M9a | done |
-| M9c | Release 1.0: plugin author guide | M8f, M9a | todo |
+| M9c | Release 1.0: plugin author guide | M8f, M9a | done |
 | M9d | Release 1.0: versioning, release automation, GHCR image & binaries | M0 | done |
 | M9e | Release 1.0: release checklist & 1.0.0 tag | M8f, M9a, M9b, M9c, M9d | todo |
 

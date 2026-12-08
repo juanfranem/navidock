@@ -1,0 +1,50 @@
+{
+  "hits": [
+    {
+      "_tags": ["story", "author_alice", "story_42000001", "front_page"],
+      "author": "alice",
+      "created_at": "2026-12-08T07:12:44Z",
+      "created_at_i": 1796713964,
+      "num_comments": 87,
+      "objectID": "42000001",
+      "points": 412,
+      "story_id": 42000001,
+      "title": "A tiny homelab dashboard in a single Go binary",
+      "updated_at": "2026-12-08T09:30:01Z",
+      "url": "https://example.com/blog/tiny-dashboard"
+    },
+    {
+      "_tags": ["story", "author_bob", "story_42000002", "front_page", "ask_hn"],
+      "author": "bob",
+      "created_at": "2026-12-08T06:01:10Z",
+      "created_at_i": 1796709670,
+      "num_comments": 153,
+      "objectID": "42000002",
+      "points": 230,
+      "story_id": 42000002,
+      "title": "Ask HN: What do you run on your Raspberry Pi?",
+      "updated_at": "2026-12-08T09:29:12Z",
+      "url": null
+    },
+    {
+      "_tags": ["story", "author_carol", "story_42000003", "front_page"],
+      "author": "carol",
+      "created_at": "2026-12-08T05:45:00Z",
+      "created_at_i": 1796708700,
+      "objectID": "42000003",
+      "points": 98,
+      "story_id": 42000003,
+      "title": "Writing JSON Pointer by hand",
+      "updated_at": "2026-12-08T09:20:40Z",
+      "url": "https://example.org/json-pointer"
+    }
+  ],
+  "nbHits": 3,
+  "page": 0,
+  "nbPages": 1,
+  "hitsPerPage": 10,
+  "exhaustiveNbHits": true,
+  "query": "",
+  "params": "tags=front_page&hitsPerPage=10",
+  "processingTimeMS": 2
+}

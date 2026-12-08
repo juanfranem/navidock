@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -12,6 +13,9 @@ import (
 
 // maxHosts is how many entries permissions.hosts may have.
 const maxHosts = 20
+
+// permissionKeys are the keys of the "permissions" object.
+var permissionKeys = []string{"hosts"}
 
 // hostPattern is one permissions.hosts entry: a host name or IP address, or
 // "*." + a host name (suffix), which matches its subdomains only.
@@ -65,7 +69,7 @@ func checkPermissions(raw json.RawMessage, ps *problems) []hostPattern {
 		return nil
 	}
 	for _, k := range sortedKeys(obj) {
-		if k != "hosts" {
+		if !slices.Contains(permissionKeys, k) {
 			ps.add(child("permissions", k), CodeUnknownField)
 		}
 	}

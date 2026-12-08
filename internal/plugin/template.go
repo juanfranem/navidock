@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -208,15 +209,20 @@ var identityPrefixes = []string{
 	"x-auth-request-", "x-webauth-", "cf-access-", "x-pomerium-",
 }
 
-// deniedHeader reports headers a plugin may not set: they carry the host's
-// identity or credentials, are hop-by-hop (ADR 0022), or name a user to an
-// auth proxy. extra adds the names this host trusts (its -auth-header).
+// deniedHeaderNames are header names, lower case, a plugin may not set: they
+// carry the host's identity or credentials, are hop-by-hop (ADR 0022), or
+// name a user to an auth proxy.
+var deniedHeaderNames = []string{
+	"host", "cookie", "authorization", "connection", "keep-alive", "te", "trailer",
+	"transfer-encoding", "upgrade", "user-agent", "content-length", "forwarded", "x-real-ip",
+	"x-user", "x-email", "x-username", "accept-encoding",
+}
+
+// deniedHeader reports headers a plugin may not set: deniedHeaderNames and
+// identityPrefixes. extra adds the names this host trusts (its -auth-header).
 func deniedHeader(name string, extra []string) bool {
 	n := strings.ToLower(name)
-	switch n {
-	case "host", "cookie", "authorization", "connection", "keep-alive", "te", "trailer",
-		"transfer-encoding", "upgrade", "user-agent", "content-length", "forwarded", "x-real-ip",
-		"x-user", "x-email", "x-username", "accept-encoding":
+	if slices.Contains(deniedHeaderNames, n) {
 		return true
 	}
 	for _, p := range identityPrefixes {
