@@ -296,6 +296,25 @@ test('entities rows with actions get a switch and buttons', async ({ page, reque
 	await page.keyboard.press('Space');
 	await expect.poll(() => posts.length).toBe(4);
 	expect(posts[3]).toEqual({ target: 'light.kitchen', action: 'turn_on' });
+	// The focus stays on the switch through the request and the cool-down,
+	// and a second Space meanwhile sends nothing.
+	await expect(sw).toHaveAttribute('aria-disabled', 'true');
+	await expect(sw).toBeFocused();
+	await page.keyboard.press('Space');
+	await expect(sw).toBeEnabled({ timeout: 3000 });
+	await expect(sw).toBeFocused();
+	expect(posts).toHaveLength(4);
+	// The switch's touch target is at least 24 × 24 px.
+	const target = await sw.evaluate((el) => {
+		const r = getComputedStyle(el, '::before');
+		const box = el.getBoundingClientRect();
+		return {
+			w: box.width - parseFloat(r.left) - parseFloat(r.right),
+			h: box.height - parseFloat(r.top) - parseFloat(r.bottom)
+		};
+	});
+	expect(target.w).toBeGreaterThanOrEqual(24);
+	expect(target.h).toBeGreaterThanOrEqual(24);
 
 	// Edit mode shows no controls.
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();

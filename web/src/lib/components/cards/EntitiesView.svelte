@@ -25,7 +25,11 @@
 		entities: Entities;
 		title: string;
 		actions?: CardActions;
-		/** Every control of the card is disabled (a request or its cool-down). */
+		/**
+		 * Every control of the card is disabled (a request or its cool-down):
+		 * aria-disabled, not the attribute, so a control used from the keyboard
+		 * keeps the focus.
+		 */
 		disabled?: boolean;
 		/** The target whose request is running. */
 		busy?: string | null;
@@ -69,9 +73,9 @@
 							class="act"
 							aria-label={$t('actions.label', { action: $t(`actions.${a}`), name })}
 							aria-busy={busy === e.id}
-							{disabled}
+							aria-disabled={disabled}
 							data-testid="entity-action"
-							onclick={() => onAction?.(e.id, a)}
+							onclick={() => !disabled && onAction?.(e.id, a)}
 						>
 							{$t(`actions.${a}`)}
 						</button>
@@ -86,10 +90,10 @@
 							aria-label={name}
 							aria-busy={busy === e.id}
 							title={$t(e.on ? 'entities.on' : 'entities.off')}
-							{disabled}
+							aria-disabled={disabled}
 							data-testid="entity-switch"
 							data-on={e.on}
-							onclick={() => onAction?.(e.id, switchAction(e.on))}
+							onclick={() => !disabled && onAction?.(e.id, switchAction(e.on))}
 						></button>
 					{:else if e.on !== undefined}
 						<span
@@ -154,6 +158,7 @@
 	}
 	.act {
 		flex-shrink: 0;
+		min-height: 1.5rem;
 		padding: 0.125rem 0.5rem;
 		border: 1px solid var(--border);
 		border-radius: 0.375rem;
@@ -167,8 +172,14 @@
 		padding: 0;
 		cursor: pointer;
 	}
-	.act:disabled,
-	.switch:disabled {
+	/* A 24 px tall touch target around the 16 px track. */
+	.switch::before {
+		position: absolute;
+		inset: -0.25rem -0.125rem;
+		content: '';
+	}
+	.act[aria-disabled='true'],
+	.switch[aria-disabled='true'] {
 		cursor: default;
 		opacity: 0.6;
 	}
