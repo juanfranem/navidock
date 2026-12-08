@@ -118,6 +118,57 @@
 			}
 		}
 	},
+	"aemet.hourly": {
+		"h": 4,
+		"options": { "connection": "conn", "municipality": "28079", "hours": 24 },
+		"result": {
+			"value": {
+				"stat": { "value": "9", "unit": "°C", "label": "Madrid", "condition": "clear" },
+				"data": {
+					"items": [
+						{ "title": "Clear", "titleKey": "cond.clear", "source": "18:00 · 9 °C · 0 %" },
+						{ "title": "Clear", "titleKey": "cond.clear", "source": "19:00 · 8 °C · 0 %" },
+						{ "title": "Partly cloudy", "titleKey": "cond.partly-cloudy", "source": "20:00 · 7 °C · 5 %" },
+						{ "title": "Cloudy", "titleKey": "cond.cloudy", "source": "21:00 · 7 °C · 20 %" },
+						{ "title": "Rain", "titleKey": "cond.rain", "source": "22:00 · 6 °C · 60 %" },
+						{ "title": "Rain", "titleKey": "cond.rain", "source": "23:00 · 6 °C · 70 %" }
+					]
+				}
+			}
+		}
+	},
+	"aemet.warnings": {
+		"h": 3,
+		"options": { "connection": "conn", "area": "72" },
+		"result": {
+			"value": {
+				"stat": { "value": "3" },
+				"data": {
+					"items": [
+						{
+							"title": "Lluvias",
+							"source": "Sierra de Guadarrama",
+							"time": "@now+3h",
+							"summary": "Aviso rojo",
+							"level": "error"
+						},
+						{
+							"title": "Nevadas",
+							"source": "Sierra de Guadarrama +1",
+							"time": "@now+5h",
+							"level": "warning"
+						},
+						{
+							"title": "Temperaturas mínimas",
+							"source": "Metropolitana y Henares",
+							"time": "@now-2h",
+							"level": "info"
+						}
+					]
+				}
+			}
+		}
+	},
 	"jellyfin.latest": {
 		"h": 3,
 		"options": { "connection": "conn" },
