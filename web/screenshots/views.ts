@@ -17,7 +17,7 @@ const views = readdirSync(DIR)
 	.sort();
 const ID = 'shot';
 /** Rows tall per view, so each picture is as tall as its content (default 4). */
-const HEIGHT: Record<string, number> = { counts: 2, forecast: 2, list: 3 };
+const HEIGHT: Record<string, number> = { counts: 2, forecast: 2, list: 3, chart: 2 };
 
 test.use({
 	locale: 'en-US',

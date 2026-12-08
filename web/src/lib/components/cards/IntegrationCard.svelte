@@ -32,11 +32,21 @@
 		type CountItem
 	} from '#lib/integrations/counts.js';
 	import { entityStat, readEntities } from '#lib/integrations/entities.js';
+	import {
+		chartSummary,
+		formatChartValue,
+		readChart,
+		seriesLabel,
+		type ChartSeries
+	} from '#lib/integrations/chart.js';
+	import { gaugeLabel, readGauge, type GaugeItem } from '#lib/integrations/gauge.js';
+	import ChartView from './ChartView.svelte';
 	import ConditionIcon from './ConditionIcon.svelte';
 	import CountNumber from './CountNumber.svelte';
 	import CountsView from './CountsView.svelte';
 	import EntitiesView from './EntitiesView.svelte';
 	import ForecastView from './ForecastView.svelte';
+	import GaugeView from './GaugeView.svelte';
 	import ImageView from './ImageView.svelte';
 	import ListView from './ListView.svelte';
 	import ProgressView from './ProgressView.svelte';
@@ -79,6 +89,26 @@
 			: null
 	);
 	const countName = (item: CountItem) => countLabel(item, entry?.manifest, $locale);
+	const gauge = $derived(
+		entry?.spec.view === 'gauge' && value
+			? readGauge(value.data, manifestKeys(entry.manifest))
+			: null
+	);
+	const gaugeName = (item: GaugeItem) => gaugeLabel(item, entry?.manifest, $locale);
+	const chart = $derived(
+		entry?.spec.view === 'chart' && value
+			? readChart(value.data, manifestKeys(entry.manifest))
+			: null
+	);
+	const seriesName = (s: ChartSeries) => seriesLabel(s, entry?.manifest, $locale);
+	// What a one-row chart card shows: the first line's last reading.
+	const chartRow = $derived.by(() => {
+		const s = chart?.series[0];
+		const sum = s && chartSummary(s.points);
+		if (!s || !sum) return null;
+		const n = formatChartValue(sum.last, $locale);
+		return { name: seriesName(s) || title, text: s.unit ? `${n}\u00a0${s.unit}` : n };
+	});
 	const entities = $derived(
 		entry?.spec.view === 'entities' && value ? readEntities(value.data) : null
 	);
@@ -95,6 +125,8 @@
 			progress !== null ||
 			status !== null ||
 			counts !== null ||
+			gauge !== null ||
+			chart !== null ||
 			entities !== null ||
 			image !== null
 	);
@@ -195,7 +227,9 @@
 			(forecast !== null && forecast.days.length === 0) ||
 			(status !== null && !status.summary && status.items.length === 0) ||
 			(progress !== null && progress.length === 0) ||
-			(counts !== null && counts.items.length === 0)
+			(counts !== null && counts.items.length === 0) ||
+			(gauge !== null && gauge.items.length === 0) ||
+			(chart !== null && chart.series.length === 0)
 	);
 </script>
 
@@ -240,6 +274,18 @@
 							<span class="row-text count-row">
 								<span class="count-label" title={name}>{name}</span>
 								<span class="count-number"><CountNumber value={c.value} /></span>
+							</span>
+						{:else if gauge?.items[0]}
+							{@const g = gauge.items[0]}
+							{@const name = gaugeName(g)}
+							<span class="row-text count-row">
+								<span class="count-label" title={name}>{name}</span>
+								<span class="count-number">{percent(g.percent, $locale)}</span>
+							</span>
+						{:else if chartRow}
+							<span class="row-text count-row">
+								<span class="count-label" title={chartRow.name}>{chartRow.name}</span>
+								<span class="count-number">{chartRow.text}</span>
 							</span>
 						{:else if forecast?.days[0]}
 							{@const d = forecast.days[0]}
@@ -290,6 +336,10 @@
 						<div class="scroll"><ProgressView items={progress} {now} /></div>
 					{:else if counts}
 						<CountsView items={counts.items} labelOf={countName} {title} />
+					{:else if gauge}
+						<GaugeView items={gauge.items} labelOf={gaugeName} {title} />
+					{:else if chart}
+						<ChartView series={chart.series} labelOf={seriesName} {title} {now} />
 					{/if}
 				{/if}
 			</div>

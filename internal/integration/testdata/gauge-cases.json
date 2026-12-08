@@ -1,0 +1,233 @@
+[
+	{
+		"name": "labels from data, percent only",
+		"data": { "items": [{ "label": "CPU", "percent": 37 }, { "label": "RAM", "percent": 0 }] },
+		"want": { "items": [{ "label": "CPU", "percent": 37 }, { "label": "RAM", "percent": 0 }] }
+	},
+	{
+		"name": "empty list",
+		"data": { "items": [] },
+		"want": { "items": [] }
+	},
+	{
+		"name": "value, unit and level are kept",
+		"keys": ["memory"],
+		"data": {
+			"items": [
+				{ "labelKey": "memory", "percent": 82, "value": 13.1, "unit": "GB", "level": "warning" },
+				{ "label": "Disk", "percent": 100, "value": -2.5e3, "unit": "B", "level": "error" },
+				{ "label": "Net", "percent": 5, "level": "info" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "labelKey": "memory", "percent": 82, "value": 13.1, "unit": "GB", "level": "warning" },
+				{ "label": "Disk", "percent": 100, "value": -2500, "unit": "B", "level": "error" },
+				{ "label": "Net", "percent": 5, "level": "info" }
+			]
+		}
+	},
+	{
+		"name": "a percent of 37.0 is a whole number",
+		"data": { "items": [{ "label": "CPU", "percent": 37.0 }] },
+		"want": { "items": [{ "label": "CPU", "percent": 37 }] }
+	},
+	{
+		"name": "a label key the manifest does not have is dropped",
+		"keys": ["memory"],
+		"data": {
+			"items": [
+				{ "labelKey": "memory", "percent": 1 },
+				{ "labelKey": "integration.error.unknown", "percent": 2 },
+				{ "labelKey": "constructor", "percent": 3 }
+			]
+		},
+		"want": { "items": [{ "labelKey": "memory", "percent": 1 }] }
+	},
+	{
+		"name": "without known keys every label key is dropped",
+		"data": { "items": [{ "labelKey": "memory", "percent": 1 }, { "label": "CPU", "percent": 2 }] },
+		"want": { "items": [{ "label": "CPU", "percent": 2 }] }
+	},
+	{
+		"name": "an item without a label is skipped",
+		"data": { "items": [{ "percent": 10 }, { "label": "  ", "percent": 20 }, { "label": "CPU", "percent": 30 }] },
+		"want": { "items": [{ "label": "CPU", "percent": 30 }] }
+	},
+	{
+		"name": "both label and labelKey",
+		"keys": ["memory"],
+		"data": { "items": [{ "label": "RAM", "labelKey": "memory", "percent": 10 }] },
+		"want": null
+	},
+	{
+		"name": "at most 8 items are kept",
+		"data": {
+			"items": [
+				{ "label": "a", "percent": 1 },
+				{ "label": "b", "percent": 2 },
+				{ "label": "c", "percent": 3 },
+				{ "label": "d", "percent": 4 },
+				{ "label": "e", "percent": 5 },
+				{ "label": "f", "percent": 6 },
+				{ "label": "g", "percent": 7 },
+				{ "label": "h", "percent": 8 },
+				{ "label": "i", "percent": 9 },
+				{ "label": "j", "percent": "not looked at" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "label": "a", "percent": 1 },
+				{ "label": "b", "percent": 2 },
+				{ "label": "c", "percent": 3 },
+				{ "label": "d", "percent": 4 },
+				{ "label": "e", "percent": 5 },
+				{ "label": "f", "percent": 6 },
+				{ "label": "g", "percent": 7 },
+				{ "label": "h", "percent": 8 }
+			]
+		}
+	},
+	{
+		"name": "a label is cut to 100 characters",
+		"data": {
+			"items": [
+				{
+					"label": "Nube de almacenamiento del salón con muchísimas fotos de las vacaciones de verano de todos los años anteriores",
+					"percent": 1
+				}
+			]
+		},
+		"want": {
+			"items": [
+				{
+					"label": "Nube de almacenamiento del salón con muchísimas fotos de las vacaciones de verano de todos los años",
+					"percent": 1
+				}
+			]
+		}
+	},
+	{
+		"name": "a unit is cut to 16 characters",
+		"data": { "items": [{ "label": "CPU", "percent": 1, "value": 3, "unit": "0123456789abcdefXYZ" }] },
+		"want": { "items": [{ "label": "CPU", "percent": 1, "value": 3, "unit": "0123456789abcdef" }] }
+	},
+	{
+		"name": "a unit without a value is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1, "unit": "GB" }] },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "a value that is not a number is dropped with its unit",
+		"data": {
+			"items": [
+				{ "label": "A", "percent": 1, "value": "13", "unit": "GB" },
+				{ "label": "B", "percent": 2, "value": null, "unit": "GB" },
+				{ "label": "C", "percent": 3, "value": true, "unit": "GB" },
+				{ "label": "D", "percent": 4, "value": 1e400, "unit": "GB" },
+				{ "label": "E", "percent": 5, "value": 1000000000000001, "unit": "GB" },
+				{ "label": "F", "percent": 6, "value": -1e16, "unit": "GB" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "label": "A", "percent": 1 },
+				{ "label": "B", "percent": 2 },
+				{ "label": "C", "percent": 3 },
+				{ "label": "D", "percent": 4 },
+				{ "label": "E", "percent": 5 },
+				{ "label": "F", "percent": 6 }
+			]
+		}
+	},
+	{
+		"name": "a value of 10^15 is the largest kept",
+		"data": { "items": [{ "label": "A", "percent": 1, "value": 1000000000000000, "unit": "B" }] },
+		"want": { "items": [{ "label": "A", "percent": 1, "value": 1000000000000000, "unit": "B" }] }
+	},
+	{
+		"name": "a level outside the vocabulary is dropped",
+		"data": {
+			"items": [
+				{ "label": "A", "percent": 1, "level": "critical" },
+				{ "label": "B", "percent": 2, "level": "" },
+				{ "label": "C", "percent": 3, "level": "WARNING" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "label": "A", "percent": 1 },
+				{ "label": "B", "percent": 2 },
+				{ "label": "C", "percent": 3 }
+			]
+		}
+	},
+	{
+		"name": "percent above 100",
+		"data": { "items": [{ "label": "CPU", "percent": 101 }] },
+		"want": null
+	},
+	{
+		"name": "negative percent",
+		"data": { "items": [{ "label": "CPU", "percent": -1 }] },
+		"want": null
+	},
+	{
+		"name": "percent with decimals",
+		"data": { "items": [{ "label": "CPU", "percent": 37.5 }] },
+		"want": null
+	},
+	{
+		"name": "percent as text",
+		"data": { "items": [{ "label": "CPU", "percent": "37" }] },
+		"want": null
+	},
+	{
+		"name": "percent missing",
+		"data": { "items": [{ "label": "CPU" }] },
+		"want": null
+	},
+	{
+		"name": "percent null",
+		"data": { "items": [{ "label": "CPU", "percent": null }] },
+		"want": null
+	},
+	{
+		"name": "items missing",
+		"data": {},
+		"want": null
+	},
+	{
+		"name": "items null",
+		"data": { "items": null },
+		"want": null
+	},
+	{
+		"name": "items that is not an array",
+		"data": { "items": "CPU" },
+		"want": null
+	},
+	{
+		"name": "an item that is not an object",
+		"data": { "items": [7] },
+		"want": null
+	},
+	{
+		"name": "data that is not an object",
+		"data": [],
+		"want": null
+	},
+	{
+		"name": "an unknown item key",
+		"data": { "items": [{ "label": "CPU", "percent": 1, "icon": "cpu" }] },
+		"want": null,
+		"ts": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "an unknown top-level key",
+		"data": { "items": [], "total": 3 },
+		"want": null,
+		"ts": { "items": [] }
+	}
+]
