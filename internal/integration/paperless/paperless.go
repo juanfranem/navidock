@@ -51,7 +51,7 @@ func (Paperless) Manifest() integration.Manifest {
 		},
 		Cards: []integration.CardSpec{{
 			Type: "paperless.stats", LabelKey: "stats", View: "counts", Stat: false,
-			TTL: 5 * time.Minute, W: 2, H: 2,
+			TTL: 5 * time.Minute, W: 2, H: 3,
 			Fields: []integration.Field{
 				{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: "statsHelp", Required: true},
 			},
@@ -79,7 +79,7 @@ func (Paperless) Manifest() integration.Manifest {
 				"stats.correspondents": "Correspondents",
 				"stats.tags":           "Tags",
 				"stats.types":          "Document types",
-				"recent":               "Paperless-ngx: recent documents",
+				"recent":               "Paperless-ngx: recent",
 				"recentHelp":           "Shows the documents added last, each linking to the document in Paperless-ngx. Only signed-in users see this card.",
 				"limit":                "Documents shown",
 			},
@@ -97,7 +97,7 @@ func (Paperless) Manifest() integration.Manifest {
 				"stats.correspondents": "Corresponsales",
 				"stats.tags":           "Etiquetas",
 				"stats.types":          "Tipos de documento",
-				"recent":               "Paperless-ngx: documentos recientes",
+				"recent":               "Paperless-ngx: recientes",
 				"recentHelp":           "Muestra los últimos documentos añadidos, cada uno con un enlace al documento en Paperless-ngx. Solo los usuarios con sesión ven esta tarjeta.",
 				"limit":                "Documentos mostrados",
 			},
