@@ -189,6 +189,8 @@ export const ERROR_CODES = [
 	'blocked_address',
 	'invalid_value',
 	'missing_secret',
+	// A private integration's card asked for by a guest (ADR 0045).
+	'sign_in_required',
 	// Cards of external plugins, never fetched (ADR 0021).
 	'not_installed',
 	'plugin_error',
