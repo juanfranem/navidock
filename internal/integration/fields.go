@@ -29,6 +29,11 @@ const (
 // subscriptions.csv, read in the browser (M7f).
 const ImportYouTubeTakeout = "youtube-takeout"
 
+// SearchAEMETMunicipality is the only Field.Search value: the card form
+// offers to find the municipality by name in the embedded INE list and
+// stores its 5-digit code in the text field (M13c).
+const SearchAEMETMunicipality = "aemet-municipality"
+
 // connectionIDPattern is the config id pattern a connection field's value
 // must match; whether the id exists is a document rule (config).
 var connectionIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
@@ -66,6 +71,7 @@ type Field struct {
 	Items     string          `json:"items,omitempty"`     // list: "text" or "url"
 	MaxItems  int             `json:"maxItems,omitempty"`  // list
 	Import    string          `json:"import,omitempty"`    // list of text: ImportYouTubeTakeout
+	Search    string          `json:"search,omitempty"`    // text: SearchAEMETMunicipality
 	Default   json.RawMessage `json:"default,omitempty"`
 }
 

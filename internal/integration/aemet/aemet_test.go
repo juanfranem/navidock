@@ -40,6 +40,8 @@ type upstream struct {
 	// daily is the step-2 fixture, served with contentType.
 	daily       string
 	contentType string
+	// raw, when set, is the step-2 body instead of the daily fixture.
+	raw []byte
 
 	mu   sync.Mutex
 	keys []string // api_key header of each request
@@ -60,7 +62,8 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	u.reqs = append(u.reqs, r.URL.Path)
 	u.mu.Unlock()
 	switch {
-	case strings.HasPrefix(r.URL.Path, "/opendata"+dailyPath):
+	case strings.HasPrefix(r.URL.Path, "/opendata"+dailyPath), strings.HasPrefix(r.URL.Path, "/opendata"+hourlyPath),
+		strings.HasPrefix(r.URL.Path, "/opendata"+warningsPath):
 		if r.Header.Get("Accept") != "application/json" {
 			u.t.Errorf("step 1 Accept = %q", r.Header.Get("Accept"))
 		}
@@ -70,6 +73,10 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(body))
 	case r.URL.Path == "/opendata/sh/a1b2c3d4":
 		w.Header().Set("Content-Type", u.contentType)
+		if u.raw != nil {
+			_, _ = w.Write(u.raw)
+			return
+		}
 		_, _ = w.Write(fixture(u.t, u.daily))
 	default:
 		http.NotFound(w, r)
@@ -91,12 +98,18 @@ func env() integration.Env {
 
 func card(t *testing.T, a AEMET, municipality string) integration.Card {
 	t.Helper()
+	return cardOf(t, a, "aemet.forecast", map[string]any{"municipality": municipality})
+}
+
+func cardOf(t *testing.T, a AEMET, typ string, opts map[string]any) integration.Card {
+	t.Helper()
 	conn, err := integration.ResolveConnection(a.Manifest().Connection, "k1", json.RawMessage(`{}`), false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts, _ := json.Marshal(map[string]string{"connection": "k1", "municipality": municipality})
-	return integration.Card{Type: "aemet.forecast", Options: opts, Connection: &conn}
+	opts["connection"] = "k1"
+	raw, _ := json.Marshal(opts)
+	return integration.Card{Type: typ, Options: raw, Connection: &conn}
 }
 
 func code(err error) string {

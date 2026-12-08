@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>cap-yellow-2</identifier>
+  <sender>webmaster@aemet.es</sender>
+  <sent>2026-12-07T10:15:32+01:00</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <scope>Public</scope>
+  <info>
+    <language>es-ES</language>
+    <category>Met</category>
+    <event>Aviso de temperaturas mínimas. Nivel amarillo</event>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <effective>2026-12-07T10:15:32+01:00</effective>
+    <onset>2026-12-08T00:00:00+01:00</onset>
+    <expires>2026-12-08T23:59:59+01:00</expires>
+    <senderName>AEMET - Agencia Estatal de Meteorología</senderName>
+    <parameter><valueName>AEMET-Meteoalerta fenomeno</valueName><value>TN;Temperaturas mínimas</value></parameter>
+    <parameter><valueName>AEMET-Meteoalerta nivel</valueName><value>2;amarillo</value></parameter>
+    <area><areaDesc>Campiña gaditana</areaDesc><geocode><valueName>AEMET-Meteoalerta zona</valueName><value>711101</value></geocode></area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <event>English text</event>
+    <severity>Moderate</severity>
+    <onset>2026-12-08T00:00:00+01:00</onset>
+    <expires>2026-12-08T23:59:59+01:00</expires>
+    <parameter><valueName>AEMET-Meteoalerta fenomeno</valueName><value>XX;English phenomenon</value></parameter>
+    <area><areaDesc>Campiña gaditana</areaDesc></area>
+  </info>
+</alert>

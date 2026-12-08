@@ -242,7 +242,8 @@ func Parse(data []byte, expect Expect) (Package, error) {
 //   - private: guests' access to private integrations (ADR 0033 Q7 = B) is
 //     for built-ins reviewed with it;
 //   - connection.testable: set by the registry, never declared;
-//   - a field's import: the YouTube subscriptions import of a built-in.
+//   - a field's import: the YouTube subscriptions import of a built-in;
+//   - a field's search: the municipality search of a built-in (M13c).
 func builtinsOnly(m integration.Manifest) []Problem {
 	var ps []Problem
 	add := func(path string) { ps = append(ps, Problem{Path: path, Code: CodeUnsupportedFeature}) }
@@ -260,12 +261,18 @@ func builtinsOnly(m integration.Manifest) []Problem {
 			if f.Import != "" {
 				add(fmt.Sprintf("manifest.connection.fields[%d].import", j))
 			}
+			if f.Search != "" {
+				add(fmt.Sprintf("manifest.connection.fields[%d].search", j))
+			}
 		}
 	}
 	for i, c := range m.Cards {
 		for j, f := range c.Fields {
 			if f.Import != "" {
 				add(fmt.Sprintf("manifest.cards[%d].fields[%d].import", i, j))
+			}
+			if f.Search != "" {
+				add(fmt.Sprintf("manifest.cards[%d].fields[%d].search", i, j))
 			}
 		}
 	}
