@@ -219,9 +219,9 @@ func addConsts(out map[string]string, vs *ast.ValueSpec, prefix string, integ ma
 
 func constValues(m map[string]string) []string { return slices.Collect(maps.Values(m)) }
 
-// builtinsOnly returns the keys a table's "Plugins" column marks as
+// refBuiltinsOnly returns the keys a table's "Plugins" column marks as
 // built-ins only.
-func builtinsOnly(t *testing.T, table string, rows []refRow) []string {
+func refBuiltinsOnly(t *testing.T, table string, rows []refRow) []string {
 	t.Helper()
 	var out []string
 	for _, r := range rows {
@@ -264,7 +264,7 @@ func TestReferenceKeys(t *testing.T) {
 	}
 	sameSet(t, "envelope (topLevelKeys)", keysOf(ref["envelope"]), topLevelKeys)
 	for _, table := range []string{"manifest", "card", "field", "connection", "secret"} {
-		builtinsOnly(t, table, ref[table])
+		refBuiltinsOnly(t, table, ref[table])
 	}
 }
 

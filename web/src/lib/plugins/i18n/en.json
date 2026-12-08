@@ -126,5 +126,5 @@
 	"plugins.secretPlaceHeader": "in the {name} header",
 	"plugins.secretPlaceQuery": "as the {name} query parameter",
 	"plugins.sendsConnection": "Requests go to the address in {field} of the connection.",
-	"plugins.problem.unsupported_feature": "not available to plugins (a connection with a fixed address)"
+	"plugins.problem.unsupported_feature": "only built-in integrations can use this"
 }

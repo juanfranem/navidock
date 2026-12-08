@@ -1,0 +1,85 @@
+package plugin
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+// M9c AC6: every key the reference marks "built-ins only" is refused when a
+// plugin sets it, at its path, with unsupported_feature.
+
+// builtinOnlySamples is a value that turns each built-ins-only key on.
+var builtinOnlySamples = map[string]any{
+	"private":  true,
+	"origin":   "https://api.example.org",
+	"testable": true,
+	"import":   "youtube-takeout",
+}
+
+func TestBuiltinsOnlyKeysAreRefused(t *testing.T) {
+	ref := readReference(t)
+	// Where each table's object sits in public-api.json, and its path.
+	where := map[string]struct {
+		path string
+		obj  func(doc map[string]any) map[string]any
+	}{
+		"manifest":   {"manifest", func(d map[string]any) map[string]any { return d["manifest"].(map[string]any) }},
+		"card":       {"manifest.cards[0]", firstCard},
+		"field":      {"manifest.cards[0].fields[0]", func(d map[string]any) map[string]any { return firstCard(d)["fields"].([]any)[0].(map[string]any) }},
+		"connection": {"manifest.connection", func(d map[string]any) map[string]any { return addConnection(d) }},
+		"secret":     {"manifest.connection.secret", func(d map[string]any) map[string]any { return addConnection(d)["secret"].(map[string]any) }},
+	}
+	n := 0
+	for table, w := range where {
+		for _, key := range refBuiltinsOnly(t, table, ref[table]) {
+			n++
+			t.Run(table+"."+key, func(t *testing.T) {
+				sample, ok := builtinOnlySamples[key]
+				if !ok {
+					t.Fatalf("no sample value for %q: add one to builtinOnlySamples", key)
+				}
+				var doc map[string]any
+				if err := json.Unmarshal(readExample(t, "public-api.json"), &doc); err != nil {
+					t.Fatal(err)
+				}
+				w.obj(doc)[key] = sample
+				data, err := json.Marshal(doc)
+				if err != nil {
+					t.Fatal(err)
+				}
+				_, err = Parse(data, declarativeExpect("example/navidock-public-api", "1.0.0"))
+				want := Problem{Path: w.path + "." + key, Code: CodeUnsupportedFeature}
+				for _, p := range problemsOf(t, err) {
+					if p == want {
+						return
+					}
+				}
+				t.Fatalf("problems = %v, want %v", err, want)
+			})
+		}
+	}
+	if n < 4 {
+		t.Fatalf("only %d built-ins-only keys in the reference", n)
+	}
+}
+
+func firstCard(d map[string]any) map[string]any {
+	return d["manifest"].(map[string]any)["cards"].([]any)[0].(map[string]any)
+}
+
+// addConnection gives the manifest a valid connection with a secret (once)
+// and a connection field on its card, and returns the connection.
+func addConnection(d map[string]any) map[string]any {
+	m := d["manifest"].(map[string]any)
+	if c, ok := m["connection"].(map[string]any); ok {
+		return c
+	}
+	c := map[string]any{
+		"labelKey": "card.stories",
+		"urlField": "url",
+		"fields":   []any{map[string]any{"key": "url", "type": "url", "labelKey": "card.stories", "required": true}},
+		"secret":   map[string]any{"labelKey": "card.stories", "in": "header", "name": "X-Api-Key"},
+	}
+	m["connection"] = c
+	return c
+}
