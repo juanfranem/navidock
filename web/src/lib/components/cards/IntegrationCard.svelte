@@ -19,12 +19,12 @@
 	import { readStatus, stateKey } from '#lib/integrations/status.js';
 	import {
 		countLabel,
-		formatCount,
 		manifestKeys,
 		readCounts,
 		type CountItem
 	} from '#lib/integrations/counts.js';
 	import ConditionIcon from './ConditionIcon.svelte';
+	import CountNumber from './CountNumber.svelte';
 	import CountsView from './CountsView.svelte';
 	import ForecastView from './ForecastView.svelte';
 	import ListView from './ListView.svelte';
@@ -144,7 +144,7 @@
 							</span>
 						{:else if counts?.items[0]}
 							{@const c = counts.items[0]}
-							<span class="row-text">{countName(c)} {formatCount(c.value, $locale).short}</span>
+							<span class="row-text">{countName(c)} <CountNumber value={c.value} /></span>
 						{:else if forecast?.days[0]}
 							{@const d = forecast.days[0]}
 							<span class="row-text">

@@ -16,8 +16,8 @@ const testdata = path.join(import.meta.dirname, '../../internal/integration/jell
 const folders = readFileSync(path.join(testdata, 'media-folders.json'));
 const info = readFileSync(path.join(testdata, 'system-info.json'));
 const counts: Record<string, number> = {
-	aa11aa11aa11aa11aa11aa11aa11aa11: 12345,
-	bb22bb22bb22bb22bb22bb22bb22bb22: 321,
+	aa11aa11aa11aa11aa11aa11aa11aa11: 1_234_567,
+	bb22bb22bb22bb22bb22bb22bb22bb22: 12345,
 	'3f2504e0-4f89-11d3-9a0c-0305e82c3301': 1500,
 	dd44dd44dd44dd44dd44dd44dd44dd44: 87,
 	EE55EE55EE55EE55EE55EE55EE55EE55: 0
@@ -120,7 +120,18 @@ test('a Jellyfin libraries card: counts in the user locale', async ({ page, brow
 		'Home & family',
 		'Audiobooks'
 	]);
-	await expect(view.getByRole('definition')).toHaveText(['12,345', '321', '1,500', '87', '0']);
+	await expect(view.getByRole('definition')).toHaveText([
+		/^1.2Ms*1,234,567$/,
+		'12,345',
+		'1,500',
+		'87',
+		'0'
+	]);
+	// A big number is shown short, read in full and shown in full as a tooltip.
+	const big = view.getByRole('definition').first();
+	await expect(big.locator('[aria-hidden="true"]')).toHaveText('1.2M');
+	await expect(big.locator('.sr-only')).toHaveText('1,234,567');
+	await expect(big.getByTitle('1,234,567')).toBeVisible();
 	// At the default size nothing is wider than the card.
 	expect(await overflows(view)).toBe(false);
 	// A narrow card lists one library per row; the rest scroll into view.
@@ -157,7 +168,26 @@ test('a Jellyfin libraries card: counts in the user locale', async ({ page, brow
 	await es.goto('/');
 	const esView = es.locator('[data-view="counts"]');
 	await expect(esView.getByRole('heading')).toHaveText('Jellyfin: bibliotecas');
-	await expect(esView.getByRole('definition')).toHaveText(['12.345', '321', '1500', '87', '0']);
+	await expect(esView.getByRole('definition')).toHaveText([
+		/^1,2\sM\s*1\.234\.567$/,
+		'12.345',
+		'1500',
+		'87',
+		'0'
+	]);
 	expect(await overflows(esView)).toBe(false);
 	await context.close();
+
+	// A one-row cell shows the first library, its number read in full too.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByTestId('integration-face').filter({ hasText: 'Jellyfin: libraries' }).click();
+	await edit.getByLabel('Height').selectOption('1');
+	await edit.getByRole('button', { name: 'Apply' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(toolbar).toHaveCount(0);
+	const row = view.locator('.row-text');
+	await expect(row).toContainText('Movies');
+	await expect(row.locator('[aria-hidden="true"]')).toHaveText('1.2M');
+	await expect(row.locator('.sr-only')).toHaveText('1,234,567');
+	await expect(row.getByTitle('1,234,567')).toBeVisible();
 });
