@@ -123,7 +123,7 @@ func (Jellyfin) Manifest() integration.Manifest {
 				"showUsers":     "Mostrar nombres de usuario y dispositivo",
 				"showUsersHelp": "Desactivado: solo se muestra la aplicación (p. ej. Android TV). Actívalo solo si todos los que ven este tablero pueden saber quién ve qué.",
 				"libraries":     "Jellyfin: bibliotecas",
-				"librariesHelp": "Muestra cuánto contiene cada biblioteca de todo el servidor: películas, series, álbumes de música, libros…",
+				"librariesHelp": "Muestra el número de elementos de cada biblioteca de todo el servidor: películas, series, álbumes de música, libros…",
 			},
 		},
 	}
