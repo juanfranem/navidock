@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -22,8 +23,8 @@ var testJPEG = []byte("\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\
 
 // camFake is a private built-in integration with images (ADR 0047):
 // "cam.snap" is one camera (view image), "cam.events" a list whose items
-// reference their images.
-type camFake struct{}
+// reference their images: one, or events of them when events > 0.
+type camFake struct{ events int }
 
 func (camFake) Manifest() integration.Manifest {
 	texts := map[string]string{"conn": "Cam", "url": "URL", "tok": "Token", "snap": "Snap", "events": "Events", "camera": "Camera", "connection": "Connection"}
@@ -53,11 +54,18 @@ func camera(card integration.Card) string {
 	return o.Camera
 }
 
-func (camFake) Fetch(_ context.Context, card integration.Card, _ integration.Env) (integration.Value, error) {
+func (c camFake) Fetch(_ context.Context, card integration.Card, _ integration.Env) (integration.Value, error) {
 	if card.Type == "cam.snap" {
 		return integration.Value{Data: json.RawMessage(fmt.Sprintf(`{"target":%q}`, camera(card)))}, nil
 	}
-	return integration.Value{Data: json.RawMessage(`{"items":[{"title":"person","image":"card-image:evt-1"}]}`)}, nil
+	if c.events == 0 {
+		return integration.Value{Data: json.RawMessage(`{"items":[{"title":"person","image":"card-image:evt-1"}]}`)}, nil
+	}
+	items := make([]string, c.events)
+	for i := range items {
+		items[i] = fmt.Sprintf(`{"title":"person","image":"card-image:e%d"}`, i)
+	}
+	return integration.Value{Data: json.RawMessage(`{"items":[` + strings.Join(items, ",") + `]}`)}, nil
 }
 
 func (camFake) ImageTargets(card integration.Card, last *integration.Value) []string {
@@ -100,7 +108,14 @@ func (camFake) ImageURL(card integration.Card, target string) (*url.URL, error) 
 // card, the cam connection pointing at upstream, behind gate.
 func camServer(t *testing.T, upstream string, gate Gate) http.Handler {
 	t.Helper()
-	reg, err := integration.NewRegistry(camFake{})
+	h, _ := camServerWith(t, camFake{}, upstream, gate)
+	return h
+}
+
+// camServerWith is camServer with a given fake, also returning the fetcher.
+func camServerWith(t *testing.T, cam camFake, upstream string, gate Gate) (http.Handler, *integration.Fetcher) {
+	t.Helper()
+	reg, err := integration.NewRegistry(cam)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +139,7 @@ func camServer(t *testing.T, upstream string, gate Gate) http.Handler {
 	}
 	sec := secrets.NewMemory()
 	fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t", Secrets: sec})
-	return New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher, Secrets: sec, Gate: gate})
+	return New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher, Secrets: sec, Gate: gate}), fetcher
 }
 
 func getWith(t *testing.T, h http.Handler, path string, header map[string]string) *httptest.ResponseRecorder {
@@ -354,5 +369,46 @@ func TestImageRouteCardCodes(t *testing.T) {
 	}
 	if n := hits.Load(); n != 0 {
 		t.Errorf("%d upstream requests", n)
+	}
+}
+
+// AC4: with the image cache full of running fetches, another image is
+// refused with 503 busy and Retry-After, without waiting.
+func TestImageRouteBusy(t *testing.T) {
+	const full = 32 // maxImageEntries in internal/integration
+	release := make(chan struct{})
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+			return
+		}
+		_, _ = w.Write(testJPEG)
+	}))
+	defer up.Close()
+	h, fetcher := camServerWith(t, camFake{events: full + 1}, up.URL, &fakeGate{})
+	if res := do(t, h, http.MethodGet, "/api/values?cards=evts"); res.Code != http.StatusOK {
+		t.Fatal(res.Code)
+	}
+
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	defer close(release) // release is only ever closed: no send can race it
+	for i := range full {
+		wg.Go(func() {
+			if res := do(t, h, http.MethodGet, fmt.Sprintf("/api/cards/evts/image?target=e%d", i)); res.Code != http.StatusOK {
+				t.Errorf("e%d: status %d %s", i, res.Code, res.Body)
+			}
+		})
+	}
+	for fetcher.ImageEntries() < full {
+		time.Sleep(time.Millisecond)
+	}
+	res := do(t, h, http.MethodGet, fmt.Sprintf("/api/cards/evts/image?target=e%d", full))
+	if res.Code != http.StatusServiceUnavailable || strings.TrimSpace(res.Body.String()) != `{"error":"busy"}` {
+		t.Errorf("status %d: %s", res.Code, res.Body)
+	}
+	if got := res.Header().Get("Retry-After"); got != "1" {
+		t.Errorf("Retry-After = %q, want 1", got)
 	}
 }

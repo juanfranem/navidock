@@ -556,12 +556,12 @@ func TestFetcherImageCacheBounded(t *testing.T) {
 			t.Fatal(info)
 		}
 	}
-	if got := s.f.imageEntries(); got > maxImageEntries {
+	if got := s.f.ImageEntries(); got > maxImageEntries {
 		t.Errorf("%d entries, cap %d", got, maxImageEntries)
 	}
 	s.clk.add(imageCacheTTL)
 	s.image(t, "cam")
-	if got := s.f.imageEntries(); got != 1 {
+	if got := s.f.ImageEntries(); got != 1 {
 		t.Errorf("%d entries after expiry, want 1", got)
 	}
 }
@@ -586,28 +586,24 @@ func TestSniffImage(t *testing.T) {
 
 // AC3: against a slow upstream, running fetches count towards the cap (new
 // images are refused as busy, never cached), and the deadline also bounds
-// the wait for a slot.
+// the wait for a slot. How many requests reach the upstream is not checked
+// here (TestFetcherImageConcurrency does): a queued fetch freed by a timed-out
+// one may still send with a few milliseconds left.
 func TestFetcherImageCapAndDeadlineWithSlowUpstream(t *testing.T) {
 	old := imageDeadline
 	imageDeadline = 300 * time.Millisecond
 	defer func() { imageDeadline = old }()
-	var cur, peak, hits atomic.Int32
 	release := make(chan struct{})
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		hits.Add(1)
-		c := cur.Add(1)
-		for {
-			p := peak.Load()
-			if c <= p || peak.CompareAndSwap(p, c) {
-				break
-			}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+			return
 		}
-		<-release
-		cur.Add(-1)
 		_, _ = w.Write(jpegBytes)
 	}))
 	defer srv.Close()
-	defer close(release)
+	defer close(release) // release is only ever closed: no send can race it
 	n := maxImageEntries + 8
 	titles := make([]string, n)
 	for i := range titles {
@@ -643,20 +639,73 @@ func TestFetcherImageCapAndDeadlineWithSlowUpstream(t *testing.T) {
 	if d := time.Since(start); d > 3*time.Second {
 		t.Errorf("waiting for a slot was not bounded by the deadline: %v", d)
 	}
-	if p := peak.Load(); p > maxConcurrentImages {
-		t.Errorf("peak %d upstream requests at once", p)
-	}
-	if h := hits.Load(); h > maxConcurrentImages {
-		t.Errorf("%d upstream requests; queued fetches should time out before sending", h)
-	}
-	if e := s.f.imageEntries(); e > maxImageEntries {
+	if e := s.f.ImageEntries(); e > maxImageEntries {
 		t.Errorf("%d entries, cap %d", e, maxImageEntries)
 	}
 	// Busy refusals are not cached: once the timed-out entries expire, a
-	// refused image is fetched.
+	// refused image is fetched again (and times out against this upstream).
 	s.clk.add(imageCacheTTL)
-	go func() { release <- struct{}{}; release <- struct{}{} }()
-	if _, info := s.image(t, fmt.Sprintf("t%d", n-1)); info != nil && info.Code == CodeImagesBusy {
-		t.Errorf("still busy after the entries expired: %+v", info)
+	if _, info := s.image(t, fmt.Sprintf("t%d", n-1)); info == nil || info.Code != CodeUpstreamTimeout {
+		t.Errorf("after the entries expired: %+v, want a fetch that times out", info)
+	}
+}
+
+// A fetch that finishes while the cache is full of running ones stays cached
+// for imageCacheTTL: eviction at the cap happens on insert only.
+func TestFetcherImageFinishedEntryKeptAtCap(t *testing.T) {
+	release := make(chan struct{})
+	var urls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+			return
+		}
+		_, _ = w.Write(jpegBytes)
+	}))
+	defer srv.Close()
+	n := maxImageEntries - 1
+	titles := []string{`{"title":"bad"}`}
+	for i := range n {
+		titles = append(titles, fmt.Sprintf(`{"title":"t%d"}`, i))
+	}
+	s := newImageSetup(t, srv, nil, nil, imgFake{
+		connFake: connFake{fetch: func(context.Context, Card, Env) (Value, error) {
+			return Value{Data: json.RawMessage(`{"items":[` + strings.Join(titles, ",") + `]}`)}, nil
+		}},
+		url: func(_ Card, target string) (*url.URL, error) {
+			if target == "bad" {
+				urls.Add(1)
+				return nil, errors.New("no url")
+			}
+			u, err := url.Parse(srv.URL)
+			if err != nil {
+				return nil, err
+			}
+			return u.JoinPath("img", target), nil
+		},
+	})
+	wait(t, s.f.Start(s.card))
+
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	defer close(release)
+	for i := range n {
+		wg.Go(func() { s.image(t, fmt.Sprintf("t%d", i)) })
+	}
+	for s.f.ImageEntries() < n {
+		time.Sleep(time.Millisecond)
+	}
+	// The 32nd entry fills the cache and finishes at once, without a slot.
+	for range 2 {
+		if _, info := s.image(t, "bad"); info == nil {
+			t.Fatal("bad image: no error")
+		}
+	}
+	if got := urls.Load(); got != 1 {
+		t.Errorf("bad image built %d times, want 1 (cached)", got)
+	}
+	if got := s.f.ImageEntries(); got != maxImageEntries {
+		t.Errorf("%d entries, want %d", got, maxImageEntries)
 	}
 }

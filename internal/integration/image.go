@@ -136,15 +136,21 @@ func (f *Fetcher) Image(ctx context.Context, reg *Registry, card Card, target st
 	}
 }
 
-// pruneImages drops expired entries and, at the cap, the oldest finished
-// ones, so a new entry fits; entries still running are never dropped, so
-// the map may stay full of them. Called with f.mu held.
-func (f *Fetcher) pruneImages(now time.Time) {
+// pruneExpired drops finished entries older than imageCacheTTL. Called with
+// f.mu held.
+func (f *Fetcher) pruneExpired(now time.Time) {
 	for k, c := range f.images {
 		if c.finished && now.Sub(c.at) >= imageCacheTTL {
 			delete(f.images, k)
 		}
 	}
+}
+
+// pruneImages makes room for a new entry: expired entries go and, at the
+// cap, the oldest finished ones; entries still running are never dropped,
+// so the map may stay full of them. Called with f.mu held, on insert only.
+func (f *Fetcher) pruneImages(now time.Time) {
+	f.pruneExpired(now)
 	for len(f.images) >= maxImageEntries {
 		oldest := ""
 		for k, c := range f.images {
@@ -159,8 +165,9 @@ func (f *Fetcher) pruneImages(now time.Time) {
 	}
 }
 
-// imageEntries is the number of cached or running image fetches (tests).
-func (f *Fetcher) imageEntries() int {
+// ImageEntries is the number of cached or running image fetches, for tests
+// that need to know when the cache is full.
+func (f *Fetcher) ImageEntries() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return len(f.images)
@@ -171,7 +178,9 @@ func (f *Fetcher) runImage(reg *Registry, card Card, imager Imager, target strin
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	c.at, c.finished = f.now(), true
-	f.pruneImages(c.at)
+	// Expired entries only: cap eviction here could drop this entry, or
+	// another fresh one, right after it finished.
+	f.pruneExpired(c.at)
 	if err != nil {
 		c.err = errorInfo(err, c.at)
 	} else {
