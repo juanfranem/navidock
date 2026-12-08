@@ -234,6 +234,34 @@ func TestSecretNotInErrors(t *testing.T) {
 	}
 }
 
+// M8f AC5: a value carrying the bound secret is refused, also when JSON
+// escapes some of its characters; values without it pass.
+func TestValueCarryingTheSecretIsRefused(t *testing.T) {
+	conn := Connection{ID: "c1", Origin: "https://a.example"}
+	for _, tt := range []struct {
+		name, secret, shown, want string
+	}{
+		{"plain", "k-12345", "key k-12345!", CodeInvalidValue},
+		{"escaped by JSON", `a<b>&"c\d`, `x a<b>&"c\d y`, CodeInvalidValue},
+		{"absent", "k-12345", "k-1234 5", ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			src := secretMap{"c1": {Integration: "demo", Origin: conn.Origin, Value: tt.secret, Rev: "r"}}
+			data, _ := json.Marshal(map[string]any{"items": []any{map[string]string{"title": tt.shown}}})
+			fr := secretFetcher(t, SecretSpec{In: SecretInHeader, Name: "X-Api-Key"}, src, func(context.Context, Card, Env) (Value, error) {
+				return Value{Data: data}, nil
+			})
+			res := wait(t, fr.Start(connCard(conn)))
+			switch {
+			case tt.want == "" && res.Error != nil:
+				t.Fatalf("result %+v, want a value", res)
+			case tt.want != "" && (res.Error == nil || res.Error.Code != tt.want || res.Value != nil):
+				t.Fatalf("result %+v, want %s", res, tt.want)
+			}
+		})
+	}
+}
+
 func TestSecretRevisionChangesKey(t *testing.T) {
 	a := connCard(Connection{ID: "c1", Origin: "https://a.example", SecretRev: "r1"})
 	b := connCard(Connection{ID: "c1", Origin: "https://a.example", SecretRev: "r2"})

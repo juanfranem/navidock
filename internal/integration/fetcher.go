@@ -382,10 +382,26 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec *Secre
 	if v, err = CheckValue(spec.View, spec.Stat, v); err != nil {
 		return Value{}, err
 	}
-	if b, err := json.Marshal(v); err != nil || len(b) > maxValueBytes {
+	b, err := json.Marshal(v)
+	if err != nil || len(b) > maxValueBytes {
 		return Value{}, invalidValue("value larger than %d bytes", maxValueBytes)
 	}
+	if sec != nil && carriesSecret(b, sec.secret.Value) {
+		// An upstream may echo its key (a plugin could map that field): the
+		// secret never reaches a card (M8f).
+		return Value{}, invalidValue("value carries the connection's secret")
+	}
 	return v, nil
+}
+
+// carriesSecret reports whether a marshalled value contains secret, written
+// the way json.Marshal writes it inside a string.
+func carriesSecret(value []byte, secret string) bool {
+	quoted, err := json.Marshal(secret)
+	if err != nil || len(quoted) <= 2 {
+		return false
+	}
+	return bytes.Contains(value, quoted[1:len(quoted)-1])
 }
 
 // env builds what one fetch or test gets: a client for conn with sec
