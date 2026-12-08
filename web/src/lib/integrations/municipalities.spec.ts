@@ -60,15 +60,13 @@ describe('municipalities', () => {
 	});
 
 	it('loads the list and never throws', async () => {
-		const ok = (async () => new Response(TSV)) as typeof fetch;
+		const ok = (() => Promise.resolve(new Response(TSV))) as typeof fetch;
 		expect(await loadMunicipalities(ok)).toHaveLength(7);
-		const status = (async () => new Response('x', { status: 500 })) as typeof fetch;
+		const status = (() => Promise.resolve(new Response('x', { status: 500 }))) as typeof fetch;
 		expect(await loadMunicipalities(status)).toBeNull();
-		const down = (async () => {
-			throw new Error('offline');
-		}) as typeof fetch;
+		const down = (() => Promise.reject(new Error('offline'))) as typeof fetch;
 		expect(await loadMunicipalities(down)).toBeNull();
-		const empty = (async () => new Response('')) as typeof fetch;
+		const empty = (() => Promise.resolve(new Response(''))) as typeof fetch;
 		expect(await loadMunicipalities(empty)).toBeNull();
 	});
 });

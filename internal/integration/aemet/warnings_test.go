@@ -96,7 +96,7 @@ func TestWarningsList(t *testing.T) {
 	want := []warningItem{
 		{Title: "Lluvias", Source: "Litoral gaditano", Time: "2026-12-08T05:00:00Z", Summary: "2026-12-08 06:00 → 2026-12-08 18:00", Level: "error"},
 		{Title: "Aviso de viento", Source: "Estrecho", Time: "2026-12-08T02:00:00Z", Summary: "2026-12-08 03:00 → 2026-12-08 21:00", Level: "warning"},
-		{Title: "Temperaturas mínimas", Source: "Sierra de Cádiz +1", Time: "2026-12-07T23:00:00Z", Summary: "2026-12-08 00:00 → 2026-12-08 23:59", Level: "info"},
+		{Title: "Temperaturas mínimas", Source: "Sierra de Cádiz +1", Time: "2026-12-07T23:00:00Z", Summary: "2026-12-08 00:00 → 2026-12-08 23:59", Level: "info"}, //nolint:misspell // Spanish text
 	}
 	if !reflect.DeepEqual(items, want) {
 		t.Errorf("items =\n%+v\nwant\n%+v", items, want)
@@ -208,7 +208,7 @@ func TestWarningsErrorsAndOptions(t *testing.T) {
 	for opts, want := range map[string]int{
 		`{"connection":"k1","area":"esp"}`:  0,
 		`{"connection":"k1","area":"72"}`:   0,
-		`{"connection":"k1"}`: 1, // required (the form fills the default)
+		`{"connection":"k1"}`:               1, // required (the form fills the default)
 		`{"connection":"k1","area":"99"}`:   1,
 		`{"connection":"k1","area":"../x"}`: 1,
 	} {

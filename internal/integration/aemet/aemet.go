@@ -19,9 +19,9 @@ import (
 )
 
 const (
-	defaultBase  = "https://opendata.aemet.es/opendata"
-	dailyPath    = "/api/prediccion/especifica/municipio/diaria/"
-	maxBodyBytes = 1 << 20
+	defaultBase     = "https://opendata.aemet.es/opendata"
+	dailyPath       = "/api/prediccion/especifica/municipio/diaria/"
+	maxBodyBytes    = 1 << 20
 	hourlyBodyBytes = 2 << 20
 	// testMunicipality is Madrid, asked for by TestConnection.
 	testMunicipality = "28079"

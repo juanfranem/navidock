@@ -185,8 +185,8 @@ func pickInfo(infos []capInfo) (capInfo, bool) {
 	return capInfo{}, false
 }
 
-// phenomenonOf is the name AEMET gives the phenomenon ("TN;Temperaturas
-// mínimas" → "Temperaturas mínimas"), else the event text.
+// phenomenonOf is the name AEMET gives the phenomenon (the part after the
+// ";" of its "fenomeno" parameter), else the event text.
 func phenomenonOf(i capInfo) string {
 	p := i.param("AEMET-Meteoalerta fenomeno")
 	if _, name, ok := strings.Cut(p, ";"); ok {
@@ -332,4 +332,3 @@ func contains(s []string, v string) bool {
 	}
 	return false
 }
-

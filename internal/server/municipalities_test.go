@@ -27,7 +27,7 @@ func TestAEMETMunicipalities(t *testing.T) {
 	if etag == "" || !strings.Contains(res.Body.String(), "28079\tMadrid") {
 		t.Fatalf("ETag %q, body lacks Madrid", etag)
 	}
-	req := httptest.NewRequest(http.MethodGet, path, nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
 	req.Host = "localhost"
 	req.Header.Set("If-None-Match", etag)
 	cond := httptest.NewRecorder()

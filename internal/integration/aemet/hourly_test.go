@@ -45,7 +45,7 @@ func TestHourlyItemsAndStat(t *testing.T) {
 		{"Clear", "cond.clear", "21:00 · 15 °C · 10 %"},
 		{"Clear", "cond.clear", "22:00 · 15 °C · 10 %"},
 		{"Clear", "cond.clear", "23:00 · 15 °C · 10 %"},
-		{"Rain", "cond.rain", "12-08 00:00 · 8 °C · 10 %"}, // 1901 runs through midnight
+		{"Rain", "cond.rain", "12-08 00:00 · 8 °C · 10 %"},  // 1901 runs through midnight
 		{"Clear", "cond.clear", "12-08 01:00 · 8 °C · 5 %"}, // 0107 starts at 01
 		{"Clear", "cond.clear", "12-08 02:00 · 8 °C · 5 %"},
 		{"Clear", "cond.clear", "12-08 03:00 · 9 °C · 5 %"},
@@ -73,8 +73,8 @@ func TestHourlyHoursOption(t *testing.T) {
 		{map[string]any{}, 24}, // default
 		{map[string]any{"hours": 12}, 12},
 		{map[string]any{"hours": 48}, 48},
-		{map[string]any{"hours": 3}, 12},       // clamped
-		{map[string]any{"hours": 500}, 48},     // clamped
+		{map[string]any{"hours": 3}, 12},   // clamped
+		{map[string]any{"hours": 500}, 48}, // clamped
 	} {
 		_, d := fetchHourly(t, newUpstream(t), tt.opts)
 		if len(d.Items) != tt.want {
