@@ -215,6 +215,17 @@ export function errorKey(code: string): MessageKey {
 		: 'integration.error.unknown';
 }
 
+/** Refusals of a card action with texts of their own (ADR 0043 Decision 5). */
+const ACTION_REFUSALS = ['rate_limited', 'action_not_allowed', 'login_required', 'unauthenticated'];
+
+/**
+ * i18n key for a failed card action: its own text for a refusal, else the
+ * card error text of the upstream code (ADR 0017).
+ */
+export function actionErrorKey(code: string): MessageKey {
+	return ACTION_REFUSALS.includes(code) ? (`actions.error.${code}` as MessageKey) : errorKey(code);
+}
+
 /** The values an error text may use: the upstream status and the plugin id. */
 export function errorParams(error: FetchError, type: string): { status: number | ''; id: string } {
 	return { status: error.status ?? '', id: pluginId(type) ?? type };
@@ -255,4 +266,16 @@ export function weekday(date: string, locale: string): string {
 	if (!m) return date;
 	const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
 	return new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(d);
+}
+
+/**
+ * Whether a failed card action's message still belongs to what the card
+ * shows: true until the card's value is fetched again (a new fetchedAt). Polls
+ * rebuild the results but serve the same fetchedAt while the value is cached.
+ */
+export function failureCurrent(
+	fetchedAt: string | null,
+	result: { fetchedAt: string | null } | undefined
+): boolean {
+	return (result?.fetchedAt ?? null) === fetchedAt;
 }

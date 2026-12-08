@@ -349,5 +349,21 @@
 	"connections.state.loading": "Checking the key…",
 	"connections.state.unknown": "Could not check the key",
 	"connections.keyMissing": "Key missing — set it in Connections",
-	"connections.secretFailed": "The dashboard was saved, but not the key of “{name}”: {reason}"
+	"connections.secretFailed": "The dashboard was saved, but not the key of “{name}”: {reason}",
+	"actions.turn_on": "Turn on",
+	"actions.turn_off": "Turn off",
+	"actions.toggle": "Toggle",
+	"actions.activate": "Activate",
+	"actions.run": "Run",
+	"actions.press": "Press",
+	"actions.start": "Start",
+	"actions.stop": "Stop",
+	"actions.restart": "Restart",
+	"actions.confirm.stop": "Stop {name}?",
+	"actions.confirm.restart": "Restart {name}?",
+	"actions.label": "{action} {name}",
+	"actions.error.rate_limited": "Too fast, try again in a second",
+	"actions.error.action_not_allowed": "This action is not allowed",
+	"actions.error.login_required": "Turn on login to use this action",
+	"actions.error.unauthenticated": "Sign in to use this action"
 }

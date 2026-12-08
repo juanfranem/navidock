@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
+	import { postCardAction } from '#lib/api/actions.js';
+	import type { ActionName } from '#lib/api/integrations.js';
 	import { canEdit } from '#lib/auth/rules.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
 	import { editMode, startEditing } from '#lib/config/mode.svelte.js';
@@ -9,7 +12,9 @@
 	import { integrationText } from '#lib/integrations/text.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
 	import {
+		actionErrorKey,
 		errorKey,
+		failureCurrent,
 		errorParams,
 		listTitle,
 		percent,
@@ -117,6 +122,63 @@
 	// One row: in list sections, and in grid cells one row tall, where the full
 	// view has no room (the stat variant fits on its own).
 	const oneRow = $derived(layout === 'list' || (card.h === 1 && card.variant !== 'stat'));
+	// Card actions (ADR 0043): offered by the server per caller, never in
+	// edit mode. One request at a time per card, then a 1 s cool-down so the
+	// UI does not hit the server's rate limit. No optimistic flip: the
+	// action's result (or the next poll) shows the new state.
+	const actions = $derived(editMode.editor ? undefined : result?.actions);
+	let busy = $state<string | null>(null);
+	let coolingDown = $state(false);
+	let failure = $state<{
+		target: string;
+		code: string;
+		status?: number;
+		fetchedAt: string | null;
+	} | null>(null);
+	// Shown for 5 s, until the next act(), or until the card's value is
+	// fetched again; a poll serving the same value does not clear it.
+	const rowError = $derived(
+		failure && failureCurrent(failure.fetchedAt, result)
+			? {
+					target: failure.target,
+					text: $t(actionErrorKey(failure.code), {
+						status: failure.status ?? '',
+						id: card.type
+					})
+				}
+			: null
+	);
+	let coolTimer: ReturnType<typeof setTimeout> | undefined;
+	let errorTimer: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => {
+		clearTimeout(coolTimer);
+		clearTimeout(errorTimer);
+	});
+	async function act(target: string, action: ActionName) {
+		if (busy || coolingDown) return;
+		busy = target;
+		failure = null;
+		const out = await postCardAction(card.id, target, action);
+		busy = null;
+		coolingDown = true;
+		clearTimeout(coolTimer);
+		coolTimer = setTimeout(() => (coolingDown = false), 1000);
+		if (out.ok) {
+			if (out.result) valuesState.results[card.id] = out.result;
+			return;
+		}
+		failure = {
+			target,
+			code: out.code,
+			status: out.status,
+			fetchedAt: result?.fetchedAt ?? null
+		};
+		clearTimeout(errorTimer);
+		errorTimer = setTimeout(() => (failure = null), 5000);
+		// Signed out meanwhile: reload the session, which shows the login button.
+		if (out.code === 'unauthenticated') void sessionState.load();
+	}
+
 	const empty = $derived(
 		(list !== null && list.length === 0) ||
 			(forecast !== null && forecast.days.length === 0) ||
@@ -180,7 +242,15 @@
 				{:else if status && !empty}
 					<StatusView {status} {title} />
 				{:else if entities}
-					<EntitiesView {entities} {title} />
+					<EntitiesView
+						{entities}
+						{title}
+						{actions}
+						{busy}
+						{rowError}
+						disabled={busy !== null || coolingDown}
+						onAction={act}
+					/>
 				{:else}
 					<h3 class="title">{forecast?.place || title}</h3>
 					{#if empty}

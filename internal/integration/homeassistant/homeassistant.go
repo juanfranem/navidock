@@ -1,5 +1,6 @@
 // Package homeassistant is the built-in "Home Assistant" integration: the
-// state of a list of entities, read-only (M6a, ADR 0030). The long-lived
+// state of a list of entities (M6a, ADR 0030), and switching the allowed
+// ones (M6b, ADR 0043, actions.go). The long-lived
 // access token is a connection secret the host injects as
 // `Authorization: Bearer …` (ADR 0023, ADR 0033 Q1); this package never
 // sees it.
@@ -69,7 +70,7 @@ func (HomeAssistant) Manifest() integration.Manifest {
 				"url":          "Address",
 				"urlHelp":      "Address of Home Assistant, e.g. http://homeassistant.local:8123",
 				"access":       "Long-lived access token",
-				"accessHelp":   "Create a long-lived access token in Home Assistant (your profile → Security). Use a dedicated Home Assistant user: the token can do anything that user can.",
+				"accessHelp":   "Create a long-lived access token in Home Assistant (your profile → Security). Use a dedicated Home Assistant user: the token can do anything that user can. NaviDock can switch only the entities you put on a card, and only lights, switches, input booleans, fans, scenes, scripts and buttons.",
 				"entities":     "Home Assistant entities",
 				"instance":     "Home Assistant",
 				"entityIds":    "Entities",
@@ -80,7 +81,7 @@ func (HomeAssistant) Manifest() integration.Manifest {
 				"url":          "Dirección",
 				"urlHelp":      "Dirección de Home Assistant, p. ej. http://homeassistant.local:8123",
 				"access":       "Token de acceso de larga duración",
-				"accessHelp":   "Crea un token de acceso de larga duración en Home Assistant (tu perfil → Seguridad). Usa un usuario de Home Assistant dedicado: el token puede hacer todo lo que puede ese usuario.",
+				"accessHelp":   "Crea un token de acceso de larga duración en Home Assistant (tu perfil → Seguridad). Usa un usuario de Home Assistant dedicado: el token puede hacer todo lo que puede ese usuario. NaviDock solo puede accionar las entidades que pongas en una tarjeta, y solo luces, interruptores, booleanos de entrada, ventiladores, escenas, scripts y botones.",
 				"entities":     "Entidades de Home Assistant",
 				"instance":     "Home Assistant",
 				"entityIds":    "Entidades",

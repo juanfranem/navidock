@@ -131,3 +131,7 @@ Options:
 - `GET /api/values` responses now depend on the caller (actions present or not); the shared cache is unchanged.
 - The per-card limit means two different lights on one card cannot be switched within the same second; the UI's 1 s cool-down makes this visible rather than an error. Accepted by Q3.
 - Actions add at most one upstream request plus one refresh per card per second, through the same 4-slot semaphore as fetches; nothing runs while nobody clicks.
+
+## Amendments
+- **M6b review — refusal log limit.** `action_not_allowed` refusals are still logged, but at most one line per card id per second (a second in-memory limiter like the action one, independent of it), because their `target` is text the client chose and an unlimited flood of refused requests would otherwise grow the log without bound. Refusals do not use up the card's action budget.
+- **M6b review — no redirects on actions.** The client of an action follows no redirect: a 307/308 would resend the POST, with the secret, to another path. Any 3xx answer to an action is `upstream_status` with that status.
