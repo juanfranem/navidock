@@ -331,7 +331,7 @@ func TestInvalid(t *testing.T) {
 		{"bazarr.wanted", "/api/badges", `{"episodes":-1,"movies":2,"providers":0}`},
 		{"bazarr.wanted", "/api/badges", `{"episodes":"1","movies":2,"providers":0}`},
 		{"bazarr.wanted", "/api/badges", `[]`},
-		{"bazarr.wanted", "/api/badges", strings.Repeat(" ", maxBodyBytes+1) + `{}`},
+		{"bazarr.wanted", "/api/badges", strings.Repeat(" ", arr.MaxBodyBytes+1) + `{}`},
 	} {
 		u := newUpstream(t)
 		u.set(tt.path, answer{body: tt.body})

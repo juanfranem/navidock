@@ -1,8 +1,8 @@
 // Package bazarr is the built-in "Bazarr" integration (M5f, ADR 0027): the
 // health issues of a Bazarr server and how many episodes and movies still
-// want subtitles. Bazarr is not a Servarr app, so it has its own small
-// client; it only borrows the plain URL and error helpers of
-// internal/integration/arr. The API key is a connection secret the host
+// want subtitles. Bazarr is not a Servarr app: it shares only the request
+// helper of internal/integration/arr (API root "api"); the parsing is its
+// own. The API key is a connection secret the host
 // injects as `X-API-KEY` (ADR 0023); this package never sees it. Only GET
 // requests are sent.
 package bazarr
@@ -12,8 +12,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -23,9 +21,6 @@ import (
 )
 
 const (
-	// maxBodyBytes caps every response: the badges and the status are a few
-	// hundred bytes, the health list a few kilobytes.
-	maxBodyBytes = 1 << 20
 	// maxItems is the `list` view's item limit (ADR 0017).
 	maxItems = 50
 )
@@ -105,9 +100,9 @@ func (Bazarr) Fetch(ctx context.Context, card integration.Card, env integration.
 	}
 	switch card.Type {
 	case "bazarr.health":
-		return c.health(ctx)
+		return health(ctx, c)
 	case "bazarr.wanted":
-		return c.wanted(ctx)
+		return wanted(ctx, c)
 	}
 	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: fmt.Errorf("unknown card type %q", card.Type)}
 }
@@ -121,7 +116,7 @@ func (Bazarr) TestConnection(ctx context.Context, conn integration.Connection, e
 	if err != nil {
 		return err
 	}
-	body, err := c.get(ctx, "system/status")
+	body, err := c.Get(ctx, "system/status", nil)
 	if err != nil {
 		return err
 	}
@@ -134,44 +129,19 @@ func (Bazarr) TestConnection(ctx context.Context, conn integration.Connection, e
 	return nil
 }
 
-type client struct {
-	env  integration.Env
-	base *url.URL
-}
+// apiRoot is Bazarr's API root: requests go to <url>/api/<path> through
+// the shared arr request helper (GET, JSON, status mapping, body cap).
+const apiRoot = "api"
 
-func newClient(conn *integration.Connection, env integration.Env) (client, error) {
-	base, err := arr.BaseURL(conn)
-	if err != nil {
-		return client{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
-	}
-	return client{env: env, base: base}, nil
-}
-
-// get asks for <base>/api/<path> as JSON and returns the body of a 2xx
-// answer, read with at most maxBodyBytes.
-func (c client) get(ctx context.Context, path string) ([]byte, error) {
-	u := c.base.JoinPath(append([]string{"api"}, strings.Split(path, "/")...)...)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Accept", "application/json")
-	resp, err := c.env.HTTP.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if serr := integration.StatusError(resp.StatusCode); serr != nil {
-		return nil, serr
-	}
-	return integration.ReadBody(resp, maxBodyBytes)
+func newClient(conn *integration.Connection, env integration.Env) (arr.Client, error) {
+	return arr.NewClient(conn, env, apiRoot)
 }
 
 // health reads /api/system/health ({"data": [{"object", "issue"}]}) as a
 // `list`: title = issue, source = object. Bazarr gives no severity, so
 // every issue is a warning; stat = the number of issues.
-func (c client) health(ctx context.Context) (integration.Value, error) {
-	body, err := c.get(ctx, "system/health")
+func health(ctx context.Context, c arr.Client) (integration.Value, error) {
+	body, err := c.Get(ctx, "system/health", nil)
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -200,13 +170,13 @@ func (c client) health(ctx context.Context) (integration.Value, error) {
 		}
 	}
 	// The stat label stays empty: the UI shows the card's name (ADR 0024).
-	return value(out, &integration.Stat{Value: strconv.Itoa(issues)})
+	return arr.Value(out, &integration.Stat{Value: strconv.Itoa(issues)})
 }
 
 // wanted reads /api/badges as `counts`: episodes and movies wanting
 // subtitles and throttled providers, each linking to its page in Bazarr.
-func (c client) wanted(ctx context.Context) (integration.Value, error) {
-	body, err := c.get(ctx, "badges")
+func wanted(ctx context.Context, c arr.Client) (integration.Value, error) {
+	body, err := c.Get(ctx, "badges", nil)
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -232,15 +202,7 @@ func (c client) wanted(ctx context.Context) (integration.Value, error) {
 		if it.n == nil || *it.n < 0 {
 			return integration.Value{}, arr.Invalid(fmt.Errorf("badges: no %s count", it.key))
 		}
-		data.Items = append(data.Items, integration.CountItem{LabelKey: it.key, Value: *it.n, URL: c.base.String() + "/" + it.page})
+		data.Items = append(data.Items, integration.CountItem{LabelKey: it.key, Value: *it.n, URL: c.Base.String() + "/" + it.page})
 	}
-	return value(data, nil)
-}
-
-func value(data any, stat *integration.Stat) (integration.Value, error) {
-	raw, err := json.Marshal(data)
-	if err != nil {
-		return integration.Value{}, err
-	}
-	return integration.Value{Data: raw, Stat: stat}, nil
+	return arr.Value(data, nil)
 }
