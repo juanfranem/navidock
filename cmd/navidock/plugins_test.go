@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,6 +23,7 @@ import (
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/plugin"
+	"github.com/juanfranem/navidock/internal/secrets"
 	"github.com/juanfranem/navidock/internal/server"
 	"github.com/juanfranem/navidock/web"
 )
@@ -275,5 +277,86 @@ func TestPluginStoreSharesTheStartUpRuntime(t *testing.T) {
 			len(store.Expect.BuiltinIDs) != len(store.Builtins) || store.Expect.HostVersion != version {
 			t.Fatalf("store = %+v", store)
 		}
+	}
+}
+
+// M8f AC7: a plugin connection's secret is added by the host to requests to
+// the connection's address, and never comes back in /api/values.
+func TestPluginConnectionEndToEnd(t *testing.T) {
+	const token = "tok-0123456789abcdef"
+	var gotAuth, gotQuery string
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth, gotQuery = r.Header.Get("Authorization"), r.URL.RawQuery
+		if r.URL.Path != "/base/api/v1/items" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"items":[{"name":"Drill"},{"name":"Ladder"}]}`))
+	}))
+	defer up.Close()
+
+	dir := t.TempDir()
+	state, _ := json.Marshal(map[string]any{"plugins": []map[string]string{
+		installFixture(t, dir, "homebox.json", "homebox", "1.0.0", false),
+	}})
+	if err := os.WriteFile(filepath.Join(dir, "plugins", "state.json"), state, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cat, plugins, err := loadIntegrations(dir, false, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := config.Load(dir, config.WithIntegrations(cat), config.WithBuiltinIDs(plugins.Expect.BuiltinIDs))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, etag := store.Get()
+	doc, err := config.Decode(strings.NewReader(fmt.Sprintf(`{"version":%d,`+
+		`"connections":[{"id":"k1","integration":"homebox","name":"Home","options":{"url":%q}}],`+
+		`"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[`+
+		`{"id":"h1","type":"homebox.items","w":2,"h":2,"options":{"server":"k1","location":"garage"}}]}]}]}`,
+		config.CurrentVersion, up.URL+"/base/")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := store.Replace(etag, doc); err != nil {
+		t.Fatal(err)
+	}
+	sec := secrets.NewMemory()
+	u, _ := url.Parse(up.URL)
+	origin, _ := integration.Origin(u)
+	if err := sec.Set("k1", "homebox", origin, false, token); err != nil {
+		t.Fatal(err)
+	}
+	h := server.New(server.Options{
+		Version: "t", Static: web.FS(), Config: store, Integrations: cat, Secrets: sec,
+		Values: integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "NaviDock/test", Secrets: sec}),
+	})
+
+	var catalog struct {
+		Integrations []integration.Manifest `json:"integrations"`
+	}
+	if err := json.Unmarshal(get(t, h, "/api/integrations"), &catalog); err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(catalog.Integrations, func(m integration.Manifest) bool { return m.ID == "homebox" })
+	if i < 0 || catalog.Integrations[i].Connection == nil || catalog.Integrations[i].Connection.URLField != "url" ||
+		catalog.Integrations[i].Connection.Secret == nil || catalog.Integrations[i].Cards[0].TTL != plugin.MinTTL {
+		t.Fatalf("catalog = %+v", catalog.Integrations)
+	}
+
+	body := get(t, h, "/api/values?cards=h1")
+	var values map[string]integration.Result
+	if err := json.Unmarshal(body, &values); err != nil {
+		t.Fatal(err)
+	}
+	if r := values["h1"]; r.Error != nil || !strings.Contains(valueData(r), `"title":"Ladder"`) {
+		t.Fatalf("h1 = %v %s", r, valueData(r))
+	}
+	if gotAuth != "Bearer "+token || gotQuery != "location=garage" {
+		t.Fatalf("upstream got Authorization %q, query %q", gotAuth, gotQuery)
+	}
+	if bytes.Contains(body, []byte(token)) {
+		t.Fatalf("values carry the secret: %s", body)
 	}
 }
