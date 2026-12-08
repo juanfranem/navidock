@@ -66,8 +66,14 @@ func TestGuestValue(t *testing.T) {
 		{
 			name:   "links to LAN hosts and to hosts that cannot be normalised go",
 			origin: "https://tower.example.com",
-			data:   `{"items":[{"title":"a","url":"http://192.168.1.10:8096/"},{"title":"b","url":"http://plex.local/"},{"title":"c","url":"http://tower./"},{"title":"d","url":"http://ｎａｓ.example.com/"},{"title":"e","url":"http://media/"},{"title":"f","url":"https://example.com/"}]}`,
-			want:   `{"items":[{"title":"a"},{"title":"b"},{"title":"c"},{"title":"d"},{"title":"e"},{"title":"f","url":"https://example.com/"}]}`,
+			data:   `{"items":[{"title":"a","url":"http://192.168.1.10:8096/"},{"title":"b","url":"http://plex.local/"},{"title":"c","url":"http://tower./"},{"title":"d","url":"http://ｎａｓ.example.com/"},{"title":"e","url":"http://media/"},{"title":"f","url":"https://example.com/"},{"title":"g","url":"https://192.168.1/"},{"title":"h","url":"https://0xC0.0xA8.1.1/"},{"title":"i","url":"http://100.101.102.103:8989/"}]}`,
+			want:   `{"items":[{"title":"a"},{"title":"b"},{"title":"c"},{"title":"d"},{"title":"e"},{"title":"f","url":"https://example.com/"},{"title":"g"},{"title":"h"},{"title":"i"}]}`,
+		},
+		{
+			name:   "entity states are text",
+			origin: "https://ha.example.com",
+			data:   `{"items":[{"id":"sensor.ip","name":"Local IP","state":"192.168.1.20"}]}`,
+			want:   `{"items":[{"id":"sensor.ip","name":"Local IP","state":"…"}]}`,
 		},
 	}
 	for _, c := range cases {

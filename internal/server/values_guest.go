@@ -55,6 +55,9 @@ func guestValue(v *integration.Value, origin, name string) *integration.Value {
 var guestTextKeys = map[string]bool{
 	"name": true, "title": true, "label": true, "subtitle": true,
 	"summary": true, "source": true, "alt": true, "place": true,
+	// state: free text in `entities` (a "Local IP" sensor); a fixed
+	// vocabulary elsewhere that never matches a host or an address.
+	"state": true,
 }
 
 type guestRedactor struct {
@@ -134,6 +137,12 @@ func lanHost(h string) bool {
 	if ip := net.ParseIP(h); ip != nil {
 		return lanIP(ip)
 	}
+	// Browsers read a host whose last label is numeric or hex as an IPv4
+	// address ("192.168.1", "0xC0.0xA8.1.1", octal "010"); Go does not.
+	last := h[strings.LastIndex(h, ".")+1:]
+	if last != "" && (strings.Trim(last, "0123456789") == "" || strings.HasPrefix(last, "0x")) {
+		return true
+	}
 	if !strings.Contains(h, ".") {
 		return true
 	}
@@ -145,8 +154,11 @@ func lanHost(h string) bool {
 	return false
 }
 
+// cgnat is 100.64.0.0/10, used by Tailscale and common in homelabs.
+var cgnat = &net.IPNet{IP: net.IPv4(100, 64, 0, 0).To4(), Mask: net.CIDRMask(10, 32)}
+
 func lanIP(ip net.IP) bool {
-	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified()
+	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || cgnat.Contains(ip)
 }
 
 // hostOf returns the host of a URL as integration.Origin normalises it, or
