@@ -118,7 +118,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	cards := &cardIndex{store: opts.Config, cat: opts.Integrations, fetcher: values, secrets: sec}
 	access := actionAccess{svc: opts.Auth, proxy: proxy}
 	t.protected("/api/values", valuesHandler(cards, values, access, t.canWrite))
-	acts := &actionHandler{cards: cards, fetcher: values, access: access, proxies: opts.TrustedProxies, limiter: newActionLimiter(opts.Now)}
+	acts := &actionHandler{cards: cards, fetcher: values, access: access, proxies: opts.TrustedProxies, limiter: newActionLimiter(opts.Now), refusals: newActionLimiter(opts.Now)}
 	t.writeOnly("/api/cards/{cardId}/action", acts.serve)
 	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes}
 	t.writeOnly("/api/connections/{id}/secret", conns.secret)

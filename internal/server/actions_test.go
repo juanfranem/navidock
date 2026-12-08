@@ -554,3 +554,31 @@ func TestActionRateLimitAndAudit(t *testing.T) {
 		}
 	}
 }
+
+func TestRefusalLogIsLimited(t *testing.T) {
+	logs := captureLog(t)
+	e := newActionEnv(t, "", Options{})
+	refuse := func(target string) {
+		t.Helper()
+		body := fmt.Sprintf(`{"target":%q,"action":"turn_on"}`, target)
+		wantStatus(t, e.act(t, actReq{card: "ha1", body: body}), 403, "action_not_allowed")
+	}
+	for i := range 50 {
+		refuse(fmt.Sprintf("junk.%d", i))
+	}
+	if n := len(logLines(logs, "card action")); n != 1 {
+		t.Fatalf("%d refusal lines in one second, want 1", n)
+	}
+	// Another card has its own budget; the first one logs again a second later.
+	wantStatus(t, e.act(t, actReq{card: "ha2", body: `{"target":"x.y","action":"turn_on"}`}), 403, "action_not_allowed")
+	e.clk.add(time.Second)
+	refuse("junk.again")
+	if n := len(logLines(logs, "card action")); n != 3 {
+		t.Fatalf("%d refusal lines, want 3", n)
+	}
+	// Refusals never use up the action budget.
+	decodeAct(t, e.act(t, actReq{card: "ha1", body: offBody}))
+	if n := e.ha.requests.Load(); n == 0 {
+		t.Fatal("the allowed action did not reach Home Assistant")
+	}
+}

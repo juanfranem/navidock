@@ -103,6 +103,10 @@ type actionHandler struct {
 	access  actionAccess
 	proxies TrustedProxies
 	limiter *actionLimiter
+	// refusals limits the audit lines of action_not_allowed refusals to one
+	// per card per second, so a flood of refused requests (with targets the
+	// client chose) cannot grow the log without bound (ADR 0043 amendment).
+	refusals *actionLimiter
 }
 
 type actionResponse struct {
@@ -162,7 +166,9 @@ func (h *actionHandler) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	targets := actor.Actions(c.card, h.fetcher.Last(reg, c.card))
 	if !integration.IsAction(body.Action) || !slices.Contains(integration.AllowedActions(targets, body.Target), body.Action) {
-		audit("action_not_allowed")
+		if h.refusals.allow(id) {
+			audit("action_not_allowed")
+		}
 		writeError(w, http.StatusForbidden, "action_not_allowed", nil)
 		return
 	}
