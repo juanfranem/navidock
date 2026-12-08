@@ -1,0 +1,22 @@
+# External links of the documentation (ADR 0056): `make docs-links`, and the
+# weekly "Docs links" workflow. Relative links, anchors and images are
+# checked offline by the Go tests in internal/docscheck; this only fetches
+# http(s) links, patiently, because other sites fail and rate-limit.
+scheme = ["https", "http"]
+max_concurrency = 8
+max_retries = 3
+retry_wait_time = 10
+timeout = 30
+# 403 and 429: sites that refuse or rate-limit automated requests.
+accept = ["200..=299", "403", "429"]
+exclude_path = ["docs/specs", "CHANGELOG.md"]
+exclude = [
+  # Addresses written as examples or placeholders.
+  '^https?://[^/]*\.(lan|local|internal|example)(:\d+)?(/|$)',
+  '^https?://(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)',
+  '[<{]',
+  '/tree/vX\.Y\.Z/',
+  # GitHub pages that need a sign-in.
+  '^https://github\.com/juanfranem/navidock/security/advisories/new$',
+  '^https://github\.com/[^/]+/[^/]+/edit/',
+]

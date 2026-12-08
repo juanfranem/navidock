@@ -1,0 +1,27 @@
+// Markdown lint for the docs (ADR 0056): `make docs-lint`, or
+// `cd web && npm run lint:docs`. Links, anchors, images and alt text are
+// checked offline by the Go tests in internal/docscheck (ADR 0054); this adds
+// the structure rules those tests do not cover. Paths are relative to web/,
+// where the tool is installed.
+{
+  "globs": ["../*.md", "../docs/**/*.md", "../.agents/**/*.md", "../.github/**/*.md"],
+  "ignores": ["../docs/specs/**", "../CHANGELOG.md"],
+  "gitignore": false,
+  "config": {
+    "default": true,
+    // The repository's house style: long lines, lists and code right under
+    // their heading or paragraph, `-` bullets, a few inline HTML tags.
+    "MD013": false,
+    "MD010": { "code_blocks": false },
+    "MD022": false,
+    "MD031": false,
+    "MD032": false,
+    "MD004": { "style": "dash" },
+    "MD033": { "allowed_elements": ["img", "p", "a", "br", "video", "source", "picture", "strong", "sub", "kbd", "details", "summary", "h1"] },
+    // Same heading text is fine under different parents (ADR pages).
+    "MD024": { "siblings_only": true },
+    "MD041": false,
+    "MD058": false,
+    "MD060": false
+  }
+}

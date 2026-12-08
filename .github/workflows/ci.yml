@@ -103,6 +103,11 @@ jobs:
         env:
           CI: "true"
           NAVIDOCK_SHOTS_DIR: ${{ runner.temp }}/shots
+      # The same for the demo recordings (ADR 0056); nothing is encoded.
+      - run: npx playwright test -c playwright.demos.config.ts
+        working-directory: web
+        env:
+          CI: "true"
 
   docker:
     name: Docker (amd64 + arm64 + arm/v7)
