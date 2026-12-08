@@ -37,6 +37,8 @@ nav = [
       { "Lidarr" = "user/integrations/lidarr.md" },
       { "Prowlarr" = "user/integrations/prowlarr.md" },
       { "Bazarr" = "user/integrations/bazarr.md" },
+      { "Immich" = "user/integrations/immich.md" },
+      { "Paperless-ngx" = "user/integrations/paperless.md" },
       { "Unraid" = "user/integrations/unraid.md" },
       { "YouTube" = "user/integrations/youtube.md" },
     ] },

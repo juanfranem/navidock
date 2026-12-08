@@ -15,6 +15,8 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health` | Lidarr server | see them |
 | [Prowlarr](integrations/prowlarr.md) | `prowlarr.health`, `prowlarr.indexers` | Prowlarr server | see them |
 | [Bazarr](integrations/bazarr.md) | `bazarr.health`, `bazarr.wanted` | Bazarr server | see them |
+| [Immich](integrations/immich.md) | `immich.stats`, `immich.storage` | Immich server | see them |
+| [Paperless-ngx](integrations/paperless.md) | `paperless.stats`, `paperless.recent` | Paperless-ngx server | must sign in |
 | [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms` | Unraid server | see states, no buttons |
 | [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
 
@@ -74,6 +76,14 @@ The `prowlarr.health` and `prowlarr.indexers` cards, with a "Prowlarr server" co
 ## Bazarr
 
 The `bazarr.health` and `bazarr.wanted` cards, with a "Bazarr server" connection: see [Bazarr](integrations/bazarr.md).
+
+## Immich
+
+The `immich.stats` and `immich.storage` cards, with an "Immich server" connection: see [Immich](integrations/immich.md).
+
+## Paperless-ngx
+
+The `paperless.stats` and `paperless.recent` cards, with a "Paperless-ngx server" connection: see [Paperless-ngx](integrations/paperless.md).
 
 ## Unraid
 
