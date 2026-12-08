@@ -14,15 +14,18 @@ Constraints: values are fetched on demand with a TTL and nothing runs while nobo
 
 ## Options
 
-**Shape of a chart with several series**
+Shape of a chart with several series:
+
 1. One plot with all the lines, a shared scale and a legend. Needs one colour per line (the themes have no palette, and colour alone is not accessible) and breaks when the units differ.
 2. **One small line per series, stacked: label, last value, sparkline.** No legend, no colour coding, every series has its own scale and unit. *Chosen.*
 
-**What a gauge shows in the middle**
+What a gauge shows in the middle:
+
 1. A ready-made text (`"13.1 GB"`). Simple, but written by the server in one locale.
 2. **A number and a unit, formatted by the browser**, or the percentage when there is none. *Chosen.*
 
-**Where history comes from when the service has none**
+Where history comes from when the service has none:
+
 1. Persist samples on disk. Survives restarts, but it is a storage format to keep compatible, and steady writes on SD cards.
 2. A background sampler per chart card. No holes, but it breaks "an idle dashboard costs nothing" (ADR 0016).
 3. Keep the points in the browser. No server memory, but every tab and device has a different chart and a reload empties it.
