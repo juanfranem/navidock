@@ -1,11 +1,14 @@
 ---
 name: milestone
 description: Run the next NaviDock milestone end to end, autonomously - spec, TDD implementation, verification, PR, agent review, self-merge. Use when the user says "next milestone", "continue the roadmap", "start M<N>", or similar.
+model: opus
 ---
 
 # Milestone cycle (mini SDD + TDD, autonomous)
 
 Read `CLAUDE.md` and `docs/ROADMAP.md` first. Work on exactly one milestone at a time.
+
+**Models:** each step below names the model to ask for when it hands work to an agent (the Agent tool's `model`). The rule and the full table are in `docs/agents/models.md`; change them there first.
 
 ## Autopilot (how this skill runs)
 - On start, create the flag file: `touch .claude/autopilot` (git-ignored). While it exists, a Stop hook (`scripts/autopilot-stop-hook.sh`) blocks ending the turn and sends you back here.
@@ -34,7 +37,7 @@ State lives in GitHub and the repo, never only in the conversation. Before picki
 ## 1. Pick and branch
 - Take the first milestone with status `todo` whose dependencies are `done` (or the one the user named). Set it to `doing`.
 - `git switch main && git pull && git switch -c milestone/mN-<slug>`.
-- If the milestone is marked 🏛 in the roadmap, or turns out big (more than ~10 acceptance criteria, several subsystems, a new public contract or data format, or a 🔒 part), launch the `architect` agent first. It writes the spec, ADRs and, if needed, splits the milestone into sub-milestones (`M4a`, `M4b`…) in the roadmap. Review its output, then continue at step 3 with the first sub-milestone.
+- If the milestone is marked 🏛 in the roadmap, or turns out big (more than ~10 acceptance criteria, several subsystems, a new public contract or data format, or a 🔒 part), launch the `architect` agent first (`opus`; `fable` when the design changes a public contract or data format, or touches several subsystems). It writes the spec, ADRs and, if needed, splits the milestone into sub-milestones (`M4a`, `M4b`…) in the roadmap. Review its output, then continue at step 3 with the first sub-milestone.
 
 ## 2. Spec (SDD)
 - Copy `docs/specs/_TEMPLATE.md` → `docs/specs/mN-<slug>.md` and fill it.
@@ -44,6 +47,8 @@ State lives in GitHub and the repo, never only in the conversation. Before picki
 - Commit: `docs: spec for MN <name>`.
 
 ## 3. Implement with TDD
+Hand the implementation to one `general-purpose` agent with `model: sonnet`: give it the spec path, the branch and this step, and ask for a short report (criteria done, tests run, anything left). Check its report against the spec and the test run before going on; do small fixes yourself.
+
 For each acceptance criterion:
 1. Write the failing test (Go `_test.go`, Vitest, or Playwright). Run it, see it fail for the right reason.
 2. Write the minimum code to pass. Run the tests.
@@ -54,7 +59,7 @@ Integration code: tests use fixtures in `testdata/` served by `httptest`; never 
 
 ## 4. Verify locally
 - Full test suite, linters and production build (use the `Makefile` targets).
-- If UI changed: launch the `ui-verifier` agent with the list of screens/flows to check.
+- If UI changed: launch the `ui-verifier` agent (`sonnet`) with the list of screens/flows to check.
 - Lightweight budget: if the change could affect it, measure binary size, idle RAM and frontend bundle size.
 
 ## 5. Pull request
@@ -63,8 +68,8 @@ Integration code: tests use fixtures in `testdata/` served by `httptest`; never 
   - Body: summary, link to the spec, acceptance-criteria checklist, how it was verified, budget numbers if relevant, new dependencies with justification.
 
 ## 6. Review and merge (you merge)
-- Launch the `pr-reviewer` agent with the PR number.
-- Also launch `security-reviewer` if the diff touches: auth/sessions, secrets/tokens, outbound requests to user-configured URLs, proxying, file/archive handling, plugin loading, HTML/CSS injection points, Docker/CI permissions.
+- Launch the `pr-reviewer` agent (`opus`) with the PR number.
+- Also launch `security-reviewer` (`fable`) if the diff touches: auth/sessions, secrets/tokens, outbound requests to user-configured URLs, proxying, file/archive handling, plugin loading, HTML/CSS injection points, Docker/CI permissions.
 - Fix every confirmed finding, push, re-review. Max 2 fix loops; if findings remain, stop and report to the maintainer.
 - Wait for CI. If the desktop app offers Auto-fix for the PR (ccd_pr tools: `get_status`, `bind_pr`), enable it so CI failures and review comments wake you up; otherwise use `gh pr checks --watch`. Do not poll in a loop.
 - If CI is red → follow **CI red** below. Merge only when green.
@@ -80,7 +85,7 @@ Integration code: tests use fixtures in `testdata/` served by `httptest`; never 
 - Go back to step 0 **in the same turn**. The full report (what works, PR links, anything deferred) is written only when the autopilot stops.
 
 ## CI red (used by steps 6 and 7)
-1. **Diagnose before touching code.** Read the failing logs: `gh run view <id> --log-failed`. Find the first real error, not the last line.
+1. **Diagnose before touching code.** Read the failing logs: `gh run view <id> --log-failed` (a long log: an `Explore` agent with `model: haiku` finds and quotes the first error). Find the first real error, not the last line.
 2. **Classify the cause:**
    - *Code bug* → reproduce locally with the same command CI ran, write/adjust a test that fails, fix, push.
    - *Flaky test* (passes on rerun, timing/order dependent) → do not just rerun and merge. Fix the test (remove sleeps, isolate state, fake clocks). Rerunning is only allowed to confirm the diagnosis.
