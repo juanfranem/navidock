@@ -1,0 +1,77 @@
+[
+  {
+    "name": "target and alt",
+    "data": {"target": "front_door", "alt": "front_door"},
+    "want": {"target": "front_door", "alt": "front_door"}
+  },
+  {
+    "name": "only a target",
+    "data": {"target": "1796719800.512345-abc123"},
+    "want": {"target": "1796719800.512345-abc123"}
+  },
+  {
+    "name": "alt is cleaned and cut to 100 characters",
+    "data": {"target": "cam", "alt": "  Front\u0007 door  "},
+    "want": {"target": "cam", "alt": "Front door"},
+    "read": {"target": "cam", "alt": "  Front\u0007 door  "}
+  },
+  {
+    "name": "an empty alt is omitted",
+    "data": {"target": "cam", "alt": ""},
+    "want": {"target": "cam"}
+  },
+  {
+    "name": "no target",
+    "data": {"alt": "x"},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "an empty target",
+    "data": {"target": ""},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "a target with a slash",
+    "data": {"target": "a/b"},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "a target that is a parent directory",
+    "data": {"target": ".."},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "a target of 65 characters",
+    "data": {"target": "a1234567890123456789012345678901234567890123456789012345678901234"},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "a target that is a URL",
+    "data": {"target": "https://evil.example/x.jpg"},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "a target that is not text",
+    "data": {"target": 3},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "an unknown key makes the value invalid in Go; the reader ignores it",
+    "data": {"target": "cam", "src": "https://evil.example/x.jpg"},
+    "want": null,
+    "read": {"target": "cam"}
+  },
+  {
+    "name": "not an object",
+    "data": ["cam"],
+    "want": null,
+    "read": null
+  }
+]

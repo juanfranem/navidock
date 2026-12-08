@@ -184,6 +184,46 @@
     "want": {"items": [{"title": "B"}]}
   },
   {
+    "name": "a card image reference is kept",
+    "data": {"items": [{"title": "A", "image": "card-image:1796719800.512345-abc123"}, {"title": "B", "image": "card-image:front_door"}]},
+    "want": {"items": [{"title": "A", "image": "card-image:1796719800.512345-abc123"}, {"title": "B", "image": "card-image:front_door"}]}
+  },
+  {
+    "name": "a card image reference of 64 characters is kept",
+    "data": {"items": [{"title": "A", "image": "card-image:a123456789012345678901234567890123456789012345678901234567890123"}]},
+    "want": {"items": [{"title": "A", "image": "card-image:a123456789012345678901234567890123456789012345678901234567890123"}]}
+  },
+  {
+    "name": "a card image reference of 65 characters is dropped",
+    "data": {"items": [{"title": "A", "image": "card-image:a1234567890123456789012345678901234567890123456789012345678901234"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a card image reference without a target is dropped",
+    "data": {"items": [{"title": "A", "image": "card-image:"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a card image reference starting with a dot is dropped",
+    "data": {"items": [{"title": "A", "image": "card-image:.."}, {"title": "B", "image": "card-image:.x"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}]}
+  },
+  {
+    "name": "a card image reference with a slash, query or space is dropped",
+    "data": {"items": [{"title": "A", "image": "card-image:a/b"}, {"title": "B", "image": "card-image:a?x=1"}, {"title": "C", "image": "card-image:a b"}, {"title": "D", "image": "card-image:a%2Fb"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}]}
+  },
+  {
+    "name": "a card image reference with another prefix is dropped",
+    "data": {"items": [{"title": "A", "image": "Card-Image:cam"}, {"title": "B", "image": " card-image:cam"}, {"title": "C", "image": "card-image:cam\n"}, {"title": "D", "image": "image:cam"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}]}
+  },
+  {
+    "name": "a same-origin path is dropped: only the reference form is accepted",
+    "data": {"items": [{"title": "A", "image": "/api/cards/c1/image?target=cam"}, {"title": "B", "image": "//evil.example/x.jpg"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}]}
+  },
+  {
     "name": "a non-string image makes the value invalid in Go and is dropped by the reader",
     "data": {"items": [{"title": "A", "image": 5}]},
     "want": null,

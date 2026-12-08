@@ -102,7 +102,7 @@ type CardSpec struct {
 	Type     string  `json:"type"` // "<manifest id>.<name>"
 	LabelKey string  `json:"labelKey"`
 	Fields   []Field `json:"fields"`
-	View     string  `json:"view"` // "list" | "forecast" (ADR 0017) | "progress" (ADR 0024) | "status" (ADR 0042) | "counts" (ADR 0024) | "entities" (ADR 0031)
+	View     string  `json:"view"` // "list" | "forecast" (ADR 0017) | "progress" (ADR 0024) | "status" (ADR 0042) | "counts" (ADR 0024) | "entities" (ADR 0031) | "image" (ADR 0047)
 	// Stat means values carry a stat summary, so the "stat" variant is allowed.
 	Stat bool `json:"stat"`
 	// TTL is how long a value is cached (ADR 0016), clamped by the registry.

@@ -14,7 +14,10 @@ export interface ListItem {
 	time?: string;
 	summary?: string;
 	level?: Level;
-	/** A YouTube thumbnail URL (M7e); see THUMBNAIL. */
+	/**
+	 * A YouTube thumbnail URL (M7e; see THUMBNAIL) or a card image reference
+	 * (ADR 0047; see CARD_IMAGE and cardImageURL).
+	 */
 	image?: string;
 }
 
@@ -30,6 +33,59 @@ export const levelKey = (l: Level): MessageKey => `integration.level.${l}`;
  * (shared cases in internal/integration/testdata/list-cases.json).
  */
 export const THUMBNAIL = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/mqdefault\.jpg$/;
+
+/** An image target (ADR 0047), as Go's integration.ImageTargetPattern. */
+export const IMAGE_TARGET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+/**
+ * The other image a `list` item may carry (ADR 0047): a reference to an image
+ * target of the item's own card, as Go's integration.CardImagePattern.
+ */
+export const CARD_IMAGE = /^card-image:([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
+
+/**
+ * The same-origin URL of a card's image target (ADR 0047); `v` changes it to
+ * load a fresh image (the route answers `no-store`).
+ */
+export function cardImageURL(cardId: string, target: string, v?: number): string {
+	const q = new URLSearchParams({ target });
+	if (v !== undefined) q.set('v', String(v));
+	return `/api/cards/${encodeURIComponent(cardId)}/image?${q}`;
+}
+
+/**
+ * Where a list item's image loads from: a card image reference becomes the
+ * card's own image route; a YouTube thumbnail stays as is and is `remote`.
+ */
+export function listImage(
+	image: string | undefined,
+	cardId: string
+): { src: string; remote: boolean } | undefined {
+	if (!image) return undefined;
+	const ref = CARD_IMAGE.exec(image);
+	if (ref) return { src: cardImageURL(cardId, ref[1]), remote: false };
+	return THUMBNAIL.test(image) ? { src: image, remote: true } : undefined;
+}
+
+/** `image` view data (ADR 0047). */
+export interface ImageData {
+	target: string;
+	alt?: string;
+}
+
+/**
+ * `image` data, or null without a valid target. Shared cases with the Go
+ * check: internal/integration/testdata/image-cases.json.
+ */
+export function readImage(data: unknown): ImageData | null {
+	if (!isObject(data)) return null;
+	const target = str(data.target);
+	if (!target || !IMAGE_TARGET.test(target)) return null;
+	const out: ImageData = { target };
+	const alt = str(data.alt);
+	if (alt) out.alt = alt;
+	return out;
+}
 
 export interface ForecastDay {
 	date: string;
@@ -73,7 +129,7 @@ export function readList(
 		}
 		if ((LEVELS as readonly unknown[]).includes(raw.level)) item.level = raw.level as Level;
 		const image = str(raw.image);
-		if (image && THUMBNAIL.test(image)) item.image = image;
+		if (image && (THUMBNAIL.test(image) || CARD_IMAGE.test(image))) item.image = image;
 		out.push(item);
 	}
 	return out;

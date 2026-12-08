@@ -5,6 +5,9 @@ import es from '#lib/i18n/es.json';
 import {
 	CONDITIONS,
 	ERROR_CODES,
+	cardImageURL,
+	listImage,
+	readImage,
 	LEVELS,
 	STATES,
 	condition,
@@ -99,6 +102,42 @@ describe('readList (shared cases)', () => {
 			expect(Object.hasOwn(en, levelKey(l))).toBe(true);
 			expect(Object.hasOwn(es, levelKey(l))).toBe(true);
 		}
+	});
+});
+
+// The same file the Go tests run (internal/integration/value_test.go).
+const imageCases = JSON.parse(
+	readFileSync(
+		new URL('../../../../internal/integration/testdata/image-cases.json', import.meta.url),
+		'utf8'
+	)
+) as { name: string; data: unknown; want: unknown; read?: unknown }[];
+
+describe('readImage (shared cases)', () => {
+	it('has cases', () => {
+		expect(imageCases.length).toBeGreaterThan(5);
+	});
+	for (const c of imageCases) {
+		it(c.name, () => {
+			expect(readImage(c.data)).toEqual(c.read !== undefined ? c.read : c.want);
+		});
+	}
+});
+
+describe('card images (ADR 0047)', () => {
+	it('builds the same-origin route of a card', () => {
+		expect(cardImageURL('c1', 'front_door')).toBe('/api/cards/c1/image?target=front_door');
+		expect(cardImageURL('a/b?c', '1.5-x', 3)).toBe('/api/cards/a%2Fb%3Fc/image?target=1.5-x&v=3');
+	});
+	it('turns a reference into the card route and keeps a thumbnail remote', () => {
+		expect(listImage('card-image:1.5-abc', 'c1')).toEqual({
+			src: '/api/cards/c1/image?target=1.5-abc',
+			remote: false
+		});
+		const yt = 'https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg';
+		expect(listImage(yt, 'c1')).toEqual({ src: yt, remote: true });
+		for (const bad of [undefined, '', 'card-image:..', '/api/cards/c1/image?target=x', 'https://x.example/a.jpg'])
+			expect(listImage(bad, 'c1')).toBeUndefined();
 	});
 });
 
