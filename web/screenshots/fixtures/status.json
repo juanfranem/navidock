@@ -1,0 +1,8 @@
+{
+	"lRouter": { "state": "up", "code": 200, "latencyMs": 3, "checkedAt": "@now" },
+	"lNas": { "state": "up", "code": 200, "latencyMs": 8, "checkedAt": "@now" },
+	"lPhotos": { "state": "up", "code": 200, "latencyMs": 21, "checkedAt": "@now" },
+	"lWiki": { "state": "up", "code": 200, "latencyMs": 46, "checkedAt": "@now" },
+	"lGit": { "state": "up", "code": 200, "latencyMs": 52, "checkedAt": "@now" },
+	"lPrinter": { "state": "down", "latencyMs": 0, "checkedAt": "@now" }
+}

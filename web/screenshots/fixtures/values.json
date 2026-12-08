@@ -1,0 +1,367 @@
+{
+	"mNow": {
+		"value": {
+			"data": {
+				"items": [
+					{
+						"title": "Nosferatu",
+						"summary": "1922",
+						"subtitle": "Android TV",
+						"url": "http://media.home.lan:8096/web/#/details?id=a1",
+						"state": "active",
+						"progress": 42,
+						"eta": "@now+54m"
+					},
+					{
+						"title": "Harbor Lights · S01E03",
+						"summary": "The Fog Bell",
+						"subtitle": "Jellyfin Web",
+						"url": "http://media.home.lan:8096/web/#/details?id=a2",
+						"state": "paused",
+						"progress": 71
+					}
+				]
+			},
+			"stat": {
+				"value": "2"
+			}
+		}
+	},
+	"mCal": {
+		"value": {
+			"data": {
+				"items": [
+					{
+						"title": "Harbor Lights",
+						"source": "S01E04 · The Night Ferry",
+						"time": "@now+5h",
+						"url": "http://shows.home.lan:8989/series/harbor-lights"
+					},
+					{
+						"title": "The Quiet Orbit",
+						"source": "S02E01 · Liftoff",
+						"time": "@now+1d",
+						"url": "http://shows.home.lan:8989/series/the-quiet-orbit"
+					},
+					{
+						"title": "Copper & Pine",
+						"source": "S03E07 · Sawdust",
+						"time": "@now+2d",
+						"url": "http://shows.home.lan:8989/series/copper-and-pine"
+					},
+					{
+						"title": "Kitchen Lab",
+						"source": "S05E10 · Sourdough",
+						"time": "@now+4d",
+						"url": "http://shows.home.lan:8989/series/kitchen-lab"
+					}
+				]
+			}
+		}
+	},
+	"mQueue": {
+		"value": {
+			"data": {
+				"items": [
+					{
+						"title": "Metropolis",
+						"subtitle": "1927",
+						"state": "active",
+						"progress": 64,
+						"eta": "@now+12m"
+					},
+					{
+						"title": "The General",
+						"subtitle": "1926",
+						"state": "queued",
+						"progress": 0
+					}
+				]
+			}
+		}
+	},
+	"hEnt": {
+		"value": {
+			"data": {
+				"items": [
+					{
+						"id": "sensor.living_room_temperature",
+						"name": "Living room",
+						"status": "ok",
+						"kind": "sensor",
+						"state": "21.5",
+						"unit": "°C",
+						"icon": "temperature"
+					},
+					{
+						"id": "sensor.living_room_humidity",
+						"name": "Humidity",
+						"status": "ok",
+						"kind": "sensor",
+						"state": "48",
+						"unit": "%",
+						"icon": "humidity"
+					},
+					{
+						"id": "light.porch",
+						"name": "Porch light",
+						"status": "ok",
+						"kind": "toggle",
+						"on": true,
+						"stateKey": "on",
+						"icon": "light"
+					},
+					{
+						"id": "binary_sensor.front_door",
+						"name": "Front door",
+						"status": "ok",
+						"kind": "binary",
+						"on": false,
+						"stateKey": "closed",
+						"icon": "door"
+					},
+					{
+						"id": "lock.back_door",
+						"name": "Back door",
+						"status": "ok",
+						"kind": "sensor",
+						"stateKey": "locked",
+						"icon": "lock"
+					}
+				]
+			},
+			"stat": {
+				"value": "21.5",
+				"unit": "°C",
+				"label": "Living room"
+			}
+		},
+		"actions": {
+			"light.porch": ["toggle", "turn_on", "turn_off"]
+		}
+	},
+	"lOutdoor": {
+		"value": {
+			"data": {
+				"items": [
+					{
+						"id": "sensor.outdoor_temperature",
+						"name": "Outdoor",
+						"status": "ok",
+						"kind": "sensor",
+						"state": "8.4",
+						"unit": "°C",
+						"icon": "temperature"
+					}
+				]
+			},
+			"stat": {
+				"value": "8.4",
+				"unit": "°C",
+				"label": "Outdoor"
+			}
+		}
+	},
+	"hCam": {
+		"value": {
+			"data": {
+				"target": "front_yard",
+				"alt": "Front yard"
+			}
+		}
+	},
+	"sArray": {
+		"value": {
+			"data": {
+				"summary": {
+					"name": "tower",
+					"state": "ok",
+					"usage": {
+						"used": 7600000000000,
+						"total": 12000000000000
+					}
+				},
+				"items": [
+					{
+						"name": "parity",
+						"state": "ok",
+						"temp": 34
+					},
+					{
+						"name": "disk1",
+						"state": "ok",
+						"temp": 33,
+						"usage": {
+							"used": 3100000000000,
+							"total": 4000000000000
+						}
+					},
+					{
+						"name": "disk2",
+						"state": "ok",
+						"temp": 35,
+						"usage": {
+							"used": 2900000000000,
+							"total": 4000000000000
+						}
+					},
+					{
+						"name": "disk3",
+						"state": "ok",
+						"temp": 32,
+						"usage": {
+							"used": 1600000000000,
+							"total": 4000000000000
+						}
+					},
+					{
+						"name": "cache",
+						"state": "ok",
+						"temp": 41,
+						"usage": {
+							"used": 210000000000,
+							"total": 500000000000
+						}
+					}
+				]
+			}
+		}
+	},
+	"sDocker": {
+		"value": {
+			"data": {
+				"summary": {
+					"name": "tower",
+					"state": "ok"
+				},
+				"items": [
+					{
+						"id": "c1",
+						"name": "jellyfin",
+						"state": "running",
+						"url": "http://media.home.lan:8096"
+					},
+					{
+						"id": "c2",
+						"name": "sonarr",
+						"state": "running",
+						"url": "http://shows.home.lan:8989"
+					},
+					{
+						"id": "c3",
+						"name": "radarr",
+						"state": "running",
+						"url": "http://movies.home.lan:7878"
+					},
+					{
+						"id": "c4",
+						"name": "photos",
+						"state": "running",
+						"url": "http://photos.home.lan"
+					},
+					{
+						"id": "c5",
+						"name": "wiki",
+						"state": "paused"
+					},
+					{
+						"id": "c6",
+						"name": "backup",
+						"state": "stopped"
+					}
+				]
+			}
+		}
+	},
+	"nFeed": {
+		"value": {
+			"data": {
+				"items": [
+					{
+						"title": "Community garden opens a second greenhouse",
+						"url": "https://news.example.com/articles/greenhouse",
+						"source": "Example News",
+						"time": "@now-25m"
+					},
+					{
+						"title": "Library extends weekend hours through the winter",
+						"url": "https://news.example.com/articles/library-hours",
+						"source": "Example News",
+						"time": "@now-2h"
+					},
+					{
+						"title": "Night trains return on the coastal line",
+						"url": "https://news.example.com/articles/night-trains",
+						"source": "Example News",
+						"time": "@now-5h"
+					},
+					{
+						"title": "Local makers fair breaks attendance record",
+						"url": "https://news.example.com/articles/makers-fair",
+						"source": "Example News",
+						"time": "@now-9h"
+					},
+					{
+						"title": "How to read a tide table",
+						"url": "https://news.example.com/articles/tide-tables",
+						"source": "Example News",
+						"time": "@now-1d"
+					},
+					{
+						"title": "Five easy winter soups",
+						"url": "https://news.example.com/articles/winter-soups",
+						"source": "Example News",
+						"time": "@now-2d"
+					}
+				]
+			},
+			"stat": {
+				"value": "6"
+			}
+		}
+	},
+	"nWeather": {
+		"value": {
+			"data": {
+				"place": "Madrid",
+				"issuedAt": "@now-1h",
+				"days": [
+					{
+						"date": "@day+0",
+						"condition": "partly-cloudy",
+						"min": 4,
+						"max": 13,
+						"precipProb": 10
+					},
+					{
+						"date": "@day+1",
+						"condition": "clear",
+						"min": 2,
+						"max": 12,
+						"precipProb": 0
+					},
+					{
+						"date": "@day+2",
+						"condition": "rain",
+						"min": 6,
+						"max": 11,
+						"precipProb": 80
+					},
+					{
+						"date": "@day+3",
+						"condition": "cloudy",
+						"min": 5,
+						"max": 10,
+						"precipProb": 30
+					}
+				]
+			},
+			"stat": {
+				"value": "13",
+				"unit": "°C",
+				"label": "Madrid",
+				"condition": "partly-cloudy"
+			}
+		}
+	}
+}

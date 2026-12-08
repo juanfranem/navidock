@@ -1,0 +1,284 @@
+{
+	"version": 0,
+	"connections": [
+		{
+			"id": "kJelly",
+			"integration": "jellyfin",
+			"name": "Jellyfin",
+			"options": {
+				"url": "http://media.home.lan:8096"
+			}
+		},
+		{
+			"id": "kSonarr",
+			"integration": "sonarr",
+			"name": "Sonarr",
+			"options": {
+				"url": "http://shows.home.lan:8989"
+			}
+		},
+		{
+			"id": "kRadarr",
+			"integration": "radarr",
+			"name": "Radarr",
+			"options": {
+				"url": "http://movies.home.lan:7878"
+			}
+		},
+		{
+			"id": "kHome",
+			"integration": "homeassistant",
+			"name": "Home Assistant",
+			"options": {
+				"url": "http://hass.home.lan:8123"
+			}
+		},
+		{
+			"id": "kFrigate",
+			"integration": "frigate",
+			"name": "Frigate",
+			"options": {
+				"url": "http://nvr.home.lan:5000"
+			}
+		},
+		{
+			"id": "kTower",
+			"integration": "unraid",
+			"name": "Tower",
+			"options": {
+				"url": "http://tower.home.lan"
+			}
+		},
+		{
+			"id": "kAemet",
+			"integration": "aemet",
+			"name": "AEMET",
+			"options": {}
+		}
+	],
+	"boards": [
+		{
+			"id": "bHome",
+			"slug": "home",
+			"title": "Home",
+			"sections": [
+				{
+					"id": "sMedia",
+					"title": "Media",
+					"span": 2,
+					"cards": [
+						{
+							"id": "mNow",
+							"type": "jellyfin.now-playing",
+							"w": 4,
+							"h": 3,
+							"options": {
+								"connection": "kJelly"
+							}
+						},
+						{
+							"id": "mCal",
+							"type": "sonarr.calendar",
+							"w": 4,
+							"h": 4,
+							"options": {
+								"connection": "kSonarr"
+							}
+						},
+						{
+							"id": "mQueue",
+							"type": "radarr.queue",
+							"w": 4,
+							"h": 1,
+							"options": {
+								"connection": "kRadarr"
+							}
+						}
+					]
+				},
+				{
+					"id": "sHome",
+					"title": "Home",
+					"span": 1,
+					"cards": [
+						{
+							"id": "hEnt",
+							"type": "homeassistant.entities",
+							"w": 4,
+							"h": 3,
+							"options": {
+								"connection": "kHome",
+								"entities": [
+									"sensor.living_room_temperature",
+									"sensor.living_room_humidity",
+									"light.porch",
+									"binary_sensor.front_door",
+									"lock.back_door"
+								]
+							}
+						},
+						{
+							"id": "hCam",
+							"type": "frigate.camera",
+							"w": 4,
+							"h": 3,
+							"options": {
+								"connection": "kFrigate",
+								"camera": "front_yard"
+							}
+						}
+					]
+				},
+				{
+					"id": "sServer",
+					"title": "Server",
+					"span": 1,
+					"cards": [
+						{
+							"id": "sArray",
+							"type": "unraid.array",
+							"w": 4,
+							"h": 3,
+							"options": {
+								"connection": "kTower"
+							}
+						},
+						{
+							"id": "sDocker",
+							"type": "unraid.docker",
+							"w": 4,
+							"h": 3,
+							"options": {
+								"connection": "kTower"
+							}
+						}
+					]
+				},
+				{
+					"id": "sLinks",
+					"title": "Links",
+					"span": 2,
+					"cards": [
+						{
+							"id": "lRouter",
+							"type": "link",
+							"w": 2,
+							"h": 1,
+							"options": {
+								"label": "Router",
+								"url": "http://router.home.lan",
+								"icon": "ICON:router",
+								"status": true
+							}
+						},
+						{
+							"id": "lNas",
+							"type": "link",
+							"w": 2,
+							"h": 1,
+							"options": {
+								"label": "Files",
+								"url": "http://files.home.lan",
+								"icon": "ICON:files",
+								"status": true
+							}
+						},
+						{
+							"id": "lOutdoor",
+							"type": "homeassistant.entities",
+							"variant": "stat",
+							"w": 2,
+							"h": 2,
+							"options": {
+								"connection": "kHome",
+								"entities": ["sensor.outdoor_temperature"]
+							}
+						},
+						{
+							"id": "lPhotos",
+							"type": "link",
+							"variant": "tile",
+							"w": 2,
+							"h": 2,
+							"options": {
+								"label": "Photos",
+								"url": "http://photos.home.lan",
+								"icon": "ICON:photos",
+								"status": true
+							}
+						},
+						{
+							"id": "lWiki",
+							"type": "link",
+							"w": 2,
+							"h": 1,
+							"options": {
+								"label": "Wiki",
+								"url": "https://wiki.example.com",
+								"status": true
+							}
+						},
+						{
+							"id": "lGit",
+							"type": "link",
+							"w": 2,
+							"h": 1,
+							"options": {
+								"label": "Git",
+								"url": "https://git.example.com",
+								"status": true
+							}
+						},
+						{
+							"id": "lPrinter",
+							"type": "link",
+							"w": 2,
+							"h": 1,
+							"options": {
+								"label": "Printer",
+								"url": "http://printer.home.lan",
+								"status": true
+							}
+						},
+						{
+							"id": "lBackups",
+							"type": "link",
+							"w": 2,
+							"h": 1,
+							"options": {
+								"label": "Backups",
+								"url": "http://backups.home.lan"
+							}
+						}
+					]
+				},
+				{
+					"id": "sNews",
+					"title": "News",
+					"span": 2,
+					"cards": [
+						{
+							"id": "nFeed",
+							"type": "news.feed",
+							"w": 4,
+							"h": 3,
+							"options": {
+								"sources": ["https://news.example.com/feed.xml"]
+							}
+						},
+						{
+							"id": "nWeather",
+							"type": "aemet.forecast",
+							"w": 4,
+							"h": 3,
+							"options": {
+								"connection": "kAemet",
+								"municipality": "28079"
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}

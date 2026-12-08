@@ -7,9 +7,11 @@
 	"include": [
 		"src",
 		"e2e",
+		"screenshots",
 		"vite.config.ts",
 		"prettier.config.js",
 		"eslint.config.js",
-		"playwright.config.ts"
+		"playwright.config.ts",
+		"playwright.screenshots.config.ts"
 	]
 }

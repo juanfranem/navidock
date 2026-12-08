@@ -24,6 +24,8 @@ Before anything is installed, the preview shows:
 - for a plugin with a connection, where its requests go and where its secret is sent (see [Plugin connections and secrets](#plugin-connections-and-secrets));
 - the **SHA-256** of the package (shortened; the full value while the field has focus).
 
+![The preview of a plugin before installing it: name, version, card types, hosts and what each card sends](../images/plugin-preview.png)
+
 **Install** installs exactly the package you previewed: if the release changed since the preview, NaviDock says so and asks you to review again.
 
 **Do not type API keys or passwords into plugin card fields.** Text typed into a plugin card is stored in plain text in `config.json` and in exports. A plugin that needs a key asks for it through a connection, whose secret is kept apart like those of the built-in integrations (see [Connections and secrets](integrations.md#connections-and-secrets)).

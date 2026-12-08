@@ -2,6 +2,8 @@
 
 A lightweight, self-hosted dashboard for your homelab: shortcuts, *arr apps, Jellyfin, Home Assistant, Frigate cameras, Unraid, weather, news and more — all configurable from the web UI. One small binary or Docker image, no database, comfortable on a Raspberry Pi or Unraid. Inspired by Heimdall, Homarr, Dashy and Glance. MIT licensed.
 
+![A NaviDock board with media, home, server, link and news cards](docs/images/dashboard-light.png)
+
 > The first release (1.0.0) is not out yet; see the [roadmap](docs/ROADMAP.md). The docs on `main` describe that upcoming release. Once released, the docs of each release are at its tag: `https://github.com/juanfranem/navidock/tree/vX.Y.Z/docs/user`.
 
 ## Features
@@ -14,6 +16,13 @@ A lightweight, self-hosted dashboard for your homelab: shortcuts, *arr apps, Jel
 - **Plugins**: declarative card types installed from GitHub, no third-party code runs — [Plugins](docs/user/plugins.md)
 - **Privacy**: a strict Content-Security-Policy and an option to never load icons from other sites — [Icons and privacy](docs/user/dashboards.md#icons-and-privacy)
 - **English and Spanish** interface
+
+<p>
+  <img src="docs/images/dashboard-dark.png" alt="The same board in the dark theme" width="68%">
+  <img src="docs/images/mobile.png" alt="The board on a phone" width="22%">
+</p>
+
+The screenshots use invented data; `make screenshots` regenerates them.
 
 ## Quick start
 

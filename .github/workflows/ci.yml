@@ -96,6 +96,13 @@ jobs:
         working-directory: web
         env:
           CI: "true"
+      # Smoke run of the docs screenshot script (M9b): fails on a broken
+      # selector or a request leaving the server; the images are not compared.
+      - run: npm run screenshots
+        working-directory: web
+        env:
+          CI: "true"
+          NAVIDOCK_SHOTS_DIR: ${{ runner.temp }}/shots
 
   docker:
     name: Docker (amd64 + arm64 + arm/v7)

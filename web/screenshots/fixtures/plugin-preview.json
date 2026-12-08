@@ -1,0 +1,42 @@
+{
+	"source": "github.com/example/navidock-tides",
+	"versions": [
+		{ "version": "1.2.0", "publishedAt": "@now-3d" },
+		{ "version": "1.1.0", "publishedAt": "@now-40d" }
+	],
+	"plugin": {
+		"id": "tides",
+		"version": "1.2.0",
+		"publishedAt": "@now-3d",
+		"sha256": "3f6c2a9e8b1d4c7a0e5f2b8d6a1c9e4f7b3d0a6c2e8f5b1d9a4c7e0f3b6d2a8c",
+		"nameKey": "plugin.name",
+		"descriptionKey": "plugin.description",
+		"hosts": ["tides.example.com"],
+		"hostRisks": {},
+		"cards": [
+			{
+				"type": "tides.today",
+				"labelKey": "card.today",
+				"host": "tides.example.com",
+				"scheme": "https",
+				"fields": [{ "key": "station", "labelKey": "f.station" }]
+			},
+			{
+				"type": "tides.week",
+				"labelKey": "card.week",
+				"host": "tides.example.com",
+				"scheme": "https",
+				"fields": [{ "key": "station", "labelKey": "f.station" }]
+			}
+		],
+		"i18n": {
+			"en": {
+				"plugin.name": "Tide tables",
+				"plugin.description": "High and low tides for a harbour station, from the tides.example.com open data API.",
+				"card.today": "Tides today",
+				"card.week": "Tides this week",
+				"f.station": "Station code"
+			}
+		}
+	}
+}
