@@ -45,6 +45,14 @@ func guestValue(v *integration.Value, origin, name string) *integration.Value {
 	return out
 }
 
+// guestTextKeys are the display-text keys of the views (ADR 0017, 0024,
+// 0042, 0047). Other string fields (ids, titleKey, labelKey, image, state)
+// are never rewritten: actions and translations depend on them.
+var guestTextKeys = map[string]bool{
+	"name": true, "title": true, "label": true, "subtitle": true,
+	"summary": true, "source": true, "alt": true, "place": true,
+}
+
 // redactGuest walks decoded view data; see guestValue.
 func redactGuest(v any, host, name string) any {
 	switch t := v.(type) {
@@ -53,6 +61,11 @@ func redactGuest(v any, host, name string) any {
 			if s, ok := e.(string); ok && k == "url" && hostOf(s) == host {
 				delete(t, k)
 				continue
+			}
+			if !guestTextKeys[k] {
+				if _, isText := e.(string); isText {
+					continue // ids, keys and image refs are not display text
+				}
 			}
 			t[k] = redactGuest(e, host, name)
 		}

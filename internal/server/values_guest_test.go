@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"testing"
 
 	"github.com/juanfranem/navidock/internal/config"
@@ -37,6 +38,20 @@ func TestGuestValue(t *testing.T) {
 			wantStat: &integration.Stat{Value: "1/1", Label: "NAS"},
 		},
 		{
+			name:     "ids and keys keep the host; a stat value equal to it is replaced",
+			origin:   "http://tower",
+			data:     `{"items":[{"id":"tower","name":"tower","state":"running"}]}`,
+			want:     `{"items":[{"id":"tower","name":"NAS","state":"running"}]}`,
+			stat:     &integration.Stat{Value: "tower"},
+			wantStat: &integration.Stat{Value: "NAS"},
+		},
+		{
+			name:   "undecodable data is not sent",
+			origin: "https://nas.lan",
+			data:   `{`,
+			want:   `{}`,
+		},
+		{
 			name:   "text that only contains the host stays",
 			origin: "https://tower.lan",
 			data:   `{"items":[{"title":"tower.lan is up","url":"https://example.com/"}]}`,
@@ -55,7 +70,7 @@ func TestGuestValue(t *testing.T) {
 			if c.wantStat != nil && (got.Stat == nil || *got.Stat != *c.wantStat) {
 				t.Errorf("stat = %+v, want %+v", got.Stat, c.wantStat)
 			}
-			if c.stat != nil && c.stat.Label != "192.168.1.10" {
+			if c.stat != nil && c.stat.Label != "192.168.1.10" && c.stat.Value != "tower" {
 				t.Errorf("input stat modified: %+v", c.stat)
 			}
 		})
@@ -92,7 +107,7 @@ func (linkFake) Fetch(_ context.Context, card integration.Card, _ integration.En
 
 // ADR 0050 (#87 = A): guests get values without links to the connection.
 func TestValuesGuestLinks(t *testing.T) {
-	serve := func(t *testing.T, gate Gate) map[string]integration.Result {
+	serve := func(t *testing.T, gate Gate) http.Handler {
 		reg, err := integration.NewRegistry(linkFake{})
 		if err != nil {
 			t.Fatal(err)
@@ -113,22 +128,23 @@ func TestValuesGuestLinks(t *testing.T) {
 			}
 		}
 		fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t", Secrets: sec})
-		return valuesOf(t, New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher, Secrets: sec, Gate: gate}))
+		return New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher, Secrets: sec, Gate: gate})
 	}
-	t.Run("guest", func(t *testing.T) {
-		got := serve(t, &fakeGate{deny: map[Access]bool{AccessWrite: true}})
-		for _, id := range []string{"c1", "c3"} {
-			if got[id].Value == nil {
-				t.Fatalf("%s = %+v", id, got[id])
-			}
-			assertJSONEqual(t, got[id].Value.Data, `{"items":[{"title":"own"},{"title":"other","url":"https://example.com/"}]}`)
+	// One server: the guest answer must not change the shared cached value
+	// a signed-in caller gets next.
+	gate := &fakeGate{deny: map[Access]bool{AccessWrite: true}}
+	h := serve(t, gate)
+	got := valuesOf(t, h)
+	for _, id := range []string{"c1", "c3"} {
+		if got[id].Value == nil {
+			t.Fatalf("guest %s = %+v", id, got[id])
 		}
-	})
-	t.Run("signed in", func(t *testing.T) {
-		got := serve(t, &fakeGate{})
-		if got["c1"].Value == nil {
-			t.Fatalf("c1 = %+v", got["c1"])
-		}
-		assertJSONEqual(t, got["c1"].Value.Data, `{"items":[{"title":"own","url":"https://nas.lan/item"},{"title":"other","url":"https://example.com/"}]}`)
-	})
+		assertJSONEqual(t, got[id].Value.Data, `{"items":[{"title":"own"},{"title":"other","url":"https://example.com/"}]}`)
+	}
+	gate.deny = nil
+	got = valuesOf(t, h)
+	if got["c1"].Value == nil {
+		t.Fatalf("signed in c1 = %+v", got["c1"])
+	}
+	assertJSONEqual(t, got["c1"].Value.Data, `{"items":[{"title":"own","url":"https://nas.lan/item"},{"title":"other","url":"https://example.com/"}]}`)
 }

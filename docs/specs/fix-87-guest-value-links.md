@@ -20,5 +20,3 @@ Implements the maintainer's answer to #87; no new decision. The cached result is
 
 ## Risks / open questions
 None for this fix.
-</content>
-</invoke>
