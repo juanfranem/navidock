@@ -44,6 +44,7 @@ Then open `http://<your server>:8080`. **Login is off at first: anyone who can r
 
 ## Documentation
 - [User guide](docs/user/README.md): [install](docs/user/install.md), [configuration](docs/user/configuration.md) (every flag and variable), [dashboards](docs/user/dashboards.md), [integrations](docs/user/integrations.md), [login](docs/user/login.md), [plugins](docs/user/plugins.md), [backup, upgrade and troubleshooting](docs/user/troubleshooting.md)
+- [Plugin author guide](docs/plugins/README.md): writing, checking and publishing a plugin, with the [reference](docs/plugins/reference.md) and [examples](docs/plugins/examples/)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), [roadmap](docs/ROADMAP.md), [architecture decisions](docs/adr/)
 - Security: [SECURITY.md](SECURITY.md)
 
