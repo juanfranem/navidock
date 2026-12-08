@@ -109,7 +109,9 @@ func (Frigate) ValidateOptions(cardType string, raw json.RawMessage, path string
 		return []integration.Problem{{Path: path, Code: "invalid_format"}}
 	}
 	if cardType == cameraType {
-		if !cameraName.MatchString(o.Camera) {
+		// The camera is also the image target (ADR 0047), which must start
+		// with a letter or digit.
+		if !cameraName.MatchString(o.Camera) || !integration.ImageTargetPattern.MatchString(o.Camera) {
 			return []integration.Problem{{Path: path + ".camera", Code: "invalid_format"}}
 		}
 		return nil

@@ -64,6 +64,9 @@ func TestCameraCardManifest(t *testing.T) {
 		{`{"connection":"c1","camera":"front door"}`, false},
 		{`{"connection":"c1","camera":"../api"}`, false},
 		{`{"connection":"c1","camera":"a/b"}`, false},
+		// Valid for Frigate, but not an image target: refused at save.
+		{`{"connection":"c1","camera":"_garage"}`, false},
+		{`{"connection":"c1","camera":"-garage"}`, false},
 		{`{"connection":"c1","camera":"cámara"}`, false},
 		{`{"connection":"c1","camera":"` + strings.Repeat("a", 65) + `"}`, false},
 	}
