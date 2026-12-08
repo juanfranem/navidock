@@ -117,13 +117,17 @@ func queueItem(r QueueRecord, d Description) (ProgressItem, bool) {
 
 // QueueState maps a record onto the `progress` states (ADR 0024); the first
 // match wins: errors, warnings, paused, queued, done, active. Anything else
-// has no state.
+// has no state. Lidarr's downloadFailed, downloadFailedPending and
+// importFailed are errors too.
 func QueueState(r QueueRecord) string {
 	status := strings.ToLower(r.Status)
 	tracked := strings.ToLower(r.TrackedDownloadStatus)
 	state := strings.ToLower(r.TrackedDownloadState)
 	switch {
 	case status == "failed" || tracked == "error" || state == "failed" || state == "failedpending":
+		return "error"
+	// Lidarr's v1 names for its failed states (M5e).
+	case state == "downloadfailed" || state == "downloadfailedpending" || state == "importfailed":
 		return "error"
 	case status == "warning" || status == "downloadclientunavailable" || tracked == "warning" || state == "importblocked":
 		return "warning"

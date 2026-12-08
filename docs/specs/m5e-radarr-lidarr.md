@@ -11,7 +11,7 @@ A user adds a Radarr or a Lidarr connection (address + API key) and puts the sam
 - Out (explicitly deferred): Prowlarr and Bazarr (M5f), artwork (#60, none for now), actions (search, remove from queue), album pages in Lidarr (links go to the artist, see Design notes), translated release-type words inside list items (no `list` field for it; see Design notes).
 
 ## Acceptance criteria
-- [ ] AC1: `arr.QueueState` maps Lidarr's `trackedDownloadState` `downloadFailed`, `downloadFailedPending` and `importFailed` to `error`; every existing `arr` and `sonarr` test passes unchanged.
+- [x] AC1: `arr.QueueState` maps Lidarr's `trackedDownloadState` `downloadFailed`, `downloadFailedPending` and `importFailed` to `error`; every existing `arr` and `sonarr` test passes unchanged.
 - [ ] AC2: `radarr` and `lidarr` connections use `arr.Connection()` (`X-Api-Key`); `TestConnection` does one `GET <url>/api/v3/system/status` (Radarr) or `<url>/api/v1/system/status` (Lidarr), sub-path kept; a wrong key is `upstream_unauthorized`; with no saved key (or a key saved for another app) every card is `missing_secret` and sends no request.
 - [ ] AC3: `radarr.health` and `lidarr.health` read `GET …/health` of their API root with the shared mapping (levels, `ok` left out, http/https `wikiUrl` links, stat = warnings + errors).
 - [ ] AC4: `radarr.queue` reads `GET /api/v3/queue?page=1&pageSize=<limit>&includeMovie=true`: title `Movie title (year)` (the release title when Radarr does not know the movie), subtitle = quality name, progress/state/eta/summary from the shared mapping, link `<url>/movie/<titleSlug>` only when the slug matches `^[a-z0-9]+(-[a-z0-9]+)*$`; stat = `totalRecords`.
