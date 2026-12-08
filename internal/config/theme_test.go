@@ -52,7 +52,7 @@ func unknownPath(theme map[string]json.RawMessage, field string) string {
 	if _, ok := theme[field]; ok {
 		return field
 	}
-	for _, scheme := range []string{"light", "dark"} {
+	for _, scheme := range []string{"light", "dark", "style"} {
 		var p map[string]any
 		_ = json.Unmarshal(theme[scheme], &p)
 		if _, ok := p[field]; ok {

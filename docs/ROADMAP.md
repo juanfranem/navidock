@@ -17,6 +17,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M2b | Theming: card variants & list sections | M2a | done |
 | M2c | Theming: custom CSS 🔒 | M2a | done |
 | M2d | Theming: themes from a URL 🔒 | M2a | done |
+| M2e | Theming: style options & ready-made themes | M2d | done |
 | M3a | Auth: access-control seam | M1a | done |
 | M3b1 | Auth: login, sessions & first admin (server) 🔒 | M3a | done |
 | M3b2 | Auth: login page, user menu & login settings (UI) 🔒 | M3b1 | done |
@@ -83,6 +84,7 @@ Designed and split (ADRs 0009–0010); the non-security parts come first and do 
 - **M2b — Card variants & list sections** ([spec](specs/m2b-card-variants.md)): schema v5 card `variant` (compact/tile) and section `layout` (grid/list), [ADR 0010](adr/0010-card-variants-and-section-layout.md). The glance/stat variant moves to M4 (it needs integration values).
 - **M2c — Custom CSS 🔒** ([spec](specs/m2c-custom-css.md)): as decided in [ADR 0011](adr/0011-custom-css-and-theme-import.md) (#20): CSS stored in the config and served as a same-origin stylesheet, `?safe` mode, per-request `img-src` when remote icons are blocked.
 - **M2d — Themes from a URL 🔒** ([spec](specs/m2d-remote-themes.md)): as decided in [ADR 0011](adr/0011-custom-css-and-theme-import.md) (#21): one-time server-side import of a theme JSON (colours and mode only) with the ADR 0007 outbound rules.
+- **M2e — Style options & ready-made themes** ([spec](specs/m2e-theme-styles.md)): schema v10 `settings.theme.style` (corners, cards, buttons, density, font, background as fixed words, [ADR 0057](adr/0057-theme-style-options.md)), theme file version 2, a Style block in the theme dialog, and ten themes in `themes/` with a screenshot each.
 
 ## M3 — Optional authentication 🔒🏛
 Auth on/off from the control panel, local users, sessions; optionally reverse-proxy header auth / OIDC. Design must be approved first.

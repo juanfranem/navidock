@@ -189,9 +189,9 @@
 	}
 	:global(body) {
 		margin: 0;
-		background: var(--bg);
+		background: var(--page-bg);
 		color: var(--fg);
-		font-family: system-ui, sans-serif;
+		font-family: var(--font);
 	}
 	.safe {
 		margin: 0;
@@ -218,17 +218,17 @@
 	}
 	.edit {
 		padding: 0.375rem 0.75rem;
-		border: 1px solid var(--accent);
-		border-radius: 0.5rem;
-		background: var(--accent);
-		color: var(--accent-fg);
+		border: 1px solid var(--btn-border);
+		border-radius: var(--radius-md);
+		background: var(--btn-bg);
+		color: var(--btn-fg);
 		font: inherit;
 		cursor: pointer;
 	}
 	.sign-in {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		color: inherit;
 		text-decoration: none;
 	}

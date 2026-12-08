@@ -19,11 +19,30 @@ export const SCHEMES = ['light', 'dark'] as const;
 export type Scheme = (typeof SCHEMES)[number];
 
 export type Palette = Partial<Record<Token, string>>;
+
+/**
+ * The shape of the interface (ADR 0057): one word per option, the default
+ * first. Mirrors styleOptions in internal/config/theme.go; theme.css holds
+ * what each word looks like.
+ */
+export const STYLE_OPTIONS = {
+	corners: ['rounded', 'square', 'round'],
+	cards: ['flat', 'outline', 'raised'],
+	buttons: ['solid', 'outline', 'soft'],
+	density: ['normal', 'compact', 'roomy'],
+	font: ['sans', 'serif', 'mono'],
+	background: ['plain', 'gradient']
+} as const;
+export type StyleOption = keyof typeof STYLE_OPTIONS;
+export const STYLE_KEYS = Object.keys(STYLE_OPTIONS) as StyleOption[];
+export type Style = { [K in StyleOption]?: (typeof STYLE_OPTIONS)[K][number] };
+
 export interface Theme {
 	/** Forces a scheme; omitted follows the system. */
 	mode?: Scheme;
 	light?: Palette;
 	dark?: Palette;
+	style?: Style;
 }
 
 // Brand colours (logo gradient): blue #0d6bff in light, cyan #00c2ff in dark.

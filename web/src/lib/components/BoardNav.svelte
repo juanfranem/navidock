@@ -35,7 +35,7 @@
 	a {
 		display: block;
 		padding: 0.375rem 0.75rem;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		color: inherit;
 		text-decoration: none;
 	}
@@ -44,7 +44,8 @@
 		background: var(--card-bg-hover);
 	}
 	a[aria-current='page'] {
-		background: var(--accent);
-		color: var(--accent-fg);
+		background: var(--btn-bg);
+		box-shadow: var(--btn-ring);
+		color: var(--btn-fg);
 	}
 </style>

@@ -1,0 +1,22 @@
+{
+  "navidockTheme": 2,
+  "mode": "dark",
+  "style": {
+    "corners": "round",
+    "buttons": "outline",
+    "background": "gradient"
+  },
+  "dark": {
+    "bg": "#071722",
+    "fg": "#dcecf5",
+    "muted": "#8aa5b5",
+    "border": "#173246",
+    "cardBg": "#0d2231",
+    "cardBgHover": "#132d40",
+    "iconBg": "#173548",
+    "accent": "#2dd4bf",
+    "accentFg": "#071722",
+    "danger": "#ff8585",
+    "ok": "#34d399"
+  }
+}

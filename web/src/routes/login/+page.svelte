@@ -99,7 +99,7 @@
 		margin: 15vh auto 0;
 		padding: 1.5rem;
 		border: 1px solid var(--border);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--card-bg);
 	}
 	h1 {
@@ -114,7 +114,7 @@
 	input {
 		padding: 0.5rem;
 		border: 1px solid var(--border);
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--bg);
 		color: inherit;
 		font: inherit;
@@ -126,17 +126,17 @@
 	}
 	button {
 		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--accent);
-		border-radius: 0.5rem;
-		background: var(--accent);
-		color: var(--accent-fg);
+		border: 1px solid var(--btn-border);
+		border-radius: var(--radius-md);
+		background: var(--btn-bg);
+		color: var(--btn-fg);
 		font: inherit;
 		cursor: pointer;
 	}
 	.sso {
 		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		color: inherit;
 		text-align: center;
 		text-decoration: none;

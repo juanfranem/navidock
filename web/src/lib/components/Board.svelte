@@ -71,7 +71,7 @@
 	.board {
 		display: grid;
 		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-		gap: 1.5rem;
+		gap: var(--gap-lg);
 		align-items: start;
 	}
 </style>

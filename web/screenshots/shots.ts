@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, seed, test } from '../e2e/helpers';
 import {
 	board,
@@ -21,6 +23,8 @@ import {
 // from fixtures/ (see lib.ts), and any other request that would leave the
 // server's origin, or reach a server route that contacts upstreams, fails
 // the run. Run with `npm run screenshots` after `npm run build`.
+
+const THEMES = path.join(import.meta.dirname, '../../themes');
 
 let blocked: string[] = [];
 
@@ -59,6 +63,27 @@ test.describe('dark', () => {
 		await shoot(page, 'dashboard-dark.png', true);
 	});
 });
+
+// One shot per ready-made theme in themes/: the demo board with that theme
+// saved in it, as after importing the file.
+for (const file of readdirSync(THEMES)
+	.filter((f) => f.endsWith('.json'))
+	.sort()) {
+	const name = path.basename(file, '.json');
+
+	test(`theme-${name}.png`, async ({ page, request, baseURL }) => {
+		const theme = JSON.parse(readFileSync(path.join(THEMES, file), 'utf8')) as Record<
+			string,
+			unknown
+		>;
+		delete theme.navidockTheme;
+		const doc = JSON.parse(board(new URL(baseURL!).origin)) as Record<string, unknown>;
+		await seed(request, JSON.stringify({ ...doc, settings: { theme } }));
+		await page.goto('/');
+		await settled(page);
+		await shoot(page, `theme-${name}.png`);
+	});
+}
 
 test.describe('mobile', () => {
 	test.use({ viewport: MOBILE, isMobile: true, hasTouch: true });

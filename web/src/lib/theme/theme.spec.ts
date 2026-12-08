@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import cases from './testdata/cases.json';
 import { applyTheme, themeStyle, type ThemeTarget } from './apply.js';
-import { DEFAULTS, TOKENS, cssVar } from './tokens.js';
+import { DEFAULTS, STYLE_KEYS, STYLE_OPTIONS, TOKENS, cssVar } from './tokens.js';
 import { validateTheme } from './validate.js';
 
 describe('validateTheme (shared with Go: testdata/cases.json)', () => {
@@ -15,19 +15,39 @@ describe('themeStyle', () => {
 	it('drops values that are not #rrggbb colours', () => {
 		expect(themeStyle({ light: { bg: 'url(x)', fg: '#123456;x:y', accent: '#ABCDEF' } })).toEqual({
 			mode: undefined,
-			vars: { '--nd-light-accent': '#ABCDEF' }
+			vars: { '--nd-light-accent': '#ABCDEF' },
+			attrs: {}
 		});
 	});
 	it('follows the system when empty', () => {
-		expect(themeStyle(undefined)).toEqual({ mode: undefined, vars: {} });
+		expect(themeStyle(undefined)).toEqual({ mode: undefined, vars: {}, attrs: {} });
 	});
 	it('names vars per scheme and token', () => {
 		expect(
 			themeStyle({ mode: 'dark', light: { accent: '#ff0000' }, dark: { cardBgHover: '#000000' } })
 		).toEqual({
 			mode: 'dark',
-			vars: { '--nd-light-accent': '#ff0000', '--nd-dark-card-bg-hover': '#000000' }
+			vars: { '--nd-light-accent': '#ff0000', '--nd-dark-card-bg-hover': '#000000' },
+			attrs: {}
 		});
+	});
+	it('turns style options into attributes, leaving out defaults and unknown words', () => {
+		expect(
+			themeStyle({
+				style: { corners: 'square', cards: 'flat', font: 'x"]{}' as never, background: 'gradient' }
+			}).attrs
+		).toEqual({ 'data-nd-corners': 'square', 'data-nd-background': 'gradient' });
+	});
+});
+
+describe('theme.css style rules', () => {
+	const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
+	const words = STYLE_KEYS.flatMap((option) =>
+		STYLE_OPTIONS[option].slice(1).map((word) => [option, word] as const)
+	);
+	// :where() keeps the rule as weak as :root, so custom CSS still wins.
+	it.each(words)('%s: %s has a rule', (option, word) => {
+		expect(css).toContain(`:root:where([data-nd-${option}='${word}']) {`);
 	});
 });
 
@@ -50,6 +70,18 @@ function fakeRoot() {
 }
 
 describe('applyTheme', () => {
+	it('sets style attributes, then removes the ones back at their default', () => {
+		const { root, attrs } = fakeRoot();
+		applyTheme(root, { style: { corners: 'round', font: 'mono' } });
+		expect(Object.fromEntries(attrs)).toEqual({
+			'data-nd-corners': 'round',
+			'data-nd-font': 'mono'
+		});
+		applyTheme(root, { style: { font: 'serif' } });
+		expect(Object.fromEntries(attrs)).toEqual({ 'data-nd-font': 'serif' });
+		applyTheme(root, undefined);
+		expect(attrs.size).toBe(0);
+	});
 	it('sets mode and vars, then removes what is no longer there', () => {
 		const { root, props, attrs } = fakeRoot();
 		props.set('--other', 'x');

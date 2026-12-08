@@ -312,7 +312,7 @@
 		min-height: 1.5rem;
 		padding: 0.125rem 0.5rem;
 		border: 1px solid var(--border);
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--bg);
 		color: inherit;
 		font: inherit;
@@ -336,7 +336,7 @@
 	.confirm {
 		max-width: min(24rem, calc(100vw - 2rem));
 		border: 1px solid var(--border);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--bg);
 		color: inherit;
 	}
@@ -358,7 +358,7 @@
 	.buttons button {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		background: var(--card-bg);
 		color: inherit;
 		font: inherit;

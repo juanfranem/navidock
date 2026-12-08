@@ -163,7 +163,7 @@
 	button {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		background: var(--card-bg);
 		color: inherit;
 		font: inherit;
@@ -181,7 +181,7 @@
 	dialog {
 		max-width: min(28rem, calc(100vw - 2rem));
 		border: 1px solid var(--border);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--bg);
 		color: inherit;
 	}
@@ -197,7 +197,7 @@
 		max-width: 28rem;
 		padding: 1rem;
 		border: 1px solid var(--border);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--bg);
 		box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.2);
 	}

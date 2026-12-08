@@ -94,7 +94,7 @@
 	dialog {
 		width: min(28rem, calc(100vw - 2rem));
 		border: 1px solid var(--border);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--bg);
 		color: inherit;
 	}
@@ -117,7 +117,7 @@
 	form :global(select) {
 		padding: 0.375rem 0.5rem;
 		border: 1px solid var(--border);
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--card-bg);
 		color: inherit;
 		font: inherit;
@@ -147,7 +147,7 @@
 	button {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		background: var(--card-bg);
 		color: inherit;
 		font: inherit;
@@ -161,8 +161,8 @@
 		color: var(--danger);
 	}
 	.primary {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: var(--accent-fg);
+		background: var(--btn-bg);
+		border-color: var(--btn-border);
+		color: var(--btn-fg);
 	}
 </style>

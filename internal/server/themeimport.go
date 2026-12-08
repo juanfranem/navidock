@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"mime"
 	"net/http"
@@ -22,10 +23,31 @@ const (
 var themeImportTimeout = 10 * time.Second
 
 // themeFile is the published theme format (M2d spec): the settings.theme
-// object plus a format version.
+// object plus a format version. Version 2 adds "style" (ADR 0057); a version
+// 1 file may not carry it, so the NaviDock releases that only know version 1
+// refuse a styled file by its version, not by an unknown key.
 type themeFile struct {
 	NavidockTheme *int `json:"navidockTheme"`
 	config.Theme
+}
+
+// decodeThemeFile reads a theme file strictly and checks its format version;
+// ok is false for anything that is not a theme file this binary reads.
+func decodeThemeFile(data []byte) (file themeFile, ok bool) {
+	if err := config.DecodeStrict(data, &file); err != nil || file.NavidockTheme == nil {
+		return file, false
+	}
+	switch *file.NavidockTheme {
+	case 1:
+		// Even an empty "style" is an unknown key to a version 1 reader.
+		var keys map[string]json.RawMessage
+		_ = json.Unmarshal(data, &keys)
+		_, styled := keys["style"]
+		return file, !styled
+	case 2:
+		return file, true
+	}
+	return file, false
 }
 
 // themeImportHandler serves POST /api/theme/import (ADR 0011, option B): it
@@ -64,8 +86,8 @@ func themeImportHandler(userAgent string) http.HandlerFunc {
 			writeError(w, http.StatusBadGateway, code, nil)
 			return
 		}
-		var file themeFile
-		if err := config.DecodeStrict(body, &file); err != nil || file.NavidockTheme == nil || *file.NavidockTheme != 1 {
+		file, ok := decodeThemeFile(body)
+		if !ok {
 			writeError(w, http.StatusUnprocessableEntity, "invalid_theme", nil)
 			return
 		}

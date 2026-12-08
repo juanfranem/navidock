@@ -848,7 +848,7 @@
 	button {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		background: var(--card-bg);
 		color: inherit;
 		font: inherit;
@@ -859,15 +859,15 @@
 		cursor: default;
 	}
 	.primary {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: var(--accent-fg);
+		background: var(--btn-bg);
+		border-color: var(--btn-border);
+		color: var(--btn-fg);
 	}
 	.problems {
 		margin: 0 0 1rem;
 		padding: 0.75rem 1rem;
 		border: 1px solid var(--danger);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		color: var(--danger);
 	}
 	.problems p {
@@ -876,7 +876,7 @@
 	.board {
 		display: grid;
 		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-		gap: 1.5rem;
+		gap: var(--gap-lg);
 		align-items: start;
 	}
 	.section {
@@ -884,7 +884,7 @@
 		min-width: 0;
 		padding: 0.5rem;
 		border: 1px dashed var(--border);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 	}
 	header {
 		display: flex;
@@ -909,7 +909,7 @@
 		display: grid;
 		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
 		grid-auto-rows: var(--row-h);
-		gap: 0.5rem;
+		gap: var(--gap);
 		min-height: var(--row-h);
 	}
 	.cell {
@@ -927,8 +927,9 @@
 		height: 100%;
 		padding: 0.75rem 0.75rem 0.75rem 1.75rem;
 		border: none;
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--card-bg);
+		box-shadow: var(--card-shadow);
 		text-align: left;
 		overflow: hidden;
 	}
@@ -963,7 +964,7 @@
 		bottom: 0;
 		z-index: 1;
 		width: 1.5rem;
-		border-radius: 0.75rem 0 0 0.75rem;
+		border-radius: var(--radius-lg) 0 0 var(--radius-lg);
 	}
 	.dragging {
 		opacity: 0.35;
@@ -971,12 +972,12 @@
 	.grabbed {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 	}
 	.invalid {
 		outline: 2px solid var(--danger);
 		outline-offset: 2px;
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 	}
 	.add {
 		width: 100%;
@@ -992,7 +993,7 @@
 	.conflict {
 		width: min(28rem, calc(100vw - 2rem));
 		border: 1px solid var(--border);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--bg);
 		color: inherit;
 		box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.3);

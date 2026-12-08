@@ -93,7 +93,7 @@
 		width: min(60rem, calc(100vw - 2rem));
 		padding: 1rem;
 		border: 1px solid var(--border);
-		border-radius: 0.75rem;
+		border-radius: var(--radius-lg);
 		background: var(--bg);
 		color: inherit;
 	}
@@ -115,7 +115,7 @@
 	button {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-md);
 		background: var(--card-bg);
 		color: inherit;
 		font: inherit;
@@ -130,7 +130,7 @@
 		width: 100%;
 		height: auto;
 		max-height: calc(100vh - 10rem);
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--border);
 		object-fit: contain;
 	}

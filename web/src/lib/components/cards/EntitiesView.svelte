@@ -161,7 +161,7 @@
 		min-height: 1.5rem;
 		padding: 0.125rem 0.5rem;
 		border: 1px solid var(--border);
-		border-radius: 0.375rem;
+		border-radius: var(--radius-sm);
 		background: var(--bg);
 		color: inherit;
 		font: inherit;
@@ -222,7 +222,7 @@
 		height: 1rem;
 		/* --muted: at least 3:1 against the card in light and dark. */
 		border: 1px solid var(--muted);
-		border-radius: 0.5rem;
+		border-radius: 999px;
 		background: var(--bg);
 	}
 	.pill::after {

@@ -197,7 +197,7 @@
 	}
 	mark {
 		padding: 0 0.25rem;
-		border-radius: 0.25rem;
+		border-radius: var(--radius-xs);
 		background: var(--accent);
 		color: var(--accent-fg);
 	}

@@ -116,6 +116,49 @@ test('the theme dialog previews, saves and cancels', async ({ page, request }) =
 	expect(after).not.toHaveProperty('settings');
 });
 
+const editStyle = (page: Page, prop: 'borderRadius' | 'backgroundColor' | 'fontFamily') =>
+	editButton(page).evaluate((el, p) => getComputedStyle(el)[p], prop);
+
+test('a saved style changes the shape of the interface', async ({ page, request }) => {
+	await seedTheme(request, { style: { corners: 'square', buttons: 'outline', font: 'mono' } });
+	await page.goto('/');
+	await expect.poll(() => editStyle(page, 'borderRadius')).toBe('0px');
+	await expect.poll(() => editStyle(page, 'backgroundColor')).toBe('rgba(0, 0, 0, 0)');
+	await expect.poll(() => editStyle(page, 'fontFamily')).toContain('monospace');
+});
+
+test('the theme dialog previews and saves style options', async ({ page, request }) => {
+	await seedTheme(request);
+	await page.goto('/');
+	await expect.poll(() => editStyle(page, 'borderRadius')).toBe('8px');
+	await editButton(page).click();
+	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
+	await toolbar.getByRole('button', { name: 'Theme' }).click();
+	const style = page.getByRole('dialog', { name: 'Theme' }).getByRole('group', { name: 'Style' });
+	await style.getByLabel('Corners').selectOption({ label: 'Square' });
+	await style.getByLabel('Cards').selectOption({ label: 'Raised' });
+	await expect(page.locator('html')).toHaveAttribute('data-nd-corners', 'square');
+	await page.getByRole('dialog', { name: 'Theme' }).getByRole('button', { name: 'Apply' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(toolbar).toHaveCount(0);
+	let doc = (await (await request.get('/api/config')).json()) as Record<string, unknown>;
+	expect(doc.settings).toEqual({ theme: { style: { corners: 'square', cards: 'raised' } } });
+	await page.reload();
+	await expect.poll(() => editStyle(page, 'borderRadius')).toBe('0px');
+
+	// Back to the defaults: nothing is left in the file.
+	await editButton(page).click();
+	await toolbar.getByRole('button', { name: 'Theme' }).click();
+	await style.getByLabel('Corners').selectOption({ label: 'Rounded' });
+	await style.getByLabel('Cards').selectOption({ label: 'Flat' });
+	await expect(page.locator('html')).not.toHaveAttribute('data-nd-corners');
+	await page.getByRole('dialog', { name: 'Theme' }).getByRole('button', { name: 'Apply' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(toolbar).toHaveCount(0);
+	doc = (await (await request.get('/api/config')).json()) as Record<string, unknown>;
+	expect(doc).not.toHaveProperty('settings');
+});
+
 test.describe('es', () => {
 	test.use({ locale: 'es-ES' });
 
@@ -127,5 +170,8 @@ test.describe('es', () => {
 		const dlg = page.getByRole('dialog', { name: 'Tema' });
 		await expect(dlg.getByRole('radio', { name: 'Automático (según el sistema)' })).toBeChecked();
 		await expect(dlg.getByRole('group', { name: 'Colores oscuros' })).toBeVisible();
+		await expect(dlg.getByRole('group', { name: 'Estilo' }).getByLabel('Esquinas')).toHaveValue(
+			'rounded'
+		);
 	});
 });

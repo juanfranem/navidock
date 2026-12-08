@@ -2,7 +2,7 @@
 
 NaviDock's look has two layers:
 
-1. **The theme**: the colour scheme (light, dark or automatic) and the colours of each scheme. You change it with a colour picker, and you can share it as a small JSON file that anyone imports from a web address.
+1. **The theme**: the colour scheme (light, dark or automatic), the colours of each scheme and the style (the shape of cards, buttons and corners, the spacing, the font and the background). You change it in a dialog, and you can share it as a small JSON file that anyone imports from a web address.
 2. **Custom CSS**: your own stylesheet for everything the theme does not cover (sizes, spacing, fonts, backgrounds).
 
 Both are saved in the dashboard, so they travel with [export and import](dashboards.md#import-and-export).
@@ -11,12 +11,65 @@ Both are saved in the dashboard, so they travel with [export and import](dashboa
 **Edit** → **Theme** opens the theme dialog, with a live preview behind it:
 
 - **Colour scheme**: **Automatic (follow the system)** uses the light or dark colours to match each visitor's device; **Light** or **Dark** always uses one of them.
+- **Style**: one list per [style option](#style): corners, cards, buttons, spacing, font and background.
 - **Light colours** and **Dark colours**: one colour picker per [colour](#colours). **Default** puts one colour back to NaviDock's own.
 - **Import from a web address** loads a published theme file (see [Importing a theme](#importing-a-theme)).
 
 Close the dialog with **Apply**, then **Save** the dashboard to keep the changes. **Cancel** in edit mode throws them away.
 
-![The Theme dialog: import from a web address, colour scheme, and the light and dark colours](../images/theme-editor.png)
+![The Theme dialog: import from a web address, colour scheme, the six style options, and the light and dark colours](../images/theme-editor.png)
+
+## Ready-made themes
+NaviDock's repository has ten themes ready to import, in its [`themes/`](https://github.com/juanfranem/navidock/tree/main/themes) folder. To use one, follow [Importing a theme](#importing-a-theme) with this address, putting the theme's file name at the end:
+
+```text
+https://raw.githubusercontent.com/juanfranem/navidock/main/themes/amethyst.json
+```
+
+Each theme has its own [style](#style) and always uses one scheme, light or dark, whatever the visitor's device prefers, with every [colour](#colours) of it set. In all of them the text, secondary text, accent and error colours keep the WCAG AA contrast level on the page and on cards. They are also a good starting point for [your own theme](#creating-a-theme).
+
+| Theme | Scheme | File | Colours | Style |
+|---|---|---|---|---|
+| [Amethyst](#amethyst) | dark | `themes/amethyst.json` | deep purple with a lilac accent | very round raised cards on a gradient |
+| [Arctic](#arctic) | dark | `themes/arctic.json` | cool blue-grey with an ice-blue accent | outlined cards, soft buttons, roomy spacing |
+| [Deep Sea](#deep-sea) | dark | `themes/deep-sea.json` | navy with a turquoise accent | very round flat cards, outlined buttons, gradient |
+| [Ember](#ember) | dark | `themes/ember.json` | warm brown with an orange accent | raised cards and a serif font |
+| [Forest](#forest) | dark | `themes/forest.json` | dark green with a leaf-green accent | very round outlined cards, soft buttons |
+| [Mint](#mint) | light | `themes/mint.json` | fresh green on white cards | very round raised cards, soft buttons, roomy spacing |
+| [Paper](#paper) | light | `themes/paper.json` | sepia, like an old book | square outlined cards and buttons, serif font |
+| [Rose](#rose) | light | `themes/rose.json` | soft pink with a raspberry accent | very round raised cards on a gradient |
+| [Synthwave](#synthwave) | dark | `themes/synthwave.json` | violet with a neon pink accent | square outlined cards and buttons on a gradient |
+| [Terminal](#terminal) | dark | `themes/terminal.json` | black with phosphor green | square outlined cards and buttons, monospace font, compact spacing |
+
+### Amethyst
+![The demo board in the Amethyst theme: deep purple gradient background, very round cards with a shadow, lilac buttons and bars](../images/theme-amethyst.png)
+
+### Arctic
+![The demo board in the Arctic theme: blue-grey background, widely spaced cards with a thin border, ice-blue bars](../images/theme-arctic.png)
+
+### Deep Sea
+![The demo board in the Deep Sea theme: navy gradient background, very round cards, turquoise outlined buttons and bars](../images/theme-deep-sea.png)
+
+### Ember
+![The demo board in the Ember theme: warm dark brown background, cards with a shadow, serif text, orange buttons and bars](../images/theme-ember.png)
+
+### Forest
+![The demo board in the Forest theme: dark green background, very round cards with a thin border, leaf-green bars](../images/theme-forest.png)
+
+### Mint
+![The demo board in the Mint theme: pale green background, widely spaced very round white cards with a shadow, green bars](../images/theme-mint.png)
+
+### Paper
+![The demo board in the Paper theme: sepia background, square cream cards with a thin border, serif text, brown outlined buttons](../images/theme-paper.png)
+
+### Rose
+![The demo board in the Rose theme: pale pink gradient background, very round white cards with a shadow, raspberry buttons and bars](../images/theme-rose.png)
+
+### Synthwave
+![The demo board in the Synthwave theme: dark violet gradient background, square cards with a thin border, neon pink outlined buttons](../images/theme-synthwave.png)
+
+### Terminal
+![The demo board in the Terminal theme: black background, square cards with a thin green border, monospace text, bright green outlined buttons](../images/theme-terminal.png)
 
 ## Colours
 A theme sets any of these eleven colours, separately for the light and the dark scheme. A colour it leaves out keeps NaviDock's default.
@@ -37,13 +90,30 @@ A theme sets any of these eleven colours, separately for the light and the dark 
 
 Keep enough contrast between `fg` and `bg`/`cardBg`, and between `accentFg` and `accent`: aim for at least 4.5:1, the [WCAG AA](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) level for text.
 
+## Style
+The style is the shape of the interface. It is the same in the light and the dark scheme. Each option takes one of a few fixed words; the first one is NaviDock's default.
+
+| Key | Name in the dialog | Values | Changes |
+|---|---|---|---|
+| `corners` | Corners | `rounded`, `square`, `round` | how round the corners of cards, dialogs, buttons and fields are |
+| `cards` | Cards | `flat`, `outline`, `raised` | nothing, a thin border or a shadow around each card |
+| `buttons` | Buttons | `solid`, `outline`, `soft` | accent buttons and the current board: filled, only a border, or a light tint |
+| `density` | Spacing | `normal`, `compact`, `roomy` | the space between cards and sections; `roomy` also makes rows taller |
+| `font` | Font | `sans`, `serif`, `mono` | the font family, taken from each visitor's device |
+| `background` | Background | `plain`, `gradient` | the page behind the cards: the background colour, or a gradient from it towards the accent colour |
+
 ## Creating a theme
 A theme file is a small JSON document:
 
 ```json
 {
-  "navidockTheme": 1,
+  "navidockTheme": 2,
   "mode": "dark",
+  "style": {
+    "corners": "round",
+    "cards": "raised",
+    "font": "serif"
+  },
   "light": {
     "accent": "#7c3aed"
   },
@@ -63,16 +133,17 @@ A theme file is a small JSON document:
 
 The rules, all checked on import:
 
-- `navidockTheme` is required and must be `1` (the version of the format).
+- `navidockTheme` is required: the version of the format. Use `2`. Version `1` is the older format without `style`; it still imports, and it is the only one that NaviDock versions without style options accept.
 - `mode` is optional: `"light"` or `"dark"` forces that scheme; leave it out to follow each visitor's device.
+- `style` is optional and holds any of the [style options](#style), each with one of its listed words.
 - `light` and `dark` are optional; each holds any of the [colour keys](#colours).
 - Every colour is written `#rrggbb` (six hex digits). Names (`red`), short forms (`#fff`), `rgb()`, transparency and anything else are refused.
 - **No other keys** are allowed, not even a name or an author: put those in the repository or page that hosts the file.
 - At most 64 KiB.
 
-A theme carries colours only, never CSS. To pass on CSS as well, publish it next to the theme and ask people to paste it into [Custom CSS](#custom-css).
+A theme carries colours and style words only, never CSS. To pass on CSS as well, publish it next to the theme and ask people to paste it into [Custom CSS](#custom-css).
 
-The easiest way to build one: pick the colours in the theme dialog with the live preview, then copy each value into the file (your browser's colour picker shows the `#rrggbb` code, in some browsers after switching it to HEX). Leave out the colours you did not change.
+The easiest way to build one: start from a [ready-made theme](#ready-made-themes), or pick the style and the colours in the theme dialog with the live preview, then copy each value into the file (your browser's colour picker shows the `#rrggbb` code, in some browsers after switching it to HEX). Leave out the colours and style options you did not change.
 
 ### Publishing a theme
 Put the file anywhere NaviDock can download it with a plain `GET` that answers `200` with the JSON:
@@ -88,7 +159,7 @@ A page that shows the file (like GitHub's normal file view) is not the file itse
 2. Paste the theme's address and choose **Import**. The colours appear in the preview; nothing is stored yet.
 3. Adjust any colour if you like, then **Apply** and **Save**.
 
-Importing replaces the whole theme (mode and both palettes) with the file's. When login is on, only a signed-in user can import.
+Importing replaces the whole theme (mode, style and both palettes) with the file's. When login is on, only a signed-in user can import.
 
 How the download works, for the curious or the cautious: the NaviDock server downloads the file once, with a 10-second limit and at most 3 redirects. Link-local and cloud-metadata addresses are refused, and so is a public address that redirects into your own network. The dashboard never loads anything from the theme's address afterwards: the colours are copied into your dashboard.
 
@@ -103,17 +174,17 @@ The CSS is served by NaviDock itself under the page's Content-Security-Policy, s
 - `@import` of other stylesheets and fonts from other sites are blocked: use fonts installed on the visitor's device;
 - background images from other sites load only while **Load icons from other sites** is on (see [Icons and privacy](dashboards.md#icons-and-privacy)).
 
-The safest thing to change is the colour variables, which the theme sets too: `--bg`, `--fg`, `--muted`, `--border`, `--card-bg`, `--card-bg-hover`, `--icon-bg`, `--accent`, `--accent-fg`, `--danger` and `--ok`. Some examples:
+The safest thing to change is the colour variables, which the theme sets too: `--bg`, `--fg`, `--muted`, `--border`, `--card-bg`, `--card-bg-hover`, `--icon-bg`, `--accent`, `--accent-fg`, `--danger` and `--ok`. The [style options](#style) set variables too: `--radius-lg`, `--radius-md`, `--radius-sm` and `--radius-xs` (corners), `--card-shadow`, `--btn-bg`, `--btn-fg` and `--btn-border` (accent buttons), `--gap` and `--gap-lg` (space between cards and between sections), `--row-h`, `--font` and `--page-bg`. Some examples:
 
 ```css
 /* A system font for the whole page */
-body {
-  font-family: "Inter", system-ui, sans-serif;
+:root {
+  --font: "Inter", system-ui, sans-serif;
 }
 
 /* A background picture, darkened so text stays readable */
-body {
-  background:
+:root {
+  --page-bg:
     linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55)),
     url("https://example.com/wallpaper.jpg") center / cover fixed;
 }

@@ -75,5 +75,64 @@
 		"theme": { "light": { "shadow": "#000000" } },
 		"problems": { "light.shadow": "unknown_field" }
 	},
-	{ "name": "unknown key", "theme": { "font": "x" }, "problems": { "font": "unknown_field" } }
+	{ "name": "unknown key", "theme": { "font": "x" }, "problems": { "font": "unknown_field" } },
+	{
+		"name": "valid style",
+		"theme": {
+			"style": {
+				"corners": "square",
+				"cards": "raised",
+				"buttons": "outline",
+				"density": "compact",
+				"font": "mono",
+				"background": "gradient"
+			}
+		},
+		"problems": {}
+	},
+	{
+		"name": "style defaults by name",
+		"theme": {
+			"style": {
+				"corners": "rounded",
+				"cards": "flat",
+				"buttons": "solid",
+				"density": "normal",
+				"font": "sans",
+				"background": "plain"
+			}
+		},
+		"problems": {}
+	},
+	{
+		"name": "empty style value means default",
+		"theme": { "style": { "font": "" } },
+		"problems": {}
+	},
+	{ "name": "null style is ignored", "theme": { "style": null }, "problems": {} },
+	{
+		"name": "style value of another option",
+		"theme": { "style": { "corners": "mono" } },
+		"problems": { "style.corners": "invalid_format" }
+	},
+	{
+		"name": "style wrong case",
+		"theme": { "style": { "cards": "Raised" } },
+		"problems": { "style.cards": "invalid_format" }
+	},
+	{
+		"name": "style is not css",
+		"theme": { "style": { "font": "Comic Sans, cursive" } },
+		"problems": { "style.font": "invalid_format" }
+	},
+	{
+		"name": "style injection",
+		"theme": { "style": { "background": "gradient;x:y" } },
+		"problems": { "style.background": "invalid_format" }
+	},
+	{
+		"name": "unknown style option",
+		"theme": { "style": { "shadow": "big" } },
+		"problems": { "style.shadow": "unknown_field" }
+	}
 ]
