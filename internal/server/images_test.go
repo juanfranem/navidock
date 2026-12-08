@@ -291,3 +291,68 @@ func TestImageRoutePageCSPUnchanged(t *testing.T) {
 		t.Errorf("CSP %q", csp)
 	}
 }
+
+// camRequired is camFake whose connection needs a secret.
+type camRequired struct{ camFake }
+
+func (c camRequired) Manifest() integration.Manifest {
+	m := c.camFake.Manifest()
+	s := *m.Connection.Secret
+	s.Optional = false
+	m.Connection.Secret = &s
+	return m
+}
+
+// AC4: a card that cannot be fetched gets 409 with its index code, and
+// nothing reaches the upstream.
+func TestImageRouteCardCodes(t *testing.T) {
+	var hits atomic.Int32
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write(testJPEG)
+	}))
+	defer up.Close()
+	// Saved while no integration is installed, so the stored options are
+	// not checked (as for a plugin card); the registry arrives afterwards.
+	cat := integration.NewCatalog(nil)
+	store, err := config.Load(t.TempDir(), config.WithIntegrations(cat))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := config.Decode(strings.NewReader(fmt.Sprintf(`{"version":%d,"connections":[`+
+		`{"id":"k1","integration":"cam","name":"NVR","options":{"url":%q}}],`+
+		`"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":2,"cards":[`+
+		`{"id":"snap","type":"cam.snap","w":2,"h":2,"options":{"connection":"k1","camera":"front"}},`+
+		`{"id":"bad","type":"cam.snap","w":2,"h":2,"options":{"connection":"k1","camera":"front","bogus":1}}]}]}]}`, config.CurrentVersion, up.URL)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, etag := store.Get()
+	if _, _, err = store.Replace(etag, doc); err != nil {
+		t.Fatal(err)
+	}
+	reg, err := integration.NewRegistry(camRequired{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat.Swap(reg)
+	sec := secrets.NewMemory()
+	fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t", Secrets: sec})
+	h := New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher, Secrets: sec})
+	for path, code := range map[string]string{
+		"/api/cards/snap/image?target=front": integration.CodeMissingSecret,
+		"/api/cards/bad/image?target=front":  integration.CodeInvalidOptions,
+	} {
+		res := do(t, h, http.MethodGet, path)
+		var body struct {
+			Error string `json:"error"`
+		}
+		_ = json.Unmarshal(res.Body.Bytes(), &body)
+		if res.Code != http.StatusConflict || body.Error != code {
+			t.Errorf("%s: got %d %q, want 409 %q", path, res.Code, body.Error, code)
+		}
+	}
+	if n := hits.Load(); n != 0 {
+		t.Errorf("%d upstream requests", n)
+	}
+}
