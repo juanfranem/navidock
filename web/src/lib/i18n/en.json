@@ -361,6 +361,7 @@
 	"actions.restart": "Restart",
 	"actions.confirm.stop": "Stop {name}?",
 	"actions.confirm.restart": "Restart {name}?",
+	"actions.cancel": "Cancel",
 	"actions.label": "{action} {name}",
 	"actions.error.rate_limited": "Too fast, try again in a second",
 	"actions.error.action_not_allowed": "This action is not allowed",

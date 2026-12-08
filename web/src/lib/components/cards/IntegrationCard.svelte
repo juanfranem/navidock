@@ -240,7 +240,15 @@
 				{:else if card.variant === 'stat' && stat}
 					<StatView {stat} />
 				{:else if status && !empty}
-					<StatusView {status} {title} />
+					<StatusView
+						{status}
+						{title}
+						{actions}
+						{busy}
+						{rowError}
+						disabled={busy !== null || coolingDown}
+						onAction={act}
+					/>
 				{:else if entities}
 					<EntitiesView
 						{entities}
