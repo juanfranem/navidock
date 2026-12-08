@@ -115,6 +115,12 @@ func camServer(t *testing.T, upstream string, gate Gate) http.Handler {
 // camServerWith is camServer with a given fake, also returning the fetcher.
 func camServerWith(t *testing.T, cam camFake, upstream string, gate Gate) (http.Handler, *integration.Fetcher) {
 	t.Helper()
+	return camServerAt(t, cam, upstream, gate, nil)
+}
+
+// camServerAt is camServerWith with the fetcher's clock (nil: real time).
+func camServerAt(t *testing.T, cam camFake, upstream string, gate Gate, now func() time.Time) (http.Handler, *integration.Fetcher) {
+	t.Helper()
 	reg, err := integration.NewRegistry(cam)
 	if err != nil {
 		t.Fatal(err)
@@ -138,7 +144,7 @@ func camServerWith(t *testing.T, cam camFake, upstream string, gate Gate) (http.
 		t.Fatal(err)
 	}
 	sec := secrets.NewMemory()
-	fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t", Secrets: sec})
+	fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t", Secrets: sec, Now: now})
 	return New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher, Secrets: sec, Gate: gate}), fetcher
 }
 
@@ -199,6 +205,55 @@ func TestImageRouteServesTheImage(t *testing.T) {
 	}
 	if res := do(t, h, http.MethodGet, "/api/cards/evts/image?target=evt-1"); res.Code != http.StatusOK || res.Header().Get("Content-Type") != "image/jpeg" {
 		t.Errorf("after a value: status %d %s", res.Code, res.Body)
+	}
+}
+
+// M6e AC2: live=1 asks for a frame fetched < 2 s ago (ADR 0048); any other
+// value, or none, keeps the 5 s cache.
+func TestImageRouteLive(t *testing.T) {
+	var n atomic.Int32
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		n.Add(1)
+		_, _ = w.Write(testJPEG)
+	}))
+	defer up.Close()
+	var mu sync.Mutex
+	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+	clock := func() time.Time { mu.Lock(); defer mu.Unlock(); return now }
+	advance := func(d time.Duration) { mu.Lock(); defer mu.Unlock(); now = now.Add(d) }
+	h, _ := camServerAt(t, camFake{}, up.URL, &fakeGate{}, clock)
+	steps := []struct {
+		advance time.Duration
+		query   string
+		want    int32
+	}{
+		{0, "", 1},
+		{3 * time.Second, "&v=1", 1},
+		{0, "&live=1&v=2", 2},
+		{time.Second, "&live=1&v=3", 2},
+		{2 * time.Second, "&live=yes", 2},
+		{0, "&live=true&v=4", 2},
+		{0, "&live=1&v=5", 3},
+	}
+	for i, st := range steps {
+		advance(st.advance)
+		res := getWith(t, h, "/api/cards/snap/image?target=front"+st.query, map[string]string{"Sec-Fetch-Site": "same-origin"})
+		if res.Code != http.StatusOK || res.Header().Get("Content-Type") != "image/jpeg" || res.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("step %d: status %d %q", i, res.Code, res.Body)
+		}
+		if got := n.Load(); got != st.want {
+			t.Fatalf("step %d (%s): %d upstream requests, want %d", i, st.query, got, st.want)
+		}
+	}
+	// Live requests are refused like any other: cross-site, unknown target.
+	if res := getWith(t, h, "/api/cards/snap/image?target=front&live=1", map[string]string{"Sec-Fetch-Site": "cross-site"}); res.Code != http.StatusForbidden {
+		t.Errorf("cross-site live: %d", res.Code)
+	}
+	if res := getWith(t, h, "/api/cards/snap/image?target=back&live=1", nil); res.Code != http.StatusNotFound {
+		t.Errorf("other camera live: %d", res.Code)
+	}
+	if n.Load() != 3 {
+		t.Errorf("refusals reached upstream: %d", n.Load())
 	}
 }
 

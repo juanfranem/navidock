@@ -13,8 +13,9 @@ const maxImageTarget = 128
 // imageHandler serves GET /api/cards/{cardId}/image?target=<t> (ADR 0047,
 // ADR 0033 Q5 = A, Q6 = A): the image of one target of a saved card, fetched
 // by the card's integration connection and checked by the fetcher. It is
-// registered write class (Q7 = B), so guests never reach it. Other query
-// parameters (the UI's "v") are ignored.
+// registered write class (Q7 = B), so guests never reach it. live=1 (the
+// live camera view, ADR 0048) asks for a frame fetched less than 2 s ago;
+// other query parameters (the UI's "v") are ignored.
 func imageHandler(cards *cardIndex, fetcher *integration.Fetcher) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -44,7 +45,11 @@ func imageHandler(cards *cardIndex, fetcher *integration.Fetcher) http.HandlerFu
 			writeError(w, http.StatusConflict, c.code, nil)
 			return
 		}
-		img, info := fetcher.Image(r.Context(), reg, c.card, target)
+		image := fetcher.Image
+		if r.URL.Query().Get("live") == "1" {
+			image = fetcher.LiveImage
+		}
+		img, info := image(r.Context(), reg, c.card, target)
 		if info != nil {
 			switch info.Code {
 			case integration.CodeNotFound:
