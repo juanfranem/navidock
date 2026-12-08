@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration/builtin"
 )
 
@@ -20,15 +21,17 @@ const maxCardImageBytes = 60 * 1024
 type cardDoc struct {
 	typ  string
 	keys []string
+	// host cards (ADR 0058) have no integration section to link to.
+	host bool
 }
 
-// linkOptionKeys are the options of the link card (config.LinkOptions); it is
-// not an integration, so its keys are not in a manifest.
-var linkOptionKeys = []string{"label", "url", "icon", "newTab", "status", "insecureTls"}
-
-// builtinCardDocs lists the link card and every built-in integration card.
+// builtinCardDocs lists every host card type (config.HostCardTypes, ADR 0058)
+// and every built-in integration card.
 func builtinCardDocs() []cardDoc {
-	cards := []cardDoc{{typ: "link", keys: linkOptionKeys}}
+	var cards []cardDoc
+	for _, h := range config.HostCardTypes() {
+		cards = append(cards, cardDoc{typ: h.Type, keys: h.OptionKeys, host: true})
+	}
 	for _, in := range builtin.All() {
 		for _, c := range in.Manifest().Cards {
 			d := cardDoc{typ: c.Type}
@@ -84,7 +87,7 @@ func cardProblems(root, page string, cards []cardDoc) []string {
 		if !strings.Contains(section, "](../images/cards/"+c.typ+".png)") {
 			problems = append(problems, fmt.Sprintf("the `%s` section does not show ../images/cards/%s.png", c.typ, c.typ))
 		}
-		if c.typ != "link" && !strings.Contains(section, "](integrations.md#") {
+		if !c.host && !strings.Contains(section, "](integrations.md#") {
 			problems = append(problems, fmt.Sprintf("the `%s` section does not link to its section of integrations.md", c.typ))
 		}
 		for _, k := range c.keys {
@@ -125,19 +128,22 @@ func TestCardProblems(t *testing.T) {
 	write("docs/images/cards/nokey.x.png", 10)
 	write("docs/images/cards/noshow.x.png", 10)
 	write("docs/images/cards/old.x.png", 10)
+	write("docs/images/cards/host.png", 10)
 	write("docs/images/cards/notes.txt", 10)
 	write("docs/images/cards/.gitkeep", 0)
 	page := "# Cards\n\n" +
 		"## `ok.x`\n\n![A](../images/cards/ok.x.png)\n\n[Setup](integrations.md#ok) `a` `b`\n\n" +
 		"## `big.x`\n\n![A](../images/cards/big.x.png)\n\n[Setup](integrations.md#big) `a`\n\n" +
 		"## `nokey.x`\n\n![A](../images/cards/nokey.x.png)\n\n[Setup](integrations.md#nokey) `a`\n\n" +
-		"## `noshow.x`\n\n[Setup](integrations.md#noshow) `a`\n\n"
+		"## `noshow.x`\n\n[Setup](integrations.md#noshow) `a`\n\n" +
+		"## `host`\n\n![A](../images/cards/host.png)\n\n`a`\n\n"
 	cards := []cardDoc{
-		{"ok.x", []string{"a", "b"}},
-		{"big.x", []string{"a"}},
-		{"nokey.x", []string{"a", "b"}},
-		{"noshow.x", []string{"a"}},
-		{"nopage.x", nil},
+		{typ: "ok.x", keys: []string{"a", "b"}},
+		{typ: "big.x", keys: []string{"a"}},
+		{typ: "nokey.x", keys: []string{"a", "b"}},
+		{typ: "noshow.x", keys: []string{"a"}},
+		{typ: "nopage.x"},
+		{typ: "host", keys: []string{"a"}, host: true}, // no integrations.md link needed
 	}
 	got := cardProblems(root, page, cards)
 	want := []string{
