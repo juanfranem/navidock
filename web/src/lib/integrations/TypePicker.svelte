@@ -27,7 +27,11 @@
 	});
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="type-picker-title" oncancel={onclose}>
+<dialog
+	bind:this={dialog}
+	aria-labelledby="type-picker-title"
+	oncancel={(e) => e.target === e.currentTarget && onclose()}
+>
 	<h2 id="type-picker-title">{$t('edit.pickType')}</h2>
 	<ul>
 		<li>
