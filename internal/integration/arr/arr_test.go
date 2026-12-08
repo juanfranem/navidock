@@ -225,13 +225,15 @@ func dataOf[T any](t *testing.T, v integration.Value) T {
 	return d
 }
 
-// roundTrip checks that CheckValue keeps v as it is, except for what the
-// test expects it to clean.
+// roundTrip checks that CheckValue keeps v exactly as it is (AC7).
 func roundTrip(t *testing.T, view string, v integration.Value) integration.Value {
 	t.Helper()
 	got, err := integration.CheckValue(view, true, v)
 	if err != nil {
 		t.Fatalf("CheckValue: %v", err)
+	}
+	if string(got.Data) != string(v.Data) || !reflect.DeepEqual(got.Stat, v.Stat) {
+		t.Fatalf("CheckValue changed the value:\nbefore %s %+v\nafter  %s %+v", v.Data, v.Stat, got.Data, got.Stat)
 	}
 	return got
 }

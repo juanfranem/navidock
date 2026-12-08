@@ -51,7 +51,8 @@ func parseHealth(body []byte) (ListData, int, error) {
 	issues := 0
 	for _, h := range *checks {
 		kind := strings.ToLower(h.Type)
-		if kind == "ok" || strings.TrimSpace(h.Message) == "" {
+		msg := strings.TrimSpace(h.Message)
+		if kind == "ok" || msg == "" {
 			continue
 		}
 		level := healthLevels[kind]
@@ -59,7 +60,12 @@ func parseHealth(body []byte) (ListData, int, error) {
 			issues++
 		}
 		if len(out.Items) < maxItems {
-			out.Items = append(out.Items, ListItem{Title: h.Message, URL: h.WikiURL, Level: level})
+			it := ListItem{Title: msg, Level: level}
+			// Only http(s) links, so the value is what CheckValue keeps.
+			if integration.IsWebURL(h.WikiURL) {
+				it.URL = h.WikiURL
+			}
+			out.Items = append(out.Items, it)
 		}
 	}
 	return out, issues, nil

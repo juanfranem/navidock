@@ -139,6 +139,19 @@ func direct(t *testing.T, c integration.Card) (integration.Value, error) {
 	return New().Fetch(context.Background(), c, integration.Env{HTTP: hc, Now: func() time.Time { return now }})
 }
 
+// sameAsChecked asserts that what Fetch returns for c is exactly the value
+// the host kept after CheckValue (AC7).
+func sameAsChecked(t *testing.T, c integration.Card, checked *integration.Value) {
+	t.Helper()
+	v, err := direct(t, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(v.Data) != string(checked.Data) || !reflect.DeepEqual(v.Stat, checked.Stat) {
+		t.Fatalf("Fetch %s %+v\nchecked %s %+v", v.Data, v.Stat, checked.Data, checked.Stat)
+	}
+}
+
 type withKey struct{ base http.RoundTripper }
 
 func (k withKey) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -296,6 +309,7 @@ func TestCalendar(t *testing.T) {
 	if !reflect.DeepEqual(d.Items, want) {
 		t.Fatalf("items =\n%+v\nwant\n%+v", d.Items, want)
 	}
+	sameAsChecked(t, card(t, "sonarr.calendar", u.srv.URL, `{"connection":"c1","days":5,"limit":3}`), r.Value)
 
 	// Defaults: 7 days, 10 items; the TBA episode has no air time.
 	v, err := direct(t, card(t, "sonarr.calendar", u.srv.URL, `{"connection":"c1"}`))
@@ -305,7 +319,7 @@ func TestCalendar(t *testing.T) {
 	if n := strings.Count(string(v.Data), `"title"`); n != 4 {
 		t.Fatalf("items = %s; want 4", v.Data)
 	}
-	if last := u.requests()[1].query.Get("end"); last != "2026-12-15T10:30:00Z" {
+	if last := u.requests()[2].query.Get("end"); last != "2026-12-15T10:30:00Z" {
 		t.Fatalf("default end = %s", last)
 	}
 }
@@ -330,6 +344,7 @@ func TestHealth(t *testing.T) {
 	if !reflect.DeepEqual(levels, []string{"warning", "info", "error", ""}) {
 		t.Fatalf("levels = %v (items %+v)", levels, d.Items)
 	}
+	sameAsChecked(t, card(t, "sonarr.health", u.srv.URL, `{"connection":"c1"}`), r.Value)
 	if u.requests()[0].path != "/api/v3/health" {
 		t.Fatalf("requests = %+v", u.requests())
 	}
