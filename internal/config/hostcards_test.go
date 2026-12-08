@@ -22,6 +22,15 @@ func hostDoc(typ, variant, options string) Document {
 	return doc
 }
 
+// bookmarksJSON is a bookmarks options object with n valid links.
+func bookmarksJSON(n int) string {
+	links := make([]string, n)
+	for i := range links {
+		links[i] = fmt.Sprintf(`{"label":"L%d","url":"http://l%d.lan"}`, i, i)
+	}
+	return `{"links":[` + strings.Join(links, ",") + `]}`
+}
+
 func TestHostCardOptions(t *testing.T) {
 	long := func(n int) string { return strings.Repeat("a", n) }
 	tests := []struct {
@@ -52,6 +61,27 @@ func TestHostCardOptions(t *testing.T) {
 		{"note title 61 runes", "note", "", `{"title":"` + long(61) + `","text":"x"}`, map[string]string{"title": CodeTooLong}},
 		{"note unknown field", "note", "", `{"text":"x","html":"<b>"}`, map[string]string{"": CodeUnknownField}},
 		{"note stat variant", "note", "stat", `{"text":"x"}`, map[string]string{"variant": CodeInvalidFormat}},
+		{"bookmarks ok", "bookmarks", "", `{"title":"Media","links":[{"label":"Jellyfin","url":"https://jf.lan","icon":"🎬"}]}`, nil},
+		{"bookmarks no title", "bookmarks", "", `{"links":[{"label":"A","url":"http://a.lan"}]}`, nil},
+		{"bookmarks no links", "bookmarks", "", `{}`, map[string]string{"links": CodeRequired}},
+		{"bookmarks empty links", "bookmarks", "", `{"links":[]}`, map[string]string{"links": CodeRequired}},
+		{"bookmarks 20 links", "bookmarks", "", bookmarksJSON(20), nil},
+		{"bookmarks 21 links", "bookmarks", "", bookmarksJSON(21), map[string]string{"links": CodeTooMany}},
+		{"bookmarks title 61", "bookmarks", "", `{"title":"` + long(61) + `","links":[{"label":"A","url":"http://a.lan"}]}`, map[string]string{"title": CodeTooLong}},
+		{"bookmarks label required", "bookmarks", "", `{"links":[{"label":" ","url":"http://a.lan"}]}`, map[string]string{"links[0].label": CodeRequired}},
+		{"bookmarks label 60 runes", "bookmarks", "", `{"links":[{"label":"` + strings.Repeat("é", 60) + `","url":"http://a.lan"}]}`, nil},
+		{"bookmarks label 61 runes", "bookmarks", "", `{"links":[{"label":"` + strings.Repeat("é", 61) + `","url":"http://a.lan"}]}`, map[string]string{"links[0].label": CodeTooLong}},
+		{"bookmarks url required", "bookmarks", "", `{"links":[{"label":"A","url":""}]}`, map[string]string{"links[0].url": CodeRequired}},
+		{"bookmarks javascript url", "bookmarks", "", `{"links":[{"label":"A","url":"http://a"},{"label":"B","url":"http://b"},{"label":"C","url":"javascript:alert(1)"}]}`, map[string]string{"links[2].url": CodeInvalidURL}},
+		{"bookmarks url too long", "bookmarks", "", `{"links":[{"label":"A","url":"http://a.lan/` + long(2048) + `"}]}`, map[string]string{"links[0].url": CodeTooLong}},
+		{"bookmarks icon emoji", "bookmarks", "", `{"links":[{"label":"A","url":"http://a","icon":"x"}]}`, nil},
+		{"bookmarks icon image", "bookmarks", "", `{"links":[{"label":"A","url":"http://a","icon":"https://a/i.png"}]}`, nil},
+		{"bookmarks icon scheme", "bookmarks", "", `{"links":[{"label":"A","url":"http://a","icon":"data:image/png;base64,AA"}]}`, map[string]string{"links[0].icon": CodeInvalidURL}},
+		{"bookmarks icon 33 bytes", "bookmarks", "", `{"links":[{"label":"A","url":"http://a","icon":"` + long(33) + `"}]}`, map[string]string{"links[0].icon": CodeTooLong}},
+		{"bookmarks two bad rows", "bookmarks", "", `{"links":[{"label":"","url":"http://a"},{"label":"B","url":"ftp://b"}]}`, map[string]string{"links[0].label": CodeRequired, "links[1].url": CodeInvalidURL}},
+		{"bookmarks unknown field", "bookmarks", "", `{"links":[{"label":"A","url":"http://a"}],"x":1}`, map[string]string{"": CodeUnknownField}},
+		{"bookmarks unknown link field", "bookmarks", "", `{"links":[{"label":"A","url":"http://a","newTab":true}]}`, map[string]string{"": CodeUnknownField}},
+		{"bookmarks tile variant", "bookmarks", "tile", `{"links":[{"label":"A","url":"http://a"}]}`, map[string]string{"variant": CodeInvalidFormat}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -78,7 +108,7 @@ func TestHostCardCanonical(t *testing.T) {
 		{"clock", `{"hour":"12","showDate":false,"showSeconds":true,"label":"X"}`, `{"hour":"12","showDate":false,"showSeconds":true,"label":"X"}`},
 		{"clock", `null`, `{}`},
 		{"note", `{"text":"a\nb","title":"T"}`, `{"title":"T","text":"a\nb"}`},
-	}
+		{"bookmarks", `{"links":[{"icon":"x","url":"http://a","label":"A"},{"label":"B","url":"http://b"}],"title":"T"}`, `{"title":"T","links":[{"label":"A","url":"http://a","icon":"x"},{"label":"B","url":"http://b"}]}`}}
 	for _, tt := range tests {
 		got, err := cardTypes[tt.typ].canonical(json.RawMessage(tt.in))
 		if err != nil || string(got) != tt.want {
@@ -94,13 +124,15 @@ func TestHostCardTypes(t *testing.T) {
 		got[h.Type] = h.OptionKeys
 		order = append(order, h.Type)
 	}
-	if !slices.Equal(order, []string{"clock", "link", "note"}) {
+	if !slices.Equal(order, []string{"bookmarks", "clock", "link", "note"}) {
 		t.Errorf("types = %v", order)
 	}
 	want := map[string][]string{
 		"link":  {"label", "url", "icon", "newTab", "status", "insecureTls"},
 		"clock": {"timeZone", "hour", "showDate", "showSeconds", "label"},
 		"note":  {"title", "text"},
+
+		"bookmarks": {"title", "links"},
 	}
 	for typ, keys := range want {
 		if !slices.Equal(got[typ], keys) {

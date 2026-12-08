@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"regexp"
 	"slices"
@@ -103,6 +104,58 @@ func validateNote(raw json.RawMessage, path string) []Problem {
 
 func canonicalNote(raw json.RawMessage) (json.RawMessage, error) {
 	var o NoteOptions
+	if len(raw) > 0 && string(raw) != "null" {
+		if err := json.Unmarshal(raw, &o); err != nil {
+			return nil, err
+		}
+	}
+	return json.Marshal(o)
+}
+
+// Limits of the bookmarks card (M11b).
+const (
+	MaxBookmarks     = 20
+	MaxBookmarkLabel = 60
+)
+
+// Bookmark is one link of a "bookmarks" card; its URL and icon follow the
+// rules of the link card.
+type Bookmark struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+	Icon  string `json:"icon,omitempty"`
+}
+
+// BookmarksOptions are the options of a "bookmarks" card.
+type BookmarksOptions struct {
+	Title string     `json:"title,omitempty"`
+	Links []Bookmark `json:"links"`
+}
+
+func validateBookmarks(raw json.RawMessage, path string) []Problem {
+	var o BookmarksOptions
+	if p := decodeOptions(raw, path, &o); p != nil {
+		return p
+	}
+	v := validator{}
+	v.text(path+".title", o.Title, false, MaxCardTitle)
+	switch {
+	case len(o.Links) == 0:
+		v.add(path+".links", CodeRequired)
+	case len(o.Links) > MaxBookmarks:
+		v.add(path+".links", CodeTooMany)
+	}
+	for i, l := range o.Links {
+		lp := fmt.Sprintf("%s.links[%d]", path, i)
+		v.text(lp+".label", l.Label, true, MaxBookmarkLabel)
+		v.linkURL(lp+".url", l.URL)
+		v.linkIcon(lp+".icon", l.Icon)
+	}
+	return v.problems
+}
+
+func canonicalBookmarks(raw json.RawMessage) (json.RawMessage, error) {
+	var o BookmarksOptions
 	if len(raw) > 0 && string(raw) != "null" {
 		if err := json.Unmarshal(raw, &o); err != nil {
 			return nil, err
