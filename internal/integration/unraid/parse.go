@@ -12,12 +12,8 @@ import (
 // arrayData is the part of the array query's answer this package reads
 // (schema: UnraidArray, ArrayDisk, ArrayCapacity, InfoOs).
 type arrayData struct {
-	Array *array `json:"array"`
-	Info  *struct {
-		OS *struct {
-			Hostname string `json:"hostname"`
-		} `json:"os"`
-	} `json:"info"`
+	Array *array    `json:"array"`
+	Info  *hostInfo `json:"info"`
 }
 
 type array struct {

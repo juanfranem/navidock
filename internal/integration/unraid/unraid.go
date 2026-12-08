@@ -153,11 +153,7 @@ func (Unraid) Fetch(ctx context.Context, card integration.Card, env integration.
 	if err := query(ctx, env, base, arrayQuery, &data, func() bool { return data.Array != nil }); err != nil {
 		return integration.Value{}, err
 	}
-	host := base.Hostname()
-	if data.Info != nil && data.Info.OS != nil && strings.TrimSpace(data.Info.OS.Hostname) != "" {
-		host = data.Info.OS.Hostname
-	}
-	return arrayValue(*data.Array, host)
+	return arrayValue(*data.Array, hostname(data.Info, base))
 }
 
 // TestConnection implements integration.ConnectionTester: the cheapest
