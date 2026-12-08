@@ -1,0 +1,15 @@
+{
+  "data": {
+    "docker": {
+      "containers": [
+        { "names": ["/sonarr"], "state": "EXITED", "webUiUrl": "http://[IP]:[PORT:8989]/" },
+        { "names": ["/Plex-Media-Server"], "state": "RUNNING", "webUiUrl": "http://192.168.1.10:32400/web" },
+        { "names": ["/adguard"], "state": "PAUSED", "webUiUrl": "javascript:alert(1)" },
+        { "names": ["/nextcloud"], "state": "RUNNING", "webUiUrl": "https://[IP]:[PORT:443]/login" },
+        { "names": [], "state": "RUNNING", "webUiUrl": null },
+        { "names": ["/mariadb", "/db"], "state": "RESTARTING", "webUiUrl": "" }
+      ]
+    },
+    "info": { "os": { "hostname": "tower" } }
+  }
+}

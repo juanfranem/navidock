@@ -1,0 +1,13 @@
+{
+  "errors": [
+    {
+      "message": "Forbidden resource",
+      "path": ["info"],
+      "extensions": { "code": "FORBIDDEN" }
+    }
+  ],
+  "data": {
+    "docker": { "containers": [{ "names": ["/plex"], "state": "RUNNING", "webUiUrl": null }] },
+    "info": null
+  }
+}

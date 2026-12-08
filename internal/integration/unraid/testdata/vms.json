@@ -1,0 +1,15 @@
+{
+  "data": {
+    "vms": {
+      "domains": [
+        { "name": "Windows 11", "state": "RUNNING" },
+        { "name": "home-assistant", "state": "IDLE" },
+        { "name": "Ubuntu", "state": "SHUTOFF" },
+        { "name": null, "state": "RUNNING" },
+        { "name": "macOS", "state": "PMSUSPENDED" },
+        { "name": "debian-test", "state": "CRASHED" }
+      ]
+    },
+    "info": { "os": { "hostname": "tower" } }
+  }
+}
