@@ -1,4 +1,4 @@
-// Mirrors the config document schema v10 (docs/adr/0004, 0009, 0010, 0011, 0023, 0057). Kept by hand: the
+// Mirrors the config document schema v11 (docs/adr/0004, 0009, 0010, 0011, 0023, 0057, 0058). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
 import type { Theme } from '#lib/theme/tokens.js';
 
@@ -67,6 +67,24 @@ export interface LinkOptions {
 	status?: boolean;
 	/** Skip TLS certificate verification for that check. */
 	insecureTls?: boolean;
+}
+
+/** Options of a "clock" card (M11a, ADR 0058). */
+export interface ClockOptions {
+	/** IANA name; empty or absent = the viewer's own zone. */
+	timeZone?: string;
+	/** Absent = "auto", the language's habit. */
+	hour?: 'auto' | '12' | '24';
+	/** Absent = true. */
+	showDate?: boolean;
+	showSeconds?: boolean;
+	label?: string;
+}
+
+/** Options of a "note" card (M11a, ADR 0058): plain text. */
+export interface NoteOptions {
+	title?: string;
+	text: string;
 }
 
 /** One validation problem reported by the server (path + stable code). */

@@ -6,6 +6,7 @@
 	import type { ConnectionError } from '#lib/api/connections.js';
 	import { problemKey } from '#lib/config/errors.js';
 	import { newId } from '#lib/config/ids.js';
+	import { isHostType } from '#lib/config/hostTypes.js';
 	import { boardColumns } from '#lib/config/layout.js';
 	import { editMode, stopEditing } from '#lib/config/mode.svelte.js';
 	import { moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
@@ -23,6 +24,8 @@
 	import TypePicker from '#lib/integrations/TypePicker.svelte';
 	import BoardDialog from './BoardDialog.svelte';
 	import CardDialog from './CardDialog.svelte';
+	import ClockDialog from './ClockDialog.svelte';
+	import NoteDialog from './NoteDialog.svelte';
 	import { locate } from './paths.js';
 	import SectionDialog from './SectionDialog.svelte';
 	import LoginDialog from './LoginDialog.svelte';
@@ -33,7 +36,9 @@
 	import type {
 		BoardValue,
 		CardValue,
+		ClockValue,
 		IntegrationValue,
+		NoteValue,
 		LinkValue,
 		SectionValue
 	} from './types.js';
@@ -275,11 +280,10 @@
 		form = null;
 	}
 
-	/** Opens the form of a card, or "Add card": the type picker when there are integration types. */
+	/** Opens the form of a card, or "Add card": always the type picker (host cards, then integrations). */
 	function openCard(sectionId: string, card?: Card) {
 		if (!card) {
-			if (catalogState.entries.length > 0) form = { kind: 'picker', section: sectionId };
-			else newCard(sectionId, 'link');
+			form = { kind: 'picker', section: sectionId };
 			return;
 		}
 		if (!editable(card.type)) return;
@@ -297,30 +301,38 @@
 		};
 	}
 
-	/** Links, known types, and (once the catalog has loaded) types known to be missing. */
+	/** Host cards, known types, and (once the catalog has loaded) types known to be missing. */
 	const editable = (type: string) =>
-		type === 'link' || !!catalogState.lookup(type) || catalogState.missing(type);
+		isHostType(type) || !!catalogState.lookup(type) || catalogState.missing(type);
 
 	function newCard(sectionId: string, type: string) {
 		const spec = catalogState.lookup(type)?.spec;
 		const size = (n: number | undefined) => Math.min(Math.max(n ?? 1, 1), 4);
+		const host: Record<string, CardValue> = {
+			clock: { type: 'clock', options: {}, w: 2, h: 1, variant: 'compact' },
+			note: { type: 'note', options: { text: '' }, w: 2, h: 2, variant: 'compact' }
+		};
 		form = {
 			kind: 'card',
 			section: sectionId,
-			value: spec
-				? {
-						type,
-						options: defaultOptions(spec.fields),
-						w: size(spec.w),
-						h: size(spec.h),
-						variant: 'compact'
-					}
-				: { type: 'link', options: { label: '', url: '' }, w: 1, h: 1, variant: 'compact' }
+			value: Object.hasOwn(host, type)
+				? host[type]
+				: spec
+					? {
+							type,
+							options: defaultOptions(spec.fields),
+							w: size(spec.w),
+							h: size(spec.h),
+							variant: 'compact'
+						}
+					: { type: 'link', options: { label: '', url: '' }, w: 1, h: 1, variant: 'compact' }
 		};
 	}
 
 	/** The translated name of an integration card's type, or the type itself. */
 	function typeLabel(type: string): string {
+		if (type === 'clock') return $t('edit.typeClock');
+		if (type === 'note') return $t('edit.typeNote');
 		const e = catalogState.lookup(type);
 		return e ? integrationText(e.manifest, e.spec.labelKey, $locale) : type;
 	}
@@ -334,12 +346,14 @@
 		| null
 	>(null);
 
-	const cardLabel = (c: Card) =>
-		c.type === 'link'
-			? (c.options as Partial<LinkOptions>).label || c.id
-			: catalogState.lookup(c.type)
-				? typeLabel(c.type)
-				: c.id;
+	/** What names a card in edit mode: its own label or title, else its type. */
+	function cardLabel(c: Card): string {
+		const o = c.options as { label?: string; title?: string };
+		if (c.type === 'link') return o.label || c.id;
+		if (c.type === 'clock') return o.label || typeLabel(c.type);
+		if (c.type === 'note') return o.title || typeLabel(c.type);
+		return catalogState.lookup(c.type) ? typeLabel(c.type) : c.id;
+	}
 
 	function findCard(id: string): (CardPos & { card: Card }) | null {
 		for (const s of board?.sections ?? []) {
@@ -692,6 +706,8 @@
 							>
 								{#if card.type === 'link'}
 									<LinkFace options={card.options as LinkOptions} />
+								{:else if card.type === 'clock' || card.type === 'note'}
+									<span class="type-face" title={label} data-testid="host-face">{label}</span>
 								{:else}
 									<span
 										class="type-face"
@@ -750,8 +766,30 @@
 {:else if form?.kind === 'card'}
 	{@const f = form}
 	{@const inList = board?.sections.find((s) => s.id === f.section)?.layout === 'list'}
-	{@const entry = f.value.type === 'link' ? undefined : catalogState.lookup(f.value.type)}
-	{#if entry}
+	{@const entry = isHostType(f.value.type) ? undefined : catalogState.lookup(f.value.type)}
+	{#if f.value.type === 'clock'}
+		<ClockDialog
+			value={f.value as ClockValue}
+			isNew={!f.id}
+			{inList}
+			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
+			onclose={() => (form = null)}
+			ondelete={f.id
+				? () => deleteCard(f.id!, cardLabel({ ...f.value, id: f.id!, options: f.value.options }))
+				: undefined}
+		/>
+	{:else if f.value.type === 'note'}
+		<NoteDialog
+			value={f.value as NoteValue}
+			isNew={!f.id}
+			{inList}
+			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
+			onclose={() => (form = null)}
+			ondelete={f.id
+				? () => deleteCard(f.id!, cardLabel({ ...f.value, id: f.id!, options: f.value.options }))
+				: undefined}
+		/>
+	{:else if entry}
 		<IntegrationDialog
 			{entry}
 			value={f.value as IntegrationValue}

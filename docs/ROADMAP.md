@@ -65,7 +65,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M10b | Docs: card styles & views gallery for plugin authors | M10a | done |
 | M10c | Docs: one page per integration | M10a | todo |
 | M10d | Docs: example dashboards to import | M10a | todo |
-| M11a | Widgets: clock/date & note cards | M4c | doing |
+| M11a | Widgets: clock/date & note cards | M4c | done |
 | M11b | Widgets: bookmarks group card | M11a | todo |
 | M11c | Widgets: web search card 🔒 | M11a | blocked (needs maintainer) #110 |
 | M11d | Widgets: Open-Meteo forecast (no key) | M4f | done |
@@ -197,7 +197,7 @@ Today the integrations page is text only: no card has a screenshot. Screenshots 
 ## M11 — Widgets: cards that need no service
 The 12 security questions of M11–M14 are asked together in [#110](https://github.com/juanfranem/navidock/issues/110); the 🔒 milestones wait for it, the others do not.
 Today the only card without an integration is the link card.
-- **M11a — Clock/date & note**: a clock card (time zone, 12/24 h, date) and a plain-text note card; rendered in the browser, no fetch.
+- **M11a — Clock/date & note** ([spec](specs/m11a-clock-note.md), [ADR 0058](adr/0058-host-widget-cards.md), done): a clock card (time zone, 12/24 h, date) and a plain-text note card; rendered in the browser, no fetch.
 - **M11b — Bookmarks group**: several links in one card.
 - **M11c — Web search 🔒**: a search box that opens the chosen engine in the browser. Sends typed text to another site: which engines and whether custom URLs are allowed is a maintainer decision.
 - **M11d — Open-Meteo forecast** ([spec](specs/m11d-open-meteo.md), done): forecast for any place without a key (fixed origin, `forecast` view + `stat`); AEMET stays for Spain.

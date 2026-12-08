@@ -1,4 +1,10 @@
-import type { CardVariant, LinkOptions, SectionLayout } from '#lib/config/types.js';
+import type {
+	CardVariant,
+	ClockOptions,
+	LinkOptions,
+	NoteOptions,
+	SectionLayout
+} from '#lib/config/types.js';
 
 interface CardBase {
 	w: number;
@@ -12,6 +18,18 @@ export interface LinkValue extends CardBase {
 	options: LinkOptions;
 }
 
+/** What the clock card form edits. */
+export interface ClockValue extends CardBase {
+	type: 'clock';
+	options: ClockOptions;
+}
+
+/** What the note card form edits. */
+export interface NoteValue extends CardBase {
+	type: 'note';
+	options: NoteOptions;
+}
+
 /** What the integration card form edits: options as the card type's fields describe them. */
 export interface IntegrationValue extends CardBase {
 	type: string;
@@ -19,7 +37,7 @@ export interface IntegrationValue extends CardBase {
 }
 
 /** What a card form edits. */
-export type CardValue = LinkValue | IntegrationValue;
+export type CardValue = LinkValue | ClockValue | NoteValue | IntegrationValue;
 
 export interface SectionValue {
 	title: string;

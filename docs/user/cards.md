@@ -4,7 +4,7 @@ Every card type NaviDock can show, with a picture of it, what it is for and its 
 
 Options marked "required" must be filled in. A card's **Style**, **Width** and **Height** work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
 
-- Your own services: [`link`](#link)
+- Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms)
@@ -34,6 +34,31 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `newTab` | Open the address in a new browser tab | off |
 | `status` | Show a dot that says whether the service answers | off |
 | `insecureTls` | For the status check only: accept a self-signed certificate | off |
+
+## `clock`
+
+![A clock card: the label "Madrid", the time 11:00 in large digits and the date below it](../images/cards/clock.png)
+
+**Clock and date.** The time and, if you want, the date in any time zone. It needs no connection and no server: your browser draws it and keeps it current, once a second with seconds on and once a minute otherwise. See [Clock and note cards](dashboards.md#clock-and-note-cards).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `timeZone` | A time zone name such as `Europe/Madrid`; empty shows each viewer's own time zone | empty |
+| `hour` | `auto` follows the language, `12` or `24` forces the format | `auto` |
+| `showDate` | Show the weekday and date under the time | on |
+| `showSeconds` | Show the seconds | off |
+| `label` | A short name above the time, up to 60 characters | empty |
+
+## `note`
+
+![A note card: the title "Maintenance" and three lines of text](../images/cards/note.png)
+
+**Note.** A short text note. It needs no connection. The text is shown exactly as typed, with its line breaks; it is never read as HTML or links. A long note scrolls inside the card. See [Clock and note cards](dashboards.md#clock-and-note-cards).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `title` | A heading above the text, up to 60 characters | empty |
+| `text` | The note, up to 2000 characters | required |
 
 ## `news.feed`
 

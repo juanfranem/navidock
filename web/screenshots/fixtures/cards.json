@@ -9,6 +9,17 @@
 		},
 		"status": { "state": "up", "code": 200, "latencyMs": 3, "checkedAt": "@now" }
 	},
+	"clock": {
+		"h": 2,
+		"options": { "timeZone": "Europe/Madrid", "hour": "24", "label": "Madrid" }
+	},
+	"note": {
+		"h": 2,
+		"options": {
+			"title": "Maintenance",
+			"text": "Saturday: update the NAS.\nBack up the photos first.\nRouter password is in the safe."
+		}
+	},
 	"news.feed": {
 		"h": 4,
 		"options": { "sources": ["https://news.example.com/feed.xml"] },

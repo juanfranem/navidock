@@ -1,0 +1,92 @@
+[
+	{ "name": "clock empty", "type": "clock", "options": {}, "problems": {} },
+	{
+		"name": "clock full",
+		"type": "clock",
+		"options": {
+			"timeZone": "Europe/Madrid",
+			"hour": "24",
+			"showDate": false,
+			"showSeconds": true,
+			"label": "Madrid"
+		},
+		"problems": {}
+	},
+	{
+		"name": "clock zone with signs",
+		"type": "clock",
+		"options": { "timeZone": "Etc/GMT+5" },
+		"problems": {}
+	},
+	{
+		"name": "clock zone shape",
+		"type": "clock",
+		"options": { "timeZone": "Europe Madrid" },
+		"problems": { "timeZone": "invalid_format" }
+	},
+	{
+		"name": "clock zone accents",
+		"type": "clock",
+		"options": { "timeZone": "Europé/Madrid" },
+		"problems": { "timeZone": "invalid_format" }
+	},
+	{ "name": "clock zone 64", "type": "clock", "options": { "timeZone": "LONG64" }, "problems": {} },
+	{
+		"name": "clock zone 65",
+		"type": "clock",
+		"options": { "timeZone": "LONG65" },
+		"problems": { "timeZone": "too_long" }
+	},
+	{ "name": "clock hour auto", "type": "clock", "options": { "hour": "auto" }, "problems": {} },
+	{ "name": "clock hour 12", "type": "clock", "options": { "hour": "12" }, "problems": {} },
+	{
+		"name": "clock hour bad",
+		"type": "clock",
+		"options": { "hour": "13" },
+		"problems": { "hour": "invalid_format" }
+	},
+	{
+		"name": "clock label 60 runes",
+		"type": "clock",
+		"options": { "label": "RUNE60" },
+		"problems": {}
+	},
+	{
+		"name": "clock label 61 runes",
+		"type": "clock",
+		"options": { "label": "RUNE61" },
+		"problems": { "label": "too_long" }
+	},
+	{
+		"name": "note ok",
+		"type": "note",
+		"options": { "title": "Todo", "text": "line 1\nline 2" },
+		"problems": {}
+	},
+	{ "name": "note text only", "type": "note", "options": { "text": "hi" }, "problems": {} },
+	{
+		"name": "note text required",
+		"type": "note",
+		"options": { "text": "" },
+		"problems": { "text": "required" }
+	},
+	{
+		"name": "note text blank",
+		"type": "note",
+		"options": { "text": "  \n " },
+		"problems": { "text": "required" }
+	},
+	{ "name": "note text 2000", "type": "note", "options": { "text": "LONG2000" }, "problems": {} },
+	{
+		"name": "note text 2001",
+		"type": "note",
+		"options": { "text": "LONG2001" },
+		"problems": { "text": "too_long" }
+	},
+	{
+		"name": "note title 61",
+		"type": "note",
+		"options": { "title": "LONG61", "text": "x" },
+		"problems": { "title": "too_long" }
+	}
+]

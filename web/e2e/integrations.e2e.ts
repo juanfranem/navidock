@@ -342,17 +342,31 @@ test.describe('editing', () => {
 		await startEditing(page);
 		await page.getByRole('button', { name: '+ Add card' }).first().click();
 		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
-		await expect(picker.getByRole('button')).toHaveText([/Link/, 'News', 'Weather', 'Cancel']);
+		await expect(picker.getByRole('button')).toHaveText([
+			/Link/,
+			/Clock and date/,
+			/Note/,
+			'News',
+			'Weather',
+			'Cancel'
+		]);
 		await picker.getByRole('button', { name: /Link/ }).click();
 		await expect(page.getByRole('dialog', { name: 'New card' })).toBeVisible();
 	});
 
-	test('without integrations "Add card" opens the link form', async ({ page }) => {
+	test('without integrations "Add card" still offers the host cards', async ({ page }) => {
 		await mock(page, { catalog: { contract: 1, integrations: [] } });
 		await startEditing(page);
 		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		await expect(picker.getByRole('button')).toHaveText([
+			/Link/,
+			/Clock and date/,
+			/Note/,
+			'Cancel'
+		]);
+		await picker.getByRole('button', { name: /Link/ }).click();
 		await expect(page.getByRole('dialog', { name: 'New card' })).toBeVisible();
-		await expect(page.getByRole('dialog', { name: 'What kind of card?' })).toHaveCount(0);
 	});
 
 	test('the generated form validates and saves canonical options', async ({ page }) => {

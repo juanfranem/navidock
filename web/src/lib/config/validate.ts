@@ -1,7 +1,7 @@
 // Client-side mirror of internal/config/validate.go (ADR 0004), used to give
 // inline form errors before saving. The server stays the authority; the
 // shared table in testdata/cases.json keeps both sides in sync.
-import type { LinkOptions } from './types.js';
+import type { ClockOptions, LinkOptions, NoteOptions } from './types.js';
 
 export type FieldProblems<K extends string> = Partial<Record<K, string>>;
 
@@ -62,6 +62,30 @@ export function validateLink(o: LinkOptions): FieldProblems<'label' | 'url' | 'i
 	} else if (SCHEME.test(icon)) p.icon = 'invalid_url';
 	else if (bytes(icon) > 32) p.icon = 'too_long';
 	return compact(p);
+}
+
+const TIME_ZONE = /^[A-Za-z0-9_+/-]+$/;
+
+/**
+ * Same rules as the server. The server checks a time zone by shape only;
+ * pass the browser's check as knownZone to also refuse names it does not know.
+ */
+export function validateClock(
+	o: ClockOptions,
+	knownZone?: (zone: string) => boolean
+): FieldProblems<'timeZone' | 'hour' | 'label'> {
+	const p: FieldProblems<'timeZone' | 'hour' | 'label'> = {};
+	const zone = o.timeZone ?? '';
+	if (bytes(zone) > 64) p.timeZone = 'too_long';
+	else if (zone !== '' && !TIME_ZONE.test(zone)) p.timeZone = 'invalid_format';
+	else if (zone !== '' && knownZone && !knownZone(zone)) p.timeZone = 'unknown_time_zone';
+	if (o.hour !== undefined && !['auto', '12', '24'].includes(o.hour)) p.hour = 'invalid_format';
+	p.label = text(o.label ?? '', false, 60);
+	return compact(p);
+}
+
+export function validateNote(o: NoteOptions): FieldProblems<'title' | 'text'> {
+	return compact({ title: text(o.title ?? '', false, 60), text: text(o.text, true, 2000) });
 }
 
 export function validateBoard(
