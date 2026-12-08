@@ -22,6 +22,7 @@
 	let busy = $state(false);
 
 	function exportConfig() {
+		if (configState.redacted) return; // the guest copy is no backup (ADR 0049)
 		const blob = new Blob([configState.raw], { type: 'application/json' });
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement('a');
@@ -92,10 +93,18 @@
 </script>
 
 <div class="actions" role="group" aria-label={$t('menu.label')}>
-	<button type="button" onclick={exportConfig} disabled={configState.status !== 'ready'}>
+	<button
+		type="button"
+		onclick={exportConfig}
+		disabled={configState.status !== 'ready' || configState.redacted}
+	>
 		{$t('menu.export')}
 	</button>
-	<button type="button" onclick={() => fileInput.click()} disabled={configState.status !== 'ready'}>
+	<button
+		type="button"
+		onclick={() => fileInput.click()}
+		disabled={configState.status !== 'ready' || configState.redacted}
+	>
 		{$t('menu.import')}
 	</button>
 	<input

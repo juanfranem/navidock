@@ -104,6 +104,20 @@ describe('Editor', () => {
 		expect(e.failure?.kind === 'invalid' && e.failure.sent.boards.map((b) => b.id)).toEqual(['b1']);
 	});
 
+	it('overwrite never saves over the guest copy (ADR 0049)', async () => {
+		const fetch = vi.fn().mockResolvedValue(
+			new Response(JSON.stringify(doc), {
+				status: 200,
+				headers: { ETag: '"guest-1"', 'X-NaviDock-Redacted': '1' }
+			})
+		);
+		vi.stubGlobal('fetch', fetch);
+		const e = new Editor(doc, '"v1"');
+		expect(await e.overwrite()).toBe(false);
+		expect(e.failure).toEqual({ kind: 'unauthenticated' });
+		expect(fetch).toHaveBeenCalledTimes(1); // no PUT
+	});
+
 	it('overwrite re-reads the ETag and saves over it', async () => {
 		const fetch = vi
 			.fn()
