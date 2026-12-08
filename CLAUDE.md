@@ -41,6 +41,7 @@ Everything else (architecture, dependencies, UI design) you decide; record non-t
 ## Conventions
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`).
 - Squash-merge PRs; PR title = Conventional Commit.
+- The CI job names `Go (test, lint, vuln)` and `Web (lint, check, unit, build, audit)` are required checks of the `main` ruleset: renaming them blocks every merge.
 - Keep commands for build/test/lint in a `Makefile` (created in M0) and list them below once they exist.
 
 ## Commands
