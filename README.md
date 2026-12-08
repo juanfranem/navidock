@@ -1,4 +1,4 @@
-# NaviDock
+# <img src="docs/assets/logo.png" alt="NaviDock logo" width="40" height="40" align="top"> NaviDock
 
 [![Latest release](https://img.shields.io/github/v/release/juanfranem/navidock?sort=semver)](https://github.com/juanfranem/navidock/releases/latest) [![CI](https://github.com/juanfranem/navidock/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/juanfranem/navidock/actions/workflows/ci.yml)
 

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import favicon from '#lib/assets/favicon.svg';
+	import icon from '#lib/assets/icon.png';
 	import { fetchHealth, type Health } from '#lib/api/health.js';
 	import BoardNav from '#lib/components/BoardNav.svelte';
 	import ImportExport from '#lib/components/ImportExport.svelte';
@@ -112,7 +112,8 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" type="image/png" href={icon} />
+	<link rel="apple-touch-icon" href={asset('apple-touch-icon.png')} />
 	<title>{$t('app.title')}</title>
 	{#if customCssHref}
 		<link rel="stylesheet" href={customCssHref} />
@@ -129,7 +130,9 @@
 	</main>
 {:else}
 	<header>
-		<a class="brand" href={resolve('/')}>{$t('app.title')}</a>
+		<a class="brand" href={resolve('/')}>
+			<img src={icon} alt="" width="24" height="24" />{$t('app.title')}
+		</a>
 		<BoardNav {boards} {activeSlug} />
 		{#if !editMode.editor && canEdit(sessionState.current) && !configState.redacted}
 			<button
@@ -206,6 +209,9 @@
 		border-bottom: 1px solid var(--border);
 	}
 	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
 		color: inherit;
 		font-weight: 700;
 		text-decoration: none;

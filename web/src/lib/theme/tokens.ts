@@ -26,7 +26,8 @@ export interface Theme {
 	dark?: Palette;
 }
 
-const ACCENTS = { accent: '#2f6fed', accentFg: '#ffffff', danger: '#c62828', ok: '#2e7d32' };
+// Brand colours (logo gradient): blue #0d6bff in light, cyan #00c2ff in dark.
+const ACCENTS = { accent: '#0d6bff', accentFg: '#ffffff', danger: '#c62828', ok: '#2e7d32' };
 
 export const DEFAULTS: Record<Scheme, Record<Token, string>> = {
 	light: {
@@ -48,6 +49,9 @@ export const DEFAULTS: Record<Scheme, Record<Token, string>> = {
 		cardBgHover: '#262b33',
 		iconBg: '#2a3038',
 		...ACCENTS,
+		// Cyan with dark text: 8.9:1, where the blue reaches only 3.5:1 on dark cards.
+		accent: '#00c2ff',
+		accentFg: '#121418',
 		// Lighter red: #c62828 on dark cards is under WCAG AA (4.5:1).
 		danger: '#ff7b72'
 	}

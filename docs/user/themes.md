@@ -30,8 +30,8 @@ A theme sets any of these eleven colours, separately for the light and the dark 
 | `cardBg` | Card | card and dialog background | `#ffffff` | `#1c2026` |
 | `cardBgHover` | Card (hover) | a card under the pointer | `#eef1f5` | `#262b33` |
 | `iconBg` | Icon background | behind card icons and letters | `#e6eaf0` | `#2a3038` |
-| `accent` | Accent | buttons, links, focus rings | `#2f6fed` | `#2f6fed` |
-| `accentFg` | Text on accent | text on accent buttons | `#ffffff` | `#ffffff` |
+| `accent` | Accent | buttons, links, focus rings | `#0d6bff` | `#00c2ff` |
+| `accentFg` | Text on accent | text on accent buttons | `#ffffff` | `#121418` |
 | `danger` | Error | errors, "offline" | `#c62828` | `#ff7b72` |
 | `ok` | Online | "online" status dots | `#2e7d32` | `#2e7d32` |
 

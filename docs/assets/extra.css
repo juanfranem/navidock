@@ -1,0 +1,11 @@
+/* Brand colours from the logo gradient (blue #0d6bff to cyan #00c2ff). */
+:root > * {
+  --md-primary-fg-color: #0d6bff;
+  --md-primary-fg-color--light: #00c2ff;
+  --md-primary-fg-color--dark: #0a55cc;
+  --md-accent-fg-color: #00a3d9;
+}
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #00c2ff;
+  --md-accent-fg-color: #00c2ff;
+}
