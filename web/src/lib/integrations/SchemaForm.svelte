@@ -5,6 +5,7 @@
 	import { tick } from 'svelte';
 	import { locale, t } from '#lib/i18n/index.js';
 	import ConnectionField from './ConnectionField.svelte';
+	import MunicipalityField from './MunicipalityField.svelte';
 	import { integrationText } from './text.js';
 
 	/**
@@ -183,6 +184,16 @@
 				bind:value={values[f.key]}
 				{invalid}
 				{describedBy}
+			/>
+			{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
+			{@render error(path, `${id}-err`)}
+		{:else if f.type === 'text' && f.search === 'aemet-municipality'}
+			<MunicipalityField
+				label={text(f.labelKey)}
+				bind:value={values[f.key]}
+				{invalid}
+				{describedBy}
+				maxlength={f.maxLength ?? 200}
 			/>
 			{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
 			{@render error(path, `${id}-err`)}

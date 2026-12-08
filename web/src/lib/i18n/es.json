@@ -231,6 +231,8 @@
 	"form.addItem": "Añadir",
 	"form.removeItem": "Quitar elemento {n}",
 	"form.item": "Elemento {n}",
+	"form.municipality.empty": "Ningún municipio coincide. Prueba con menos letras.",
+	"form.municipality.unavailable": "No se pudo cargar la lista de municipios. Escribe el código de 5 cifras.",
 	"form.takeout.import": "Importar de Google Takeout",
 	"form.takeout.hint": "Elige el archivo de suscripciones (suscripciones.csv o subscriptions.csv, según el idioma de tu cuenta) de la carpeta de YouTube de tu exportación de Google Takeout. Se lee en este navegador y solo se guardan los ID de canal.",
 	"form.takeout.added": "Canales añadidos: {n}.",

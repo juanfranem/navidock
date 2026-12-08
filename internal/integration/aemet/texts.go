@@ -14,6 +14,7 @@ func texts() (en, es map[string]string) {
 		"municipalityHelp": "Type the name of the town and pick it from the list. You can also type the 5-digit INE municipality code, e.g. 28079 for Madrid.",
 		"hours":            "Hours to show",
 		"hoursHelp":        "How many of the next hours to list, from 12 to 48. Each row shows the temperature and the chance of rain in %.",
+		"empty":            "No active warnings",
 		"area":             "Area",
 		"areaHelp":         "The region whose active warnings are listed. Warning texts come from AEMET in Spanish.",
 
@@ -40,6 +41,7 @@ func texts() (en, es map[string]string) {
 		"municipalityHelp": "Escribe el nombre del municipio y elígelo de la lista. También puedes escribir el código INE de 5 cifras, p. ej. 28079 para Madrid.",
 		"hours":            "Horas a mostrar",
 		"hoursHelp":        "Cuántas de las próximas horas se listan, de 12 a 48. Cada fila muestra la temperatura y la probabilidad de lluvia en %.",
+		"empty":            "Sin avisos activos",
 		"area":             "Zona",
 		"areaHelp":         "La comunidad cuyos avisos activos se listan. Los textos de los avisos los envía AEMET en español.",
 

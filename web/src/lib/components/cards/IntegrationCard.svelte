@@ -231,6 +231,12 @@
 			(gauge !== null && gauge.items.length === 0) ||
 			(chart !== null && chart.series.length === 0)
 	);
+	/** An integration may word its own empty state with a manifest text "empty". */
+	const emptyText = $derived.by(() => {
+		const own = integrationText(entry?.manifest, 'empty', $locale);
+		if (own !== 'empty') return own;
+		return $t(progress ? 'integration.emptyProgress' : 'integration.empty');
+	});
 </script>
 
 <div
@@ -324,7 +330,7 @@
 					<h3 class="title">{forecast?.place || title}</h3>
 					{#if empty}
 						<p class="muted">
-							{$t(progress ? 'integration.emptyProgress' : 'integration.empty')}
+							{emptyText}
 						</p>
 					{:else if list}
 						<div class="scroll">
