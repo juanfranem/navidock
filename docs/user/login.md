@@ -7,6 +7,8 @@
 
 Turn it on in **Edit → Users & login**, which creates the first admin; you can also let guests view the dashboard without signing in (editing always needs a sign-in). Change your password from the menu with your name. Any signed-in user can add and remove users and set a new password for someone who forgot theirs, in the same dialog (there are no roles: every user can do everything). Users, password hashes (Argon2id) and sessions live in `auth.json` and `sessions.json` in the data directory, never in `config.json`, so exporting the dashboard never includes them. After 5 failed logins in 15 minutes an IP address must wait 15 minutes.
 
+![The sign-in page](../images/login.png)
+
 - **Locked out?** Stop NaviDock and run `navidock -reset-auth` (Docker: `docker run --rm -v <data>:/data <image> -reset-auth`). It turns login off, keeps the users and signs everyone out. To also forget every user and password, delete `auth.json` from the data directory instead; turning login on then creates a new first admin.
 - **Behind an HTTPS reverse proxy**, set `NAVIDOCK_SECURE_COOKIES=true` (or `-secure-cookies`) so the session cookie is only sent over HTTPS. Direct HTTPS connections get it automatically.
 

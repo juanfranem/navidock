@@ -9,6 +9,12 @@ Integration cards show live data from your services; add them in edit mode with 
 ## Connections and secrets
 Most integrations talk to a service of yours. You describe that service once as a **connection** (**Edit** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.
 
+![The Connections dialog listing one connection per service, each with its address and a saved key](../images/connections.png)
+
+A card's form then asks which connection to use, plus the card's own options:
+
+![The form of a Jellyfin "now playing" card: the server, whether to show user names, style and size](../images/card-form.png)
+
 - **Keys are write-only.** A key (API key, token) is typed once and kept in `secrets.json` in the data directory (readable only by NaviDock), never in `config.json` and never in an export. The web UI never shows it again: a saved key shows as **Saved · Replace · Remove**.
 - **A key only goes to the address it was saved for.** NaviDock adds it to requests to that connection's address (scheme, host and port) and nowhere else, not even after a redirect to another address. If you change the connection's address, its cards show "Key missing" until you type the key again ("Saved for another address — enter it again").
 - **Test** (in the connection's form) makes one cheap request with the typed or saved key and says "Connection works" or what failed, e.g. "The service rejected the key (wrong or expired)".

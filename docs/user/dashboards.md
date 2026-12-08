@@ -27,12 +27,20 @@ Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** 
 - **With the keyboard**: focus a handle, press `Space` to pick it up, the arrow keys to move it (at the end of a section it crosses to the next one), `Space` to drop it, `Escape` to cancel. Each step is announced to screen readers.
 - If someone saved the dashboard from another tab or device while you were editing, NaviDock asks whether to **Reload and discard my changes** or **Overwrite** theirs.
 
+![Edit mode: the toolbar on top, each section and card with its handle and settings button](../images/edit-mode.png)
+
+**Add card** first asks what kind of card: a link or one of the integration cards (see [Integrations](integrations.md)).
+
+![The "What kind of card?" dialog listing Link and the integration card types](../images/add-card.png)
+
 ## Card styles and list sections
 - Each card has a **Style**: **Compact** (icon beside the label, the default), **Tile** (icon above the label), or, for integration cards that summarise a number, **Glance** (one big value, e.g. new news items in the last 24 hours).
 - A section's **Layout** can be **Grid** (cards in cells) or **List** (one dense row per card, full width). Switching a list back to a grid restores each card's size.
 
 ## Themes
 **Edit** → **Theme** sets the colour scheme (**Automatic** follows your device, or always **Light** or **Dark**) and the colours of each scheme (background, text, cards, accent…), with a live preview behind the dialog. **Default** resets one colour. The theme is saved in the dashboard and travels with export and import.
+
+![The Theme dialog: import from a web address, colour scheme, and the light and dark colours](../images/theme-editor.png)
 
 ### Themes from a web address
 In the same dialog, **Import from a web address** downloads a theme file someone published, previews it, and keeps it only when you apply and save. Importing needs a signed-in user when login is on. A theme file looks like this:
