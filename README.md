@@ -11,7 +11,7 @@ Install: `docker pull ghcr.io/juanfranem/navidock:1` (amd64, arm64, arm/v7) or a
 ## Features
 - **Boards, sections and link cards** with drag and drop (mouse, touch and keyboard), card styles and list sections — [Dashboards](docs/user/dashboards.md)
 - **Status checks** that show whether each service is online — [Status checks](docs/user/dashboards.md#status-checks)
-- **Themes**: light/dark, a colour editor, themes from a web address and custom CSS — [Themes](docs/user/dashboards.md#themes)
+- **Themes**: light/dark, a colour editor, themes from a web address and custom CSS — [Themes](docs/user/themes.md)
 - **Integrations** for News (RSS/Atom), AEMET, Home Assistant, Frigate, Jellyfin, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Unraid and YouTube, with keys kept out of the config — [Integrations](docs/user/integrations.md)
 - **Controls**: Home Assistant switches and scenes, Unraid container and VM start/stop, a live camera view — [Integrations](docs/user/integrations.md)
 - **Login** with users, a read-only guest view, reverse-proxy sign-in and single sign-on (OIDC) — [Login](docs/user/login.md)
@@ -54,9 +54,12 @@ Download the binary for your system and `SHA256SUMS` from the [releases page](ht
 Then open `http://<your server>:8080`. **Login is off at first: anyone who can reach NaviDock can view and change the dashboard.** Turn it on in **Edit → Users & login** before exposing it beyond your home network, and list the names you open it by in `NAVIDOCK_ALLOWED_HOSTS`. Unraid, systemd, tags and platforms: [Install](docs/user/install.md).
 
 ## Documentation
-- [User guide](docs/user/README.md): [install](docs/user/install.md), [configuration](docs/user/configuration.md) (every flag and variable), [dashboards](docs/user/dashboards.md), [integrations](docs/user/integrations.md), [login](docs/user/login.md), [plugins](docs/user/plugins.md), [backup, upgrade and troubleshooting](docs/user/troubleshooting.md)
-- [Plugin author guide](docs/plugins/README.md): writing, checking and publishing a plugin, with the [reference](docs/plugins/reference.md) and [examples](docs/plugins/examples/)
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), [roadmap](docs/ROADMAP.md), [architecture decisions](docs/adr/)
+The documentation of the latest release is published at **[juanfranem.github.io/navidock](https://juanfranem.github.io/navidock/)**, with search. The same pages are in [`docs/`](docs/index.md):
+
+- [User guide](docs/user/README.md): [install](docs/user/install.md), [configuration](docs/user/configuration.md) (every flag and variable), [dashboards](docs/user/dashboards.md), [integrations](docs/user/integrations.md), [login](docs/user/login.md), [themes](docs/user/themes.md), [plugins](docs/user/plugins.md), [backup, upgrade and troubleshooting](docs/user/troubleshooting.md)
+- [Plugin author guide](docs/plugins/README.md): writing, checking and publishing a plugin, with the [reference](docs/plugins/reference.md) and [examples](docs/plugins/examples/README.md)
+- [Architecture and stack](docs/about/architecture.md), [licences](docs/about/licenses.md)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), [roadmap](docs/ROADMAP.md), [architecture decisions](docs/adr/README.md)
 - Security: [SECURITY.md](SECURITY.md)
 
 ## License

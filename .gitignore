@@ -10,6 +10,10 @@
 *.exe
 coverage.out
 
+# Docs site (make docs)
+/site/
+/.venv-docs/
+
 # Frontend
 node_modules/
 web/build/*

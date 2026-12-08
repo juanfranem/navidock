@@ -28,7 +28,7 @@ Upgrades need no manual step. When a new version changes the format of `config.j
 Stop NaviDock and run `navidock -reset-auth` (Docker: `docker run --rm -v <data>:/data ghcr.io/juanfranem/navidock:1 -reset-auth`, with the same volume or folder). It turns login off, keeps the users and signs everyone out. To also forget every user and password, delete `auth.json` from the data directory instead; turning login on then creates a new first admin. Password sign-in keeps working when a single sign-on provider is down. See [Login](login.md).
 
 ## Broken custom CSS
-Open the dashboard with `?safe` at the end of the address (`http://navidock.home.lan:8080/?safe`): your custom CSS is turned off while you fix or remove it in **Edit** → **Custom CSS**. See [Custom CSS](dashboards.md#custom-css).
+Open the dashboard with `?safe` at the end of the address (`http://navidock.home.lan:8080/?safe`): your custom CSS is turned off while you fix or remove it in **Edit** → **Custom CSS**. See [Themes](themes.md#broken-custom-css).
 
 ## A plugin gets in the way
 Start NaviDock with `-no-plugins` (or `NAVIDOCK_NO_PLUGINS=1`), remove or roll back the plugin in **Edit** → **Plugins**, then restart without the flag. See [Plugins](plugins.md#when-a-plugin-causes-trouble).
@@ -47,4 +47,4 @@ Common messages:
 - A card says "Key missing — set it in Connections": type the connection's key again in **Edit** → **Connections** (see [Connections and secrets](integrations.md#connections-and-secrets)).
 
 ## Reporting a bug
-Open an issue with the [bug report template](https://github.com/juanfranem/navidock/issues/new/choose). Include the NaviDock version (the dashboard footer shows it), how you run it (Docker, Unraid, binary), what you did and what happened, and the relevant log lines. Remove addresses, user names and anything secret from logs and screenshots first. Security problems go privately, as described in [SECURITY.md](../../SECURITY.md).
+Open an issue with the [bug report template](https://github.com/juanfranem/navidock/issues/new/choose). Include the NaviDock version (the dashboard footer shows it), how you run it (Docker, Unraid, binary), what you did and what happened, and the relevant log lines. Remove addresses, user names and anything secret from logs and screenshots first. Security problems go privately, as described in [SECURITY.md](https://github.com/juanfranem/navidock/blob/main/SECURITY.md).

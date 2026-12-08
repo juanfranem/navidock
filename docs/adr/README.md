@@ -1,0 +1,51 @@
+# Architecture decisions
+
+Each architecture decision record (ADR) explains one non-trivial choice: the context, the options that were considered, what was decided and its consequences. When a later ADR changes a decision, it says so, and the earlier one points to it. For an overview, start with [Architecture and stack](../about/architecture.md).
+
+| ADR | Decision |
+|---|---|
+| [0001](0001-embed-frontend-in-go-binary.md) | Embed the static frontend in the Go binary |
+| [0002](0002-in-house-i18n.md) | In-house i18n instead of a library |
+| [0003](0003-config-storage-json-file.md) | Store the dashboard config as one JSON file with atomic writes |
+| [0004](0004-config-data-model-and-layout.md) | Config data model, versioning and layout model |
+| [0005](0005-config-rest-api.md) | Whole-document config API with ETag concurrency |
+| [0006](0006-drag-and-drop.md) | In-house Pointer Events drag & drop for edit mode |
+| [0007](0007-m1-security-decisions.md) | M1 security decisions (maintainer answers) |
+| [0008](0008-remote-icons-and-csp.md) | Remote icon images and Content-Security-Policy |
+| [0009](0009-theme-model-and-tokens.md) | Theme data model, token validation and how tokens are applied |
+| [0010](0010-card-variants-and-section-layout.md) | Card variants and list sections |
+| [0011](0011-custom-css-and-theme-import.md) | Custom CSS and theme import from a URL (maintainer answers) |
+| [0012](0012-auth-architecture.md) | Authentication architecture (M3) |
+| [0013](0013-m3-security-decisions.md) | M3 security decisions |
+| [0014](0014-integration-contract.md) | Integration contract |
+| [0015](0015-integration-settings-schema.md) | Integration settings: field schema and generated forms |
+| [0016](0016-integration-polling-and-cache.md) | Server-side fetching and caching of integration values |
+| [0017](0017-integration-values-and-stat-variant.md) | Integration value contract, views and the stat (glance) variant |
+| [0018](0018-integration-network-and-access.md) | How integrations reach the network, and access classes of the new routes |
+| [0019](0019-m4-security-decisions.md) | M4 security decisions (integrations) |
+| [0020](0020-oidc-login.md) | OIDC login (M3e) |
+| [0021](0021-external-plugins-architecture.md) | External plugins: package, source, versions, storage and live catalog |
+| [0022](0022-declarative-plugin-runtime.md) | Declarative plugin runtime (HTTP request + JSON mapping) |
+| [0023](0023-integration-connections-and-secrets.md) | Integration connections and host-injected secrets |
+| [0024](0024-media-views.md) | Media views: `progress`, `counts`, list item `level`, stat label fallback |
+| [0025](0025-jellyfin-integration.md) | Jellyfin integration: authentication header, endpoints and user data |
+| [0026](0026-live-cards-short-ttl.md) | Live cards: 30 s TTL floor and faster polling |
+| [0027](0027-arr-integrations.md) | \*arr integrations: one integration per app on a shared helper |
+| [0030](0030-home-assistant-access.md) | How NaviDock reads Home Assistant |
+| [0031](0031-entities-view.md) | The `entities` view |
+| [0032](0032-short-ttl-for-built-in-integrations.md) | Shorter TTLs for built-in LAN integrations and TTL-aware polling |
+| [0033](0033-m6-security-decisions.md) | M6 security decisions (Home Assistant & Frigate) |
+| [0040](0040-youtube-channel-feeds.md) | YouTube through public channel feeds, sharing the news feed parser |
+| [0041](0041-unraid-graphql-api.md) | Unraid through its GraphQL API with an API-key connection |
+| [0042](0042-status-view.md) | The `status` view (rows with a state, usage and temperature) |
+| [0043](0043-card-actions.md) | Card actions (the host contract for changing things upstream) |
+| [0045](0045-frigate-events.md) | Frigate events |
+| [0047](0047-card-images.md) | Card images (camera snapshots and event thumbnails) |
+| [0048](0048-live-camera-view.md) | Live camera view (snapshot refreshed every 2 s) |
+| [0049](0049-guest-config-redaction.md) | What guests get from /api/config |
+| [0050](0050-guest-value-links.md) | Guests get card values without links to the connection |
+| [0051](0051-versioning.md) | Versioning: SemVer tags, one version string embedded at build time |
+| [0052](0052-release-automation.md) | Release automation: in-house changelog tool, release PR, tag-triggered workflow |
+| [0053](0053-ghcr-image-and-binaries.md) | Distribution: multi-arch image on GHCR and plain binaries |
+| [0054](0054-documentation-layout-and-checks.md) | Documentation: Markdown in the repository, checked by tests |
+| [0055](0055-documentation-site.md) | Documentation site on GitHub Pages |
