@@ -73,7 +73,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | blocked (needs maintainer) #110 |
 | M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | blocked (needs maintainer) #110 |
 | M12c | Media: one "upcoming" card across the \*arr apps 🏛 | M5e | todo |
-| M12d | Views: `chart` (sparkline) & `gauge` | M4c | doing |
+| M12d | Views: `chart` (sparkline) & `gauge` | M4c | done |
 | M12e | Views: chart history kept by the host | M12d | todo |
 | M13a | Home Assistant: cameras 🔒, sensor history, climate & covers (read-only) | M6d, M12d | todo |
 | M13b | Unraid: system info, shares, UPS & notifications 🔒 | M7c, M12e | blocked (needs maintainer) #110 |
@@ -207,7 +207,7 @@ Today the only card without an integration is the link card.
 - **M12a — `posters` view & Jellyfin artwork 🔒**: a grid-of-covers view and covers on `jellyfin.latest` / `now-playing` through the M6d image route. Reopens M5-Q1 (#60): images of a public integration shown to guests need an answer.
 - **M12b — \*arr posters, wanted & disk space 🔒**: posters on queue and calendar cards, a `wanted` counts card and a disk-space card on the shared `arr` helper.
 - **M12c — Upcoming across the \*arr apps 🏛**: one card merging the Sonarr, Radarr and Lidarr calendars; the first card using several connections, so the contract change is designed first.
-- **M12d — `chart` & `gauge` views**: a small history line and a round meter (Go + TS checkers on shared cases, plugin shapes). Designed in ADR 0059 and split: M12d builds the two views, M12e the history the host keeps.
+- **M12d — `chart` & `gauge` views** ([spec](specs/m12d-chart-gauge-views.md), [ADR 0059](adr/0059-chart-and-gauge-views.md), done): a small history line and a round meter (Go + TS checkers on shared cases, plugin shapes). Designed in ADR 0059 and split: M12d builds the two views, M12e the history the host keeps.
 - **M12e — Chart history kept by the host**: for services that only give a current number, the host records a sample at each fetch (memory only, bounded, lost at restart; ADR 0059). Needed by M13b and M14e.
 
 ## M13 — More from today's integrations
