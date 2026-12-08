@@ -2,19 +2,26 @@
 	import { safeHref } from '#lib/config/links.js';
 	import { remoteImagesBlocked } from '#lib/config/remoteImages.js';
 	import { locale } from '#lib/i18n/index.js';
-	import { relativeTime, type ListItem } from '#lib/integrations/views.js';
+	import { listImage, relativeTime, type ListItem } from '#lib/integrations/views.js';
 	import LevelIcon from './LevelIcon.svelte';
 
 	/**
-	 * The `list` view (ADR 0017); everything is rendered as text, plus a
-	 * YouTube thumbnail per item (M7e) only while remote images are allowed:
-	 * otherwise no <img> exists, so nothing is requested.
+	 * The `list` view (ADR 0017); everything is rendered as text, plus an
+	 * image per item: a YouTube thumbnail (M7e) only while remote images are
+	 * allowed (otherwise no <img> exists, so nothing is requested), or an
+	 * image of the card from its same-origin route (ADR 0047).
 	 */
 	let {
 		items,
 		now,
-		titleOf = (item) => item.title
-	}: { items: ListItem[]; now: number; titleOf?: (item: ListItem) => string } = $props();
+		titleOf = (item) => item.title,
+		cardId = ''
+	}: {
+		items: ListItem[];
+		now: number;
+		titleOf?: (item: ListItem) => string;
+		cardId?: string;
+	} = $props();
 
 	const blockRemote = $derived(remoteImagesBlocked());
 	/** Thumbnails that failed to load; their rows fall back to text only. */
@@ -26,7 +33,8 @@
 		{@const href = item.url ? safeHref(item.url) : undefined}
 		{@const when = item.time ? relativeTime(item.time, now, $locale) : ''}
 		{@const title = titleOf(item)}
-		{@const image = !blockRemote && item.image && !failed[item.image] ? item.image : undefined}
+		{@const img = listImage(item.image, cardId)}
+		{@const image = img && !(img.remote && blockRemote) && !failed[img.src] ? img.src : undefined}
 		<li data-level={item.level} class:has-image={image}>
 			{#if image}
 				<img

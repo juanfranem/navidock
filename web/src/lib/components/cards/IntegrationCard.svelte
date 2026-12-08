@@ -14,6 +14,7 @@
 		listTitle,
 		percent,
 		readForecast,
+		readImage,
 		readList,
 		readProgress,
 		type ListItem
@@ -31,6 +32,7 @@
 	import CountsView from './CountsView.svelte';
 	import EntitiesView from './EntitiesView.svelte';
 	import ForecastView from './ForecastView.svelte';
+	import ImageView from './ImageView.svelte';
 	import ListView from './ListView.svelte';
 	import ProgressView from './ProgressView.svelte';
 	import StatView from './StatView.svelte';
@@ -75,6 +77,7 @@
 	const entities = $derived(
 		entry?.spec.view === 'entities' && value ? readEntities(value.data) : null
 	);
+	const image = $derived(entry?.spec.view === 'image' && value ? readImage(value.data) : null);
 	// Without a label of its own, a stat is named after the card type (ADR 0024).
 	const stat = $derived.by(() => {
 		const s = entry?.spec.stat ? value?.stat : undefined;
@@ -87,7 +90,8 @@
 			progress !== null ||
 			status !== null ||
 			counts !== null ||
-			entities !== null
+			entities !== null ||
+			image !== null
 	);
 	// Relative times are counted from when this value arrived.
 	const now = $derived(result ? Date.now() : 0);
@@ -181,6 +185,9 @@
 					<StatusView {status} {title} />
 				{:else if entities}
 					<EntitiesView {entities} {title} />
+				{:else if image}
+					<h3 class="title">{title}</h3>
+					<ImageView {image} cardId={card.id} {title} />
 				{:else}
 					<h3 class="title">{forecast?.place || title}</h3>
 					{#if empty}
@@ -188,7 +195,9 @@
 							{$t(progress ? 'integration.emptyProgress' : 'integration.empty')}
 						</p>
 					{:else if list}
-						<div class="scroll"><ListView items={list} {now} titleOf={itemTitle} /></div>
+						<div class="scroll">
+							<ListView items={list} {now} titleOf={itemTitle} cardId={card.id} />
+						</div>
 					{:else if forecast}
 						<ForecastView {forecast} />
 					{:else if progress}

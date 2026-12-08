@@ -136,7 +136,13 @@ describe('card images (ADR 0047)', () => {
 		});
 		const yt = 'https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg';
 		expect(listImage(yt, 'c1')).toEqual({ src: yt, remote: true });
-		for (const bad of [undefined, '', 'card-image:..', '/api/cards/c1/image?target=x', 'https://x.example/a.jpg'])
+		for (const bad of [
+			undefined,
+			'',
+			'card-image:..',
+			'/api/cards/c1/image?target=x',
+			'https://x.example/a.jpg'
+		])
 			expect(listImage(bad, 'c1')).toBeUndefined();
 	});
 });
