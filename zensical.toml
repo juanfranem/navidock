@@ -8,6 +8,7 @@ repo_name = "juanfranem/navidock"
 edit_uri = "edit/main/docs/"
 copyright = "NaviDock is MIT licensed"
 docs_dir = "docs"
+extra_css = ["assets/extra.css"]
 site_dir = "site"
 # Agent instructions are for the repository's coding agents, not readers.
 exclude_docs = """
@@ -44,7 +45,8 @@ nav = [
 
 [project.theme]
 language = "en"
-icon.logo = "lucide/layout-dashboard"
+logo = "assets/logo.png"
+favicon = "assets/favicon.png"
 features = [
   "content.action.edit",
   "content.code.copy",
@@ -57,16 +59,16 @@ features = [
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
-primary = "blue"
-accent = "blue"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
-primary = "blue"
-accent = "blue"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to light mode"
 

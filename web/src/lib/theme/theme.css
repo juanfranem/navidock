@@ -11,7 +11,7 @@
 	--card-bg: var(--nd-light-card-bg, #ffffff);
 	--card-bg-hover: var(--nd-light-card-bg-hover, #eef1f5);
 	--icon-bg: var(--nd-light-icon-bg, #e6eaf0);
-	--accent: var(--nd-light-accent, #2f6fed);
+	--accent: var(--nd-light-accent, #0d6bff);
 	--accent-fg: var(--nd-light-accent-fg, #ffffff);
 	--danger: var(--nd-light-danger, #c62828);
 	--ok: var(--nd-light-ok, #2e7d32);
@@ -26,8 +26,8 @@
 	--card-bg: var(--nd-dark-card-bg, #1c2026);
 	--card-bg-hover: var(--nd-dark-card-bg-hover, #262b33);
 	--icon-bg: var(--nd-dark-icon-bg, #2a3038);
-	--accent: var(--nd-dark-accent, #2f6fed);
-	--accent-fg: var(--nd-dark-accent-fg, #ffffff);
+	--accent: var(--nd-dark-accent, #00c2ff);
+	--accent-fg: var(--nd-dark-accent-fg, #121418);
 	--danger: var(--nd-dark-danger, #ff7b72);
 	--ok: var(--nd-dark-ok, #2e7d32);
 }
@@ -41,8 +41,8 @@
 		--card-bg: var(--nd-dark-card-bg, #1c2026);
 		--card-bg-hover: var(--nd-dark-card-bg-hover, #262b33);
 		--icon-bg: var(--nd-dark-icon-bg, #2a3038);
-		--accent: var(--nd-dark-accent, #2f6fed);
-		--accent-fg: var(--nd-dark-accent-fg, #ffffff);
+		--accent: var(--nd-dark-accent, #00c2ff);
+		--accent-fg: var(--nd-dark-accent-fg, #121418);
 		--danger: var(--nd-dark-danger, #ff7b72);
 		--ok: var(--nd-dark-ok, #2e7d32);
 	}
