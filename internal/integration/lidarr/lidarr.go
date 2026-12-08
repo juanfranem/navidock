@@ -125,7 +125,7 @@ func (Lidarr) Fetch(ctx context.Context, card integration.Card, env integration.
 		if err != nil {
 			return integration.Value{}, err
 		}
-		items, err := calendarItems(entries, c.Base)
+		items, err := CalendarItems(entries, c.Base)
 		if err != nil {
 			return integration.Value{}, err
 		}
@@ -194,10 +194,10 @@ func describe(raw json.RawMessage, base *url.URL) arr.Description {
 	return arr.Description{Title: strings.TrimSpace(r.Album.Title), Subtitle: artistName(a), URL: artistLink(base, a)}
 }
 
-// calendarItems maps the AlbumResource array of /calendar to list items:
+// CalendarItems maps the AlbumResource array of /calendar to list items:
 // title = album, source = artist, time = release date, link to the artist.
 // An album without a release date or a title is skipped.
-func calendarItems(entries []json.RawMessage, base *url.URL) ([]arr.ListItem, error) {
+func CalendarItems(entries []json.RawMessage, base *url.URL) ([]arr.ListItem, error) {
 	items := make([]arr.ListItem, 0, len(entries))
 	for _, raw := range entries {
 		var a album
