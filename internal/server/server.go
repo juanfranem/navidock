@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
@@ -61,6 +62,8 @@ type Options struct {
 	// Gate guards protected API routes; nil with no Auth allows everything
 	// (ADR 0012). Tests set it to a fake.
 	Gate Gate
+	// Now is the clock of the card action rate limit; nil means time.Now.
+	Now func() time.Time
 }
 
 // apiRoutes builds the API mux. Every route is registered as public or
@@ -113,7 +116,10 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: sec})
 	}
 	cards := &cardIndex{store: opts.Config, cat: opts.Integrations, fetcher: values, secrets: sec}
-	t.protected("/api/values", valuesHandler(cards, values, t.canWrite))
+	access := actionAccess{svc: opts.Auth, proxy: proxy}
+	t.protected("/api/values", valuesHandler(cards, values, access, t.canWrite))
+	acts := &actionHandler{cards: cards, fetcher: values, access: access, proxies: opts.TrustedProxies, limiter: newActionLimiter(opts.Now), refusals: newActionLimiter(opts.Now)}
+	t.writeOnly("/api/cards/{cardId}/action", acts.serve)
 	// Camera images are write class (ADR 0033 Q7 = B, ADR 0047).
 	t.writeOnly("/api/cards/{cardId}/image", imageHandler(cards, values))
 	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes}

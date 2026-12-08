@@ -26,6 +26,8 @@ const (
 	maxRedirects         = 3
 	maxValueBytes        = 64 << 10
 	firstBackOff         = 5 * time.Minute
+	// actDeadline bounds one card action (ADR 0043 Decision 2).
+	actDeadline = 10 * time.Second
 )
 
 // Result is what GET /api/values serves for one card.
@@ -55,6 +57,8 @@ type FetcherOptions struct {
 	// Secrets holds the connections' secrets (ADR 0023); nil means none are
 	// saved, so cards whose connection needs one show missing_secret.
 	Secrets SecretSource
+	// ActDeadline bounds one card action; 0 means 10 s (ADR 0043).
+	ActDeadline time.Duration
 }
 
 // Fetcher fetches card values on demand and caches them (ADR 0016): a value
@@ -69,6 +73,7 @@ type Fetcher struct {
 	clientTimeout time.Duration
 	now           func() time.Time
 	deadline      time.Duration
+	actDeadline   time.Duration
 	sem           chan struct{}
 	// imageSem bounds upstream image requests (ADR 0047), apart from sem so
 	// images never hold up card values.
@@ -78,6 +83,9 @@ type Fetcher struct {
 	images   map[string]*imageCall  // by Key + target
 	cache    map[string]*cacheEntry // by Key
 	inflight map[string]*call       // by Key
+	// queued are fetches asked for by Refresh while an older fetch of the
+	// same key was running; each starts when that one ends.
+	queued map[string]*call
 	// keep is the last set given to Retain (nil: keep everything), so a
 	// fetch that finishes after its card was removed is not cached.
 	keep map[string]bool
@@ -107,6 +115,10 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 	if now == nil {
 		now = time.Now
 	}
+	act := o.ActDeadline
+	if act <= 0 {
+		act = actDeadline
+	}
 	return &Fetcher{
 		cat:           cat,
 		secrets:       o.Secrets,
@@ -114,11 +126,13 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 		userAgent:     o.UserAgent,
 		now:           now,
 		deadline:      fetchDeadline,
+		actDeadline:   act,
 		sem:           make(chan struct{}, maxConcurrentFetches),
 		imageSem:      make(chan struct{}, maxConcurrentImages),
 		images:        map[string]*imageCall{},
 		cache:         map[string]*cacheEntry{},
 		inflight:      map[string]*call{},
+		queued:        map[string]*call{},
 	}
 }
 
@@ -360,6 +374,14 @@ func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, ss
 	cl.result = e.result(now)
 	delete(f.inflight, key)
 	close(cl.done)
+	if q := f.queued[key]; q != nil {
+		// Refresh was called while this fetch ran: its result may predate
+		// the change, so it is not fresh and the queued fetch starts now.
+		delete(f.queued, key)
+		e.next = now
+		f.inflight[key] = q
+		go f.run(key, spec, impl, card, sspec, q)
+	}
 }
 
 // fetch runs one Fetch under the deadline and checks what it returns. A
@@ -568,6 +590,92 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 	env, closeAll := f.env(&conn, bound)
 	defer closeAll()
 	if err := tester.TestConnection(ctx, conn, env); err != nil {
+		return errorInfo(err, f.now())
+	}
+	return nil
+}
+
+// Last returns the cached value of card, stale or not, without fetching;
+// nil when none was fetched yet.
+func (f *Fetcher) Last(reg *Registry, card Card) *Value {
+	key := Key(card, reg.Version(card.Type))
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if e := f.cache[key]; e != nil {
+		return e.value
+	}
+	return nil
+}
+
+// Refresh invalidates card's cache entry and returns a fetch that starts
+// after this call (ADR 0043 Decision 2): if a fetch begun earlier still
+// runs, its result is stored but a new fetch follows it, and that one is
+// returned. Identical cards share the key, so they are all refreshed.
+func (f *Fetcher) Refresh(reg *Registry, card Card) Pending {
+	spec, impl, ok := reg.Lookup(card.Type)
+	if !ok {
+		return done(Result{Error: &ErrorInfo{Code: CodeNotConfigured, At: f.now().UTC()}})
+	}
+	key := Key(card, reg.Version(card.Type))
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if e := f.cache[key]; e != nil {
+		e.next = f.now()
+	}
+	if _, running := f.inflight[key]; running {
+		q := f.queued[key]
+		if q == nil {
+			q = &call{done: make(chan struct{})}
+			f.queued[key] = q
+		}
+		return Pending{q}
+	}
+	cl := &call{done: make(chan struct{})}
+	f.inflight[key] = cl
+	go f.run(key, spec, impl, card, secretSpecOf(reg, card.Type), cl)
+	return Pending{cl}
+}
+
+// noRedirect makes a client return a 3xx answer instead of following it.
+func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+// Act runs actor's action on target of card with the rules of a fetch
+// (ADR 0043 Decision 2): the shared semaphore, the action deadline, the
+// outbound client of the card's connection and its secret, bound and
+// injected as for Fetch (missing_secret before any request). ctx is the
+// caller's. It returns nil when the upstream accepted the action.
+func (f *Fetcher) Act(ctx context.Context, reg *Registry, card Card, actor Actor, target, action string) (info *ErrorInfo) {
+	integrationID, _, _ := SplitType(card.Type)
+	sec, err := f.bind(integrationID, secretSpecOf(reg, card.Type), card.Connection)
+	if err != nil {
+		return errorInfo(err, f.now())
+	}
+	select {
+	case f.sem <- struct{}{}:
+	case <-ctx.Done():
+		return errorInfo(ctx.Err(), f.now())
+	}
+	defer func() { <-f.sem }()
+	ctx, cancel := context.WithTimeout(ctx, f.actDeadline)
+	defer cancel()
+	defer func() {
+		if p := recover(); p != nil {
+			info = errorInfo(&Error{Code: CodeInvalidResponse, Err: fmt.Errorf("action panicked: %v", p)}, f.now())
+		}
+	}()
+	env, closeAll := f.env(card.Connection, sec)
+	defer closeAll()
+	// A write follows no redirect: a 307/308 would resend the request, and
+	// its secret, elsewhere. The 3xx answer itself reaches the actor, which
+	// reports it as upstream_status (ADR 0043 amendment).
+	env.HTTP.CheckRedirect = noRedirect
+	newHTTP := env.NewHTTP
+	env.NewHTTP = func() *http.Client {
+		c := newHTTP()
+		c.CheckRedirect = noRedirect
+		return c
+	}
+	if err := actor.Act(ctx, card, target, action, env); err != nil {
 		return errorInfo(err, f.now())
 	}
 	return nil

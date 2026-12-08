@@ -36,7 +36,8 @@ type entry struct {
 	spec    CardSpec
 	impl    Integration
 	version string
-	// builtin: registered as a built-in, not a plugin (Registry.Imager).
+	// builtin is set for integrations compiled in; only they may act
+	// (ADR 0043 Decision 2) or serve images (ADR 0047).
 	builtin bool
 }
 
@@ -97,6 +98,21 @@ func (r *Registry) Lookup(cardType string) (CardSpec, Integration, bool) {
 	}
 	e, ok := r.byType[cardType]
 	return e.spec, e.impl, ok
+}
+
+// Actor returns the actor of a card type: only a built-in integration
+// implementing Actor acts; a plugin satisfying the interface is ignored
+// (ADR 0043 Decision 2).
+func (r *Registry) Actor(cardType string) (Actor, bool) {
+	if r == nil {
+		return nil, false
+	}
+	e, ok := r.byType[cardType]
+	if !ok || !e.builtin {
+		return nil, false
+	}
+	a, ok := e.impl.(Actor)
+	return a, ok
 }
 
 // Integration returns the manifest (as served) and implementation of an

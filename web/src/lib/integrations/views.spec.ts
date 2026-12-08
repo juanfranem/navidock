@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import en from '#lib/i18n/en.json';
 import es from '#lib/i18n/es.json';
 import {
+	actionErrorKey,
 	CONDITIONS,
 	ERROR_CODES,
 	cardImageURL,
@@ -14,6 +15,7 @@ import {
 	conditionKey,
 	errorKey,
 	errorParams,
+	failureCurrent,
 	levelKey,
 	listTitle,
 	percent,
@@ -230,6 +232,17 @@ describe('conditions and errors', () => {
 		expect(errorKey('upstream_status')).toBe('integration.error.upstream_status');
 	});
 
+	it('has a text for every card action error', () => {
+		for (const c of ['rate_limited', 'action_not_allowed', 'login_required', 'unauthenticated']) {
+			expect(actionErrorKey(c)).toBe(`actions.error.${c}`);
+			expect(Object.hasOwn(en, actionErrorKey(c)) && Object.hasOwn(es, actionErrorKey(c))).toBe(
+				true
+			);
+		}
+		expect(actionErrorKey('upstream_unauthorized')).toBe('integration.error.upstream_unauthorized');
+		expect(actionErrorKey('nope')).toBe('integration.error.unknown');
+	});
+
 	it('translates the states of plugin cards', () => {
 		expect(errorKey('not_installed')).toBe('integration.error.not_installed');
 		expect(errorKey('plugin_error')).toBe('integration.error.plugin_error');
@@ -282,5 +295,22 @@ describe('weekday', () => {
 	it('names the calendar day in any time zone', () => {
 		expect(weekday('2026-01-01', 'en')).toBe('Thu');
 		expect(weekday('bad', 'en')).toBe('bad');
+	});
+});
+
+describe('failureCurrent', () => {
+	it('keeps an action error while polls serve the same value', () => {
+		const at = '2026-12-07T10:00:00Z';
+		// A poll rebuilds the result object but keeps fetchedAt.
+		expect(failureCurrent(at, { fetchedAt: at })).toBe(true);
+		expect(failureCurrent(at, { ...{ fetchedAt: at } })).toBe(true);
+		expect(failureCurrent(null, undefined)).toBe(true);
+	});
+
+	it('drops it once the value is fetched again', () => {
+		expect(failureCurrent('2026-12-07T10:00:00Z', { fetchedAt: '2026-12-07T10:00:15Z' })).toBe(
+			false
+		);
+		expect(failureCurrent(null, { fetchedAt: '2026-12-07T10:00:15Z' })).toBe(false);
 	});
 });

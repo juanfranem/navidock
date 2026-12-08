@@ -351,5 +351,21 @@
 	"connections.state.loading": "Comprobando la clave…",
 	"connections.state.unknown": "No se pudo comprobar la clave",
 	"connections.keyMissing": "Falta la clave — ponla en Conexiones",
-	"connections.secretFailed": "El panel se guardó, pero no la clave de «{name}»: {reason}"
+	"connections.secretFailed": "El panel se guardó, pero no la clave de «{name}»: {reason}",
+	"actions.turn_on": "Encender",
+	"actions.turn_off": "Apagar",
+	"actions.toggle": "Alternar",
+	"actions.activate": "Activar",
+	"actions.run": "Ejecutar",
+	"actions.press": "Pulsar",
+	"actions.start": "Iniciar",
+	"actions.stop": "Detener",
+	"actions.restart": "Reiniciar",
+	"actions.confirm.stop": "¿Detener {name}?",
+	"actions.confirm.restart": "¿Reiniciar {name}?",
+	"actions.label": "{action} {name}",
+	"actions.error.rate_limited": "Demasiado rápido, inténtalo en un segundo",
+	"actions.error.action_not_allowed": "Esta acción no está permitida",
+	"actions.error.login_required": "Activa el inicio de sesión para usar esta acción",
+	"actions.error.unauthenticated": "Inicia sesión para usar esta acción"
 }

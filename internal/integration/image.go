@@ -95,18 +95,6 @@ func SniffImage(b []byte) string {
 	return ""
 }
 
-// Last returns the cached value of card (stale or not) without fetching,
-// nil if there is none.
-func (f *Fetcher) Last(reg *Registry, card Card) *Value {
-	key := Key(card, reg.Version(card.Type))
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if e := f.cache[key]; e != nil {
-		return e.value
-	}
-	return nil
-}
-
 // Image returns the image of target on card (ADR 0047): not_found, with no
 // request, unless card's integration is a built-in Imager offering target
 // for the card and its cached value. The same image is fetched once and

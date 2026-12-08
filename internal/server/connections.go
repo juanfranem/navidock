@@ -251,11 +251,16 @@ func checkDraft(reg *integration.Registry, draft config.Connection) []config.Pro
 // readJSON decodes a small JSON request body strictly into v, writing the
 // error response and returning false when it cannot.
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	return readJSONLimit(w, r, v, maxConnectionBody)
+}
+
+// readJSONLimit is readJSON for a body of at most limit bytes.
+func readJSONLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", nil)
 		return false
 	}
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxConnectionBody))
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
