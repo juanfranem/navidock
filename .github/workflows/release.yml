@@ -194,6 +194,11 @@ jobs:
           build-args: VERSION=${{ needs.prepare.outputs.version }}
           provenance: mode=max
           sbom: true
+      # The job token (packages: write) is also held on dry runs, which push
+      # nothing; see ADR 0052. The login is dropped as soon as it is not needed.
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
 
   publish:
     name: GitHub Release

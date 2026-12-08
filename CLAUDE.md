@@ -50,6 +50,7 @@ Everything else (architecture, dependencies, UI design) you decide; record non-t
 - `make build` → `cd web && npm ci && npm run build`, then `go build -o bin/navidock ./cmd/navidock`
 - `make e2e` → build the UI, then `cd web && npm run test:e2e` (Playwright starts the Go binary on 127.0.0.1:4173; set `NAVIDOCK_E2E_PORT` to give each parallel checkout or worktree its own port and data dir, or a run reuses another checkout's server)
 - `make vuln`, `make audit`, `make docker`, `make fmt`
+- Releases: `make release-prepare [RELEASE_VERSION=X.Y.Z]` (CHANGELOG section), `make release-tag`, `make dist VERSION=X.Y.Z` (binaries + `SHA256SUMS`); `make lint` also runs `make lint-actions` (actionlint).
 - Dev with hot reload: `go run ./cmd/navidock -data ./data` (API :8080; `./data` is gitignored) + `cd web && npm run dev` (UI :5173, proxies `/api`).
 - Frontend imports use `#lib/<path>.js` (SvelteKit 3 subpath imports need the extension).
 

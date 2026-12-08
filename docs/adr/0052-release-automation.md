@@ -29,7 +29,7 @@ Option 3.
 Commit parsing: subject `type(scope)!: description (#N)`; `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer anywhere in the body (squash commits keep the PR's commit list in the body). Sections, in order: **Breaking changes**, **Features** (`feat`), **Bug fixes** (`fix`, `revert`), **Performance** (`perf`); other types (`docs`, `test`, `chore`, `refactor`, `ci`, `build`, `style`) and non-conventional subjects are left out. Each line is the description, with a bold `scope:` prefix if any and the PR as a link to `https://github.com/juanfranem/navidock/pull/N`. `CHANGELOG.md` follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) layout (`## [1.2.0] - 2026-12-20`); a person may edit a section (e.g. add a "Highlights" paragraph) in the release PR, and `notes` returns the edited text.
 
 **Flow for a release** (documented in `CONTRIBUTING.md`, run by the agent or the maintainer):
-1. On a branch `release/vX.Y.Z`: `make release-prepare` (= `go run ./cmd/release changelog`, or `VERSION=X.Y.Z` to force), review/edit `CHANGELOG.md`, PR titled `chore(release): X.Y.Z`, CI, squash-merge.
+1. On a branch `release/vX.Y.Z`: `make release-prepare` (= `go run ./cmd/release changelog`, or `RELEASE_VERSION=X.Y.Z` to force; `VERSION` is the version embedded in the binary), review/edit `CHANGELOG.md`, PR titled `chore(release): X.Y.Z`, CI, squash-merge.
 2. `make release-tag`: checks that `HEAD` is `origin/main`, the tree is clean and `CHANGELOG.md`'s newest section is `X.Y.Z`; creates the annotated tag `vX.Y.Z` and pushes it. (A pre-release such as `v1.0.0-rc.1` skips step 1.)
 3. The tag push starts `.github/workflows/release.yml`.
 
