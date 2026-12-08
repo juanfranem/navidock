@@ -18,6 +18,7 @@ nav = [
   { "Home" = "index.md" },
   { "User guide" = [
     { "Overview" = "user/README.md" },
+    { "Tour" = "user/tour.md" },
     { "Install" = "user/install.md" },
     { "Configuration" = "user/configuration.md" },
     { "Dashboards" = "user/dashboards.md" },
@@ -34,9 +35,12 @@ nav = [
   ] },
   { "About" = [
     { "Architecture and stack" = "about/architecture.md" },
+    { "How it works" = "about/how-it-works.md" },
+    { "HTTP API" = "about/api.md" },
     { "Architecture decisions" = "adr/README.md" },
     { "Roadmap" = "ROADMAP.md" },
     { "Licences" = "about/licenses.md" },
+    { "Maintaining the documentation" = "about/documentation.md" },
     { "Contributing" = "https://github.com/juanfranem/navidock/blob/main/CONTRIBUTING.md" },
     { "Security policy" = "https://github.com/juanfranem/navidock/blob/main/SECURITY.md" },
     { "Changelog" = "https://github.com/juanfranem/navidock/blob/main/CHANGELOG.md" },
@@ -80,4 +84,7 @@ toc.permalink = true
 pymdownx.details = {}
 pymdownx.highlight = {}
 pymdownx.inlinehilite = {}
-pymdownx.superfences = {}
+# Mermaid diagrams, drawn by the browser; GitHub renders the same blocks.
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]

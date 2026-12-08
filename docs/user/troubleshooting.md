@@ -7,7 +7,7 @@ Everything NaviDock keeps is in its data directory (`/data` in Docker, `-data` o
 |---|---|---|
 | `config.json` | boards, sections, cards, connections (names, addresses, options), theme, custom CSS | no, but connection addresses and plugin card fields are in it |
 | `auth.json` | whether login is on, users, password hashes (Argon2id), single sign-on links | **yes** |
-| `sessions.json` | who is signed in | **yes** (stolen sessions sign people in) |
+| `sessions.json` | who is signed in: hashes of the session tokens, never the tokens | keep it private; the hashes alone do not sign anyone in |
 | `secrets.json` | the keys and tokens of your connections | **yes** (plain values, readable only by NaviDock) |
 | `plugins/` | installed plugins and their previous versions | no |
 | `config.json.bak`, `config.v<N>.bak` | the previous save and copies kept by upgrades | like `config.json` |
@@ -34,7 +34,7 @@ Open the dashboard with `?safe` at the end of the address (`http://navidock.home
 Start NaviDock with `-no-plugins` (or `NAVIDOCK_NO_PLUGINS=1`), remove or roll back the plugin in **Edit** → **Plugins**, then restart without the flag. See [Plugins](plugins.md#when-a-plugin-causes-trouble).
 
 ## Reading the logs
-NaviDock writes its log to standard error, one `key=value` line per event: start-up (`navidock listening addr=… version=…`), refused host names, plugins that did not load, actions on Home Assistant and Unraid cards with who did them, user changes, and errors. Keys and passwords are never logged.
+NaviDock writes its log to standard error, one line per event with its details as `key=value` pairs: start-up (`msg="navidock listening" addr=… version=…`), refused host names, plugins that did not load, actions on Home Assistant and Unraid cards with who did them, user changes, and errors. Keys and passwords are never logged.
 
 - Docker: `docker logs navidock` (Unraid: the container's **Logs** button).
 - systemd: `journalctl -u navidock`.

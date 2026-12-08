@@ -53,6 +53,7 @@ Everything else (architecture, dependencies, UI design) you decide; record non-t
 - `make screenshots` → build the UI, then `cd web && npm run screenshots` (regenerates `docs/images/` from canned data on its own port, e2e port + 2000; `NAVIDOCK_SHOTS_DIR` writes elsewhere)
 - `make vuln`, `make audit`, `make docker`, `make fmt`
 - `make docs` → hash-pinned Zensical in `.venv-docs`, then `zensical build --clean --strict` (site in `site/`, published to GitHub Pages by `release.yml`, ADR 0055); `make docs-serve` previews it
+- Docs (ADR 0056, `docs/about/documentation.md`, skill `documentation`): `make docs-lint` → `cd web && npm run lint:docs`; `make docs-check` → `cd web && npm run docs:check` (after `make docs`); `make docs-media` → `cd web && npm run demos` (GIFs + tour video, needs `ffmpeg`); `make docs-validate` runs lint, doc tests, build and site check; `make docs-links` checks external links (Docker)
 - Releases: `make release-prepare [RELEASE_VERSION=X.Y.Z]` (CHANGELOG section), `make release-tag`, `make dist VERSION=X.Y.Z` (binaries + `SHA256SUMS`); `make lint` also runs `make lint-actions` (actionlint).
 - Dev with hot reload: `go run ./cmd/navidock -data ./data` (API :8080; `./data` is gitignored) + `cd web && npm run dev` (UI :5173, proxies `/api`).
 - Frontend imports use `#lib/<path>.js` (SvelteKit 3 subpath imports need the extension).

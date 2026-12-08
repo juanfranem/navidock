@@ -58,7 +58,7 @@ type mdLink struct {
 // mdDoc is what the checks need from one Markdown file.
 type mdDoc struct {
 	anchors    []string // heading slugs, in order
-	links      []mdLink // inline links and images, then reference definitions in place
+	links      []mdLink // inline links and images, HTML links and videos, reference definitions, in place
 	htmlImages []mdLink // <img> tags
 	refUses    []string // labels of [text][label] and [label][] links
 	refDefs    map[string]bool
@@ -74,8 +74,12 @@ var (
 	inlineLink = regexp.MustCompile(`(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*<?([^)\s>]*)>?(?:\s+"[^"]*")?\s*\)`)
 	refLink    = regexp.MustCompile(`(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\]\[([^\]]*)\]`)
 	imgTag     = regexp.MustCompile(`(?i)<img\b[^>]*>`)
-	attrSrc    = regexp.MustCompile(`(?i)\bsrc\s*=\s*"([^"]*)"`)
-	attrAlt    = regexp.MustCompile(`(?i)\balt\s*=\s*"([^"]*)"`)
+	// Other HTML that points at a file: links, and the video of the landing
+	// page with its poster and fallback link (ADR 0056).
+	linkTag  = regexp.MustCompile(`(?i)<(?:a|video|source)\b[^>]*>`)
+	attrLink = regexp.MustCompile(`(?i)\b(?:href|src|poster)\s*=\s*"([^"]*)"`)
+	attrSrc  = regexp.MustCompile(`(?i)\bsrc\s*=\s*"([^"]*)"`)
+	attrAlt  = regexp.MustCompile(`(?i)\balt\s*=\s*"([^"]*)"`)
 )
 
 // scanMarkdown reads the headings and links of a Markdown file, skipping
@@ -138,6 +142,11 @@ func scanMarkdown(src string) mdDoc {
 				l.alt = strings.TrimSpace(a[1])
 			}
 			doc.htmlImages = append(doc.htmlImages, l)
+		}
+		for _, tag := range linkTag.FindAllString(code, -1) {
+			for _, m := range attrLink.FindAllStringSubmatch(tag, -1) {
+				doc.links = append(doc.links, mdLink{line: n, target: m[1]})
+			}
 		}
 	}
 	return doc

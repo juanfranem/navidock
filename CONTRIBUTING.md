@@ -7,7 +7,7 @@ Thanks for helping! What is done and what comes next is in the [roadmap](docs/RO
 - Keep it lightweight: prefer the Go standard library and small frontend dependencies. Justify every new dependency in the PR.
 - Every change comes with tests. Integrations are tested with mocked HTTP fixtures only — never real services.
 - Never commit secrets, tokens or `.env` files.
-- User-visible changes update the [user guide](docs/user/README.md); a new page also goes into the `nav` of `zensical.toml`, and a new ADR into the [ADR index](docs/adr/README.md). Tests fail when a flag, a `NAVIDOCK_*` variable or a built-in card type is not documented, or when a link or anchor in any Markdown file is broken.
+- User-visible changes update the [user guide](docs/user/README.md); a new page also goes into the `nav` of `zensical.toml`, and a new ADR into the [ADR index](docs/adr/README.md). Tests fail when a flag, a `NAVIDOCK_*` variable or a built-in card type is not documented, or when a link or anchor in any Markdown file is broken. Screenshots, recordings, diagrams and the docs checks are explained in [Maintaining the documentation](docs/about/documentation.md).
 
 ## Workflow
 1. Open an issue first for anything bigger than a small fix.
@@ -27,6 +27,8 @@ Build, test and lint commands are targets of the `Makefile` (`make help` lists t
 | `make vuln`, `make audit` | `govulncheck` and `npm audit` |
 | `make docker`, `make fmt` | builds the image; formats Go and web code |
 | `make docs`, `make docs-serve` | builds the [documentation site](https://juanfranem.github.io/navidock/) into `site/` (fails on broken links); previews it on :8000. Needs Python 3 |
+| `make docs-validate` | every docs check: Markdown lint, the Go doc tests, the strict build and the built site in a browser. `make docs-links` checks links to other sites (Docker) |
+| `make screenshots`, `make docs-media` | regenerate the screenshots; the GIFs and the tour video (needs `ffmpeg`) of `docs/images/` |
 | `make dist`, `make release-prepare`, `make release-tag` | release binaries; changelog section; release tag (see Releasing) |
 
 Without `make` (Windows): `go test ./...`, `cd web && npm run test:unit`, `cd web && npm run lint && npm run check`, `cd web && npm ci && npm run build`, `go build -o bin/navidock ./cmd/navidock`.

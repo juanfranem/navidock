@@ -1,0 +1,34 @@
+name: Docs links
+
+# Checks the documentation's links to other sites with lychee (ADR 0056,
+# .lychee.toml). Weekly and by hand, never on pull requests: another site
+# being down must not block a change. Relative links, anchors and images are
+# checked offline on every pull request by the Go tests.
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: docs-links
+  cancel-in-progress: true
+
+jobs:
+  links:
+    name: External links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: --config .lychee.toml --no-progress README.md CONTRIBUTING.md SECURITY.md 'docs/**/*.md'
+          fail: true

@@ -21,19 +21,50 @@ Measured for 1.0: about 6 MB of memory when idle, 64 kB of JavaScript (gzip) on 
 
 ## How a page is served
 
-```text
- Browser ──HTTP──▶ NaviDock (one Go process) ─────────▶ your services
-   │                 ├─ /            the built interface (embedded files)       (Jellyfin, Sonarr, Home Assistant,
-   │                 ├─ /api/…       JSON API: config, status, values, login     Unraid, feeds, AEMET…)
-   │                 └─ data dir     config.json, auth.json, sessions.json,
-   │                                 secrets.json, plugins/
-   └─ never talks to your services directly
+```mermaid
+flowchart LR
+    browser["Browser"]
+    subgraph navidock["NaviDock: one Go process"]
+        ui["Web interface<br/>static files inside the binary"]
+        api["JSON API<br/>config, status, values, login"]
+        fetch["Fetcher and cache"]
+        out["Guarded outbound clients<br/>timeouts, size limits, address checks"]
+    end
+    data[("Data directory<br/>config.json, auth.json, sessions.json,<br/>secrets.json, plugins/")]
+    services["Your services<br/>Jellyfin, Sonarr, Home Assistant,<br/>Unraid, feeds, AEMET…"]
+    browser -- "GET /" --> ui
+    browser -- "/api/…" --> api
+    api --> fetch --> out --> services
+    api <--> data
 ```
+
+The browser never talks to your services directly.
 
 1. The browser loads the interface: static files from inside the binary, under a strict Content-Security-Policy (only NaviDock's own scripts run).
 2. The interface reads the dashboard with `GET /api/config` and draws boards, sections and cards.
 3. For status dots and integration cards it asks the server (`/api/status`, `/api/values`). **The server** contacts your services, with the keys it keeps; the browser never gets a key and never talks to your services itself.
 4. Edits are saved with `PUT /api/config`. The server validates the whole document, writes it atomically and keeps the previous version as `config.json.bak`.
+
+[How it works](how-it-works.md) follows these steps, sign-in, single sign-on, plugin installs and releases in diagrams. The routes are listed in [HTTP API](api.md).
+
+## How it is deployed
+
+```mermaid
+flowchart LR
+    user["Browser"]
+    proxy["Reverse proxy, optional<br/>HTTPS, sign-in"]
+    nd["NaviDock<br/>container or binary, port 8080"]
+    vol[("/data volume")]
+    lan["Services on your network"]
+    net["Internet, only when used<br/>feeds, AEMET, YouTube,<br/>GitHub for plugin installs"]
+    user -- HTTPS --> proxy -- HTTP --> nd
+    user -. "HTTP, home network" .-> nd
+    nd --- vol
+    nd --> lan
+    nd --> net
+```
+
+NaviDock listens on plain HTTP: put a reverse proxy in front for HTTPS, and turn [login](../user/login.md) on before exposing it beyond your home network. Everything it keeps is in the data directory (`/data` in the image), so that is the only thing to back up ([Install](../user/install.md), [Backup](../user/troubleshooting.md#backup)).
 
 ## Server packages
 The Go code lives in `internal/`, one package per concern:

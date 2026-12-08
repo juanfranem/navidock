@@ -15,7 +15,7 @@ A link card opens one of your services. In its dialog you set:
 - **Show if the service is online**: a status dot (see [Status checks](#status-checks)).
 
 ## Status checks
-A link card can show whether its service is online. The NaviDock server (not your browser) checks the card's saved URL with a `HEAD` request, at most every 30 s per card, and only while a dashboard showing that card is open. It never follows redirects, never reads the response body, verifies TLS certificates (each card can opt out for self-signed certificates), and refuses link-local and cloud-metadata addresses such as `169.254.169.254` (also through NAT64). Upgrading from a config written before this feature keeps a copy of the old file as `config.v1.bak`.
+A link card can show whether its service is online. The NaviDock server (not your browser) checks the card's saved URL with a `HEAD` request (a `GET` when the service does not accept `HEAD`), at most every 30 s per card, and only while a dashboard showing that card is open. It never follows redirects, never reads the response body, verifies TLS certificates (each card can opt out for self-signed certificates), and refuses link-local and cloud-metadata addresses such as `169.254.169.254` (also through NAT64). Upgrading from a config written before this feature keeps a copy of the old file as `config.v1.bak`.
 
 An answer below 500 (redirects included) counts as online; a 5xx answer, a connection error or no answer within 5 s counts as offline. **Skip TLS certificate verification** is only for your own services with a self-signed certificate: the check then trusts any certificate, including a fake one.
 

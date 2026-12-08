@@ -17,7 +17,7 @@ The dialog reuses the `height=480` snapshot (≈ 853 × 480 at 16:9). Rejected f
 
 ## Decision 3 — UI
 - Outside edit mode the `image` view's snapshot is a button that opens a native modal `<dialog>` (focus kept inside by the browser, Escape and a Close button, focus back to the snapshot button, labelled with the camera name). It is mounted only while open: no request when closed.
-- The refresher asks for the next frame 2 s after the previous one loaded or failed (never two at once), only while the page is visible; hidden → paused, visible again → reload at once. A Pause/Resume button, an "Updated <time>" line and "Paused" / "Image not available" states.
+- The refresher asks for the next frame 2 s after the previous one loaded or failed (never two at once), only while the page is visible; hidden → paused, visible again → reload at once. A Pause/Resume button, an "Updated &lt;time&gt;" line and "Paused" / "Image not available" states.
 - Event thumbnails get no dialog: they are fixed pictures of past events.
 
 ## Consequences

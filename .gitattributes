@@ -3,3 +3,5 @@
 *.ico binary
 # Takeout fixtures keep their BOM and CRLF line ends byte for byte (M7f).
 web/src/lib/integrations/testdata/*.csv -text
+*.gif binary
+*.mp4 binary

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help web-deps web-build build run dev test test-go test-web e2e screenshots lint lint-go lint-web lint-actions fmt vuln audit docker docs docs-serve dist release-prepare release-tag
+.PHONY: help web-deps web-build build run dev test test-go test-web e2e screenshots lint lint-go lint-web lint-actions fmt vuln audit docker docs docs-serve docs-lint docs-check docs-links docs-media docs-validate dist release-prepare release-tag
 
 # Embedded version (ADR 0051): the exact vX.Y.Z[-pre] tag at HEAD without the
 # "v" on a clean tree (a stable tag wins over a pre-release on the same
@@ -83,6 +83,25 @@ docs: $(DOCS_VENV)/.installed ## Build the docs site into site/ (fails on broken
 
 docs-serve: $(DOCS_VENV)/.installed ## Preview the docs site on http://127.0.0.1:8000
 	$(DOCS_VENV)/bin/zensical serve
+
+# Docs media and checks (ADR 0056).
+LYCHEE_IMAGE ?= lycheeverse/lychee:0.24.2@sha256:e2d19e57cf6ab037026f20b8e449a1f30d9d7f81eef4194763aab2eab20bd28d
+
+docs-media: web-build ## Re-record the GIFs and tour video of docs/images (needs ffmpeg; FFMPEG=path overrides)
+	cd web && npx playwright install chromium && npm run demos
+
+docs-lint: web-deps ## markdownlint on the README, docs and agent skills
+	cd web && npm run lint:docs
+
+docs-check: web-deps ## Open the built site in a browser: pages, images, video, diagrams (after make docs; needs the network)
+	cd web && npx playwright install chromium && npm run docs:check
+
+docs-links: ## Check the docs' links to other sites with lychee (needs Docker and the network)
+	docker run --rm -v "$(CURDIR)":/input:ro -w /input $(LYCHEE_IMAGE) --config .lychee.toml --no-progress README.md CONTRIBUTING.md SECURITY.md 'docs/**/*.md'
+
+docs-validate: docs-lint ## Every docs check that needs no other site's links: lint, Go doc tests, strict build, site check
+	go test ./internal/docscheck/ ./internal/plugin/ ./cmd/navidock/
+	$(MAKE) docs docs-check
 
 docker: ## Build the Docker image for the local platform
 	docker build --build-arg VERSION=$(VERSION) -t navidock:dev .

@@ -8,10 +8,13 @@
 		"src",
 		"e2e",
 		"screenshots",
+		"docs-site",
 		"vite.config.ts",
 		"prettier.config.js",
 		"eslint.config.js",
 		"playwright.config.ts",
-		"playwright.screenshots.config.ts"
+		"playwright.screenshots.config.ts",
+		"playwright.demos.config.ts",
+		"playwright.docs.config.ts"
 	]
 }

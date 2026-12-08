@@ -1,6 +1,7 @@
 package docscheck_test
 
 import (
+	"fmt"
 	"net/url"
 	"os"
 	"path"
@@ -26,16 +27,24 @@ func TestImageProblems(t *testing.T) {
 	write("docs/images/big.png", maxImageBytes+1)
 	write("docs/images/limit.png", maxImageBytes)
 	write("docs/images/drawing.svg", maxImageBytes+1)
+	write("docs/images/loop.gif", maxGIFBytes)
+	write("docs/images/long.GIF", maxGIFBytes+1)
+	write("docs/images/tour.mp4", maxVideoBytes+1)
 	write("docs/images/.gitkeep", 0)
 	referenced := map[string]bool{
 		"docs/images/used.png":    true,
 		"docs/images/big.png":     true,
 		"docs/images/limit.png":   true,
 		"docs/images/drawing.svg": true,
+		"docs/images/loop.gif":    true,
+		"docs/images/long.GIF":    true,
+		"docs/images/tour.mp4":    true,
 	}
 	got := imageProblems(root, referenced)
 	want := []string{
 		"docs/images/big.png is larger than 400 KB",
+		"docs/images/long.GIF is larger than 2000 KB",
+		"docs/images/tour.mp4 is larger than 3000 KB",
 		"docs/images/unused.png is not referenced by any Markdown file",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -69,6 +78,17 @@ func TestReferencedFiles(t *testing.T) {
 // repository and the README stay light.
 const maxImageBytes = 400 * 1024
 
+// The demo recordings (ADR 0056) are bigger than a screenshot but capped
+// too: a GIF loop at 2000 KB, the tour video at 3000 KB. encode.mjs in
+// web/screenshots refuses to write a larger one.
+const (
+	maxGIFBytes   = 2000 * 1024
+	maxVideoBytes = 3000 * 1024
+)
+
+// maxBytes is the size limit of each kind of file in docs/images.
+var maxBytes = map[string]int64{".png": maxImageBytes, ".gif": maxGIFBytes, ".mp4": maxVideoBytes}
+
 // referencedFiles returns the repository files (slash paths relative to the
 // root) that the Markdown docs link to or show, keyed by the files' paths
 // relative to the root. External links are ignored.
@@ -100,7 +120,7 @@ func referencedFiles(docs map[string]mdDoc) map[string]bool {
 }
 
 // imageProblems lists what is wrong with docs/images under root: a file no
-// Markdown file references, or a PNG over maxImageBytes. Hidden files
+// Markdown file references, or a PNG, GIF or MP4 over its limit. Hidden files
 // (.gitkeep) are ignored. A missing image is caught by TestMarkdownLinks.
 func imageProblems(root string, referenced map[string]bool) []string {
 	entries, err := os.ReadDir(filepath.Join(root, "docs", "images"))
@@ -121,8 +141,8 @@ func imageProblems(root string, referenced map[string]bool) []string {
 			problems = append(problems, rel+": "+err.Error())
 			continue
 		}
-		if strings.EqualFold(filepath.Ext(e.Name()), ".png") && info.Size() > maxImageBytes {
-			problems = append(problems, rel+" is larger than 400 KB")
+		if limit, ok := maxBytes[strings.ToLower(filepath.Ext(e.Name()))]; ok && info.Size() > limit {
+			problems = append(problems, fmt.Sprintf("%s is larger than %d KB", rel, limit/1024))
 		}
 	}
 	slices.Sort(problems)
