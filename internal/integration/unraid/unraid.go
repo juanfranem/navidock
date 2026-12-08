@@ -1,5 +1,5 @@
-// Package unraid is the built-in "Unraid" integration (M7b): the array and
-// its disks of an Unraid server, read through the Unraid GraphQL API with
+// Package unraid is the built-in "Unraid" integration (M7b, M7c): the array
+// and its disks, the Docker containers and the VMs of an Unraid server, read through the Unraid GraphQL API with
 // constant read-only queries (ADR 0041). The API key is a connection secret
 // the host injects as the `x-api-key` header (ADR 0023); this package never
 // sees it.
@@ -57,14 +57,11 @@ func (Unraid) Manifest() integration.Manifest {
 				In: integration.SecretInHeader, Name: "x-api-key",
 			},
 		},
-		Cards: []integration.CardSpec{{
-			// 60 s (ADR 0041); the registry raises it to its floor (ADR 0026).
-			Type: "unraid.array", LabelKey: "array", View: "status", Stat: true,
-			TTL: time.Minute, W: 2, H: 3,
-			Fields: []integration.Field{
-				{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: "cardHelp", Required: true},
-			},
-		}},
+		Cards: []integration.CardSpec{
+			statusCard("unraid.array", "array", "cardHelp"),
+			statusCard("unraid.docker", "docker", "dockerHelp"),
+			statusCard("unraid.vms", "vms", "vmsHelp"),
+		},
 		I18n: map[string]map[string]string{
 			"en": {
 				"connection": "Unraid server",
@@ -73,9 +70,13 @@ func (Unraid) Manifest() integration.Manifest {
 				"key":        "API key",
 				"keyHelp": "Create a read-only key: in the Unraid terminal run " + keyCommand +
 					" — or in the web UI: Settings → Management Access → API Keys → Create, name it navidock and give it read access (READ_ANY) to Array, Disk, Docker, VMs and Info only. NaviDock only reads, but it accepts any key: a key with more rights can do more if it leaks.",
-				"array":    "Unraid: array",
-				"server":   "Unraid server",
-				"cardHelp": "Shows the array state, its used space and every parity, data and cache disk with its state, used space and temperature.",
+				"array":      "Unraid: array",
+				"server":     "Unraid server",
+				"cardHelp":   "Shows the array state, its used space and every parity, data and cache disk with its state, used space and temperature.",
+				"docker":     "Unraid: Docker containers",
+				"dockerHelp": "Shows every Docker container with its state and a link to its web UI when it has one; the stat is running/total.",
+				"vms":        "Unraid: virtual machines",
+				"vmsHelp":    "Shows every virtual machine with its state; the stat is running/total.",
 			},
 			"es": {
 				"connection": "Servidor Unraid",
@@ -84,10 +85,26 @@ func (Unraid) Manifest() integration.Manifest {
 				"key":        "Clave de la API",
 				"keyHelp": "Crea una clave de solo lectura: en el terminal de Unraid ejecuta " + keyCommand +
 					" — o en la interfaz web: Settings → Management Access → API Keys → Create, llámala navidock y dale solo lectura (READ_ANY) de Array, Disk, Docker, VMs e Info. NaviDock solo lee, pero acepta cualquier clave: una clave con más permisos puede hacer más si se filtra.",
-				"array":    "Unraid: array",
-				"server":   "Servidor Unraid",
-				"cardHelp": "Muestra el estado del array, su espacio usado y cada disco de paridad, datos y caché con su estado, espacio usado y temperatura.",
+				"array":      "Unraid: array",
+				"server":     "Servidor Unraid",
+				"cardHelp":   "Muestra el estado del array, su espacio usado y cada disco de paridad, datos y caché con su estado, espacio usado y temperatura.",
+				"docker":     "Unraid: contenedores Docker",
+				"dockerHelp": "Muestra cada contenedor Docker con su estado y un enlace a su interfaz web si la tiene; la estadística es en marcha/total.",
+				"vms":        "Unraid: máquinas virtuales",
+				"vmsHelp":    "Muestra cada máquina virtual con su estado; la estadística es en marcha/total.",
 			},
+		},
+	}
+}
+
+// statusCard is a `status` card reading one connection.
+func statusCard(typ, label, help string) integration.CardSpec {
+	return integration.CardSpec{
+		// 60 s (ADR 0041); the registry raises it to its floor (ADR 0026).
+		Type: typ, LabelKey: label, View: "status", Stat: true,
+		TTL: time.Minute, W: 2, H: 3,
+		Fields: []integration.Field{
+			{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: help, Required: true},
 		},
 	}
 }
@@ -119,21 +136,24 @@ func baseURL(c *integration.Connection) (*url.URL, error) {
 	return u, nil
 }
 
-// Fetch implements integration.Integration: the array and its disks.
+// Fetch implements integration.Integration: the array and its disks, the
+// Docker containers or the VMs, by card type.
 func (Unraid) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
 	base, err := baseURL(card.Connection)
 	if err != nil {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
 	}
+	switch card.Type {
+	case "unraid.docker":
+		return fetchDocker(ctx, env, base)
+	case "unraid.vms":
+		return fetchVMs(ctx, env, base)
+	}
 	var data arrayData
 	if err := query(ctx, env, base, arrayQuery, &data, func() bool { return data.Array != nil }); err != nil {
 		return integration.Value{}, err
 	}
-	host := base.Hostname()
-	if data.Info != nil && data.Info.OS != nil && strings.TrimSpace(data.Info.OS.Hostname) != "" {
-		host = data.Info.OS.Hostname
-	}
-	return arrayValue(*data.Array, host)
+	return arrayValue(*data.Array, hostname(data.Info, base))
 }
 
 // TestConnection implements integration.ConnectionTester: the cheapest
@@ -171,50 +191,74 @@ func (e gqlError) unauthorized() bool {
 // GraphQL errors next to it (a part refused or disabled) are ignored;
 // when it does not, they decide the error code (ADR 0041).
 func query(ctx context.Context, env integration.Env, base *url.URL, q string, out any, usable func() bool) error {
-	body, err := json.Marshal(map[string]string{"query": q})
+	errs, err := post(ctx, env, base, q, out)
 	if err != nil {
 		return err
 	}
+	if usable() {
+		return nil
+	}
+	if err := keyRefused(errs); err != nil {
+		return err
+	}
+	return noData(errs)
+}
+
+// post sends q to {base}/graphql, decodes the answer's data into out and
+// returns its GraphQL errors; the error is for HTTP and decoding failures.
+func post(ctx context.Context, env integration.Env, base *url.URL, q string, out any) ([]gqlError, error) {
+	body, err := json.Marshal(map[string]string{"query": q})
+	if err != nil {
+		return nil, err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base.JoinPath("graphql").String(), bytes.NewReader(body))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	resp, err := env.HTTP.Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if serr := integration.StatusError(resp.StatusCode); serr != nil {
-		return serr
+		return nil, serr
 	}
 	raw, err := integration.ReadBody(resp, maxBodyBytes)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var r struct {
 		Data   json.RawMessage `json:"data"`
 		Errors []gqlError      `json:"errors"`
 	}
 	if err := json.Unmarshal(raw, &r); err != nil {
-		return invalid(err)
+		return nil, invalid(err)
 	}
 	if len(r.Data) > 0 && string(r.Data) != "null" {
 		if err := json.Unmarshal(r.Data, out); err != nil {
-			return invalid(err)
+			return nil, invalid(err)
 		}
 	}
-	if usable() {
-		return nil
-	}
-	for _, e := range r.Errors {
+	return r.Errors, nil
+}
+
+// keyRefused is upstream_unauthorized when an error says the key was
+// refused, else nil.
+func keyRefused(errs []gqlError) error {
+	for _, e := range errs {
 		if e.unauthorized() {
 			return &integration.Error{Code: integration.CodeUpstreamUnauthorized, Err: errors.New(e.Message)}
 		}
 	}
-	if len(r.Errors) > 0 {
-		return invalid(errors.New(r.Errors[0].Message))
+	return nil
+}
+
+// noData is the invalid_response of an answer without the data asked for.
+func noData(errs []gqlError) error {
+	if len(errs) > 0 {
+		return invalid(errors.New(errs[0].Message))
 	}
 	return invalid(errors.New("no data in the answer"))
 }

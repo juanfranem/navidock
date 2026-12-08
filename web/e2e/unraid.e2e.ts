@@ -15,6 +15,10 @@ const KEY = '7c1f0e2d9b8a4f6e5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e';
 const testdata = path.join(import.meta.dirname, '../../internal/integration/unraid/testdata');
 const array = readFileSync(path.join(testdata, 'array.json'));
 const info = readFileSync(path.join(testdata, 'info.json'));
+const docker = readFileSync(path.join(testdata, 'docker.json'));
+const vms = readFileSync(path.join(testdata, 'vms.json'));
+// Served under /off/graphql: a server with the VMs turned off.
+const vmsDisabled = readFileSync(path.join(testdata, 'vms-disabled.json'));
 
 let unraid: http.Server;
 let base: string;
@@ -34,13 +38,17 @@ test.beforeAll(async () => {
 				res.writeHead(401).end();
 				return;
 			}
-			if (req.method !== 'POST' || url.pathname !== '/graphql') {
+			const off = url.pathname === '/off/graphql';
+			if (req.method !== 'POST' || (url.pathname !== '/graphql' && !off)) {
 				res.writeHead(404).end();
 				return;
 			}
 			const { query } = JSON.parse(body) as { query: string };
 			res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-			res.end(query.includes('array') ? array : info);
+			if (query.includes('array')) res.end(array);
+			else if (query.includes('docker')) res.end(docker);
+			else if (query.includes('vms')) res.end(off ? vmsDisabled : vms);
+			else res.end(info);
 		});
 	});
 	await new Promise<void>((resolve) => unraid.listen(0, '127.0.0.1', resolve));
@@ -201,4 +209,111 @@ test.describe('in Spanish', () => {
 		await expect(row).toContainText('%');
 		await expect(row.getByRole('listitem')).toHaveCount(0);
 	});
+});
+
+test('Docker containers and VMs cards (M7c)', async ({ page, request }) => {
+	const card = (id: string, type: string, connection = 'cTower') => ({
+		id,
+		type,
+		w: 2,
+		h: 3,
+		options: { connection }
+	});
+	await seed(
+		request,
+		JSON.stringify({
+			version: SCHEMA_VERSION,
+			connections: [
+				{ id: 'cTower', integration: 'unraid', name: 'Tower', options: { url: base } },
+				{ id: 'cOff', integration: 'unraid', name: 'No VMs', options: { url: `${base}/off` } }
+			],
+			boards: [
+				{
+					id: 'bHome',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 'sServer',
+							title: 'Server',
+							span: 2,
+							cards: [
+								card('uDocker', 'unraid.docker'),
+								card('uVms', 'unraid.vms'),
+								card('uOff', 'unraid.vms', 'cOff')
+							]
+						},
+						{
+							id: 'sList',
+							title: 'List',
+							span: 1,
+							layout: 'list',
+							cards: [card('uDockerRow', 'unraid.docker')]
+						}
+					]
+				}
+			]
+		})
+	);
+	for (const id of ['cTower', 'cOff']) {
+		const put = await request.put(`/api/connections/${id}/secret`, { data: { value: KEY } });
+		expect(put.ok()).toBe(true);
+	}
+
+	await page.goto('/');
+	const views = page.locator('[data-view="status"]');
+	await expect(views).toHaveCount(4);
+
+	// Containers, sorted by name, with translated states and safe links.
+	const containers = views.nth(0);
+	await expect(containers.getByTestId('status-summary')).toContainText('tower');
+	const rows = containers.getByRole('listitem');
+	await expect(rows).toHaveCount(5);
+	await expect(rows.nth(0)).toContainText('adguard');
+	await expect(rows.nth(0)).toContainText('Paused');
+	// javascript: is never a link.
+	await expect(rows.nth(0).getByRole('link')).toHaveCount(0);
+	await expect(rows.nth(1)).toContainText('Unknown');
+	await expect(rows.nth(3).getByRole('link', { name: 'Plex-Media-Server' })).toHaveAttribute(
+		'href',
+		'http://192.168.1.10:32400/web'
+	);
+	// [IP]:[PORT:8989] resolves to the connection's own host.
+	await expect(rows.nth(4)).toContainText('Stopped');
+	await expect(rows.nth(4).getByRole('link', { name: 'sonarr' })).toHaveAttribute(
+		'href',
+		'http://127.0.0.1:8989/'
+	);
+
+	const machines = views.nth(1).getByRole('listitem');
+	await expect(machines).toHaveCount(5);
+	await expect(machines.nth(0)).toContainText('debian-test');
+	await expect(machines.nth(0)).toContainText('Error');
+	await expect(machines.nth(3)).toContainText('Ubuntu');
+	await expect(machines.nth(3)).toContainText('Stopped');
+	await expect(machines.nth(4)).toContainText('Running');
+
+	// VMs turned off: a stopped summary and no rows, not an error.
+	const off = views.nth(2);
+	await expect(off.getByTestId('status-summary')).toContainText('tower');
+	await expect(off.getByTestId('status-summary')).toContainText('Stopped');
+	await expect(off.getByRole('listitem')).toHaveCount(0);
+
+	// In a list section the card shows its stat: running/total.
+	await expect(views.nth(3)).toContainText('2/5');
+
+	// Both cards are offered in the add-card dialog.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('button', { name: '+ Add card' }).first().click();
+	const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
+	await expect(kinds.getByRole('button', { name: 'Unraid: Docker containers' })).toBeVisible();
+	await expect(kinds.getByRole('button', { name: 'Unraid: virtual machines' })).toBeVisible();
+
+	expect(seen.length).toBeGreaterThanOrEqual(3);
+	for (const r of seen) {
+		expect(r).toMatchObject({ method: 'POST', key: KEY });
+		expect(['/graphql', '/off/graphql']).toContain(r.path);
+		expect((JSON.parse(r.body) as { query: string }).query).toMatch(/^query \{/);
+		expect(r.body.toLowerCase()).not.toContain('mutation');
+	}
 });
