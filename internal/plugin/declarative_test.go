@@ -149,12 +149,12 @@ func TestCheckRefusesTheHostAuthHeader(t *testing.T) {
 
 func TestTargets(t *testing.T) {
 	if got, want := Targets(examplePackage(t, "pihole.json")), map[string]CardTarget{
-		"pihole.summary": {URLField: "server", Fields: []string{"limit"}},
+		"pihole.summary": {URLField: "server", Fields: []string{"limit"}, ConnectionFields: []string{}},
 	}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("pihole: %+v, want %+v", got, want)
 	}
 	if got, want := Targets(examplePackage(t, "weather.json")), map[string]CardTarget{
-		"skycast.week": {Host: "api.weather.example", Scheme: "https", Fields: []string{"lat", "lon", "units"}},
+		"skycast.week": {Host: "api.weather.example", Scheme: "https", Fields: []string{"lat", "lon", "units"}, ConnectionFields: []string{}},
 	}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("weather: %+v, want %+v", got, want)
 	}
@@ -172,7 +172,7 @@ func TestTargets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := Targets(pkg)["skycast.week"], (CardTarget{Host: "api.weather.example", Scheme: "https", Fields: []string{"lat", "lon", "units"}}); !reflect.DeepEqual(got, want) {
+	if got, want := Targets(pkg)["skycast.week"], (CardTarget{Host: "api.weather.example", Scheme: "https", Fields: []string{"lat", "lon", "units"}, ConnectionFields: []string{}}); !reflect.DeepEqual(got, want) {
 		t.Fatalf("placeholders: %+v, want %+v", got, want)
 	}
 

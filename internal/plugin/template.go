@@ -9,7 +9,8 @@ import (
 	"github.com/juanfranem/navidock/internal/integration"
 )
 
-// template is a string with {{options.<key>}} placeholders, parsed at load.
+// template is a string with {{options.<key>}} and {{connection.<key>}}
+// placeholders, parsed at load.
 type template struct {
 	parts []tpart
 	// urlStart means the template starts with a url field placeholder,
@@ -20,17 +21,47 @@ type template struct {
 	host, scheme string
 }
 
-// tpart is a literal or, when key is set, a placeholder.
+// tpart is a literal or, when key is set, a placeholder: of a card option,
+// or of the card's connection when conn is set (M8f).
 type tpart struct {
-	lit string
-	key string
+	lit  string
+	key  string
+	conn bool
 }
 
-var placeholder = regexp.MustCompile(`^\{\{options\.([A-Za-z0-9]{1,32})\}\}`)
+var placeholder = regexp.MustCompile(`^\{\{(options|connection)\.([A-Za-z0-9]{1,32})\}\}`)
+
+// scope is what placeholders may name: the card's fields and, for a card
+// with a connection field, the fields of the manifest's connection (conn is
+// nil otherwise, so {{connection.<key>}} is an unknown option).
+type scope struct {
+	options, conn map[string]integration.Field
+}
+
+func (s scope) field(p tpart) (integration.Field, bool) {
+	m := s.options
+	if p.conn {
+		m = s.conn
+	}
+	f, ok := m[p.key]
+	return f, ok
+}
+
+// values are the texts placeholders are filled in with.
+type values struct {
+	options, conn map[string]string
+}
+
+func (v values) of(p tpart) string {
+	if p.conn {
+		return v.conn[p.key]
+	}
+	return v.options[p.key]
+}
 
 // parseTemplate splits s into literals and placeholders of fields of type
 // text, number, select or url.
-func parseTemplate(s string, fields map[string]integration.Field, path string, ps *problems) (template, bool) {
+func parseTemplate(s string, sc scope, path string, ps *problems) (template, bool) {
 	var t template
 	ok := true
 	for s != "" {
@@ -47,7 +78,8 @@ func parseTemplate(s string, fields map[string]integration.Field, path string, p
 			ps.add(path, CodeInvalidTemplate)
 			return t, false
 		}
-		f, known := fields[m[1]]
+		part := tpart{key: m[2], conn: m[1] == "connection"}
+		f, known := sc.field(part)
 		switch {
 		case !known:
 			ps.add(path, CodeUnknownOption)
@@ -57,7 +89,7 @@ func parseTemplate(s string, fields map[string]integration.Field, path string, p
 			ps.add(path, CodeInvalidOptionType)
 			ok = false
 		}
-		t.parts = append(t.parts, tpart{key: m[1]})
+		t.parts = append(t.parts, part)
 		s = s[i+len(m[0]):]
 	}
 	return t, ok
@@ -67,8 +99,8 @@ func parseTemplate(s string, fields map[string]integration.Field, path string, p
 // the very start, followed by "/", "?" or nothing; other placeholders only
 // in the path (after the host, before "?" or "#"); a fixed host must be in
 // permissions.hosts.
-func compileURL(s string, fields map[string]integration.Field, hosts []hostPattern, path string, ps *problems) template {
-	t, ok := parseTemplate(s, fields, path, ps)
+func compileURL(s string, sc scope, hosts []hostPattern, path string, ps *problems) template {
+	t, ok := parseTemplate(s, sc, path, ps)
 	if !ok {
 		return t
 	}
@@ -78,7 +110,7 @@ func compileURL(s string, fields map[string]integration.Field, hosts []hostPatte
 			sample += p.lit
 			continue
 		}
-		if fields[p.key].Type == integration.FieldURL {
+		if f, _ := sc.field(p); f.Type == integration.FieldURL {
 			if i != 0 {
 				ps.add(path, CodeInvalidPlacement)
 				return t
@@ -137,7 +169,7 @@ func optionValues(raw json.RawMessage) (map[string]string, bool) {
 
 // render fills in the placeholders, escaping each value with esc. complete
 // is false when a placeholder's value is empty or absent.
-func (t template) render(opts map[string]string, esc func(string) string) (s string, complete bool) {
+func (t template) render(vals values, esc func(string) string) (s string, complete bool) {
 	var b strings.Builder
 	complete = true
 	for i, p := range t.parts {
@@ -145,7 +177,7 @@ func (t template) render(opts map[string]string, esc func(string) string) (s str
 			b.WriteString(p.lit)
 			continue
 		}
-		v := opts[p.key]
+		v := vals.of(p)
 		if v == "" {
 			complete = false
 		}
