@@ -45,6 +45,8 @@
 <style>
 	.progress-list {
 		display: grid;
+		/* minmax(0, …): the default <progress> width must not widen the card. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.625rem;
 		margin: 0;
 		padding: 0;
@@ -53,6 +55,7 @@
 	}
 	li {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.125rem;
 		min-width: 0;
 	}
@@ -91,6 +94,7 @@
 	}
 	progress {
 		flex: 1;
+		width: 0;
 		min-width: 0;
 		height: 0.375rem;
 		border: 0;

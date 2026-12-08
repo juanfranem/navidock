@@ -126,6 +126,12 @@ test('a Jellyfin now playing card: live, private by default', async ({ page }) =
 	await expect(view.getByRole('img', { name: 'Paused' })).toHaveCount(1);
 	await expect(view.getByRole('img', { name: 'In progress' })).toHaveCount(3);
 	await expect(view).toContainText(/Ends in \d+ minutes?/);
+	// At the default size nothing is wider than the card: the percentage shows.
+	const overflow = await view.evaluate((el) =>
+		[...el.querySelectorAll('li')].some((li) => li.scrollWidth > li.clientWidth + 1)
+	);
+	expect(overflow).toBe(false);
+	await expect(view.getByText('42%')).toBeInViewport();
 	// User and device names stay on the server while the option is off.
 	await expect(view).not.toContainText('Robin');
 	await expect(view).not.toContainText('Firefox');
