@@ -75,15 +75,15 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 
 | Service | Cards |
 |---|---|
-| [Home Assistant](docs/user/integrations.md#home-assistant-entities) | entities, with switches, scenes, scripts and buttons |
-| [Jellyfin](docs/user/integrations.md#jellyfin) | recently added, now playing, libraries |
-| [Sonarr](docs/user/integrations.md#sonarr), [Radarr, Lidarr](docs/user/integrations.md#radarr-and-lidarr) | queue, calendar, health |
-| [Prowlarr](docs/user/integrations.md#prowlarr), [Bazarr](docs/user/integrations.md#bazarr) | health, indexers; health, wanted subtitles |
-| [Unraid](docs/user/integrations.md#unraid) | array, Docker containers and VMs, with start and stop |
-| [Frigate](docs/user/integrations.md#frigate) | events, camera with a live view |
-| [News](docs/user/integrations.md#news), [YouTube](docs/user/integrations.md#youtube) | RSS and Atom feeds, a channel's latest videos |
-| [AEMET](docs/user/integrations.md#aemet-forecast) | weather forecast for Spain |
-| [Open-Meteo](docs/user/integrations.md#open-meteo-forecast) | weather forecast anywhere, no key |
+| [Home Assistant](docs/user/integrations/homeassistant.md) | entities, with switches, scenes, scripts and buttons |
+| [Jellyfin](docs/user/integrations/jellyfin.md) | recently added, now playing, libraries |
+| [Sonarr](docs/user/integrations/sonarr.md), [Radarr](docs/user/integrations/radarr.md), [Lidarr](docs/user/integrations/lidarr.md) | queue, calendar, health |
+| [Prowlarr](docs/user/integrations/prowlarr.md), [Bazarr](docs/user/integrations/bazarr.md) | health, indexers; health, wanted subtitles |
+| [Unraid](docs/user/integrations/unraid.md) | array, Docker containers and VMs, with start and stop |
+| [Frigate](docs/user/integrations/frigate.md) | events, camera with a live view |
+| [News](docs/user/integrations/news.md), [YouTube](docs/user/integrations/youtube.md) | RSS and Atom feeds, a channel's latest videos |
+| [AEMET](docs/user/integrations/aemet.md) | weather forecast for Spain |
+| [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |
 
 Something missing? [Write a plugin](docs/plugins/README.md): a JSON file, no code.
 
