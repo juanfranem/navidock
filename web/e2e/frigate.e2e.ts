@@ -505,6 +505,66 @@ test.describe('with login on', () => {
 		await expect(page.getByText('front_door')).toHaveCount(0);
 		expect(seen).toEqual([]);
 	});
+
+	test("guests' config has no Frigate address or camera names (#81)", async ({ page, request }) => {
+		await seedCards(request, false, { camera: true });
+		await signIn(page);
+		const full = await (await page.request.get('/api/config')).text();
+		expect(full).toContain(base);
+		expect(full).toContain('front_door');
+
+		await page.context().clearCookies();
+		const res = await page.request.get('/api/config');
+		expect(res.ok()).toBe(true);
+		const text = await res.text();
+		expect(text).not.toContain(new URL(base).host);
+		expect(text).not.toContain('front_door');
+		const doc = JSON.parse(text) as { connections?: unknown };
+		expect(doc.connections).toEqual([
+			{ id: 'cNvr', integration: 'frigate', name: 'NVR', options: {} }
+		]);
+
+		// The guest dashboard still renders its layout and cards.
+		await page.goto('/');
+		await expect(page.getByRole('heading', { name: 'Cameras' })).toBeVisible();
+		await expect(page.locator('[data-view="image"]')).toContainText('Sign in to see this card');
+		await expect(page.locator('[data-view="list"]').first()).toContainText(
+			'Sign in to see this card'
+		);
+	});
+
+	test('a page that still thinks it is signed in never edits the guest copy (#81)', async ({
+		page,
+		request
+	}) => {
+		await seedCards(request, false, { camera: true });
+		await signIn(page);
+		await page.context().clearCookies();
+		// The session expired, but the page's session answer is old: it still
+		// names a user, while /api/config sends the guest copy.
+		let sessions = 0;
+		await page.route('/api/auth/session', (route) => {
+			sessions++;
+			return route.fulfill({
+				json: {
+					enabled: true,
+					guestView: true,
+					user: { name: USER, source: 'session' },
+					sso: null
+				}
+			});
+		});
+		const config = page.waitForResponse('/api/config');
+		await page.goto('/');
+		expect((await config).headers()['x-navidock-redacted']).toBe('1');
+		await expect(page.getByRole('heading', { name: 'Cameras' })).toBeVisible();
+		// The guest copy asks for the session again, once, and offers no editing.
+		await expect.poll(() => sessions).toBe(2);
+		await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0);
+		await page.waitForTimeout(500);
+		expect(sessions).toBe(2);
+	});
 });
 
 /** Turns login on with guest view, which signs the page's cookie jar in. */
