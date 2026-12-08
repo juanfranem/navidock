@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
 ## Card styles
 
@@ -421,3 +421,43 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Unraid server | required |
+
+## `nextcloud.stats`
+
+![The Nextcloud usage card: four big numbers, active users, files, shares and apps with updates](../images/cards/nextcloud.stats.png)
+
+**Nextcloud: usage.** Active users in the last 24 hours, files, shares and apps with an update waiting. Setup: [Nextcloud](integrations/nextcloud.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Nextcloud server | required |
+
+## `nextcloud.system`
+
+![The Nextcloud system card: round meters for memory, swap and CPU load](../images/cards/nextcloud.system.png)
+
+**Nextcloud: system.** How full the memory and swap are and how loaded the CPU is, as round meters. Setup: [Nextcloud](integrations/nextcloud.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Nextcloud server | required |
+
+## `speedtest.latest`
+
+![The Speedtest last test card: download and upload in Mbps and ping in milliseconds](../images/cards/speedtest.latest.png)
+
+**Speedtest: last test.** Download, upload and ping of the last speed test. Setup: [Speedtest Tracker](integrations/speedtest.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Speedtest Tracker server | required |
+
+## `speedtest.history`
+
+![The Speedtest history card: two lines, download and upload, over the last tests](../images/cards/speedtest.history.png)
+
+**Speedtest: history.** Download and upload of the last tests as two small lines. Setup: [Speedtest Tracker](integrations/speedtest.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Speedtest Tracker server | required |

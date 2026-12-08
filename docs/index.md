@@ -42,7 +42,7 @@ The real interface with invented data: the board, edit mode, connections and the
 - **Boards, sections and link cards** with drag and drop (mouse, touch and keyboard), card styles and list sections.
 - **Status checks** that show whether each service is online.
 - **Themes**: light/dark, a colour editor, ten ready-made themes, themes from a web address and custom CSS.
-- **Integrations** for News (RSS/Atom), AEMET, Open-Meteo, Home Assistant, Frigate, Jellyfin, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Unraid and YouTube, with keys kept out of the config.
+- **Integrations** for News (RSS/Atom), AEMET, Open-Meteo, Home Assistant, Frigate, Jellyfin, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Unraid, Nextcloud, Speedtest Tracker and YouTube, with keys kept out of the config.
 - **Controls**: Home Assistant switches and scenes, Unraid container and VM start/stop, a live camera view.
 - **Login** with users, a read-only guest view, reverse-proxy sign-in and single sign-on (OIDC).
 - **Plugins**: declarative card types installed from GitHub; no third-party code runs.
