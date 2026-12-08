@@ -61,7 +61,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M9c | Release 1.0: plugin author guide | M8f, M9a | done |
 | M9d | Release 1.0: versioning, release automation, GHCR image & binaries | M0 | done |
 | M9e | Release 1.0: release checklist & 1.0.0 tag | M8f, M9a, M9b, M9c, M9d | done |
-| M10a | Docs: card gallery with a screenshot of every card | M9b | todo |
+| M10a | Docs: card gallery with a screenshot of every card | M9b | doing |
 | M10b | Docs: card styles & views gallery for plugin authors | M10a | todo |
 | M10c | Docs: one page per integration | M10a | todo |
 | M10d | Docs: example dashboards to import | M10a | todo |
