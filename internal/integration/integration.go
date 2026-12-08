@@ -203,6 +203,9 @@ type Env struct {
 	NewHTTP   func() *http.Client
 	UserAgent string
 	Now       func() time.Time
+	// Recorder keeps the history Record serves (ADR 0059). The host sets it
+	// for card fetches only; nil elsewhere. Integrations call Record.
+	Recorder func(series string, v float64) []ChartPoint
 }
 
 // Value is what a card shows; Data has the shape of the card's view.
