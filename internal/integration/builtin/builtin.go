@@ -4,6 +4,7 @@ package builtin
 import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/aemet"
+	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
 	"github.com/juanfranem/navidock/internal/integration/news"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
@@ -15,5 +16,5 @@ import (
 // internal/integration plus an entry here (ADR 0014).
 func All() []integration.Integration {
 	return []integration.Integration{news.New(), aemet.New(), jellyfin.New(), youtube.New(), unraid.New(),
-		sonarr.New()}
+		sonarr.New(), homeassistant.New()}
 }

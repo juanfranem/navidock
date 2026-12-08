@@ -1,0 +1,18 @@
+{
+	"entity_id": "cover.garage",
+	"state": "opening",
+	"attributes": {
+		"current_position": 40,
+		"device_class": "garage",
+		"friendly_name": "Garage door",
+		"supported_features": 15
+	},
+	"last_changed": "2026-12-07T09:14:20+00:00",
+	"last_reported": "2026-12-07T09:14:20+00:00",
+	"last_updated": "2026-12-07T09:14:20+00:00",
+	"context": {
+		"id": "01JEQ8Z4N6W2K7XQ5R3T9V1B0C",
+		"parent_id": null,
+		"user_id": null
+	}
+}
