@@ -158,6 +158,13 @@
 		clearTimeout(coolTimer);
 		clearTimeout(errorTimer);
 	});
+	// What a confirmed action does upstream: the manifest's optional
+	// "<card type>.confirm.<action>" text (plain text, ADR 0015), or none.
+	const noteOf = (action: ActionName): string => {
+		const key = `${card.type}.confirm.${action}`;
+		const text = integrationText(entry?.manifest, key, $locale);
+		return text === key ? '' : text;
+	};
 	async function act(target: string, action: ActionName) {
 		if (busy || coolingDown) return;
 		busy = target;
@@ -244,7 +251,16 @@
 				{:else if card.variant === 'stat' && stat}
 					<StatView {stat} />
 				{:else if status && !empty}
-					<StatusView {status} {title} />
+					<StatusView
+						{status}
+						{title}
+						{actions}
+						{busy}
+						{rowError}
+						{noteOf}
+						disabled={busy !== null || coolingDown}
+						onAction={act}
+					/>
 				{:else if entities}
 					<EntitiesView
 						{entities}

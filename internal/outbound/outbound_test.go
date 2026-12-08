@@ -189,3 +189,33 @@ func TestInsecureTLSFor(t *testing.T) {
 		t.Fatal("a redirect to another server was not verified")
 	}
 }
+
+func TestHeaderTimeout(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		time.Sleep(300 * time.Millisecond)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+	for _, tt := range []struct {
+		name string
+		o    Options
+		ok   bool
+	}{
+		{"phase timeout", Options{Timeout: 100 * time.Millisecond}, false},
+		{"longer header wait", Options{Timeout: 100 * time.Millisecond, HeaderTimeout: 2 * time.Second}, true},
+		{"shorter header wait is ignored", Options{Timeout: 2 * time.Second, HeaderTimeout: time.Millisecond}, true},
+	} {
+		c := NewClient(tt.o)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := c.Do(req)
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+		if (err == nil) != tt.ok {
+			t.Errorf("%s: err = %v", tt.name, err)
+		}
+	}
+}

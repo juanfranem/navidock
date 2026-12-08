@@ -363,6 +363,7 @@
 	"actions.restart": "Reiniciar",
 	"actions.confirm.stop": "¿Detener {name}?",
 	"actions.confirm.restart": "¿Reiniciar {name}?",
+	"actions.cancel": "Cancelar",
 	"actions.label": "{action} {name}",
 	"actions.error.rate_limited": "Demasiado rápido, inténtalo en un segundo",
 	"actions.error.action_not_allowed": "Esta acción no está permitida",

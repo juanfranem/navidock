@@ -1,6 +1,8 @@
-// Package unraid is the built-in "Unraid" integration (M7b, M7c): the array
-// and its disks, the Docker containers and the VMs of an Unraid server, read through the Unraid GraphQL API with
-// constant read-only queries (ADR 0041). The API key is a connection secret
+// Package unraid is the built-in "Unraid" integration (M7b, M7c, M7d): the
+// array and its disks, the Docker containers and the VMs of an Unraid server,
+// read through the Unraid GraphQL API with constant read-only queries (ADR
+// 0041); containers and VMs can be started and stopped by signed-in users
+// through constant mutations (ADR 0043). The API key is a connection secret
 // the host injects as the `x-api-key` header (ADR 0023); this package never
 // sees it.
 package unraid
@@ -20,8 +22,8 @@ import (
 
 const maxBodyBytes = 1 << 20
 
-// The only requests this package sends: constant read queries, no user text
-// and no variables (ADR 0041).
+// The read requests: constant queries, no user text and no variables (ADR
+// 0041). The only other requests are the mutations of actions.go.
 const (
 	arrayQuery = `query { array { state capacity { kilobytes { free used total } } ` +
 		`parities { name status temp fsSize fsUsed } ` +
@@ -31,14 +33,15 @@ const (
 	testQuery = `query { info { os { hostname } } }`
 )
 
-// Unraid implements integration.Integration and ConnectionTester.
+// Unraid implements integration.Integration, ConnectionTester and Actor.
 type Unraid struct{}
 
 // New returns the Unraid integration.
 func New() Unraid { return Unraid{} }
 
-// keyCommand creates the least-privilege key the help text recommends
-// (M7 Q3 = A); NaviDock accepts any key and does not check its rights.
+// keyCommand creates the least-privilege read-only key the help text
+// recommends (M7 Q3 = A); actions also need DOCKER/VMS UPDATE_ANY (M7 Q4).
+// NaviDock accepts any key and does not check its rights.
 const keyCommand = `unraid-api apikey --create --name navidock --permissions "ARRAY:READ_ANY,DISK:READ_ANY,DOCKER:READ_ANY,VMS:READ_ANY,INFO:READ_ANY"`
 
 // Manifest implements integration.Integration.
@@ -69,7 +72,7 @@ func (Unraid) Manifest() integration.Manifest {
 				"urlHelp":    "The address your browser ends at when you open the Unraid web UI, e.g. https://tower.local or https://192-168-1-10.<hash>.myunraid.net. Needs Unraid 7.2 or later (or the Unraid Connect plugin).",
 				"key":        "API key",
 				"keyHelp": "Create a read-only key: in the Unraid terminal run " + keyCommand +
-					" — or in the web UI: Settings → Management Access → API Keys → Create, name it navidock and give it read access (READ_ANY) to Array, Disk, Docker, VMs and Info only. NaviDock only reads, but it accepts any key: a key with more rights can do more if it leaks.",
+					" — or in the web UI: Settings → Management Access → API Keys → Create, name it navidock and give it read access (READ_ANY) to Array, Disk, Docker, VMs and Info only. DOCKER:UPDATE_ANY and VMS:UPDATE_ANY (update access to Docker and VMs) are only needed for the Start and Stop buttons on containers and VMs, which only appear for signed-in users while login is on; keep the key read-only if you do not want them. NaviDock accepts any key: a key with more rights can do more if it leaks.",
 				"array":      "Unraid: array",
 				"server":     "Unraid server",
 				"cardHelp":   "Shows the array state, its used space and every parity, data and cache disk with its state, used space and temperature.",
@@ -77,6 +80,9 @@ func (Unraid) Manifest() integration.Manifest {
 				"dockerHelp": "Shows every Docker container with its state and a link to its web UI when it has one; the stat is running/total.",
 				"vms":        "Unraid: virtual machines",
 				"vmsHelp":    "Shows every virtual machine with its state; the stat is running/total.",
+				// Shown under the stop confirmation (M7d).
+				"unraid.docker.confirm.stop": "Docker gives the container 10 seconds to stop, then kills it.",
+				"unraid.vms.confirm.stop":    "Unraid asks the VM to shut down and forces it off if it is still running after about 10 seconds.",
 			},
 			"es": {
 				"connection": "Servidor Unraid",
@@ -84,14 +90,16 @@ func (Unraid) Manifest() integration.Manifest {
 				"urlHelp":    "La dirección en la que acaba tu navegador al abrir la interfaz web de Unraid, p. ej. https://tower.local o https://192-168-1-10.<hash>.myunraid.net. Necesita Unraid 7.2 o posterior (o el plugin Unraid Connect).",
 				"key":        "Clave de la API",
 				"keyHelp": "Crea una clave de solo lectura: en el terminal de Unraid ejecuta " + keyCommand +
-					" — o en la interfaz web: Settings → Management Access → API Keys → Create, llámala navidock y dale solo lectura (READ_ANY) de Array, Disk, Docker, VMs e Info. NaviDock solo lee, pero acepta cualquier clave: una clave con más permisos puede hacer más si se filtra.",
-				"array":      "Unraid: array",
-				"server":     "Servidor Unraid",
-				"cardHelp":   "Muestra el estado del array, su espacio usado y cada disco de paridad, datos y caché con su estado, espacio usado y temperatura.",
-				"docker":     "Unraid: contenedores Docker",
-				"dockerHelp": "Muestra cada contenedor Docker con su estado y un enlace a su interfaz web si la tiene; la estadística es en marcha/total.",
-				"vms":        "Unraid: máquinas virtuales",
-				"vmsHelp":    "Muestra cada máquina virtual con su estado; la estadística es en marcha/total.",
+					" — o en la interfaz web: Settings → Management Access → API Keys → Create, llámala navidock y dale solo lectura (READ_ANY) de Array, Disk, Docker, VMs e Info. DOCKER:UPDATE_ANY y VMS:UPDATE_ANY (acceso de actualización a Docker y VMs) solo hacen falta para los botones Iniciar y Detener de contenedores y máquinas virtuales, que solo aparecen a usuarios con la sesión iniciada y con el inicio de sesión activado; deja la clave de solo lectura si no los quieres. NaviDock acepta cualquier clave: una clave con más permisos puede hacer más si se filtra.",
+				"array":                      "Unraid: array",
+				"server":                     "Servidor Unraid",
+				"cardHelp":                   "Muestra el estado del array, su espacio usado y cada disco de paridad, datos y caché con su estado, espacio usado y temperatura.",
+				"docker":                     "Unraid: contenedores Docker",
+				"dockerHelp":                 "Muestra cada contenedor Docker con su estado y un enlace a su interfaz web si la tiene; la estadística es en marcha/total.",
+				"vms":                        "Unraid: máquinas virtuales",
+				"vmsHelp":                    "Muestra cada máquina virtual con su estado; la estadística es en marcha/total.",
+				"unraid.docker.confirm.stop": "Docker da al contenedor 10 segundos para detenerse y después lo mata.",
+				"unraid.vms.confirm.stop":    "Unraid pide a la máquina virtual que se apague y la fuerza a apagarse si sigue en marcha tras unos 10 segundos.",
 			},
 		},
 	}
@@ -207,7 +215,16 @@ func query(ctx context.Context, env integration.Env, base *url.URL, q string, ou
 // post sends q to {base}/graphql, decodes the answer's data into out and
 // returns its GraphQL errors; the error is for HTTP and decoding failures.
 func post(ctx context.Context, env integration.Env, base *url.URL, q string, out any) ([]gqlError, error) {
-	body, err := json.Marshal(map[string]string{"query": q})
+	return postVars(ctx, env, base, q, nil, out)
+}
+
+// postVars is post with GraphQL variables (M7d mutations): values travel
+// JSON-encoded next to the constant document, never inside it.
+func postVars(ctx context.Context, env integration.Env, base *url.URL, q string, vars map[string]string, out any) ([]gqlError, error) {
+	body, err := json.Marshal(struct {
+		Query     string            `json:"query"`
+		Variables map[string]string `json:"variables,omitempty"`
+	}{q, vars})
 	if err != nil {
 		return nil, err
 	}

@@ -23,6 +23,8 @@ export interface Usage {
 }
 
 export interface StatusRow {
+	/** An opaque card action target (ADR 0043), items only. */
+	id?: string;
 	name: string;
 	state: State;
 	usage?: Usage;
@@ -37,6 +39,8 @@ export interface Status {
 
 const MAX_ITEMS = 50;
 const MAX_NAME = 100;
+/** The form of an item id, as integration.StatusIDPattern. */
+const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,254}$/;
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
 	typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -83,10 +87,17 @@ function row(v: unknown): StatusRow | null {
 export function readStatus(data: unknown): Status | null {
 	if (!isObject(data) || !Array.isArray(data.items)) return null;
 	const items: StatusRow[] = [];
+	const ids = new Set<string>();
 	for (const raw of data.items) {
 		if (items.length === MAX_ITEMS) break;
 		const r = row(raw);
-		if (r) items.push(r);
+		if (!r) continue;
+		// A well-formed id, kept on the first row that names it.
+		const id = (raw as Record<string, unknown>).id;
+		if (typeof id === 'string' && ID.test(id) && !ids.has(id)) {
+			ids.add(id);
+			items.push({ id, ...r });
+		} else items.push(r);
 	}
 	const out: Status = { items };
 	const summary = row(data.summary);
