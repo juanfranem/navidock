@@ -209,6 +209,55 @@ func TestMissingSecretSendsNothing(t *testing.T) {
 	}
 }
 
+// An optional secret (ADR 0045): without one bound to the connection the
+// fetch and the test run with no secret; a bound one is still injected.
+func TestOptionalSecret(t *testing.T) {
+	var got seen
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got.add(r) }))
+	defer srv.Close()
+	own := origin(t, srv.URL)
+	conn := Connection{ID: "c1", Origin: own}
+	spec := SecretSpec{In: SecretInHeader, Name: "Authorization", Prefix: "Bearer ", Optional: true}
+	for name, tt := range map[string]struct {
+		src  SecretSource
+		want string
+	}{
+		"no store":     {nil, ""},
+		"none saved":   {secretMap{}, ""},
+		"other origin": {secretMap{"c1": {Integration: "demo", Origin: "http://other.example", Value: "k", Rev: "r"}}, ""},
+		"bound":        {secretMap{"c1": {Integration: "demo", Origin: own, Value: "k", Rev: "r"}}, "Bearer k"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got.mu.Lock()
+			got.reqs = nil
+			got.mu.Unlock()
+			fr := secretFetcher(t, spec, tt.src, func(ctx context.Context, _ Card, env Env) (Value, error) {
+				return listValue("x"), get(ctx, env, srv.URL)
+			})
+			if res := wait(t, fr.Start(connCard(conn))); res.Error != nil {
+				t.Fatalf("result %+v", res)
+			}
+			reqs := got.get()
+			if len(reqs) != 1 || reqs[0].Header.Get("Authorization") != tt.want {
+				t.Fatalf("requests %d, Authorization %q, want %q", len(reqs), reqs[0].Header.Get("Authorization"), tt.want)
+			}
+		})
+	}
+	t.Run("test without a secret", func(t *testing.T) {
+		got.mu.Lock()
+		got.reqs = nil
+		got.mu.Unlock()
+		fr := secretFetcher(t, spec, nil, nil)
+		tester := testerFunc(func(ctx context.Context, _ Connection, env Env) error { return get(ctx, env, srv.URL) })
+		if info := fr.TestConnection(t.Context(), tester, conn, &spec, nil); info != nil {
+			t.Fatalf("test: %+v", info)
+		}
+		if reqs := got.get(); len(reqs) != 1 || reqs[0].Header.Get("Authorization") != "" {
+			t.Fatalf("requests %v", reqs)
+		}
+	})
+}
+
 // A transport error on a request carrying a query secret does not reveal it.
 func TestSecretNotInErrors(t *testing.T) {
 	var lc net.ListenConfig

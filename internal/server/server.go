@@ -112,7 +112,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	if values == nil {
 		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: sec})
 	}
-	t.protected("/api/values", valuesHandler(opts.Config, opts.Integrations, values, sec))
+	t.protected("/api/values", valuesHandler(opts.Config, opts.Integrations, values, sec, t.canWrite))
 	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes}
 	t.writeOnly("/api/connections/{id}/secret", conns.secret)
 	t.writeOnly("/api/connections/{id}/test", conns.test)
