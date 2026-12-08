@@ -56,7 +56,7 @@ func TestRunCheckPlugin(t *testing.T) {
 		out        string
 	}{
 		{"public example", filepath.Join(examplesDir, "public-api.json"), 0, "ok hackernews 1.0.0\n"},
-		{"connection example", filepath.Join(examplesDir, "with-connection.json"), 0, "ok paperless 1.0.0\n"},
+		{"connection example", filepath.Join(examplesDir, "with-connection.json"), 0, "ok paperless-types 1.0.0\n"},
 		{"forecast example", filepath.Join(examplesDir, "forecast.json"), 0, "ok wttr 1.0.0\n"},
 		{"package problems, sorted", brokenExample(t, func(d map[string]any) {
 			d["zeta"], d["alpha"] = true, 1
