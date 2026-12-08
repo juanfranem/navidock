@@ -1,0 +1,288 @@
+package integration
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"slices"
+	"time"
+)
+
+// Image limits (ADR 0047, ADR 0033 Q6 = A).
+const (
+	// MaxImageBytes is the largest image served.
+	MaxImageBytes       = 2 << 20
+	maxConcurrentImages = 2
+	imageCacheTTL       = 5 * time.Second
+	maxImageEntries     = 32
+	// liveImageInterval: a live request (ADR 0048, ADR 0033 Q8 = A) gets a
+	// new image once the cached one's fetch started this long ago.
+	liveImageInterval = 2 * time.Second
+)
+
+// imageDeadline bounds one image fetch, the wait for a free slot included;
+// a variable for tests.
+var imageDeadline = 10 * time.Second
+
+// Image error codes (ADR 0047).
+const (
+	// CodeNotFound: no such image for the card (unknown card, card type
+	// without images, or a target the card does not offer).
+	CodeNotFound = "not_found"
+	// CodeUnsupportedImage: the upstream answered something that is not a
+	// JPEG, PNG or WebP image.
+	CodeUnsupportedImage = "unsupported_image"
+	// CodeImagesBusy: maxImageEntries image fetches are already running; no
+	// new one is started (not cached).
+	CodeImagesBusy = "busy"
+)
+
+// ImageTargetPattern is what an image target may look like: safe as one path
+// segment (no "/", never "." or ".."), short (ADR 0047).
+var ImageTargetPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+
+// Imager is implemented by built-in integrations whose cards show images
+// upstream holds (camera snapshots, event thumbnails, ADR 0047). The host
+// fetches, checks and serves the bytes; the integration only says which
+// targets a card has and where their images are.
+type Imager interface {
+	// ImageTargets returns the targets of card whose image may be served,
+	// from its saved options and/or last, its last fetched value (nil if
+	// none). Pure: no I/O.
+	ImageTargets(card Card, last *Value) []string
+	// ImageURL returns the upstream URL of target's image; target was
+	// already checked against ImageTargets. Pure: no I/O. The URL must be on
+	// the card connection's origin.
+	ImageURL(card Card, target string) (*url.URL, error)
+}
+
+// LiveImager is optionally implemented by an Imager whose targets include
+// images that change (camera snapshots, ADR 0048). Only for those does a
+// live request refetch after liveImageInterval; every other target (and
+// every target of an Imager without this method) keeps the normal cache.
+type LiveImager interface {
+	// LiveTarget reports whether target of card is a live image. Pure.
+	LiveTarget(card Card, target string) bool
+}
+
+// Imager returns the image source of cardType's integration, only for
+// built-in integrations: a plugin implementing the interface is ignored.
+func (r *Registry) Imager(cardType string) (Imager, bool) {
+	if r == nil {
+		return nil, false
+	}
+	e, ok := r.byType[cardType]
+	if !ok || !e.builtin {
+		return nil, false
+	}
+	im, ok := e.impl.(Imager)
+	return im, ok
+}
+
+// Image is a checked image: its bytes and the type sniffed from them.
+type Image struct {
+	Type string
+	Body []byte
+}
+
+// imageCall is one image fetch, shared by every caller asking for the same
+// image while it runs and for imageCacheTTL after it finished.
+type imageCall struct {
+	done     chan struct{}
+	started  time.Time
+	finished bool // under Fetcher.mu
+	at       time.Time
+	img      Image
+	err      *ErrorInfo
+}
+
+// SniffImage returns the type of an image from its first bytes: JPEG, PNG
+// or WebP, "" for anything else (ADR 0033 Q6 = A).
+func SniffImage(b []byte) string {
+	switch {
+	case bytes.HasPrefix(b, []byte("\xFF\xD8\xFF")):
+		return "image/jpeg"
+	case bytes.HasPrefix(b, []byte("\x89PNG\r\n\x1a\n")):
+		return "image/png"
+	case len(b) >= 12 && bytes.HasPrefix(b, []byte("RIFF")) && string(b[8:12]) == "WEBP":
+		return "image/webp"
+	}
+	return ""
+}
+
+// Image returns the image of target on card (ADR 0047): not_found, with no
+// request, unless card's integration is a built-in Imager offering target
+// for the card and its cached value. The same image is fetched once and
+// shared for imageCacheTTL, failures included; at most maxConcurrentImages
+// upstream requests run at once, and at most maxImageEntries images are
+// cached or running (busy when all of them run). ctx only bounds the wait: a
+// fetch that started keeps running and fills the cache.
+func (f *Fetcher) Image(ctx context.Context, reg *Registry, card Card, target string) (Image, *ErrorInfo) {
+	return f.image(ctx, reg, card, target, false)
+}
+
+// LiveImage is Image for the live camera view (ADR 0048): for a target its
+// Imager reports as live (LiveImager), the cached image is also refetched
+// once its fetch started liveImageInterval ago, so one image is fetched
+// upstream at most every liveImageInterval per (card key, target), however
+// many viewers ask. The new fetch replaces the shared entry in place (the
+// cache does not grow, so it is never busy and evicts nothing); a running
+// fetch is always shared. Other targets get Image.
+func (f *Fetcher) LiveImage(ctx context.Context, reg *Registry, card Card, target string) (Image, *ErrorInfo) {
+	return f.image(ctx, reg, card, target, true)
+}
+
+func (f *Fetcher) image(ctx context.Context, reg *Registry, card Card, target string, live bool) (Image, *ErrorInfo) {
+	imager, ok := reg.Imager(card.Type)
+	if !ok || !slices.Contains(imager.ImageTargets(card, f.Last(reg, card)), target) {
+		return Image{}, &ErrorInfo{Code: CodeNotFound, At: f.now().UTC()}
+	}
+	if li, ok := imager.(LiveImager); !ok || !li.LiveTarget(card, target) {
+		live = false
+	}
+	key := Key(card, reg.Version(card.Type)) + "\x00" + target
+	f.mu.Lock()
+	now := f.now()
+	c := f.images[key]
+	switch {
+	case c != nil && c.finished && now.Sub(c.at) < imageCacheTTL && live && now.Sub(c.started) >= liveImageInterval:
+		// A live refetch of a cached image takes its place: the cache does
+		// not grow, so no other image is evicted and it is never busy.
+		c = &imageCall{done: make(chan struct{}), started: now}
+		f.images[key] = c
+		go f.runImage(reg, card, imager, target, c)
+	case c == nil || c.finished && now.Sub(c.at) >= imageCacheTTL:
+		f.pruneImages(now)
+		if len(f.images) >= maxImageEntries {
+			f.mu.Unlock()
+			return Image{}, &ErrorInfo{Code: CodeImagesBusy, At: now.UTC()}
+		}
+		c = &imageCall{done: make(chan struct{}), started: now}
+		f.images[key] = c
+		go f.runImage(reg, card, imager, target, c)
+	}
+	f.mu.Unlock()
+	select {
+	case <-c.done:
+		return c.img, c.err
+	case <-ctx.Done():
+		return Image{}, errorInfo(ctx.Err(), f.now())
+	}
+}
+
+// pruneExpired drops finished entries older than imageCacheTTL. Called with
+// f.mu held.
+func (f *Fetcher) pruneExpired(now time.Time) {
+	for k, c := range f.images {
+		if c.finished && now.Sub(c.at) >= imageCacheTTL {
+			delete(f.images, k)
+		}
+	}
+}
+
+// pruneImages makes room for a new entry: expired entries go and, at the
+// cap, the oldest finished ones; entries still running are never dropped,
+// so the map may stay full of them. Called with f.mu held, on insert only.
+func (f *Fetcher) pruneImages(now time.Time) {
+	f.pruneExpired(now)
+	for len(f.images) >= maxImageEntries {
+		oldest := ""
+		for k, c := range f.images {
+			if c.finished && (oldest == "" || c.at.Before(f.images[oldest].at)) {
+				oldest = k
+			}
+		}
+		if oldest == "" {
+			return // all in flight
+		}
+		delete(f.images, oldest)
+	}
+}
+
+// ImageEntries is the number of cached or running image fetches, for tests
+// that need to know when the cache is full.
+func (f *Fetcher) ImageEntries() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.images)
+}
+
+func (f *Fetcher) runImage(reg *Registry, card Card, imager Imager, target string, c *imageCall) {
+	img, err := f.fetchImage(reg, card, imager, target)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c.at, c.finished = f.now(), true
+	// Expired entries only: cap eviction here could drop this entry, or
+	// another fresh one, right after it finished.
+	f.pruneExpired(c.at)
+	if err != nil {
+		c.err = errorInfo(err, c.at)
+	} else {
+		c.img = img
+	}
+	close(c.done)
+}
+
+var errOtherOrigin = errors.New("image URL is not on the connection's origin")
+
+// fetchImage sends the one request of an image: the client rules of a fetch
+// (outbound guard, TLS skip only for the connection, secret injected only to
+// its origin), no redirects, the image semaphore and the deadline (which
+// also bounds the wait for a slot), then the size and magic-byte checks. Nothing of the response but the bytes is kept.
+func (f *Fetcher) fetchImage(reg *Registry, card Card, imager Imager, target string) (img Image, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			img, err = Image{}, &Error{Code: CodeInvalidResponse, Err: fmt.Errorf("image panicked: %v", p)}
+		}
+	}()
+	u, err := imager.ImageURL(card, target)
+	if err != nil {
+		return Image{}, &Error{Code: CodeInvalidResponse, Err: err}
+	}
+	if o, ok := Origin(u); card.Connection == nil || !ok || o != card.Connection.Origin {
+		return Image{}, &Error{Code: CodeInvalidResponse, Err: errOtherOrigin}
+	}
+	id, _, _ := SplitType(card.Type)
+	sec, err := f.bind(id, secretSpecOf(reg, card.Type), card.Connection)
+	if err != nil {
+		return Image{}, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), imageDeadline)
+	defer cancel()
+	select {
+	case f.imageSem <- struct{}{}:
+		defer func() { <-f.imageSem }()
+	case <-ctx.Done():
+		return Image{}, ctx.Err()
+	}
+	client := f.clientFor(card.Connection, sec, 0)
+	defer client.CloseIdleConnections()
+	// Image endpoints do not redirect; a 3xx is an upstream_status error.
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return Image{}, &Error{Code: CodeInvalidResponse, Err: err}
+	}
+	req.Header.Set("Accept", "image/jpeg, image/png, image/webp")
+	resp, err := client.Do(req)
+	if err != nil {
+		return Image{}, err
+	}
+	if serr := StatusError(resp.StatusCode); serr != nil {
+		_ = resp.Body.Close()
+		return Image{}, serr
+	}
+	body, err := ReadBody(resp, MaxImageBytes)
+	if err != nil {
+		return Image{}, err
+	}
+	typ := SniffImage(body)
+	if typ == "" {
+		return Image{}, &Error{Code: CodeUnsupportedImage}
+	}
+	return Image{Type: typ, Body: body}, nil
+}

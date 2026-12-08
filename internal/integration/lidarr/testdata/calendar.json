@@ -1,0 +1,55 @@
+[
+  {
+    "id": 13,
+    "title": "Harbor Songs II",
+    "disambiguation": "",
+    "overview": "",
+    "artistId": 1,
+    "foreignAlbumId": "6f708192-a3b4-45c6-97e8-f90a1b2c3d4e",
+    "monitored": true,
+    "anyReleaseOk": true,
+    "profileId": 1,
+    "duration": 2700000,
+    "albumType": "Album",
+    "secondaryTypes": [],
+    "mediumCount": 1,
+    "releaseDate": "2026-12-11T00:00:00Z",
+    "genres": ["Folk"],
+    "artist": {"id": 1, "artistName": "The Lanterns", "foreignArtistId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0", "status": "continuing", "monitored": true},
+    "images": [],
+    "links": []
+  },
+  {
+    "id": 22,
+    "title": "Low Tide Live",
+    "artistId": 2,
+    "foreignAlbumId": "708192a3-b4c5-46d7-a8f9-0a1b2c3d4e5f",
+    "monitored": true,
+    "albumType": "EP",
+    "releaseDate": "2026-12-09T00:00:00Z",
+    "artist": {"id": 2, "artistName": "Copper Choir", "foreignArtistId": "3C4D5E6F-7081-4293-A4B5-C6D7E8F90A1B"}
+  },
+  {
+    "id": 41,
+    "title": "Untitled Sessions",
+    "artistId": 4,
+    "foreignAlbumId": "8192a3b4-c5d6-47e8-b9f0-1a2b3c4d5e6f",
+    "monitored": true,
+    "albumType": "Single",
+    "releaseDate": "2026-12-12T00:00:00Z"
+  },
+  {
+    "id": 42,
+    "title": "To Be Announced",
+    "artistId": 4,
+    "monitored": true,
+    "releaseDate": null
+  },
+  {
+    "id": 43,
+    "title": "",
+    "artistId": 4,
+    "monitored": true,
+    "releaseDate": "2026-12-10T00:00:00Z"
+  }
+]

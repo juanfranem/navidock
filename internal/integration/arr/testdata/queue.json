@@ -1,0 +1,20 @@
+{
+  "page": 1,
+  "pageSize": 20,
+  "sortKey": "timeleft",
+  "sortDirection": "ascending",
+  "totalRecords": 14,
+  "records": [
+    {"id": 1, "title": "Harbor.Lights.S02E05.1080p", "size": 1000, "sizeleft": 580, "timeleft": "00:10:00", "estimatedCompletionTime": "2026-12-08T10:15:00.1234567Z", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "statusMessages": [], "downloadClient": "qBittorrent", "protocol": "torrent"},
+    {"id": 2, "title": "Quiet.Tides.S01E01", "size": 2000, "sizeleft": 2000, "estimatedCompletionTime": "2026-12-08T11:00:00Z", "status": "paused", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "statusMessages": [], "downloadClient": "SABnzbd", "protocol": "usenet"},
+    {"id": 3, "title": "Paper.Planets.S03E02", "size": 0, "sizeleft": 0, "status": "queued", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "statusMessages": []},
+    {"id": 4, "title": "Paper.Planets.S03E03", "size": 0, "sizeleft": 0, "status": "delay", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "statusMessages": []},
+    {"id": 5, "title": "Night.Ferry.S01E07", "size": 1500, "sizeleft": 0, "status": "completed", "trackedDownloadStatus": "ok", "trackedDownloadState": "importPending", "statusMessages": []},
+    {"id": 6, "title": "Night.Ferry.S01E08", "size": 1500, "sizeleft": 0, "status": "completed", "trackedDownloadStatus": "warning", "trackedDownloadState": "importBlocked", "statusMessages": [{"title": "Night.Ferry.S01E08", "messages": ["No files found are eligible for import", "No files found are eligible for import"]}, {"title": "x", "messages": ["Sample"]}]},
+    {"id": 7, "title": "Glass.Orchard.S02E01", "size": 900, "sizeleft": 450, "status": "failed", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "errorMessage": "Download failed: not enough space", "statusMessages": []},
+    {"id": 8, "title": "Glass.Orchard.S02E02", "size": 900, "sizeleft": 900, "status": "downloadClientUnavailable", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "statusMessages": []},
+    {"id": 9, "title": "Glass.Orchard.S02E03", "size": 900, "sizeleft": 100, "status": "downloading", "trackedDownloadStatus": "error", "trackedDownloadState": "downloading", "statusMessages": []},
+    {"id": 10, "title": "Glass.Orchard.S02E04", "size": 900, "sizeleft": 1200, "status": "unknown", "statusMessages": []},
+    {"id": 11, "title": "", "size": 900, "sizeleft": 100, "status": "downloading", "statusMessages": []}
+  ]
+}

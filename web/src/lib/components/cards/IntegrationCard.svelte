@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
+	import { postCardAction } from '#lib/api/actions.js';
+	import type { ActionName } from '#lib/api/integrations.js';
 	import { canEdit } from '#lib/auth/rules.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
 	import { editMode, startEditing } from '#lib/config/mode.svelte.js';
@@ -9,12 +12,17 @@
 	import { integrationText } from '#lib/integrations/text.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
 	import {
+		actionErrorKey,
 		errorKey,
+		failureCurrent,
 		errorParams,
+		listTitle,
 		percent,
 		readForecast,
+		readImage,
 		readList,
-		readProgress
+		readProgress,
+		type ListItem
 	} from '#lib/integrations/views.js';
 	import { readStatus, stateKey } from '#lib/integrations/status.js';
 	import {
@@ -23,10 +31,13 @@
 		readCounts,
 		type CountItem
 	} from '#lib/integrations/counts.js';
+	import { entityStat, readEntities } from '#lib/integrations/entities.js';
 	import ConditionIcon from './ConditionIcon.svelte';
 	import CountNumber from './CountNumber.svelte';
 	import CountsView from './CountsView.svelte';
+	import EntitiesView from './EntitiesView.svelte';
 	import ForecastView from './ForecastView.svelte';
+	import ImageView from './ImageView.svelte';
 	import ListView from './ListView.svelte';
 	import ProgressView from './ProgressView.svelte';
 	import StatView from './StatView.svelte';
@@ -49,7 +60,10 @@
 		Object.hasOwn(valuesState.results, card.id) ? valuesState.results[card.id] : undefined
 	);
 	const value = $derived(result?.value ?? null);
-	const list = $derived(entry?.spec.view === 'list' && value ? readList(value.data) : null);
+	const list = $derived(
+		entry?.spec.view === 'list' && value ? readList(value.data, manifestKeys(entry.manifest)) : null
+	);
+	const itemTitle = (item: ListItem) => listTitle(item, entry?.manifest, $locale);
 	const forecast = $derived(
 		entry?.spec.view === 'forecast' && value ? readForecast(value.data) : null
 	);
@@ -65,13 +79,24 @@
 			: null
 	);
 	const countName = (item: CountItem) => countLabel(item, entry?.manifest, $locale);
+	const entities = $derived(
+		entry?.spec.view === 'entities' && value ? readEntities(value.data) : null
+	);
+	const image = $derived(entry?.spec.view === 'image' && value ? readImage(value.data) : null);
 	// Without a label of its own, a stat is named after the card type (ADR 0024).
 	const stat = $derived.by(() => {
 		const s = entry?.spec.stat ? value?.stat : undefined;
+		if (entities) return entityStat(entities, s, $locale, $t);
 		return s && !s.label ? { ...s, label: title } : s;
 	});
 	const readable = $derived(
-		list !== null || forecast !== null || progress !== null || status !== null || counts !== null
+		list !== null ||
+			forecast !== null ||
+			progress !== null ||
+			status !== null ||
+			counts !== null ||
+			entities !== null ||
+			image !== null
 	);
 	// Relative times are counted from when this value arrived.
 	const now = $derived(result ? Date.now() : 0);
@@ -101,6 +126,70 @@
 	// One row: in list sections, and in grid cells one row tall, where the full
 	// view has no room (the stat variant fits on its own).
 	const oneRow = $derived(layout === 'list' || (card.h === 1 && card.variant !== 'stat'));
+	// Card actions (ADR 0043): offered by the server per caller, never in
+	// edit mode. One request at a time per card, then a 1 s cool-down so the
+	// UI does not hit the server's rate limit. No optimistic flip: the
+	// action's result (or the next poll) shows the new state.
+	const actions = $derived(editMode.editor ? undefined : result?.actions);
+	let busy = $state<string | null>(null);
+	let coolingDown = $state(false);
+	let failure = $state<{
+		target: string;
+		code: string;
+		status?: number;
+		fetchedAt: string | null;
+	} | null>(null);
+	// Shown for 5 s, until the next act(), or until the card's value is
+	// fetched again; a poll serving the same value does not clear it.
+	const rowError = $derived(
+		failure && failureCurrent(failure.fetchedAt, result)
+			? {
+					target: failure.target,
+					text: $t(actionErrorKey(failure.code), {
+						status: failure.status ?? '',
+						id: card.type
+					})
+				}
+			: null
+	);
+	let coolTimer: ReturnType<typeof setTimeout> | undefined;
+	let errorTimer: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => {
+		clearTimeout(coolTimer);
+		clearTimeout(errorTimer);
+	});
+	// What a confirmed action does upstream: the manifest's optional
+	// "<card type>.confirm.<action>" text (plain text, ADR 0015), or none.
+	const noteOf = (action: ActionName): string => {
+		const key = `${card.type}.confirm.${action}`;
+		const text = integrationText(entry?.manifest, key, $locale);
+		return text === key ? '' : text;
+	};
+	async function act(target: string, action: ActionName) {
+		if (busy || coolingDown) return;
+		busy = target;
+		failure = null;
+		const out = await postCardAction(card.id, target, action);
+		busy = null;
+		coolingDown = true;
+		clearTimeout(coolTimer);
+		coolTimer = setTimeout(() => (coolingDown = false), 1000);
+		if (out.ok) {
+			if (out.result) valuesState.results[card.id] = out.result;
+			return;
+		}
+		failure = {
+			target,
+			code: out.code,
+			status: out.status,
+			fetchedAt: result?.fetchedAt ?? null
+		};
+		clearTimeout(errorTimer);
+		errorTimer = setTimeout(() => (failure = null), 5000);
+		// Signed out meanwhile: reload the session, which shows the login button.
+		if (out.code === 'unauthenticated') void sessionState.load();
+	}
+
 	const empty = $derived(
 		(list !== null && list.length === 0) ||
 			(forecast !== null && forecast.days.length === 0) ||
@@ -138,7 +227,7 @@
 							{forecast?.place || title}
 						</span>
 						{#if list?.[0]}
-							<span class="row-text">{list[0].title}</span>
+							<span class="row-text">{itemTitle(list[0])}</span>
 						{:else if progress?.[0]}
 							{@const p = progress[0]}
 							<span class="row-text">
@@ -162,7 +251,29 @@
 				{:else if card.variant === 'stat' && stat}
 					<StatView {stat} />
 				{:else if status && !empty}
-					<StatusView {status} {title} />
+					<StatusView
+						{status}
+						{title}
+						{actions}
+						{busy}
+						{rowError}
+						{noteOf}
+						disabled={busy !== null || coolingDown}
+						onAction={act}
+					/>
+				{:else if entities}
+					<EntitiesView
+						{entities}
+						{title}
+						{actions}
+						{busy}
+						{rowError}
+						disabled={busy !== null || coolingDown}
+						onAction={act}
+					/>
+				{:else if image}
+					<h3 class="title">{title}</h3>
+					<ImageView {image} cardId={card.id} {title} interactive={!editMode.editor} />
 				{:else}
 					<h3 class="title">{forecast?.place || title}</h3>
 					{#if empty}
@@ -170,7 +281,9 @@
 							{$t(progress ? 'integration.emptyProgress' : 'integration.empty')}
 						</p>
 					{:else if list}
-						<div class="scroll"><ListView items={list} {now} /></div>
+						<div class="scroll">
+							<ListView items={list} {now} titleOf={itemTitle} cardId={card.id} />
+						</div>
 					{:else if forecast}
 						<ForecastView {forecast} />
 					{:else if progress}

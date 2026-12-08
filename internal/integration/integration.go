@@ -41,6 +41,10 @@ type Manifest struct {
 	// Connection, when set, lets the integration's cards share a connection
 	// (ADR 0023): a card spec refers to one through a "connection" field.
 	Connection *ConnectionSpec `json:"connection,omitempty"`
+	// Private means only callers with write access (signed-in users, anyone
+	// while login is off) see its cards' values; guests get sign_in_required
+	// (ADR 0033 Q7 = B, ADR 0045).
+	Private bool `json:"private,omitempty"`
 }
 
 // ConnectionSpec describes the connection an integration's cards share.
@@ -76,6 +80,9 @@ type SecretSpec struct {
 	// Suffix goes after the value, header only (e.g. the closing quote of
 	// `MediaBrowser Token="…"`).
 	Suffix string `json:"suffix,omitempty"`
+	// Optional lets a connection work without a secret (ADR 0045): with none
+	// bound to it, requests go out without one.
+	Optional bool `json:"optional,omitempty"`
 }
 
 // Where a secret goes.
@@ -95,7 +102,7 @@ type CardSpec struct {
 	Type     string  `json:"type"` // "<manifest id>.<name>"
 	LabelKey string  `json:"labelKey"`
 	Fields   []Field `json:"fields"`
-	View     string  `json:"view"` // "list" | "forecast" (ADR 0017) | "progress" (ADR 0024) | "status" (ADR 0042) | "counts" (ADR 0024)
+	View     string  `json:"view"` // "list" | "forecast" (ADR 0017) | "progress" (ADR 0024) | "status" (ADR 0042) | "counts" (ADR 0024) | "entities" (ADR 0031) | "image" (ADR 0047)
 	// Stat means values carry a stat summary, so the "stat" variant is allowed.
 	Stat bool `json:"stat"`
 	// TTL is how long a value is cached (ADR 0016), clamped by the registry.

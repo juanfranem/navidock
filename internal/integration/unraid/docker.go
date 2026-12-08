@@ -16,8 +16,8 @@ import (
 
 // Constant read queries of the containers and VMs cards (M7c, ADR 0041).
 const (
-	dockerQuery = `query { docker { containers { names state webUiUrl } } info { os { hostname } } }`
-	vmsQuery    = `query { vms { domains { name state } } info { os { hostname } } }`
+	dockerQuery = `query { docker { containers { id names state webUiUrl } } info { os { hostname } } }`
+	vmsQuery    = `query { vms { domains { id name state } } info { os { hostname } } }`
 )
 
 // maxLinkLength is the longest container web UI link kept, as for `list`.
@@ -32,6 +32,7 @@ type hostInfo struct {
 type dockerData struct {
 	Docker *struct {
 		Containers *[]struct {
+			ID       string   `json:"id"`
 			Names    []string `json:"names"`
 			State    string   `json:"state"`
 			WebUIURL string   `json:"webUiUrl"`
@@ -43,6 +44,7 @@ type dockerData struct {
 type vmsData struct {
 	VMs *struct {
 		Domains *[]struct {
+			ID    string  `json:"id"`
 			Name  *string `json:"name"`
 			State string  `json:"state"`
 		} `json:"domains"`
@@ -66,6 +68,15 @@ var vmStates = map[string]string{
 	"SHUTOFF":     "stopped",
 	"SHUTDOWN":    "stopped",
 	"CRASHED":     "error",
+}
+
+// targetID is a row's action target (M7d): Unraid's PrefixedID when it
+// has the form of a status item id, else "" (the row then offers nothing).
+func targetID(id string) string {
+	if integration.StatusIDPattern.MatchString(id) {
+		return id
+	}
+	return ""
 }
 
 // hostname is the server's name, or the connection URL's host.
@@ -97,6 +108,7 @@ func fetchDocker(ctx context.Context, env integration.Env, base *url.URL) (integ
 			continue
 		}
 		rows = append(rows, integration.StatusRow{
+			ID:    targetID(c.ID),
 			Name:  name,
 			State: mapState(containerStates, c.State),
 			URL:   webUILink(c.WebUIURL, base),
@@ -121,7 +133,7 @@ func fetchVMs(ctx context.Context, env integration.Env, base *url.URL) (integrat
 		if d.Name == nil || strings.TrimSpace(*d.Name) == "" {
 			continue
 		}
-		rows = append(rows, integration.StatusRow{Name: strings.TrimSpace(*d.Name), State: mapState(vmStates, d.State)})
+		rows = append(rows, integration.StatusRow{ID: targetID(d.ID), Name: strings.TrimSpace(*d.Name), State: mapState(vmStates, d.State)})
 	}
 	return listValue(host, rows)
 }

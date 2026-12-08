@@ -166,7 +166,13 @@
 		touched = true;
 		if (problems.length > 0 || secretTooLong) return;
 		// After "Remove" (or with no key for this address) there is nothing to test with.
-		if (spec.secret && secret === '' && (mode === 'remove' || key === 'other' || key === 'none')) {
+		// An optional key: test without one.
+		if (
+			spec.secret &&
+			!spec.secret.optional &&
+			secret === '' &&
+			(mode === 'remove' || key === 'other' || key === 'none')
+		) {
 			result = { ok: false, key: 'connections.test.noKey' };
 			return;
 		}

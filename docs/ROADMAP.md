@@ -35,19 +35,19 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M5a | Media: Jellyfin connection & latest items | M4d3 | done |
 | M5b | Media: Jellyfin now playing, `progress` view & live cards | M5a | done |
 | M5c | Media: Jellyfin libraries & `counts` view | M5a | done |
-| M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | todo |
-| M5e | Media: Radarr & Lidarr | M5d | todo |
-| M5f | Media: Prowlarr & Bazarr | M5c, M5d | todo |
-| M6a | Home: Home Assistant entities (read-only) | M4d3 | todo |
-| M6b | Home: Home Assistant toggles & actions 🔒 | M6a | todo |
-| M6c | Home: Frigate connection & events 🔒 | M6a | todo |
-| M6d | Home: camera snapshots 🔒 | M6c | todo |
-| M6e | Home: live camera view 🔒 | M6d | todo |
+| M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | done |
+| M5e | Media: Radarr & Lidarr | M5d | done |
+| M5f | Media: Prowlarr & Bazarr | M5c, M5d | done |
+| M6a | Home: Home Assistant entities (read-only) | M4d3 | done |
+| M6b | Home: Home Assistant toggles & actions 🔒 | M6a | done |
+| M6c | Home: Frigate connection & events 🔒 | M6a | done |
+| M6d | Home: camera snapshots 🔒 | M6c | done |
+| M6e | Home: live camera view 🔒 | M6d | done |
 | M7a | YouTube: latest videos from channels (no key) | M4e | done |
 | M7b | Unraid: connection, status view & array card 🔒 | M4d3 | done |
 | M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | done |
-| M7d | Unraid: start/stop containers & VMs 🔒🏛 | M6b, M7c | todo |
-| M7e | YouTube: thumbnails 🔒 | M7a | todo |
+| M7d | Unraid: start/stop containers & VMs 🔒🏛 | M6b, M7c | done |
+| M7e | YouTube: thumbnails 🔒 | M7a | done |
 | M7f | YouTube: import subscriptions from Google Takeout | M7a | done |
 | M8a | Plugins: package format & versions (server) | M4c | done |
 | M8b | Plugins: live catalog & cards of missing plugins | M8a | done |
@@ -110,9 +110,9 @@ Designed and split: new views `progress` and `counts`, an optional `level` on `l
 - **M5a — Jellyfin connection & latest items** ([spec](specs/m5a-jellyfin-latest.md)): `SecretSpec.suffix`, `jellyfin` connection (URL + API key as `Authorization: MediaBrowser Token="…"`, TLS skip opt-in, test via `/System/Info`), `jellyfin.latest` card (`list` view: newest movies/episodes/albums from `/Items` sorted by date added, `kind` and `limit` options, links into Jellyfin's web client). No new view.
 - **M5b — Jellyfin now playing, `progress` view & live cards** ([spec](specs/m5b-jellyfin-now-playing.md)): `progress` view (Go check, TS reader, shared cases, renderer, plugin shape), stat label fallback, `MinTTL` 30 s and poll interval from the board's smallest TTL (ADR 0026), `jellyfin.now-playing` (`/Sessions?activeWithinSeconds=960`, progress = position / runtime, paused state, `eta`, `showUsers` option default off, `stat` = active streams, TTL 30 s).
 - **M5c — Jellyfin libraries & `counts` view** ([spec](specs/m5c-jellyfin-libraries.md)): `counts` view (label or manifest `labelKey`, `Intl.NumberFormat`, plugin shape), `jellyfin.libraries` (`/Library/MediaFolders` + one item count per library, bounded concurrency 2, label = the user's library name).
-- **M5d — \*arr base & Sonarr**: `internal/integration/arr` helper (connection spec with `X-Api-Key`, status test, health, paged queue → `progress`, calendar window), `level` on `list` items, `sonarr` cards `queue`, `calendar`, `health`. Fixtures from the Sonarr OpenAPI file.
-- **M5e — Radarr & Lidarr**: the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums).
-- **M5f — Prowlarr & Bazarr**: `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing); `bazarr.health`, `bazarr.wanted` (`counts` with `labelKey`s, from `/api/badges`).
+- **M5d — \*arr base & Sonarr** ([spec](specs/m5d-arr-sonarr.md)): `internal/integration/arr` helper (connection spec with `X-Api-Key`, status test, health, paged queue → `progress`, calendar window), `level` on `list` items, `sonarr` cards `queue`, `calendar`, `health`. Fixtures from the Sonarr OpenAPI file.
+- **M5e — Radarr & Lidarr** ([spec](specs/m5e-radarr-lidarr.md)): the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums); Radarr calendar `release` option (any / cinemas / digital / physical, each movie once); links `/movie/<titleSlug>` and `/artist/<MusicBrainz id>`; Lidarr's failed states in the shared queue mapping.
+- **M5f — Prowlarr & Bazarr** ([spec](specs/m5f-prowlarr-bazarr.md)): `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing = enabled indexers whose `indexerstatus.disabledTill` is in the future); `bazarr` on the `arr` request helper with its own parsing (`X-API-KEY`, `/api/system/status` test), `bazarr.health` (issues as warnings), `bazarr.wanted` (`counts` with `labelKey`s from `/api/badges`: episodes, movies, paused providers).
 - **Artwork (posters, album covers):** answered in [#60](https://github.com/juanfranem/navidock/issues/60), M5-Q1 = A: no images for now; revisit together with the M6 image route (M6-Q5 = A).
 
 ## M6 — Home 🔒🏛
@@ -120,9 +120,9 @@ Designed and split: new views `progress` and `counts`, an optional `level` on `l
 Designed and split: HA is read over REST with one `GET /api/states/<id>` per entity through the M4d connection and host-injected bearer token ([ADR 0030](adr/0030-home-assistant-access.md)); a new host view `entities` with closed state/icon vocabularies ([ADR 0031](adr/0031-entities-view.md)); built-in LAN integrations may use TTLs down to 10 s and the UI polls values at the shortest shown TTL (10–60 s), plugins keep the 5 min floor ([ADR 0032](adr/0032-short-ttl-for-built-in-integrations.md)). Security questions Q1–Q8 (token power, actions and who may trigger them, Frigate auth, camera image proxying and limits, guests, live view) are in [ADR 0033](adr/0033-m6-security-decisions.md), *proposed* until the maintainer answers; M6a does not wait for them:
 - **M6a — Home Assistant entities, read-only** ([spec](specs/m6a-home-assistant-entities.md)): `homeassistant` connection (URL, token as `Authorization: Bearer`, TLS opt-in, Test via `GET /api/`), `homeassistant.entities` card (1–20 entity ids, TTL 15 s), `entities` view (Go + TS validation, 14 icons, translated state words, locale number formatting), domain/device-class mapping, 10 s built-in TTL floor and TTL-aware polling.
 - **M6b — Home Assistant toggles & actions 🔒** ([spec](specs/m6b-home-assistant-actions.md); Q2 = B, Q3 = A; needs M6a): the shared card action contract of [ADR 0043](adr/0043-card-actions.md) (`POST /api/cards/{cardId}/action` with `{target, action}` from a host vocabulary, `integration.Actor` for built-ins only, per-integration policy, ≤ 1 action/s per card, audit log, cache refresh after success, `actions` in `/api/values` per caller) and the `homeassistant` actor: saved entities only, `toggle`/`turn_on`/`turn_off` for switch/light/input_boolean/fan, `activate` scene, `run` script, `press` button; switch and buttons on `entities` rows.
-- **M6c — Frigate connection & events 🔒** (Q4, Q7): `frigate` connection (URL, secret per Q4), `frigate.events` card (camera/label filters; `list` view: label, camera, zones, time; stat = events in the last 24 h) from `GET /api/events`; no images.
-- **M6d — Camera snapshots 🔒** (Q5, Q6, Q7): `frigate.camera` card and event thumbnails through the image route and limits chosen in Q5/Q6 (recommended: same-origin proxy `GET /api/cards/{cardId}/image`, JPEG/PNG/WebP checked by magic bytes, ≤ 2 MiB, short shared cache); HA camera entities can reuse the route.
-- **M6e — Live camera view 🔒** (Q8): camera dialog with the snapshot refreshed every 2 s (recommended) or a proxied stream, per the answer.
+- **M6c — Frigate connection & events 🔒** ([spec](specs/m6c-frigate-events.md), [ADR 0045](adr/0045-frigate-events.md); Q4 = B, Q7 = B): `frigate` connection (URL, optional bearer token: new `SecretSpec.Optional`), `frigate.events` card (camera/label filters, 1–20 events; `list` view: label translated through the new list `titleKey`, camera · zones, time; stat = events in the last 24 h from one `GET /api/events?after=…&limit=100`, "100+" at the cap); private integration: guests get `sign_in_required`; no images, no `sub_label`.
+- **M6d — Camera snapshots 🔒** ([spec](specs/m6d-camera-snapshots.md), [ADR 0047](adr/0047-card-images.md); Q5 = A, Q6 = A, Q7 = B): `integration.Imager` (built-ins only), write-class same-origin route `GET /api/cards/{cardId}/image?target=…` (JPEG/PNG/WebP by magic bytes, ≤ 2 MiB, ≤ 2 upstream fetches at once, 5 s shared cache, no redirects, `no-store`, `nosniff`, cross-site refused); new `image` view and `card-image:` references on `list` items; `frigate.camera` card (snapshot every 10 s) and event thumbnails (`frigate` 1.1.0). HA camera entities deferred (can reuse the route).
+- **M6e — Live camera view 🔒** ([spec](specs/m6e-live-camera.md), [ADR 0048](adr/0048-live-camera-view.md); Q8 = A): the `image` view's snapshot opens a modal dialog with the snapshot asked for again 2 s after each frame while open, visible and not paused (Pause/Resume, "Updated" time, failed state); `live=1` on the image route refetches once the cached frame's fetch started ≥ 2 s ago (≤ 1 upstream fetch per 2 s per camera, shared by all viewers; other limits unchanged); same 480 px snapshot; no stream.
 
 ## M7 — Unraid & YouTube
 **Unraid** (array, disks, docker containers, VMs), **YouTube** (subscriptions feed / recommended videos).
@@ -130,8 +130,8 @@ Designed and split: YouTube through the public channel feeds with the news parse
 - **M7a — YouTube: latest videos from channels** ([spec](specs/m7a-youtube-channels.md)): `internal/integration/feed` shared with news (no behaviour change), `youtube.videos` card (≤ 50 channel/playlist ids or URLs, `limit`, Shorts hidden by default), fixed origin `https://www.youtube.com`, ordered by `published`, `list` view + `stat` (videos in the last 24 h). No key, no images.
 - **M7b — Unraid: connection, status view & array card 🔒** ([spec](specs/m7b-unraid-array.md)) (Q3 = A): `unraid` connection (`url`, `insecureTls`, API key in `x-api-key`, Test with `info.os.hostname`), the `status` view (Go/TS checkers on shared cases, `StatusView` renderer, 7 translated states), `unraid.array` card (array state and capacity as summary, parity/data/cache disks with state, usage and temperature; `stat` = used %). Fixtures shaped by the published GraphQL schema.
 - **M7c — Unraid: Docker containers & VMs 🔒** ([spec](specs/m7c-unraid-docker-vms.md)) (Q3): `unraid.docker` (state, web UI link) and `unraid.vms` cards on the `status` view, `stat` = running/total, partial GraphQL errors (VMs disabled) handled.
-- **M7d — Unraid: start/stop containers & VMs 🔒🏛** (Q4 = B; needs M6b and M7c): reuses the card action contract of [ADR 0043](adr/0043-card-actions.md) built in M6b; adds an `unraid` actor with policy `ActSignedIn` (only signed-in users while login is on; no actions with login off), targets taken from the ids in the last fetched value, `start`/`stop`/`restart` by last state, GraphQL mutations with the id as a variable; an optional `id` on `status` view items; row buttons with a confirmation dialog for stop/restart. Spec written when M7c is done.
-- **M7e — YouTube: thumbnails 🔒** (Q1): browser-loaded behind the remote-icons setting (B) or server-proxied (C); a `list` item thumbnail or a small `videos` view, decided in its spec. Dropped if Q1 = A.
+- **M7d — Unraid: start/stop containers & VMs 🔒🏛** (Q4 = B; needs M6b and M7c): reuses the card action contract of [ADR 0043](adr/0043-card-actions.md) built in M6b; adds an `unraid` actor with policy `ActSignedIn` (only signed-in users while login is on; no actions with login off), targets taken from the ids in the last fetched value, `start`/`stop`/`restart` by last state, GraphQL mutations with the id as a variable; an optional `id` on `status` view items; row buttons with a confirmation dialog for stop/restart. ([spec](specs/m7d-unraid-actions.md)) Containers and VMs get start/stop only (no restart: `docker.restart` needs Unraid API 4.36+, `vm.reboot` can give up without restarting); Unraid actions may take 30 s.
+- **M7e — YouTube: thumbnails 🔒** ([spec](specs/m7e-youtube-thumbnails.md)) (Q1 = B): an optional `image` on `list` items, only the exact form `https://i.ytimg.com/vi/<id>/mqdefault.jpg` (server-built from a validated id, re-checked by `CheckValue` and the UI reader), loaded by the browser only while "Load icons from other sites" is on; hidden in cards narrower than 16rem.
 - **M7f — YouTube: import subscriptions from Google Takeout** ([spec](specs/m7f-youtube-takeout-import.md)): read `subscriptions.csv` in the browser (id column found by content, so localised exports work) and fill the channels field through a new `import` field hint; nothing uploaded but the ids. Up to 50 per card: the overflow is reported, splitting into several cards is left for later. Data API key or OAuth variants only if Q2 = B/C (new sub-milestone then).
 
 ## M8 — External plugins from GitHub URL 🔒🏛

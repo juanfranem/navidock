@@ -14,7 +14,9 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/config"
+	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/secrets"
+	"github.com/juanfranem/navidock/internal/server"
 )
 
 func noEnv(string) string { return "" }
@@ -359,7 +361,9 @@ func TestStartupMigratesV6Config(t *testing.T) {
 	done := make(chan int, 1)
 	go func() { done <- run(ctx, []string{"-addr", freeAddr(t), "-data", dir}, noEnv, io.Discard) }()
 	defer func() { cancel(); <-done }()
-	for range 100 {
+	// Start-up can be slow while the whole suite runs in parallel: poll for
+	// up to 10 s instead of a fixed short count.
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
 		// The backup is written first, then the migrated file.
 		if body, _ := os.ReadFile(filepath.Join(dir, "config.json")); strings.Contains(string(body), fmt.Sprintf(`"version": %d`, config.CurrentVersion)) {
 			if bak, err := os.ReadFile(filepath.Join(dir, "config.v6.bak")); err != nil || string(bak) != v6 {
@@ -407,5 +411,14 @@ func TestOpenSecretsDropsUnknownConnections(t *testing.T) {
 	}
 	if _, ok := reloaded.Secret("gone"); ok {
 		t.Fatal("secret of an unknown connection kept")
+	}
+}
+
+// A card action (slot wait and upstream call within the action deadline,
+// then the refresh wait) must finish before the server stops writing,
+// with room to spare for the response itself.
+func TestActionFitsWriteTimeout(t *testing.T) {
+	if worst := integration.MaxActionDeadline + server.ActionRefreshWait; worst+5*time.Second > writeTimeout {
+		t.Errorf("action may take %v, WriteTimeout is %v", worst, writeTimeout)
 	}
 }

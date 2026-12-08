@@ -25,8 +25,8 @@ func TestDockerAndVMsRequests(t *testing.T) {
 			t.Errorf("%s: requests = %+v, want %+v", typ, reqs, want)
 		}
 	}
-	if dockerQuery != `query { docker { containers { names state webUiUrl } } info { os { hostname } } }` ||
-		vmsQuery != `query { vms { domains { name state } } info { os { hostname } } }` {
+	if dockerQuery != `query { docker { containers { id names state webUiUrl } } info { os { hostname } } }` ||
+		vmsQuery != `query { vms { domains { id name state } } info { os { hostname } } }` {
 		t.Errorf("queries = %q, %q", dockerQuery, vmsQuery)
 	}
 }
@@ -52,11 +52,12 @@ func TestDockerMapping(t *testing.T) {
 	want := integration.StatusData{
 		Summary: &integration.StatusRow{Name: "tower", State: "ok"},
 		Items: []integration.StatusRow{
-			{Name: "adguard", State: "paused"},
-			{Name: "mariadb", State: "unknown"},
+			{ID: "4f1c9e2b7a6d:2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b", Name: "adguard", State: "paused"},
+			{ID: "4f1c9e2b7a6d:1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d", Name: "mariadb", State: "unknown"},
+			// An id outside the status id rule is dropped; the row stays.
 			{Name: "nextcloud", State: "running", URL: "https://127.0.0.1:443/login"},
-			{Name: "Plex-Media-Server", State: "running", URL: "http://192.168.1.10:32400/web"},
-			{Name: "sonarr", State: "stopped", URL: "http://127.0.0.1:8989/"},
+			{ID: "4f1c9e2b7a6d:9d4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c", Name: "Plex-Media-Server", State: "running", URL: "http://192.168.1.10:32400/web"},
+			{ID: "4f1c9e2b7a6d:5b0e8a3c1d2f4e6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b", Name: "sonarr", State: "stopped", URL: "http://127.0.0.1:8989/"},
 		},
 	}
 	if got := statusOf(t, v); !reflect.DeepEqual(got, want) {
@@ -122,9 +123,13 @@ func TestVMsMapping(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// macOS has no id in the answer.
 	want := `{"summary":{"name":"tower","state":"ok"},"items":[` +
-		`{"name":"debian-test","state":"error"},{"name":"home-assistant","state":"running"},` +
-		`{"name":"macOS","state":"paused"},{"name":"Ubuntu","state":"stopped"},{"name":"Windows 11","state":"running"}]}`
+		`{"id":"4f1c9e2b7a6d:5a2d8b6f-7c9e-4d1f-8a4b-5c6d7e8f9a0b","name":"debian-test","state":"error"},` +
+		`{"id":"4f1c9e2b7a6d:1c8f4d2b-3e5a-4f7b-9c0d-1e2f3a4b5c6d","name":"home-assistant","state":"running"},` +
+		`{"name":"macOS","state":"paused"},` +
+		`{"id":"4f1c9e2b7a6d:2d9a5e3c-4f6b-4a8c-8d1e-2f3a4b5c6d7e","name":"Ubuntu","state":"stopped"},` +
+		`{"id":"4f1c9e2b7a6d:0b7e3c1a-2d4f-4e6a-8b9c-0d1e2f3a4b5c","name":"Windows 11","state":"running"}]}`
 	if string(v.Data) != want {
 		t.Errorf("data =\n%s\nwant\n%s", v.Data, want)
 	}

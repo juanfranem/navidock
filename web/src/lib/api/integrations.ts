@@ -36,14 +36,16 @@ export interface Field {
 	default?: unknown;
 }
 
-export type View = 'list' | 'forecast' | 'progress' | 'status' | 'counts';
+export type View = 'list' | 'forecast' | 'progress' | 'status' | 'counts' | 'entities' | 'image';
 
 const VIEWS: readonly string[] = [
 	'list',
 	'forecast',
 	'progress',
 	'status',
-	'counts'
+	'counts',
+	'entities',
+	'image'
 ] satisfies View[];
 
 export interface CardSpec {
@@ -67,6 +69,8 @@ export interface SecretSpec {
 	prefix?: string;
 	/** Goes after the value, header only. */
 	suffix?: string;
+	/** The connection also works without a secret (ADR 0045). */
+	optional?: boolean;
 }
 
 /** The connection an integration's cards share (ADR 0023). */
@@ -135,6 +139,7 @@ function parseSecret(v: unknown): SecretSpec | null {
 	if (isString(v.helpKey)) s.helpKey = v.helpKey;
 	if (isString(v.prefix)) s.prefix = v.prefix;
 	if (isString(v.suffix)) s.suffix = v.suffix;
+	if (v.optional === true) s.optional = true;
 	return s;
 }
 
@@ -232,12 +237,60 @@ export interface FetchError {
 	at: string;
 }
 
+/**
+ * The host action vocabulary (ADR 0043 Decision 1), mirrored from Go
+ * (internal/integration/action.go): the only action names sent to the server.
+ */
+export const ACTION_NAMES = [
+	'toggle',
+	'turn_on',
+	'turn_off',
+	'activate',
+	'run',
+	'press',
+	'start',
+	'stop',
+	'restart'
+] as const;
+
+export type ActionName = (typeof ACTION_NAMES)[number];
+
+/** Target id → the actions this user may take on it (ADR 0043 Decision 4). */
+export type CardActions = Record<string, ActionName[]>;
+
+const MAX_ACTION_TARGET = 255;
+
+export function isAction(v: unknown): v is ActionName {
+	return typeof v === 'string' && (ACTION_NAMES as readonly string[]).includes(v);
+}
+
+/**
+ * The `actions` of a values entry: known action names only, targets of 1–255
+ * characters with at least one; undefined when nothing is left.
+ */
+export function parseActions(v: unknown): CardActions | undefined {
+	if (!isObject(v)) return undefined;
+	const out: CardActions = {};
+	let any = false;
+	for (const [target, list] of Object.entries(v)) {
+		if (target.length === 0 || target.length > MAX_ACTION_TARGET || !Array.isArray(list)) continue;
+		const names = [...new Set(list.filter(isAction))];
+		if (names.length === 0) continue;
+		// defineProperty: a target named "__proto__" stays an own key.
+		Object.defineProperty(out, target, { value: names, enumerable: true, writable: true });
+		any = true;
+	}
+	return any ? out : undefined;
+}
+
 /** One card's latest value, as served by GET /api/values (ADR 0016). */
 export interface ValueResult {
 	value: { stat?: Stat; data: unknown } | null;
 	fetchedAt: string | null;
 	stale: boolean;
 	error: FetchError | null;
+	/** What the caller may do on the card; absent for guests (ADR 0043). */
+	actions?: CardActions;
 }
 
 export type ValueMap = Record<string, ValueResult>;
@@ -251,7 +304,8 @@ function parseStat(v: unknown): Stat | undefined {
 	return s;
 }
 
-function parseResult(v: unknown): ValueResult | null {
+/** One entry of GET /api/values (or an action's result); null if unusable. */
+export function parseResult(v: unknown): ValueResult | null {
 	if (!isObject(v)) return null;
 	let value: ValueResult['value'] = null;
 	if (isObject(v.value)) {
@@ -265,12 +319,15 @@ function parseResult(v: unknown): ValueResult | null {
 		if (typeof v.error.status === 'number') error.status = v.error.status;
 	}
 	if (!value && !error) return null;
-	return {
+	const r: ValueResult = {
 		value,
 		fetchedAt: isString(v.fetchedAt) ? v.fetchedAt : null,
 		stale: v.stale === true,
 		error
 	};
+	const actions = parseActions(v.actions);
+	if (actions) r.actions = actions;
+	return r;
 }
 
 /** GET /api/values for the given card ids (ids only); null on any failure. Never throws. */

@@ -3,13 +3,21 @@ import { describe, expect, it } from 'vitest';
 import en from '#lib/i18n/en.json';
 import es from '#lib/i18n/es.json';
 import {
+	actionErrorKey,
 	CONDITIONS,
 	ERROR_CODES,
+	cardImageURL,
+	listImage,
+	readImage,
+	LEVELS,
 	STATES,
 	condition,
 	conditionKey,
 	errorKey,
 	errorParams,
+	failureCurrent,
+	levelKey,
+	listTitle,
 	percent,
 	pluginId,
 	readForecast,
@@ -42,6 +50,102 @@ describe('readList', () => {
 		expect(readList(null)).toBeNull();
 		expect(readList({ items: 'x' })).toBeNull();
 		expect(readList([])).toBeNull();
+	});
+});
+
+// The same file the Go tests run (internal/integration/value_test.go).
+const listCases = JSON.parse(
+	readFileSync(
+		new URL('../../../../internal/integration/testdata/list-cases.json', import.meta.url),
+		'utf8'
+	)
+) as ProgressCase[];
+
+describe('listTitle', () => {
+	const manifest = {
+		id: 'frigate',
+		version: '1.0.0',
+		contract: 1,
+		cards: [],
+		i18n: { en: { 'label.person': 'Person' }, es: { 'label.person': 'Persona' } }
+	};
+	it('translates a titleKey in the locale, else falls back to the title', () => {
+		expect(listTitle({ title: 'person', titleKey: 'label.person' }, manifest, 'es')).toBe(
+			'Persona'
+		);
+		expect(listTitle({ title: 'person', titleKey: 'label.person' }, manifest, 'fr')).toBe('Person');
+		expect(listTitle({ title: 'zebra' }, manifest, 'es')).toBe('zebra');
+		expect(listTitle({ title: 'person', titleKey: 'label.person' }, undefined, 'es')).toBe(
+			'person'
+		);
+	});
+	it('drops a titleKey without a known check', () => {
+		expect(readList({ items: [{ title: 'person', titleKey: 'label.person' }] })).toEqual([
+			{ title: 'person' }
+		]);
+	});
+});
+
+describe('readList (shared cases)', () => {
+	it('has cases', () => {
+		expect(listCases.length).toBeGreaterThan(5);
+	});
+
+	for (const c of listCases) {
+		it(c.name, () => {
+			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
+			const keys = new Set(c.keys ?? []);
+			expect(readList(c.data, (k) => keys.has(k))).toEqual(want);
+		});
+	}
+
+	it('has a text for every level', () => {
+		for (const l of LEVELS) {
+			expect(Object.hasOwn(en, levelKey(l))).toBe(true);
+			expect(Object.hasOwn(es, levelKey(l))).toBe(true);
+		}
+	});
+});
+
+// The same file the Go tests run (internal/integration/value_test.go).
+const imageCases = JSON.parse(
+	readFileSync(
+		new URL('../../../../internal/integration/testdata/image-cases.json', import.meta.url),
+		'utf8'
+	)
+) as { name: string; data: unknown; want: unknown; read?: unknown }[];
+
+describe('readImage (shared cases)', () => {
+	it('has cases', () => {
+		expect(imageCases.length).toBeGreaterThan(5);
+	});
+	for (const c of imageCases) {
+		it(c.name, () => {
+			expect(readImage(c.data)).toEqual(c.read !== undefined ? c.read : c.want);
+		});
+	}
+});
+
+describe('card images (ADR 0047)', () => {
+	it('builds the same-origin route of a card', () => {
+		expect(cardImageURL('c1', 'front_door')).toBe('/api/cards/c1/image?target=front_door');
+		expect(cardImageURL('a/b?c', '1.5-x', 3)).toBe('/api/cards/a%2Fb%3Fc/image?target=1.5-x&v=3');
+	});
+	it('turns a reference into the card route and keeps a thumbnail remote', () => {
+		expect(listImage('card-image:1.5-abc', 'c1')).toEqual({
+			src: '/api/cards/c1/image?target=1.5-abc',
+			remote: false
+		});
+		const yt = 'https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg';
+		expect(listImage(yt, 'c1')).toEqual({ src: yt, remote: true });
+		for (const bad of [
+			undefined,
+			'',
+			'card-image:..',
+			'/api/cards/c1/image?target=x',
+			'https://x.example/a.jpg'
+		])
+			expect(listImage(bad, 'c1')).toBeUndefined();
 	});
 });
 
@@ -78,6 +182,7 @@ interface ProgressCase {
 	data: unknown;
 	want: { items: unknown[] } | null;
 	read?: unknown[] | null;
+	keys?: string[];
 }
 
 // The same file the Go tests run (internal/integration/value_test.go).
@@ -125,6 +230,17 @@ describe('conditions and errors', () => {
 		expect(condition(undefined)).toBe('unknown');
 		expect(errorKey('nope')).toBe('integration.error.unknown');
 		expect(errorKey('upstream_status')).toBe('integration.error.upstream_status');
+	});
+
+	it('has a text for every card action error', () => {
+		for (const c of ['rate_limited', 'action_not_allowed', 'login_required', 'unauthenticated']) {
+			expect(actionErrorKey(c)).toBe(`actions.error.${c}`);
+			expect(Object.hasOwn(en, actionErrorKey(c)) && Object.hasOwn(es, actionErrorKey(c))).toBe(
+				true
+			);
+		}
+		expect(actionErrorKey('upstream_unauthorized')).toBe('integration.error.upstream_unauthorized');
+		expect(actionErrorKey('nope')).toBe('integration.error.unknown');
 	});
 
 	it('translates the states of plugin cards', () => {
@@ -179,5 +295,22 @@ describe('weekday', () => {
 	it('names the calendar day in any time zone', () => {
 		expect(weekday('2026-01-01', 'en')).toBe('Thu');
 		expect(weekday('bad', 'en')).toBe('bad');
+	});
+});
+
+describe('failureCurrent', () => {
+	it('keeps an action error while polls serve the same value', () => {
+		const at = '2026-12-07T10:00:00Z';
+		// A poll rebuilds the result object but keeps fetchedAt.
+		expect(failureCurrent(at, { fetchedAt: at })).toBe(true);
+		expect(failureCurrent(at, { ...{ fetchedAt: at } })).toBe(true);
+		expect(failureCurrent(null, undefined)).toBe(true);
+	});
+
+	it('drops it once the value is fetched again', () => {
+		expect(failureCurrent('2026-12-07T10:00:00Z', { fetchedAt: '2026-12-07T10:00:15Z' })).toBe(
+			false
+		);
+		expect(failureCurrent(null, { fetchedAt: '2026-12-07T10:00:15Z' })).toBe(false);
 	});
 });

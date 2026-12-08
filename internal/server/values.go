@@ -20,10 +20,19 @@ const maxValueCards = 200
 // fetched are left out and show up on the next poll.
 var valuesDeadline = 10 * time.Second
 
+// valueEntry is one card of GET /api/values: the cached result, shared by
+// every caller, plus the actions this caller may take on it (ADR 0043
+// Decision 4), left out when there are none or the caller may not act.
+type valueEntry struct {
+	integration.Result
+	Actions map[string][]string `json:"actions,omitempty"`
+}
+
 // valuesHandler serves GET /api/values?cards=<id>,<id>. Cards are looked up
 // in the stored config, so the server only fetches for cards the user saved.
-func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integration.Fetcher, sec *secrets.Store) http.HandlerFunc {
-	cards := cardIndex{store: store, cat: cat, fetcher: fetcher, secrets: sec}
+// Cards of private integrations are served only to callers canWrite accepts
+// (ADR 0033 Q7 = B).
+func valuesHandler(cards *cardIndex, fetcher *integration.Fetcher, access actionAccess, canWrite func(*http.Request) bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", "GET")
@@ -39,12 +48,15 @@ func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integ
 			return
 		}
 		index, reg := cards.get()
+		writer := canWrite(r)
 		pending := map[string]integration.Pending{}
 		results := map[string]integration.Result{}
 		for _, id := range ids {
 			c, ok := index[id]
 			switch {
 			case !ok:
+			case c.private && !writer:
+				results[id] = integration.Result{Error: &integration.ErrorInfo{Code: integration.CodeSignInRequired, At: time.Now().UTC()}}
 			case c.code != "":
 				// Never fetched: the plugin is absent, broken, or
 				// refuses the stored options (ADR 0021).
@@ -64,8 +76,17 @@ func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integ
 				results[id] = res
 			}
 		}
+		entries := make(map[string]valueEntry, len(results))
+		mayAct := map[integration.ActionPolicy]bool{}
+		for id, res := range results {
+			e := valueEntry{Result: res}
+			if c := index[id]; c.code == "" && (!c.private || writer) {
+				e.Actions = actionsFor(r, reg, c.card, res.Value, access, mayAct)
+			}
+			entries[id] = e
+		}
 		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, http.StatusOK, results)
+		writeJSON(w, http.StatusOK, entries)
 	}
 }
 
@@ -74,12 +95,14 @@ func valuesHandler(store *config.Store, cat *integration.Catalog, fetcher *integ
 type indexedCard struct {
 	card integration.Card
 	code string
+	// private: the card's integration is private (ADR 0045).
+	private bool
 }
 
 // cardIndex maps the ids of integration cards to what to fetch, rebuilt
 // only when the stored document (by ETag), the catalog or the secrets (by
 // generation) change; a rebuild also drops cached values no card uses any
-// more.
+// more. One index is shared by the values and image routes.
 type cardIndex struct {
 	store   *config.Store
 	cat     *integration.Catalog
@@ -122,6 +145,9 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 						continue // a link card
 					}
 					ic := ci.indexCard(reg, id, c, conns)
+					if m, _, ok := reg.Integration(id); ok && m.Private {
+						ic.private = true
+					}
 					if ic.code == "" {
 						keep[integration.Key(ic.card, reg.Version(c.Type))] = true
 					}
@@ -140,7 +166,8 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 // here, against the schema of the plugin installed now. A card with a
 // connection field gets the stored connection it names and, when the
 // integration takes a secret, that secret's revision; without a secret bound
-// to the connection it shows missing_secret (ADR 0023).
+// to the connection it shows missing_secret (ADR 0023), unless the secret is
+// optional (ADR 0045).
 func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Card, conns map[string]config.Connection) indexedCard {
 	spec, impl, ok := reg.Lookup(c.Type)
 	if !ok {
@@ -167,10 +194,12 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 		}
 		if m, _, _ := reg.Integration(id); m.Connection.Secret != nil {
 			s, ok := boundSecret(ci.secrets, id, conn)
-			if !ok {
+			switch {
+			case ok:
+				conn.SecretRev = s.Rev
+			case !m.Connection.Secret.Optional:
 				return indexedCard{code: integration.CodeMissingSecret}
 			}
-			conn.SecretRev = s.Rev
 		}
 		card.Connection = &conn
 	}

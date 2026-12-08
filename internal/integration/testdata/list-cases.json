@@ -1,0 +1,232 @@
+[
+  {
+    "name": "every field",
+    "data": {"items": [{"title": "Indexers unavailable", "url": "https://wiki.servarr.com/sonarr/system#indexers", "source": "Indexer", "time": "2026-12-07T21:30:00Z", "summary": "All indexers are unavailable", "level": "error"}]},
+    "want": {"items": [{"title": "Indexers unavailable", "url": "https://wiki.servarr.com/sonarr/system#indexers", "source": "Indexer", "time": "2026-12-07T21:30:00Z", "summary": "All indexers are unavailable", "level": "error"}]}
+  },
+  {
+    "name": "empty list",
+    "data": {"items": []},
+    "want": {"items": []}
+  },
+  {
+    "name": "only a title",
+    "data": {"items": [{"title": "Night Ferry"}]},
+    "want": {"items": [{"title": "Night Ferry"}]}
+  },
+  {
+    "name": "every level is kept",
+    "data": {"items": [{"title": "1", "level": "info"}, {"title": "2", "level": "warning"}, {"title": "3", "level": "error"}]},
+    "want": {"items": [{"title": "1", "level": "info"}, {"title": "2", "level": "warning"}, {"title": "3", "level": "error"}]}
+  },
+  {
+    "name": "unknown level text is dropped, the item kept",
+    "data": {"items": [{"title": "A", "level": "notice"}, {"title": "B", "level": "Error"}, {"title": "C", "level": ""}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}]}
+  },
+  {
+    "name": "a level that is not text makes the value invalid (the reader drops it)",
+    "data": {"items": [{"title": "A", "level": 2}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  },
+  {
+    "name": "items without a title are skipped",
+    "data": {"items": [{"level": "error"}, {"title": ""}, {"title": "B", "level": "info"}]},
+    "want": {"items": [{"title": "B", "level": "info"}]}
+  },
+  {
+    "name": "unknown item key",
+    "data": {"items": [{"title": "A", "severity": "error"}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  },
+  {
+    "name": "missing items",
+    "data": {},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "not an object",
+    "data": [1],
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "a titleKey of the manifest texts is kept",
+    "keys": ["label.person"],
+    "data": {"items": [{"title": "person", "titleKey": "label.person", "source": "front_door"}]},
+    "want": {"items": [{"title": "person", "titleKey": "label.person", "source": "front_door"}]}
+  },
+  {
+    "name": "an unknown titleKey is dropped, the item kept with its title",
+    "keys": ["label.person"],
+    "data": {"items": [{"title": "zebra", "titleKey": "label.zebra"}]},
+    "want": {"items": [{"title": "zebra"}]}
+  },
+  {
+    "name": "a titleKey without a title: the item is skipped",
+    "keys": ["label.person"],
+    "data": {"items": [{"titleKey": "label.person"}]},
+    "want": {"items": []}
+  },
+  {
+    "name": "a titleKey that is not text makes the value invalid (the reader drops it)",
+    "keys": ["label.person"],
+    "data": {"items": [{"title": "A", "titleKey": 3}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  },
+  {
+    "name": "a YouTube thumbnail is kept",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]}
+  },
+  {
+    "name": "ids may use letters, digits, dash and underscore",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/a-Z_09bcdEF/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/a-Z_09bcdEF/mqdefault.jpg"}]}
+  },
+  {
+    "name": "another host is dropped",
+    "data": {"items": [{"title": "A", "image": "https://evil.example/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a look-alike host is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com.evil.example/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "user info is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com@evil.example/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "http is dropped",
+    "data": {"items": [{"title": "A", "image": "http://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "upper-case scheme or host is dropped",
+    "data": {"items": [{"title": "A", "image": "HTTPS://I.YTIMG.COM/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a port is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com:8443/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "another file name is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/maxresdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "another path is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/an/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a query is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg?x=1"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a fragment is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg#x"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an id of 10 characters is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an id of 12 characters is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA00000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an id with other characters is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA%2E00001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "path traversal is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/../../x/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "surrounding spaces are not trimmed into a valid URL",
+    "data": {"items": [{"title": "A", "image": " https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a trailing newline is dropped",
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg\n"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a data URL is dropped",
+    "data": {"items": [{"title": "A", "image": "data:image/png;base64,iVBORw0KGgo="}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an empty image is omitted",
+    "data": {"items": [{"title": "A", "image": ""}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "an item without a title is still skipped",
+    "data": {"items": [{"title": "", "image": "https://i.ytimg.com/vi/vidA0000001/mqdefault.jpg"}, {"title": "B"}]},
+    "want": {"items": [{"title": "B"}]}
+  },
+  {
+    "name": "a card image reference is kept",
+    "data": {"items": [{"title": "A", "image": "card-image:1796719800.512345-abc123"}, {"title": "B", "image": "card-image:front_door"}]},
+    "want": {"items": [{"title": "A", "image": "card-image:1796719800.512345-abc123"}, {"title": "B", "image": "card-image:front_door"}]}
+  },
+  {
+    "name": "a card image reference of 64 characters is kept",
+    "data": {"items": [{"title": "A", "image": "card-image:a123456789012345678901234567890123456789012345678901234567890123"}]},
+    "want": {"items": [{"title": "A", "image": "card-image:a123456789012345678901234567890123456789012345678901234567890123"}]}
+  },
+  {
+    "name": "a card image reference of 65 characters is dropped",
+    "data": {"items": [{"title": "A", "image": "card-image:a1234567890123456789012345678901234567890123456789012345678901234"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a card image reference without a target is dropped",
+    "data": {"items": [{"title": "A", "image": "card-image:"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "a card image reference starting with a dot is dropped",
+    "data": {"items": [{"title": "A", "image": "card-image:.."}, {"title": "B", "image": "card-image:.x"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}]}
+  },
+  {
+    "name": "a card image reference with a slash, query or space is dropped",
+    "data": {"items": [{"title": "A", "image": "card-image:a/b"}, {"title": "B", "image": "card-image:a?x=1"}, {"title": "C", "image": "card-image:a b"}, {"title": "D", "image": "card-image:a%2Fb"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}]}
+  },
+  {
+    "name": "a card image reference with another prefix is dropped",
+    "data": {"items": [{"title": "A", "image": "Card-Image:cam"}, {"title": "B", "image": " card-image:cam"}, {"title": "C", "image": "card-image:cam\n"}, {"title": "D", "image": "image:cam"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}]}
+  },
+  {
+    "name": "a same-origin path is dropped: only the reference form is accepted",
+    "data": {"items": [{"title": "A", "image": "/api/cards/c1/image?target=cam"}, {"title": "B", "image": "//evil.example/x.jpg"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}]}
+  },
+  {
+    "name": "a non-string image makes the value invalid in Go and is dropped by the reader",
+    "data": {"items": [{"title": "A", "image": 5}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  }
+]

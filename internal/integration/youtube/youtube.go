@@ -1,7 +1,8 @@
 // Package youtube is the built-in "YouTube" integration: the newest videos of
 // the channels and playlists a card lists, read from YouTube's public feeds
 // with no key (M7a, ADR 0040). Items are plain text with links (ADR 0019
-// Q5 = A).
+// Q5 = A), plus a thumbnail URL built from the video id (M7e, Q1 = B) that
+// the browser loads only while remote images are allowed.
 package youtube
 
 import (
@@ -210,6 +211,7 @@ type listItem struct {
 	URL    string `json:"url,omitempty"`
 	Source string `json:"source,omitempty"`
 	Time   string `json:"time,omitempty"`
+	Image  string `json:"image,omitempty"`
 
 	published time.Time
 }
@@ -224,7 +226,7 @@ func merge(feeds []feed.Feed, hideShorts bool) []listItem {
 	for _, f := range feeds {
 		source := cut(f.Title, maxSource)
 		for _, fi := range f.Items {
-			it := listItem{Title: cut(fi.Title, maxTitle), URL: fi.URL, Source: source, published: fi.Published}
+			it := listItem{Title: cut(fi.Title, maxTitle), URL: fi.URL, Source: source, Image: thumbnail(fi.URL), published: fi.Published}
 			if it.published.IsZero() {
 				it.published = fi.Updated
 			}
@@ -260,6 +262,27 @@ func merge(feeds []feed.Feed, hideShorts bool) []listItem {
 func isShort(link string) bool {
 	u, err := url.Parse(link)
 	return err == nil && strings.HasPrefix(u.Path, "/shorts/")
+}
+
+// thumbnail returns the thumbnail URL of a video link (/watch?v=<id> or
+// /shorts/<id> on a YouTube host), or "" when the link has no valid id. The
+// URL is a fixed prefix and suffix around the validated id (M7e, Q1 = B).
+func thumbnail(link string) string {
+	u, err := url.Parse(link)
+	if err != nil || u.Scheme != "http" && u.Scheme != "https" || u.User != nil || !youtubeHosts[strings.ToLower(u.Host)] {
+		return ""
+	}
+	var id string
+	switch {
+	case u.Path == "/watch":
+		id = u.Query().Get("v")
+	case strings.HasPrefix(u.Path, "/shorts/"):
+		id = strings.TrimSuffix(strings.TrimPrefix(u.Path, "/shorts/"), "/")
+	}
+	if !videoIDPattern.MatchString(id) {
+		return ""
+	}
+	return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"
 }
 
 // countRecent counts the videos published within the last 24 hours.

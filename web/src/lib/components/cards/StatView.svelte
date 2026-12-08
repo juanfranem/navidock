@@ -11,7 +11,7 @@
 		{#if stat.condition}<ConditionIcon name={stat.condition} size={row ? '1.25rem' : '2rem'} />{/if}
 		<span class="value">{stat.value}</span>{#if stat.unit}<span class="unit">{stat.unit}</span>{/if}
 	</div>
-	{#if stat.label}<span class="label">{stat.label}</span>{/if}
+	{#if stat.label}<span class="label" title={stat.label}>{stat.label}</span>{/if}
 </div>
 
 <style>
@@ -56,15 +56,54 @@
 	}
 	.row {
 		display: flex;
+		width: 100%;
 		justify-content: space-between;
 		gap: 0.75rem;
 	}
+	/* In a row the value never shrinks or gets cut; the label gives way. */
+	.row .figure {
+		flex: none;
+		max-width: none;
+	}
 	.row .value {
+		overflow: visible;
 		font-size: 1rem;
 	}
 	.row .label {
+		flex: 1 1 0;
+		min-width: 0;
 		order: -1;
 		color: inherit;
 		font-size: 0.875rem;
+	}
+	/* Narrow rows (a 1×1 cell): the decorative parts give way before the value,
+	   first the label, then the icon, then the value drops a size step. */
+	.row {
+		container: stat-row / inline-size;
+	}
+	@container stat-row (max-width: 7rem) {
+		.label {
+			display: none;
+		}
+		.figure {
+			margin-inline: auto;
+		}
+	}
+	@container stat-row (max-width: 5rem) {
+		.figure > :global(.condition) {
+			display: none;
+		}
+	}
+	@container stat-row (max-width: 4rem) {
+		.figure {
+			gap: 0.125rem;
+		}
+		/* Scale with the row so the whole value fits whatever the font. */
+		.row .value {
+			font-size: clamp(0.625rem, 22cqi, 0.875rem);
+		}
+		.unit {
+			font-size: clamp(0.5rem, 17cqi, 0.75rem);
+		}
 	}
 </style>

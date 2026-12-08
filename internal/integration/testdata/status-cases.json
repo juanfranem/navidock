@@ -180,5 +180,108 @@
 		"name": "not an object",
 		"data": [1],
 		"want": null
+	},
+	{
+		"name": "item ids are kept when well formed",
+		"data": {
+			"items": [
+				{ "id": "4f1c9e2b7a6d:3e9b1f0c2d4a5e6f7a8b9c0d1e2f3a4b", "name": "plex", "state": "running" },
+				{ "id": "4f1c9e2b7a6d:6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "name": "Ubuntu", "state": "stopped" },
+				{ "id": "a", "name": "one", "state": "ok" },
+				{ "id": "A.b_c-d:9", "name": "mixed", "state": "ok" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "id": "4f1c9e2b7a6d:3e9b1f0c2d4a5e6f7a8b9c0d1e2f3a4b", "name": "plex", "state": "running" },
+				{ "id": "4f1c9e2b7a6d:6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "name": "Ubuntu", "state": "stopped" },
+				{ "id": "a", "name": "one", "state": "ok" },
+				{ "id": "A.b_c-d:9", "name": "mixed", "state": "ok" }
+			]
+		}
+	},
+	{
+		"name": "an id of 255 bytes is kept, 256 is dropped",
+		"data": {
+			"items": [
+				{ "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "name": "long", "state": "ok" },
+				{ "id": "baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "name": "too long", "state": "ok" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "name": "long", "state": "ok" },
+				{ "name": "too long", "state": "ok" }
+			]
+		}
+	},
+	{
+		"name": "malformed item ids are dropped, the rows kept",
+		"data": {
+			"items": [
+				{ "id": "", "name": "empty", "state": "ok" },
+				{ "id": ":leading", "name": "colon first", "state": "ok" },
+				{ "id": "-leading", "name": "dash first", "state": "ok" },
+				{ "id": "has space", "name": "space", "state": "ok" },
+				{ "id": "a/b", "name": "slash", "state": "ok" },
+				{ "id": "a\"b", "name": "quote", "state": "ok" },
+				{ "id": "café", "name": "accent", "state": "ok" },
+				{ "id": "a\nb", "name": "newline", "state": "ok" },
+				{ "id": "a{b}", "name": "braces", "state": "ok" },
+				{ "id": "a$b", "name": "dollar", "state": "ok" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "name": "empty", "state": "ok" },
+				{ "name": "colon first", "state": "ok" },
+				{ "name": "dash first", "state": "ok" },
+				{ "name": "space", "state": "ok" },
+				{ "name": "slash", "state": "ok" },
+				{ "name": "quote", "state": "ok" },
+				{ "name": "accent", "state": "ok" },
+				{ "name": "newline", "state": "ok" },
+				{ "name": "braces", "state": "ok" },
+				{ "name": "dollar", "state": "ok" }
+			]
+		}
+	},
+	{
+		"name": "a repeated id is kept on the first row only",
+		"data": {
+			"items": [
+				{ "id": "c1", "name": "first", "state": "running" },
+				{ "id": "c1", "name": "second", "state": "stopped" },
+				{ "id": "c2", "name": "third", "state": "stopped" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "id": "c1", "name": "first", "state": "running" },
+				{ "name": "second", "state": "stopped" },
+				{ "id": "c2", "name": "third", "state": "stopped" }
+			]
+		}
+	},
+	{
+		"name": "a summary never carries an id",
+		"data": { "summary": { "id": "s1", "name": "Tower", "state": "ok" }, "items": [] },
+		"want": { "summary": { "name": "Tower", "state": "ok" }, "items": [] }
+	},
+	{
+		"name": "an id on a row without a name goes with the row",
+		"data": {
+			"items": [
+				{ "id": "c1", "name": " ", "state": "ok" },
+				{ "id": "c1", "name": "b", "state": "ok" }
+			]
+		},
+		"want": { "items": [{ "id": "c1", "name": "b", "state": "ok" }] }
+	},
+	{
+		"name": "a non-string id",
+		"data": { "items": [{ "id": 7, "name": "a", "state": "ok" }] },
+		"want": null,
+		"ts": { "items": [{ "name": "a", "state": "ok" }] }
 	}
 ]

@@ -1,15 +1,92 @@
 // Data shapes of the integration views (ADR 0017). The server already checked
 // and cleaned every value; these readers only make sure the UI never breaks
 // on a shape it does not expect (an older or newer server).
-import type { FetchError } from '#lib/api/integrations.js';
+import type { FetchError, Manifest } from '#lib/api/integrations.js';
 import type { MessageKey } from '#lib/i18n/index.js';
+import { integrationText } from './text.js';
 
 export interface ListItem {
 	title: string;
+	/** A key of the card's manifest texts naming the item (ADR 0045). */
+	titleKey?: string;
 	url?: string;
 	source?: string;
 	time?: string;
 	summary?: string;
+	level?: Level;
+	/**
+	 * A YouTube thumbnail URL (M7e; see THUMBNAIL) or a card image reference
+	 * (ADR 0047; see CARD_IMAGE and cardImageURL).
+	 */
+	image?: string;
+}
+
+/** The `level` of `list` items (ADR 0024), in the order the Go side lists them. */
+export const LEVELS = ['info', 'warning', 'error'] as const;
+export type Level = (typeof LEVELS)[number];
+
+export const levelKey = (l: Level): MessageKey => `integration.level.${l}`;
+
+/**
+ * The only image a `list` item may carry (M7e, Q1 = B): a YouTube thumbnail
+ * of a well-formed video id. Same pattern as Go's integration.ThumbnailPattern
+ * (shared cases in internal/integration/testdata/list-cases.json).
+ */
+export const THUMBNAIL = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/mqdefault\.jpg$/;
+
+/** An image target (ADR 0047), as Go's integration.ImageTargetPattern. */
+export const IMAGE_TARGET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+/**
+ * The other image a `list` item may carry (ADR 0047): a reference to an image
+ * target of the item's own card, as Go's integration.CardImagePattern.
+ */
+export const CARD_IMAGE = /^card-image:([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
+
+/**
+ * The same-origin URL of a card's image target (ADR 0047); `v` changes it to
+ * load a fresh image (the route answers `no-store`); `live` asks for a frame
+ * fetched less than 2 s ago (ADR 0048).
+ */
+export function cardImageURL(cardId: string, target: string, v?: number, live = false): string {
+	const q = new URLSearchParams({ target });
+	if (live) q.set('live', '1');
+	if (v !== undefined) q.set('v', String(v));
+	return `/api/cards/${encodeURIComponent(cardId)}/image?${q}`;
+}
+
+/**
+ * Where a list item's image loads from: a card image reference becomes the
+ * card's own image route; a YouTube thumbnail stays as is and is `remote`.
+ */
+export function listImage(
+	image: string | undefined,
+	cardId: string
+): { src: string; remote: boolean } | undefined {
+	if (!image) return undefined;
+	const ref = CARD_IMAGE.exec(image);
+	if (ref) return { src: cardImageURL(cardId, ref[1]), remote: false };
+	return THUMBNAIL.test(image) ? { src: image, remote: true } : undefined;
+}
+
+/** `image` view data (ADR 0047). */
+export interface ImageData {
+	target: string;
+	alt?: string;
+}
+
+/**
+ * `image` data, or null without a valid target. Shared cases with the Go
+ * check: internal/integration/testdata/image-cases.json.
+ */
+export function readImage(data: unknown): ImageData | null {
+	if (!isObject(data)) return null;
+	const target = str(data.target);
+	if (!target || !IMAGE_TARGET.test(target)) return null;
+	const out: ImageData = { target };
+	const alt = str(data.alt);
+	if (alt) out.alt = alt;
+	return out;
 }
 
 export interface ForecastDay {
@@ -31,20 +108,39 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const str = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined);
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
-/** `list` data, or null when it is not a list. Items without a title are dropped. */
-export function readList(data: unknown): ListItem[] | null {
+/**
+ * `list` data, or null when it is not a list. Items without a title are
+ * dropped; a `titleKey` is kept only if `known` (the manifest's English keys)
+ * has it. Shared cases with the Go check:
+ * internal/integration/testdata/list-cases.json.
+ */
+export function readList(
+	data: unknown,
+	known: (key: string) => boolean = () => false
+): ListItem[] | null {
 	if (!isObject(data) || !Array.isArray(data.items)) return null;
 	const out: ListItem[] = [];
 	for (const raw of data.items) {
 		if (!isObject(raw) || !str(raw.title)) continue;
 		const item: ListItem = { title: raw.title as string };
+		const key = str(raw.titleKey);
+		if (key && known(key)) item.titleKey = key;
 		for (const k of ['url', 'source', 'time', 'summary'] as const) {
 			const v = str(raw[k]);
 			if (v) item[k] = v;
 		}
+		if ((LEVELS as readonly unknown[]).includes(raw.level)) item.level = raw.level as Level;
+		const image = str(raw.image);
+		if (image && (THUMBNAIL.test(image) || CARD_IMAGE.test(image))) item.image = image;
 		out.push(item);
 	}
 	return out;
+}
+
+/** What a list item is called: its titleKey's text in `locale`, else its title. */
+export function listTitle(item: ListItem, manifest: Manifest | undefined, locale: string): string {
+	if (!item.titleKey || !manifest) return item.title;
+	return integrationText(manifest, item.titleKey, locale);
 }
 
 /** `forecast` data, or null when it is not a forecast. Days missing a number are dropped. */
@@ -162,6 +258,8 @@ export const ERROR_CODES = [
 	'blocked_address',
 	'invalid_value',
 	'missing_secret',
+	// A private integration's card asked for by a guest (ADR 0045).
+	'sign_in_required',
 	// Cards of external plugins, never fetched (ADR 0021).
 	'not_installed',
 	'plugin_error',
@@ -173,6 +271,17 @@ export function errorKey(code: string): MessageKey {
 	return (ERROR_CODES as readonly string[]).includes(code)
 		? (`integration.error.${code}` as MessageKey)
 		: 'integration.error.unknown';
+}
+
+/** Refusals of a card action with texts of their own (ADR 0043 Decision 5). */
+const ACTION_REFUSALS = ['rate_limited', 'action_not_allowed', 'login_required', 'unauthenticated'];
+
+/**
+ * i18n key for a failed card action: its own text for a refusal, else the
+ * card error text of the upstream code (ADR 0017).
+ */
+export function actionErrorKey(code: string): MessageKey {
+	return ACTION_REFUSALS.includes(code) ? (`actions.error.${code}` as MessageKey) : errorKey(code);
 }
 
 /** The values an error text may use: the upstream status and the plugin id. */
@@ -215,4 +324,16 @@ export function weekday(date: string, locale: string): string {
 	if (!m) return date;
 	const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
 	return new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(d);
+}
+
+/**
+ * Whether a failed card action's message still belongs to what the card
+ * shows: true until the card's value is fetched again (a new fetchedAt). Polls
+ * rebuild the results but serve the same fetchedAt while the value is cached.
+ */
+export function failureCurrent(
+	fetchedAt: string | null,
+	result: { fetchedAt: string | null } | undefined
+): boolean {
+	return (result?.fetchedAt ?? null) === fetchedAt;
 }

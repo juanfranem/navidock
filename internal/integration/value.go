@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -28,6 +29,9 @@ const (
 	// CodeMissingSecret: the card's connection needs a secret and none is
 	// saved, or it was saved for another integration or address (ADR 0023).
 	CodeMissingSecret = "missing_secret"
+	// CodeSignInRequired: a card of a private integration asked for by a
+	// guest; it is not fetched (ADR 0033 Q7 = B).
+	CodeSignInRequired = "sign_in_required"
 	// Cards of external plugins, never fetched (ADR 0021): the plugin is
 	// not installed, failed to load, or refuses the stored options.
 	CodeNotInstalled   = "not_installed"
@@ -71,7 +75,8 @@ func CheckValue(view string, stat bool, v Value) (Value, error) {
 }
 
 // CheckValueWith is CheckValue for a card whose manifest has the English
-// texts texts: a `counts` labelKey must be one of their keys (ADR 0024).
+// texts texts: a `counts` labelKey must be one of their keys (ADR 0024), a
+// `list` titleKey too (ADR 0045).
 func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (Value, error) {
 	var out Value
 	var err error
@@ -79,13 +84,17 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 	case "counts":
 		out.Data, err = checkCounts(v.Data, texts)
 	case "list":
-		out.Data, err = checkList(v.Data)
+		out.Data, err = checkList(v.Data, texts)
 	case "forecast":
 		out.Data, err = checkForecast(v.Data)
 	case "progress":
 		out.Data, err = checkProgress(v.Data)
 	case "status":
 		out.Data, err = checkStatus(v.Data)
+	case "entities":
+		out.Data, err = checkEntities(v.Data)
+	case "image":
+		out.Data, err = checkImage(v.Data)
 	default:
 		return Value{}, invalidValue("unknown view %q", view)
 	}
@@ -108,15 +117,39 @@ func decodeData(raw json.RawMessage, v any) error {
 	return nil
 }
 
+// Levels is the vocabulary of the optional `level` of `list` items
+// (ADR 0024), translated and drawn by the UI; anything else is dropped.
+var Levels = []string{"info", "warning", "error"}
+
 type listItem struct {
-	Title   string `json:"title"`
-	URL     string `json:"url,omitempty"`
-	Source  string `json:"source,omitempty"`
-	Time    string `json:"time,omitempty"`
-	Summary string `json:"summary,omitempty"`
+	Title string `json:"title"`
+	// TitleKey is a key of the card's manifest texts that names the item in
+	// the reader's language; Title is the fallback (ADR 0045).
+	TitleKey string `json:"titleKey,omitempty"`
+	URL      string `json:"url,omitempty"`
+	Source   string `json:"source,omitempty"`
+	Time     string `json:"time,omitempty"`
+	Summary  string `json:"summary,omitempty"`
+	Level    string `json:"level,omitempty"`
+	// Image is a YouTube thumbnail (M7e, Q1 = B; see ThumbnailPattern) or a
+	// card image reference (ADR 0047; see CardImagePattern).
+	Image string `json:"image,omitempty"`
 }
 
-func checkList(raw json.RawMessage) (json.RawMessage, error) {
+// ThumbnailPattern is one of the two images a `list` item may carry (M7e): a
+// YouTube thumbnail of a well-formed video id, the exact form the maintainer
+// approved (Q1 = B). Any other value is dropped, so no integration or plugin
+// can make viewers' browsers load images from another host. The UI reader
+// (web/src/lib/integrations/views.ts) uses the same pattern.
+var ThumbnailPattern = regexp.MustCompile(`^https://i\.ytimg\.com/vi/[A-Za-z0-9_-]{11}/mqdefault\.jpg$`)
+
+// CardImagePattern is the other: a reference to an image target of the
+// item's own card, served by NaviDock at /api/cards/<card id>/image?target=…
+// (ADR 0047). Values are shared by identical cards, so the card id is added
+// by the UI. Same pattern as the UI's CARD_IMAGE.
+var CardImagePattern = regexp.MustCompile(`^card-image:[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+
+func checkList(raw json.RawMessage, texts map[string]string) (json.RawMessage, error) {
 	var in struct {
 		Items *[]listItem `json:"items"`
 	}
@@ -135,17 +168,49 @@ func checkList(raw json.RawMessage) (json.RawMessage, error) {
 		if it.Title == "" {
 			continue
 		}
+		if _, known := texts[it.TitleKey]; !known {
+			it.TitleKey = ""
+		}
 		it.Source = cleanText(it.Source, 100)
 		it.Summary = cleanText(it.Summary, 500)
 		if !IsWebURL(it.URL) || len(it.URL) > maxURLLength || hasUserinfo(it.URL) {
 			it.URL = ""
 		}
 		it.Time = cleanTime(it.Time)
+		if !slices.Contains(Levels, it.Level) {
+			it.Level = ""
+		}
+		if !ThumbnailPattern.MatchString(it.Image) && !CardImagePattern.MatchString(it.Image) {
+			it.Image = ""
+		}
 		items = append(items, it)
 	}
 	return json.Marshal(struct {
 		Items []listItem `json:"items"`
 	}{items})
+}
+
+// imageData is the `image` view (ADR 0047): one image of the card, named by
+// its target; the UI loads it from the card's image route.
+type imageData struct {
+	Target string `json:"target"`
+	Alt    string `json:"alt,omitempty"`
+}
+
+// checkImage checks the `image` view: a target that ImageTargetPattern
+// accepts, else invalid_value; alt is plain text.
+func checkImage(raw json.RawMessage) (json.RawMessage, error) {
+	var in struct {
+		Target *string `json:"target"`
+		Alt    string  `json:"alt"`
+	}
+	if err := decodeData(raw, &in); err != nil {
+		return nil, err
+	}
+	if in.Target == nil || !ImageTargetPattern.MatchString(*in.Target) {
+		return nil, invalidValue("image: bad target")
+	}
+	return json.Marshal(imageData{Target: *in.Target, Alt: cleanText(in.Alt, 100)})
 }
 
 type progressItem struct {
@@ -274,6 +339,8 @@ type Usage struct {
 
 // StatusRow is one row of the `status` view (ADR 0042).
 type StatusRow struct {
+	// ID is an opaque target for card actions (ADR 0043), items only.
+	ID    string `json:"id,omitempty"`
 	Name  string `json:"name"`
 	State string `json:"state"`
 	Usage *Usage `json:"usage,omitempty"`
@@ -287,6 +354,11 @@ type StatusData struct {
 	Items   []StatusRow `json:"items"`
 }
 
+// StatusIDPattern is the form of a `status` item id (M7d): 1–255 bytes of
+// letters, digits and . _ : -, starting with a letter or digit. Mirrored in
+// web/src/lib/integrations/status.ts.
+var StatusIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,254}$`)
+
 // Limits of the `status` view (ADR 0042).
 const (
 	maxStatusName = 100
@@ -296,6 +368,7 @@ const (
 )
 
 type rawStatusRow struct {
+	ID    string          `json:"id"`
 	Name  string          `json:"name"`
 	State string          `json:"state"`
 	Usage json.RawMessage `json:"usage"`
@@ -317,15 +390,22 @@ func checkStatus(raw json.RawMessage) (json.RawMessage, error) {
 	var out StatusData
 	if in.Summary != nil {
 		if r, ok := checkStatusRow(*in.Summary); ok {
+			r.ID = "" // a summary is never an action target
 			out.Summary = &r
 		}
 	}
 	out.Items = make([]StatusRow, 0, min(len(*in.Items), maxListItems))
+	seen := map[string]bool{}
 	for _, it := range *in.Items {
 		if len(out.Items) == maxListItems {
 			break
 		}
 		if r, ok := checkStatusRow(it); ok {
+			if seen[r.ID] {
+				r.ID = ""
+			} else if r.ID != "" {
+				seen[r.ID] = true
+			}
 			out.Items = append(out.Items, r)
 		}
 	}
@@ -337,6 +417,9 @@ func checkStatusRow(in rawStatusRow) (StatusRow, bool) {
 	r := StatusRow{Name: cleanText(in.Name, maxStatusName), State: in.State}
 	if r.Name == "" {
 		return StatusRow{}, false
+	}
+	if StatusIDPattern.MatchString(in.ID) {
+		r.ID = in.ID
 	}
 	if !slices.Contains(StatusStates, r.State) {
 		r.State = "unknown"

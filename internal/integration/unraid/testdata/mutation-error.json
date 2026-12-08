@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "message": "Container already started",
+      "path": ["docker", "start"],
+      "extensions": { "code": "INTERNAL_SERVER_ERROR" }
+    }
+  ],
+  "data": null
+}
