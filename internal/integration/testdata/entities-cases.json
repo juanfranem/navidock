@@ -1,0 +1,1092 @@
+[
+  {
+    "name": "full value",
+    "data": {
+      "items": [
+        {
+          "id": "binary_sensor.front_door",
+          "name": "Front door",
+          "status": "ok",
+          "kind": "binary",
+          "on": false,
+          "stateKey": "closed",
+          "icon": "door",
+          "changedAt": "2026-12-07T09:12:00Z"
+        },
+        {
+          "id": "sensor.living_temperature",
+          "name": "Living room",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "21.5",
+          "unit": "°C",
+          "icon": "temperature"
+        },
+        {
+          "id": "light.kitchen",
+          "name": "Kitchen",
+          "status": "unavailable",
+          "kind": "toggle",
+          "icon": "light"
+        },
+        {
+          "id": "sensor.gone",
+          "name": "sensor.gone",
+          "status": "not_found",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "binary_sensor.front_door",
+          "name": "Front door",
+          "status": "ok",
+          "kind": "binary",
+          "on": false,
+          "stateKey": "closed",
+          "icon": "door",
+          "changedAt": "2026-12-07T09:12:00Z"
+        },
+        {
+          "id": "sensor.living_temperature",
+          "name": "Living room",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "21.5",
+          "unit": "°C",
+          "icon": "temperature"
+        },
+        {
+          "id": "light.kitchen",
+          "name": "Kitchen",
+          "status": "unavailable",
+          "kind": "toggle",
+          "icon": "light"
+        },
+        {
+          "id": "sensor.gone",
+          "name": "sensor.gone",
+          "status": "not_found",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "every icon is kept",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic"
+        },
+        {
+          "id": "a.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "temperature"
+        },
+        {
+          "id": "a.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "humidity"
+        },
+        {
+          "id": "a.d",
+          "name": "d",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "power"
+        },
+        {
+          "id": "a.e",
+          "name": "e",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "battery"
+        },
+        {
+          "id": "a.f",
+          "name": "f",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "door"
+        },
+        {
+          "id": "a.g",
+          "name": "g",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "window"
+        },
+        {
+          "id": "a.h",
+          "name": "h",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "motion"
+        },
+        {
+          "id": "a.i",
+          "name": "i",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "light"
+        },
+        {
+          "id": "a.j",
+          "name": "j",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "switch"
+        },
+        {
+          "id": "a.k",
+          "name": "k",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "lock"
+        },
+        {
+          "id": "a.l",
+          "name": "l",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "person"
+        },
+        {
+          "id": "a.m",
+          "name": "m",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "fan"
+        },
+        {
+          "id": "a.n",
+          "name": "n",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "cover"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic"
+        },
+        {
+          "id": "a.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "temperature"
+        },
+        {
+          "id": "a.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "humidity"
+        },
+        {
+          "id": "a.d",
+          "name": "d",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "power"
+        },
+        {
+          "id": "a.e",
+          "name": "e",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "battery"
+        },
+        {
+          "id": "a.f",
+          "name": "f",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "door"
+        },
+        {
+          "id": "a.g",
+          "name": "g",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "window"
+        },
+        {
+          "id": "a.h",
+          "name": "h",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "motion"
+        },
+        {
+          "id": "a.i",
+          "name": "i",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "light"
+        },
+        {
+          "id": "a.j",
+          "name": "j",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "switch"
+        },
+        {
+          "id": "a.k",
+          "name": "k",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "lock"
+        },
+        {
+          "id": "a.l",
+          "name": "l",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "person"
+        },
+        {
+          "id": "a.m",
+          "name": "m",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "fan"
+        },
+        {
+          "id": "a.n",
+          "name": "n",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "cover"
+        }
+      ]
+    }
+  },
+  {
+    "name": "unknown or missing icon becomes generic",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "mdi:lightbulb"
+        },
+        { "id": "a.b", "name": "b", "status": "ok", "kind": "sensor" }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic"
+        },
+        {
+          "id": "a.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "every state word is kept",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "on",
+          "icon": "generic"
+        },
+        {
+          "id": "a.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "off",
+          "icon": "generic"
+        },
+        {
+          "id": "a.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "open",
+          "icon": "generic"
+        },
+        {
+          "id": "a.d",
+          "name": "d",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "closed",
+          "icon": "generic"
+        },
+        {
+          "id": "a.e",
+          "name": "e",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "opening",
+          "icon": "generic"
+        },
+        {
+          "id": "a.f",
+          "name": "f",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "closing",
+          "icon": "generic"
+        },
+        {
+          "id": "a.g",
+          "name": "g",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "detected",
+          "icon": "generic"
+        },
+        {
+          "id": "a.h",
+          "name": "h",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "clear",
+          "icon": "generic"
+        },
+        {
+          "id": "a.i",
+          "name": "i",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "wet",
+          "icon": "generic"
+        },
+        {
+          "id": "a.j",
+          "name": "j",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "dry",
+          "icon": "generic"
+        },
+        {
+          "id": "a.k",
+          "name": "k",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "connected",
+          "icon": "generic"
+        },
+        {
+          "id": "a.l",
+          "name": "l",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "disconnected",
+          "icon": "generic"
+        },
+        {
+          "id": "a.m",
+          "name": "m",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "low",
+          "icon": "generic"
+        },
+        {
+          "id": "a.n",
+          "name": "n",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "normal",
+          "icon": "generic"
+        },
+        {
+          "id": "a.o",
+          "name": "o",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "problem",
+          "icon": "generic"
+        },
+        {
+          "id": "a.p",
+          "name": "p",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "ok",
+          "icon": "generic"
+        },
+        {
+          "id": "a.q",
+          "name": "q",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "locked",
+          "icon": "generic"
+        },
+        {
+          "id": "a.r",
+          "name": "r",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "unlocked",
+          "icon": "generic"
+        },
+        {
+          "id": "a.s",
+          "name": "s",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "jammed",
+          "icon": "generic"
+        },
+        {
+          "id": "a.t",
+          "name": "t",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "home",
+          "icon": "generic"
+        },
+        {
+          "id": "a.u",
+          "name": "u",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "away",
+          "icon": "generic"
+        },
+        {
+          "id": "a.v",
+          "name": "v",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "unknown",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "on",
+          "icon": "generic"
+        },
+        {
+          "id": "a.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "off",
+          "icon": "generic"
+        },
+        {
+          "id": "a.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "open",
+          "icon": "generic"
+        },
+        {
+          "id": "a.d",
+          "name": "d",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "closed",
+          "icon": "generic"
+        },
+        {
+          "id": "a.e",
+          "name": "e",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "opening",
+          "icon": "generic"
+        },
+        {
+          "id": "a.f",
+          "name": "f",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "closing",
+          "icon": "generic"
+        },
+        {
+          "id": "a.g",
+          "name": "g",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "detected",
+          "icon": "generic"
+        },
+        {
+          "id": "a.h",
+          "name": "h",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "clear",
+          "icon": "generic"
+        },
+        {
+          "id": "a.i",
+          "name": "i",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "wet",
+          "icon": "generic"
+        },
+        {
+          "id": "a.j",
+          "name": "j",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "dry",
+          "icon": "generic"
+        },
+        {
+          "id": "a.k",
+          "name": "k",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "connected",
+          "icon": "generic"
+        },
+        {
+          "id": "a.l",
+          "name": "l",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "disconnected",
+          "icon": "generic"
+        },
+        {
+          "id": "a.m",
+          "name": "m",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "low",
+          "icon": "generic"
+        },
+        {
+          "id": "a.n",
+          "name": "n",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "normal",
+          "icon": "generic"
+        },
+        {
+          "id": "a.o",
+          "name": "o",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "problem",
+          "icon": "generic"
+        },
+        {
+          "id": "a.p",
+          "name": "p",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "ok",
+          "icon": "generic"
+        },
+        {
+          "id": "a.q",
+          "name": "q",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "locked",
+          "icon": "generic"
+        },
+        {
+          "id": "a.r",
+          "name": "r",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "unlocked",
+          "icon": "generic"
+        },
+        {
+          "id": "a.s",
+          "name": "s",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "jammed",
+          "icon": "generic"
+        },
+        {
+          "id": "a.t",
+          "name": "t",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "home",
+          "icon": "generic"
+        },
+        {
+          "id": "a.u",
+          "name": "u",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "away",
+          "icon": "generic"
+        },
+        {
+          "id": "a.v",
+          "name": "v",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "unknown",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "an unknown state word is dropped, the raw state stays",
+    "data": {
+      "items": [
+        {
+          "id": "person.ana",
+          "name": "Ana",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "Work",
+          "stateKey": "work",
+          "icon": "person"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "person.ana",
+          "name": "Ana",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "Work",
+          "icon": "person"
+        }
+      ]
+    }
+  },
+  {
+    "name": "on is kept for binary and toggle rows only",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "binary",
+          "on": true,
+          "icon": "motion"
+        },
+        {
+          "id": "a.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "toggle",
+          "on": false,
+          "icon": "switch"
+        },
+        {
+          "id": "a.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "on": true,
+          "state": "3",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "binary",
+          "on": true,
+          "icon": "motion"
+        },
+        {
+          "id": "a.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "toggle",
+          "on": false,
+          "icon": "switch"
+        },
+        {
+          "id": "a.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "3",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "state, word, unit and on are dropped unless the row is ok",
+    "data": {
+      "items": [
+        {
+          "id": "light.kitchen",
+          "name": "Kitchen",
+          "status": "unavailable",
+          "kind": "toggle",
+          "on": true,
+          "state": "on",
+          "stateKey": "on",
+          "unit": "W",
+          "icon": "light",
+          "changedAt": "2026-12-07T09:12:00Z"
+        },
+        {
+          "id": "sensor.gone",
+          "name": "sensor.gone",
+          "status": "not_found",
+          "kind": "sensor",
+          "state": "1",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "light.kitchen",
+          "name": "Kitchen",
+          "status": "unavailable",
+          "kind": "toggle",
+          "icon": "light",
+          "changedAt": "2026-12-07T09:12:00Z"
+        },
+        {
+          "id": "sensor.gone",
+          "name": "sensor.gone",
+          "status": "not_found",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "texts are trimmed and cut",
+    "data": {
+      "items": [
+        {
+          "id": " sensor.a ",
+          "name": "  NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "unit": "UUUUUUUUUUUUUUUUUUUU",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "sensor.a",
+          "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "unit": "UUUUUUUUUUUUUUUU",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "markup stays text",
+    "data": {
+      "items": [
+        {
+          "id": "sensor.x",
+          "name": "<b>Hall</b>",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "<img src=x>",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "sensor.x",
+          "name": "<b>Hall</b>",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "<img src=x>",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "changedAt is normalised to UTC or dropped",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic",
+          "changedAt": "2026-12-07T10:12:00.123456+01:00"
+        },
+        {
+          "id": "a.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic",
+          "changedAt": "yesterday"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic",
+          "changedAt": "2026-12-07T09:12:00Z"
+        },
+        {
+          "id": "a.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "control characters are removed",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "Hall\u0007\u202e",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "1\u0000",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "Hall",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "1",
+          "icon": "generic"
+        }
+      ]
+    },
+    "ts": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "Hall\u0007\u202e",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "1\u0000",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "no items",
+    "data": { "items": [] },
+    "want": null
+  },
+  {
+    "name": "items missing",
+    "data": {},
+    "want": null
+  },
+  {
+    "name": "items not a list",
+    "data": { "items": {} },
+    "want": null
+  },
+  {
+    "name": "unknown status",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "broken",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": null
+  },
+  {
+    "name": "unknown kind",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "climate",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": null
+  },
+  {
+    "name": "missing id",
+    "data": {
+      "items": [
+        { "name": "a", "status": "ok", "kind": "sensor", "icon": "generic" }
+      ]
+    },
+    "want": null
+  },
+  {
+    "name": "blank name",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "  ",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": null
+  },
+  {
+    "name": "on is not a boolean",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "binary",
+          "on": "yes",
+          "icon": "generic"
+        }
+      ]
+    },
+    "want": null
+  },
+  {
+    "name": "unknown key in a row",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic",
+          "domain": "sensor"
+        }
+      ]
+    },
+    "want": null,
+    "ts": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "unknown top-level key",
+    "data": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ],
+      "extra": 1
+    },
+    "want": null,
+    "ts": {
+      "items": [
+        {
+          "id": "a.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "generic"
+        }
+      ]
+    }
+  }
+]
