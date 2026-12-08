@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -17,17 +18,18 @@ type mutation struct {
 }
 
 // mutations is the allow-list of M7d (ADR 0043, M7 Q4 = B), from Unraid's
-// schema (DockerMutations, VmMutations). Containers have no restart:
-// DockerMutations.restart needs Unraid API 4.36+ (ADR 0043 M7d amendment).
+// schema (DockerMutations, VmMutations). No restart (ADR 0043 M7d
+// amendment): DockerMutations.restart needs Unraid API 4.36+, and
+// VmMutations.reboot gives up without restarting when the guest is slow to
+// shut down.
 var mutations = map[string]map[string]mutation{
 	"unraid.docker": {
 		integration.ActionStart: {"docker", "start", `mutation ($id: PrefixedID!) { docker { start(id: $id) { id } } }`},
 		integration.ActionStop:  {"docker", "stop", `mutation ($id: PrefixedID!) { docker { stop(id: $id) { id } } }`},
 	},
 	"unraid.vms": {
-		integration.ActionStart:   {"vm", "start", `mutation ($id: PrefixedID!) { vm { start(id: $id) } }`},
-		integration.ActionStop:    {"vm", "stop", `mutation ($id: PrefixedID!) { vm { stop(id: $id) } }`},
-		integration.ActionRestart: {"vm", "reboot", `mutation ($id: PrefixedID!) { vm { reboot(id: $id) } }`},
+		integration.ActionStart: {"vm", "start", `mutation ($id: PrefixedID!) { vm { start(id: $id) } }`},
+		integration.ActionStop:  {"vm", "stop", `mutation ($id: PrefixedID!) { vm { stop(id: $id) } }`},
 	},
 }
 
@@ -39,10 +41,19 @@ var stateActions = map[string]map[string][]string{
 		"stopped": {integration.ActionStart},
 	},
 	"unraid.vms": {
-		"running": {integration.ActionStop, integration.ActionRestart},
+		"running": {integration.ActionStop},
 		"stopped": {integration.ActionStart},
 	},
 }
+
+// actionDeadline is how long one Unraid action may take: the server answers
+// a stop only once it is done, and docker gives a container 10 s before
+// killing it, then Unraid polls its state; a VM stop waits about 10 s for
+// the guest before forcing it off.
+const actionDeadline = 30 * time.Second
+
+// ActionDeadline implements integration.ActionDeadliner.
+func (Unraid) ActionDeadline() time.Duration { return actionDeadline }
 
 // ActionPolicy implements integration.Actor: signed-in users only, and
 // nobody while login is off (M7 Q4 = B).

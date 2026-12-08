@@ -36,6 +36,11 @@ func TestActionPolicy(t *testing.T) {
 	if a.ActionPolicy() != integration.ActSignedIn {
 		t.Errorf("policy = %v, want ActSignedIn (M7 Q4 = B)", a.ActionPolicy())
 	}
+	// Stops are answered only once done: longer than the 10 s default.
+	d, ok := a.(integration.ActionDeadliner)
+	if !ok || d.ActionDeadline() != 30*time.Second {
+		t.Errorf("Unraid has no 30 s action deadline")
+	}
 }
 
 func TestActionsByLastState(t *testing.T) {
@@ -57,7 +62,7 @@ func TestActionsByLastState(t *testing.T) {
 			{ID: "c-stopped", Actions: []string{integration.ActionStart}},
 		}},
 		{"vms", "unraid.vms", lastOf(t, rows...), []integration.ActionTarget{
-			{ID: "c-running", Actions: []string{integration.ActionStop, integration.ActionRestart}},
+			{ID: "c-running", Actions: []string{integration.ActionStop}},
 			{ID: "c-stopped", Actions: []string{integration.ActionStart}},
 		}},
 		{"array card", "unraid.array", lastOf(t, rows...), nil},
@@ -152,8 +157,6 @@ func TestActRequests(t *testing.T) {
 			`mutation ($id: PrefixedID!) { vm { start(id: $id) } }`},
 		{"unraid.vms", integration.ActionStop, ubuntuID, "mutation-vm-stop.json",
 			`mutation ($id: PrefixedID!) { vm { stop(id: $id) } }`},
-		{"unraid.vms", integration.ActionRestart, ubuntuID, "mutation-vm-reboot.json",
-			`mutation ($id: PrefixedID!) { vm { reboot(id: $id) } }`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.typ+" "+tt.action, func(t *testing.T) {
@@ -176,7 +179,8 @@ func TestActRequests(t *testing.T) {
 
 func TestActRefusesWithoutRequest(t *testing.T) {
 	tests := []struct{ typ, action, target string }{
-		{"unraid.docker", integration.ActionRestart, plexID}, // containers have no restart
+		{"unraid.docker", integration.ActionRestart, plexID}, // no restart at all
+		{"unraid.vms", integration.ActionRestart, ubuntuID},
 		{"unraid.docker", integration.ActionToggle, plexID},
 		{"unraid.vms", integration.ActionTurnOff, ubuntuID},
 		{"unraid.array", integration.ActionStop, plexID},
@@ -208,7 +212,7 @@ func TestActResults(t *testing.T) {
 		{"read-only key", "unraid.docker", integration.ActionStart, "mutation-forbidden.json", 200, integration.CodeUpstreamUnauthorized, 0},
 		{"refused by the server", "unraid.docker", integration.ActionStart, "mutation-error.json", 200, integration.CodeInvalidResponse, 0},
 		{"vm not stopped", "unraid.vms", integration.ActionStop, "mutation-vm-false.json", 200, integration.CodeInvalidResponse, 0},
-		{"answer for another field", "unraid.vms", integration.ActionRestart, "mutation-vm-start.json", 200, integration.CodeInvalidResponse, 0},
+		{"answer for another field", "unraid.vms", integration.ActionStop, "mutation-vm-start.json", 200, integration.CodeInvalidResponse, 0},
 		{"docker answer without the container", "unraid.docker", integration.ActionStop, "mutation-docker-start.json", 200, integration.CodeInvalidResponse, 0},
 		{"no data", "unraid.docker", integration.ActionStop, "info.json", 200, integration.CodeInvalidResponse, 0},
 		{"key refused by HTTP", "unraid.vms", integration.ActionStart, "", 401, integration.CodeUpstreamUnauthorized, 401},
