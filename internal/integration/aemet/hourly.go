@@ -16,10 +16,10 @@ const (
 	maxHours     = 48
 )
 
-// hourlyData is the `list` data of aemet.hourly: one item per hour. The hour
-// is the item's source ("14:00", with the month and day after the first
-// day); the sky is its title (a titleKey of the manifest's texts); the
-// summary is "15 °C · 40 %": temperature and chance of rain.
+// hourlyData is the `list` data of aemet.hourly: one item per hour. The sky
+// is its title (a titleKey of the manifest's texts); the source is the hour,
+// the temperature and the chance of rain, "14:00 · 15 °C · 40 %" (the hour
+// has the month and day before it after the first day).
 type hourlyData struct {
 	Items []hourItem `json:"items"`
 }
@@ -28,7 +28,6 @@ type hourItem struct {
 	Title    string `json:"title"`
 	TitleKey string `json:"titleKey"`
 	Source   string `json:"source"`
-	Summary  string `json:"summary"`
 }
 
 // The fields of AEMET's hourly forecast this card uses. Within a day every
@@ -130,7 +129,7 @@ days:
 				summary += " · " + strconv.Itoa(c) + " %"
 			}
 			out.Items = append(out.Items, hourItem{
-				Title: conditionNames[cond], TitleKey: "cond." + cond, Source: source, Summary: summary,
+				Title: conditionNames[cond], TitleKey: "cond." + cond, Source: source + " · " + summary,
 			})
 			if stat == nil {
 				stat = &integration.Stat{Value: strconv.Itoa(temp), Unit: "°C", Label: strings.TrimSpace(f.Nombre), Condition: cond}

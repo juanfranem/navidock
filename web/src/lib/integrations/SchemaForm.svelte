@@ -193,7 +193,6 @@
 				bind:value={values[f.key]}
 				{invalid}
 				{describedBy}
-				maxlength={f.maxLength ?? 200}
 			/>
 			{#if f.helpKey}<p class="hint" id="{id}-help">{text(f.helpKey)}</p>{/if}
 			{@render error(path, `${id}-err`)}

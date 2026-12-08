@@ -18,14 +18,12 @@
 		label,
 		value = $bindable(),
 		invalid,
-		describedBy,
-		maxlength
+		describedBy
 	}: {
 		label: string;
 		value: unknown;
 		invalid: boolean;
 		describedBy: string;
-		maxlength: number;
 	} = $props();
 
 	const uid = `mf-${Math.random().toString(36).slice(2)}`;
@@ -91,7 +89,6 @@
 			type="text"
 			role="combobox"
 			autocomplete="off"
-			{maxlength}
 			value={query}
 			aria-autocomplete="list"
 			aria-expanded={options.length > 0}
@@ -105,7 +102,12 @@
 			onkeydown={onKeydown}
 		/>
 	</label>
-	<ul id="{uid}-list" role="listbox" aria-label={label} hidden={options.length === 0}>
+	<ul
+		id="{uid}-list"
+		role="listbox"
+		aria-label={$t('form.municipality.list')}
+		hidden={options.length === 0}
+	>
 		{#each options as m, i (m.code)}
 			<li
 				id="{uid}-o{i}"

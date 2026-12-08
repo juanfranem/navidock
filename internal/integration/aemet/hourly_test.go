@@ -41,18 +41,18 @@ func TestHourlyItemsAndStat(t *testing.T) {
 		t.Fatalf("items = %d, want 12", len(d.Items))
 	}
 	want := []hourItem{
-		{"Rain", "cond.rain", "20:00", "14 °C · 10 %"},
-		{"Clear", "cond.clear", "21:00", "15 °C · 10 %"},
-		{"Clear", "cond.clear", "22:00", "15 °C · 10 %"},
-		{"Clear", "cond.clear", "23:00", "15 °C · 10 %"},
-		{"Rain", "cond.rain", "12-08 00:00", "8 °C · 10 %"}, // 1901 runs through midnight
-		{"Clear", "cond.clear", "12-08 01:00", "8 °C · 5 %"}, // 0107 starts at 01
-		{"Clear", "cond.clear", "12-08 02:00", "8 °C · 5 %"},
-		{"Clear", "cond.clear", "12-08 03:00", "9 °C · 5 %"},
-		{"Clear", "cond.clear", "12-08 04:00", "9 °C · 5 %"},
-		{"Rain", "cond.rain", "12-08 05:00", "9 °C · 5 %"},
-		{"Clear", "cond.clear", "12-08 06:00", "10 °C · 5 %"},
-		{"Partly cloudy", "cond.partly-cloudy", "12-08 07:00", "10 °C · 40 %"}, // 0713 starts at 07
+		{"Rain", "cond.rain", "20:00 · 14 °C · 10 %"},
+		{"Clear", "cond.clear", "21:00 · 15 °C · 10 %"},
+		{"Clear", "cond.clear", "22:00 · 15 °C · 10 %"},
+		{"Clear", "cond.clear", "23:00 · 15 °C · 10 %"},
+		{"Rain", "cond.rain", "12-08 00:00 · 8 °C · 10 %"}, // 1901 runs through midnight
+		{"Clear", "cond.clear", "12-08 01:00 · 8 °C · 5 %"}, // 0107 starts at 01
+		{"Clear", "cond.clear", "12-08 02:00 · 8 °C · 5 %"},
+		{"Clear", "cond.clear", "12-08 03:00 · 9 °C · 5 %"},
+		{"Clear", "cond.clear", "12-08 04:00 · 9 °C · 5 %"},
+		{"Rain", "cond.rain", "12-08 05:00 · 9 °C · 5 %"},
+		{"Clear", "cond.clear", "12-08 06:00 · 10 °C · 5 %"},
+		{"Partly cloudy", "cond.partly-cloudy", "12-08 07:00 · 10 °C · 40 %"}, // 0713 starts at 07
 	}
 	if !reflect.DeepEqual(d.Items, want) {
 		t.Errorf("items =\n%+v\nwant\n%+v", d.Items, want)

@@ -231,6 +231,7 @@
 	"form.addItem": "Añadir",
 	"form.removeItem": "Quitar elemento {n}",
 	"form.item": "Elemento {n}",
+	"form.municipality.list": "Municipios que coinciden",
 	"form.municipality.empty": "Ningún municipio coincide. Prueba con menos letras.",
 	"form.municipality.unavailable": "No se pudo cargar la lista de municipios. Escribe el código de 5 cifras.",
 	"form.takeout.import": "Importar de Google Takeout",
