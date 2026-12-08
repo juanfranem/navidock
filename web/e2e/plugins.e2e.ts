@@ -674,7 +674,7 @@ test.describe('plugin connections (M8f)', () => {
 		await add.getByRole('button', { name: 'Review' }).click();
 		const pv = add.getByTestId('plugin-preview');
 		await expect(pv.getByTestId('plugin-connection')).toHaveText(
-			'“Feed server”: requests go to the address you type in “Server address”, and only under its path. The secret “API key” is sent only to that address, in the X-Api-Key header; the plugin never sees it. With it, the plugin can read anything that secret allows under that address, through GET requests repeated every few minutes.'
+			'“Feed server”: requests go to the address you type in “Server address”, and only under its path (type the service’s path too, such as /sonarr, if it has one). The secret “API key” is sent only to that address, in the X-Api-Key header; the plugin never sees it. With it, the plugin can read anything that secret allows under that address, through GET requests repeated every few minutes.'
 		);
 		await expect(pv.getByTestId('plugin-sends').locator('li')).toHaveText([
 			'RSS feed: Requests go to the address in “Server address” of the connection. Fields sent: “Site”.'

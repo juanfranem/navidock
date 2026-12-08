@@ -282,6 +282,16 @@ func TestConnectionGuardPath(t *testing.T) {
 		{"dot segments leave the path", "http://nas.lan:8080/sonarr", "{{connection.url}}/../radarr/api", "", true},
 		{"escaped dot segments", "http://nas.lan:8080/sonarr", "{{connection.url}}/%2e%2e/radarr/api", "", true},
 		{"escaped slash", "http://nas.lan:8080/sonarr", "{{connection.url}}/..%2Fradarr", "", true},
+		// Some servers treat a backslash as a slash.
+		{"backslash", "http://nas.lan:8080/sonarr", "{{connection.url}}/..%5Cradarr", "", true},
+		{"redirect with a backslash", "http://nas.lan:8080/sonarr", "{{connection.url}}/", "http://nas.lan:8080/sonarr/..%5Cradarr", true},
+		// Tomcat and Jetty drop ";params" before resolving dot segments.
+		{"dot segment with parameters", "http://nas.lan:8080/sonarr", "{{connection.url}}/..;/manager/text/list", "", true},
+		{"dot segment with escaped parameters", "http://nas.lan:8080/sonarr", "{{connection.url}}/..%3Bx/manager", "", true},
+		{"single dot with parameters", "http://nas.lan:8080/sonarr", "{{connection.url}}/.;/api", "", true},
+		// A proxy that decodes twice would see dots or slashes.
+		{"double-encoded dots", "http://nas.lan:8080/sonarr", "{{connection.url}}/%252e%252e/radarr", "", true},
+		{"a parameter on a normal segment", "http://nas.lan:8080/sonarr", "{{connection.url}}/api;v=3/queue", "", false},
 		{"redirect within the path", "http://nas.lan:8080/sonarr", "{{connection.url}}/", "http://nas.lan:8080/sonarr/login", false},
 		{"redirect out of the path", "http://nas.lan:8080/sonarr", "{{connection.url}}/", "http://nas.lan:8080/radarr/api", true},
 	}

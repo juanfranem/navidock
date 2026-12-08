@@ -22,6 +22,7 @@ func TestCarriesSecret(t *testing.T) {
 		{"plain", "key " + secret, true},
 		{"query-escaped (echoed request URL)", "https://x/?k=" + url.QueryEscape(secret), true},
 		{"path-escaped", "https://x/" + url.PathEscape(secret), true},
+		{"escaped with lowercase hex", "https://x/?k=a%2bb%2fc%3dd+1234%26x", true},
 		{"absent", "fine", false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

@@ -441,19 +441,36 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec secret
 const minEchoedSecret = 8
 
 // carriesSecret reports whether a marshalled value contains secret as text,
-// query-escaped or path-escaped (an upstream echoing the request URL), each
-// written the way json.Marshal writes it inside a string.
+// query-escaped or path-escaped (an upstream echoing the request URL, with
+// upper- or lowercase hex), each written the way json.Marshal writes it
+// inside a string.
 func carriesSecret(value []byte, secret string) bool {
 	if len(secret) < minEchoedSecret {
 		return false
 	}
-	for _, form := range []string{secret, url.QueryEscape(secret), url.PathEscape(secret)} {
+	q, p := url.QueryEscape(secret), url.PathEscape(secret)
+	for _, form := range []string{secret, q, p, lowerHex(q), lowerHex(p)} {
 		quoted, err := json.Marshal(form)
 		if err != nil || bytes.Contains(value, quoted[1:len(quoted)-1]) {
 			return true
 		}
 	}
 	return false
+}
+
+// lowerHex lower-cases the hex digits of every %XX escape in s.
+func lowerHex(s string) string {
+	b := []byte(s)
+	for i := 0; i+2 < len(b); i++ {
+		if b[i] == '%' {
+			for j := i + 1; j <= i+2; j++ {
+				if b[j] >= 'A' && b[j] <= 'F' {
+					b[j] += 'a' - 'A'
+				}
+			}
+		}
+	}
+	return string(b)
 }
 
 // env builds what one fetch or test gets: a client for conn with sec

@@ -98,14 +98,29 @@ func (g guard) outsidePath(u *url.URL) bool {
 	if o, ok := origin(u); !ok || o != g.conn.origin {
 		return false
 	}
-	if strings.Contains(u.Path, `\`) {
+	if strings.Contains(u.Path, `\`) || hasEscapedSeparator(u.Path) {
 		return true
 	}
 	for _, seg := range strings.Split(u.Path, "/") {
+		// Tomcat and Jetty drop ";params" before resolving dot segments.
+		seg, _, _ = strings.Cut(seg, ";")
 		if seg == "." || seg == ".." {
 			return true
 		}
 	}
 	p := g.conn.prefix
 	return p != "" && u.Path != p && !strings.HasPrefix(u.Path, p+"/")
+}
+
+// hasEscapedSeparator reports a decoded path that still holds an escaped
+// dot, slash, backslash or semicolon ("%2e"): a proxy that decodes twice
+// would see a dot segment or another path.
+func hasEscapedSeparator(p string) bool {
+	p = strings.ToLower(p)
+	for _, e := range []string{"%2e", "%2f", "%5c", "%3b"} {
+		if strings.Contains(p, e) {
+			return true
+		}
+	}
+	return false
 }

@@ -118,7 +118,7 @@
 	"plugins.plainHttp": "Viajan sin cifrar, por http.",
 	"plugins.hostsLegend": "⚠ marca los hosts de este equipo, de tu red local o que abarcan un dominio entero. Los hosts sin marca no se comprueban: un nombre público también puede apuntar a tu red.",
 	"plugins.connection": "Conexión",
-	"plugins.connectionTo": "{name}: las peticiones van a la dirección que escribas en {field}, y solo bajo su ruta.",
+	"plugins.connectionTo": "{name}: las peticiones van a la dirección que escribas en {field}, y solo bajo su ruta (escribe también la ruta del servicio, como /sonarr, si la tiene).",
 	"plugins.secretHeader": "El secreto {secret} se envía solo a esa dirección, en la cabecera {name}; el plugin nunca lo ve. Con él, el plugin puede leer todo lo que ese secreto permita bajo esa dirección, con peticiones GET repetidas cada pocos minutos.",
 	"plugins.secretQuery": "El secreto {secret} se envía solo a esa dirección, como parámetro {name} de la consulta; el plugin nunca lo ve. Con él, el plugin puede leer todo lo que ese secreto permita bajo esa dirección, con peticiones GET repetidas cada pocos minutos.",
 	"plugins.secretMoved": "Tu secreto guardado se escribió para enviarse {before}; esta versión lo envía {after}. Continúa solo si confías en este cambio.",
