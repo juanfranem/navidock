@@ -17,7 +17,15 @@
 		readProgress
 	} from '#lib/integrations/views.js';
 	import { readStatus, stateKey } from '#lib/integrations/status.js';
+	import {
+		countLabel,
+		manifestKeys,
+		readCounts,
+		type CountItem
+	} from '#lib/integrations/counts.js';
 	import ConditionIcon from './ConditionIcon.svelte';
+	import CountNumber from './CountNumber.svelte';
+	import CountsView from './CountsView.svelte';
 	import ForecastView from './ForecastView.svelte';
 	import ListView from './ListView.svelte';
 	import ProgressView from './ProgressView.svelte';
@@ -51,13 +59,19 @@
 	const progress = $derived(
 		entry?.spec.view === 'progress' && value ? readProgress(value.data) : null
 	);
+	const counts = $derived(
+		entry?.spec.view === 'counts' && value
+			? readCounts(value.data, manifestKeys(entry.manifest))
+			: null
+	);
+	const countName = (item: CountItem) => countLabel(item, entry?.manifest, $locale);
 	// Without a label of its own, a stat is named after the card type (ADR 0024).
 	const stat = $derived.by(() => {
 		const s = entry?.spec.stat ? value?.stat : undefined;
 		return s && !s.label ? { ...s, label: title } : s;
 	});
 	const readable = $derived(
-		list !== null || forecast !== null || progress !== null || status !== null
+		list !== null || forecast !== null || progress !== null || status !== null || counts !== null
 	);
 	// Relative times are counted from when this value arrived.
 	const now = $derived(result ? Date.now() : 0);
@@ -91,7 +105,8 @@
 		(list !== null && list.length === 0) ||
 			(forecast !== null && forecast.days.length === 0) ||
 			(status !== null && !status.summary && status.items.length === 0) ||
-			(progress !== null && progress.length === 0)
+			(progress !== null && progress.length === 0) ||
+			(counts !== null && counts.items.length === 0)
 	);
 </script>
 
@@ -119,13 +134,23 @@
 						<span class="row-title">{statusRow.name}</span>
 						<span class="row-text">{$t(stateKey(statusRow.state))}</span>
 					{:else}
-						<span class="row-title">{forecast?.place || title}</span>
+						<span class="row-title" title={forecast?.place || title}>
+							{forecast?.place || title}
+						</span>
 						{#if list?.[0]}
 							<span class="row-text">{list[0].title}</span>
 						{:else if progress?.[0]}
 							{@const p = progress[0]}
 							<span class="row-text">
 								{p.title}{#if p.progress !== undefined}&nbsp;· {percent(p.progress, $locale)}{/if}
+							</span>
+						{:else if counts?.items[0]}
+							{@const c = counts.items[0]}
+							{@const name = countName(c)}
+							<!-- The number is never cut: the label shrinks first. -->
+							<span class="row-text count-row">
+								<span class="count-label" title={name}>{name}</span>
+								<span class="count-number"><CountNumber value={c.value} /></span>
 							</span>
 						{:else if forecast?.days[0]}
 							{@const d = forecast.days[0]}
@@ -150,6 +175,8 @@
 						<ForecastView {forecast} />
 					{:else if progress}
 						<div class="scroll"><ProgressView items={progress} {now} /></div>
+					{:else if counts}
+						<CountsView items={counts.items} labelOf={countName} {title} />
 					{/if}
 				{/if}
 			</div>
@@ -267,6 +294,17 @@
 	}
 	.row-text {
 		color: var(--muted);
+	}
+	.count-row {
+		flex-shrink: 1;
+	}
+	.count-label {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.count-number {
+		flex-shrink: 0;
 	}
 	.skeleton {
 		display: grid;

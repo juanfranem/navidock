@@ -247,6 +247,7 @@
 	"status.unknown": "Desconocido",
 	"status.usage": "{usage} usados",
 	"status.temp": "Temperatura {temp}",
+	"counts.region": "{title}: todos los números",
 	"auth.users": "Usuarios",
 	"auth.you": "tú",
 	"auth.addUser": "Añadir usuario",

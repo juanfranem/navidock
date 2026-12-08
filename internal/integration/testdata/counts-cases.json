@@ -1,0 +1,219 @@
+[
+	{
+		"name": "labels from data with links",
+		"data": {
+			"items": [
+				{ "label": "Movies", "value": 1234, "url": "http://192.168.1.10:8096/web/" },
+				{ "label": "Shows", "value": 0 }
+			]
+		},
+		"want": {
+			"items": [
+				{ "label": "Movies", "value": 1234, "url": "http://192.168.1.10:8096/web/" },
+				{ "label": "Shows", "value": 0 }
+			]
+		}
+	},
+	{
+		"name": "empty list",
+		"data": { "items": [] },
+		"want": { "items": [] }
+	},
+	{
+		"name": "a label key of the manifest is kept",
+		"keys": ["wanted.episodes", "wanted.movies"],
+		"data": {
+			"items": [
+				{ "labelKey": "wanted.episodes", "value": 17 },
+				{ "labelKey": "wanted.movies", "value": 3, "url": "https://bazarr.example/wanted" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "labelKey": "wanted.episodes", "value": 17 },
+				{ "labelKey": "wanted.movies", "value": 3, "url": "https://bazarr.example/wanted" }
+			]
+		}
+	},
+	{
+		"name": "a label key the manifest does not have is dropped",
+		"keys": ["wanted.episodes"],
+		"data": {
+			"items": [
+				{ "labelKey": "wanted.episodes", "value": 17 },
+				{ "labelKey": "integration.error.unknown", "value": 1 },
+				{ "labelKey": "constructor", "value": 2 }
+			]
+		},
+		"want": { "items": [{ "labelKey": "wanted.episodes", "value": 17 }] }
+	},
+	{
+		"name": "without known keys every label key is dropped",
+		"data": {
+			"items": [
+				{ "labelKey": "wanted.episodes", "value": 17 },
+				{ "label": "Music", "value": 5 }
+			]
+		},
+		"want": { "items": [{ "label": "Music", "value": 5 }] }
+	},
+	{
+		"name": "label and label key together are invalid",
+		"keys": ["k"],
+		"data": { "items": [{ "label": "Movies", "labelKey": "k", "value": 1 }] },
+		"want": null
+	},
+	{
+		"name": "an empty label key does not count as one",
+		"data": { "items": [{ "label": "Movies", "labelKey": "", "value": 1 }] },
+		"want": { "items": [{ "label": "Movies", "value": 1 }] }
+	},
+	{
+		"name": "items without a label are skipped",
+		"data": {
+			"items": [
+				{ "value": 1 },
+				{ "label": "   ", "value": 2 },
+				{ "label": "", "value": 3 },
+				{ "label": "Books", "value": 4 }
+			]
+		},
+		"want": { "items": [{ "label": "Books", "value": 4 }] }
+	},
+	{
+		"name": "labels are trimmed",
+		"data": { "items": [{ "label": "  Home videos \n", "value": 9 }] },
+		"want": { "items": [{ "label": "Home videos", "value": 9 }] }
+	},
+	{
+		"name": "labels are cut to 100 characters",
+		"data": {
+			"items": [
+				{
+					"label": "Películas de la colección del salón que nadie va a ver nunca pero que guardamos por si acaso, ya sabes, y aún más",
+					"value": 1
+				}
+			]
+		},
+		"want": {
+			"items": [
+				{
+					"label": "Películas de la colección del salón que nadie va a ver nunca pero que guardamos por si acaso, ya sab",
+					"value": 1
+				}
+			]
+		}
+	},
+	{
+		"name": "control characters are removed",
+		"data": { "items": [{ "label": "Mo\u0007vies\u202e", "value": 1 }] },
+		"want": { "items": [{ "label": "Movies", "value": 1 }] },
+		"ts": { "items": [{ "label": "Mo\u0007vies\u202e", "value": 1 }] }
+	},
+	{
+		"name": "the largest safe integer is kept",
+		"data": { "items": [{ "label": "Big", "value": 9007199254740991 }] },
+		"want": { "items": [{ "label": "Big", "value": 9007199254740991 }] }
+	},
+	{
+		"name": "a whole number in exponent form is kept",
+		"data": { "items": [{ "label": "Thousand", "value": 1e3 }] },
+		"want": { "items": [{ "label": "Thousand", "value": 1000 }] }
+	},
+	{
+		"name": "a value past the safe integers is invalid",
+		"data": { "items": [{ "label": "Big", "value": 9007199254740992 }] },
+		"want": null
+	},
+	{
+		"name": "a negative value is invalid",
+		"data": { "items": [{ "label": "Movies", "value": -1 }] },
+		"want": null
+	},
+	{
+		"name": "a fraction is invalid",
+		"data": { "items": [{ "label": "Movies", "value": 1.5 }] },
+		"want": null
+	},
+	{
+		"name": "a value in a string is invalid",
+		"data": { "items": [{ "label": "Movies", "value": "12" }] },
+		"want": null
+	},
+	{
+		"name": "a missing value is invalid",
+		"data": { "items": [{ "label": "Movies" }] },
+		"want": null
+	},
+	{
+		"name": "a null value is invalid",
+		"data": { "items": [{ "label": "Movies", "value": null }] },
+		"want": null
+	},
+	{
+		"name": "a label that is not text is invalid",
+		"data": { "items": [{ "label": 12, "value": 1 }] },
+		"want": null
+	},
+	{
+		"name": "a label key that is not text is invalid",
+		"data": { "items": [{ "labelKey": ["k"], "value": 1 }] },
+		"want": null
+	},
+	{
+		"name": "a link that is not text is invalid",
+		"data": { "items": [{ "label": "Movies", "value": 1, "url": 5 }] },
+		"want": null
+	},
+	{
+		"name": "bad links are dropped",
+		"data": {
+			"items": [
+				{ "label": "a", "value": 1, "url": "javascript:alert(1)" },
+				{ "label": "b", "value": 2, "url": "https://bank.example@evil.example/" },
+				{ "label": "c", "value": 3, "url": "/relative" },
+				{ "label": "d", "value": 4, "url": "ftp://files.example/" }
+			]
+		},
+		"want": {
+			"items": [
+				{ "label": "a", "value": 1 },
+				{ "label": "b", "value": 2 },
+				{ "label": "c", "value": 3 },
+				{ "label": "d", "value": 4 }
+			]
+		}
+	},
+	{
+		"name": "no items array",
+		"data": {},
+		"want": null
+	},
+	{
+		"name": "items that are not an array",
+		"data": { "items": { "label": "Movies", "value": 1 } },
+		"want": null
+	},
+	{
+		"name": "an item that is not an object",
+		"data": { "items": [7] },
+		"want": null
+	},
+	{
+		"name": "data that is not an object",
+		"data": [],
+		"want": null
+	},
+	{
+		"name": "an unknown item key",
+		"data": { "items": [{ "label": "Movies", "value": 1, "icon": "film" }] },
+		"want": null,
+		"ts": { "items": [{ "label": "Movies", "value": 1 }] }
+	},
+	{
+		"name": "an unknown top-level key",
+		"data": { "items": [], "total": 3 },
+		"want": null,
+		"ts": { "items": [] }
+	}
+]

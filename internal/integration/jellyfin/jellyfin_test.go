@@ -199,7 +199,7 @@ func TestManifestIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := j.Manifest()
-	if m.ID != "jellyfin" || m.Version != "1.1.0" {
+	if m.ID != "jellyfin" || m.Version != "1.2.0" {
 		t.Errorf("manifest = %s %s", m.ID, m.Version)
 	}
 	c := m.Connection
@@ -214,7 +214,7 @@ func TestManifestIsValid(t *testing.T) {
 	if c.Secret == nil || *c.Secret != wantSecret {
 		t.Errorf("secret = %+v", c.Secret)
 	}
-	if len(m.Cards) != 2 {
+	if len(m.Cards) != 3 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
 	spec := m.Cards[0]
