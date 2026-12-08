@@ -145,6 +145,11 @@ func TestCheckManifestProblems(t *testing.T) {
 		{"field label", func(m *Manifest) { m.Cards[0].Fields[1].LabelKey = "nope" }, Problem{"cards[0].fields[1].labelKey", "missing_label"}},
 		{"help label", func(m *Manifest) { delete(m.I18n["es"], "f.help") }, Problem{"cards[0].fields[0].helpKey", "missing_label"}},
 		{"default", func(m *Manifest) { m.Cards[0].Fields[1].Default = json.RawMessage(`30`) }, Problem{"cards[0].fields[1].default", "invalid_default"}},
+		{"import value", func(m *Manifest) { m.Cards[0].Fields[3].Items, m.Cards[0].Fields[3].Import = "text", "foo" }, Problem{"cards[0].fields[3].import", "unknown_type"}},
+		{"import on url list", func(m *Manifest) {
+			m.Cards[0].Fields[3].Items, m.Cards[0].Fields[3].Import = "url", ImportYouTubeTakeout
+		}, Problem{"cards[0].fields[3].import", "unknown_type"}},
+		{"import on text field", func(m *Manifest) { m.Cards[0].Fields[0].Import = ImportYouTubeTakeout }, Problem{"cards[0].fields[0].import", "unknown_type"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -155,6 +160,11 @@ func TestCheckManifestProblems(t *testing.T) {
 				t.Fatalf("problems %v, want %v", ps, tt.want)
 			}
 		})
+	}
+	takeout := goodManifest()
+	takeout.Cards[0].Fields[3].Items, takeout.Cards[0].Fields[3].Import = "text", ImportYouTubeTakeout
+	if ps := CheckManifest(takeout, both); len(ps) != 0 {
+		t.Fatalf("import on a list of text: %v", ps)
 	}
 	if ps := CheckManifest(goodManifest(), both); len(ps) != 0 {
 		t.Fatalf("valid manifest: %v", ps)
@@ -174,10 +184,15 @@ func TestCheckManifestLocales(t *testing.T) {
 	if ps := CheckManifest(goodManifest(), CheckOptions{RequireLocales: []string{"en"}, Views: []string{"forecast"}}); len(ps) != 1 || ps[0].Code != "unsupported_view" {
 		t.Fatalf("views: %v", ps)
 	}
+	m = goodManifest()
+	m.Cards[0].View = "progress"
+	if _, err := NewRegistry(stub{m}); err != nil {
+		t.Fatalf("progress view: %v", err)
+	}
 }
 
 func TestBuiltinViews(t *testing.T) {
-	if got := Views(); !slices.Equal(got, []string{"list", "forecast", "status"}) {
+	if got := Views(); !slices.Equal(got, []string{"list", "forecast", "progress", "status"}) {
 		t.Fatalf("Views() = %v", got)
 	}
 	m := goodManifest()
@@ -188,9 +203,13 @@ func TestBuiltinViews(t *testing.T) {
 }
 
 func TestRegistryClampsTTL(t *testing.T) {
+	// ADR 0026: live cards may refresh every 30 s.
 	for _, tt := range []struct{ in, want time.Duration }{
-		{0, 5 * time.Minute},
-		{time.Minute, 5 * time.Minute},
+		{0, 30 * time.Second},
+		{10 * time.Second, 30 * time.Second},
+		{30 * time.Second, 30 * time.Second},
+		{time.Minute, time.Minute},
+		{5 * time.Minute, 5 * time.Minute},
 		{time.Hour, time.Hour},
 		{48 * time.Hour, 24 * time.Hour},
 	} {
@@ -287,7 +306,7 @@ type enOnly struct{ id string }
 func (e enOnly) Manifest() Manifest {
 	return Manifest{
 		ID: e.id, Version: "1.0.0", Contract: ContractVersion,
-		Cards: []CardSpec{{Type: e.id + ".card", LabelKey: "card", View: "list", TTL: time.Minute, W: 1, H: 1}},
+		Cards: []CardSpec{{Type: e.id + ".card", LabelKey: "card", View: "list", TTL: 10 * time.Second, W: 1, H: 1}},
 		I18n:  map[string]map[string]string{"en": {"card": "Card"}},
 	}
 }

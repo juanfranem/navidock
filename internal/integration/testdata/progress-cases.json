@@ -1,0 +1,77 @@
+[
+  {
+    "name": "every field",
+    "data": {"items": [{"title": "Harbor Lights · S02E05", "subtitle": "Living room TV", "summary": "The Fog Bell", "url": "https://media.lan/web/#/details?id=1", "progress": 42, "state": "active", "eta": "2026-12-07T21:30:00Z"}]},
+    "want": {"items": [{"title": "Harbor Lights · S02E05", "subtitle": "Living room TV", "summary": "The Fog Bell", "url": "https://media.lan/web/#/details?id=1", "progress": 42, "state": "active", "eta": "2026-12-07T21:30:00Z"}]}
+  },
+  {
+    "name": "empty list",
+    "data": {"items": []},
+    "want": {"items": []}
+  },
+  {
+    "name": "only a title",
+    "data": {"items": [{"title": "Night Ferry"}]},
+    "want": {"items": [{"title": "Night Ferry"}]}
+  },
+  {
+    "name": "items without a title are skipped",
+    "data": {"items": [{"subtitle": "x", "progress": 3}, {"title": ""}, {"title": "B"}]},
+    "want": {"items": [{"title": "B"}]}
+  },
+  {
+    "name": "progress bounds are kept",
+    "data": {"items": [{"title": "A", "progress": 0}, {"title": "B", "progress": 100}, {"title": "C", "progress": 1e1}]},
+    "want": {"items": [{"title": "A", "progress": 0}, {"title": "B", "progress": 100}, {"title": "C", "progress": 10}]}
+  },
+  {
+    "name": "progress that is not an integer in 0-100 is dropped",
+    "data": {"items": [{"title": "A", "progress": 101}, {"title": "B", "progress": -1}, {"title": "C", "progress": 42.5}, {"title": "D", "progress": "42"}, {"title": "E", "progress": null}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}, {"title": "E"}]}
+  },
+  {
+    "name": "every state is kept",
+    "data": {"items": [{"title": "1", "state": "active"}, {"title": "2", "state": "paused"}, {"title": "3", "state": "queued"}, {"title": "4", "state": "warning"}, {"title": "5", "state": "error"}, {"title": "6", "state": "done"}]},
+    "want": {"items": [{"title": "1", "state": "active"}, {"title": "2", "state": "paused"}, {"title": "3", "state": "queued"}, {"title": "4", "state": "warning"}, {"title": "5", "state": "error"}, {"title": "6", "state": "done"}]}
+  },
+  {
+    "name": "a state that is not text makes the value invalid (the reader skips it)",
+    "data": {"items": [{"title": "A", "state": "downloading"}, {"title": "B", "state": "Active"}, {"title": "C", "state": 1}]},
+    "want": null,
+    "read": [{"title": "A"}, {"title": "B"}, {"title": "C"}]
+  },
+  {
+    "name": "unknown state text is dropped",
+    "data": {"items": [{"title": "A", "state": "downloading"}, {"title": "B", "state": "Active"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}]}
+  },
+  {
+    "name": "bad eta and unsafe links are dropped",
+    "data": {"items": [{"title": "A", "eta": "soon", "url": "javascript:alert(1)"}, {"title": "B", "url": "/relative"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}]}
+  },
+  {
+    "name": "unknown item key",
+    "data": {"items": [{"title": "A", "image": "https://x.lan/p.jpg"}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  },
+  {
+    "name": "missing items",
+    "data": {},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "items is not an array",
+    "data": {"items": "x"},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "not an object",
+    "data": [1],
+    "want": null,
+    "read": null
+  }
+]

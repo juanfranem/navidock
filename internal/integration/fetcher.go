@@ -512,13 +512,14 @@ func errorInfo(err error, at time.Time) *ErrorInfo {
 }
 
 // backOff is how long to wait after the n-th consecutive error:
-// 5 min · 2^(n-1), never more than the TTL.
+// 5 min · 2^(n-1), never more than the TTL but never less than 5 min, so a
+// live card (30 s TTL) with a revoked key does not hit its upstream every 30 s.
 func backOff(n int, ttl time.Duration) time.Duration {
 	d := firstBackOff
 	for i := 1; i < n && d < ttl; i++ {
 		d *= 2
 	}
-	return min(d, ttl)
+	return max(min(d, ttl), firstBackOff)
 }
 
 // String helps debugging.

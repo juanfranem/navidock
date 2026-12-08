@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -92,8 +93,68 @@ func TestCheckValueForecast(t *testing.T) {
 	}
 }
 
+// progressCase is one entry of testdata/progress-cases.json, shared with the
+// TS reader (views.spec.ts): want is the cleaned data, null for invalid_value;
+// read is only for the TS side.
+type progressCase struct {
+	Name string          `json:"name"`
+	Data json.RawMessage `json:"data"`
+	Want json.RawMessage `json:"want"`
+}
+
+func TestCheckValueProgress(t *testing.T) {
+	raw, err := os.ReadFile("testdata/progress-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []progressCase
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range cases {
+		t.Run(tt.Name, func(t *testing.T) {
+			got, err := CheckValue("progress", false, Value{Data: tt.Data})
+			want := ""
+			if string(tt.Want) != "null" {
+				var buf bytes.Buffer
+				if err := json.Compact(&buf, tt.Want); err != nil {
+					t.Fatal(err)
+				}
+				want = buf.String()
+			}
+			checkValueResult(t, got, err, want)
+		})
+	}
+
+	long := strings.Repeat("ñ", 600)
+	tests := []struct{ name, data, want string }{
+		{"text is cleaned and cut", "{\"items\":[{\"title\":\" " + long + "\\u0007\",\"subtitle\":\"" + long + "\",\"summary\":\"" + long + "\"}]}",
+			`{"items":[{"title":"` + long[:600] + `","subtitle":"` + long[:600] + `","summary":"` + long[:1000] + `"}]}`},
+		{"eta is stored in UTC", `{"items":[{"title":"A","eta":"2026-12-07T21:30:00+01:00"}]}`, `{"items":[{"title":"A","eta":"2026-12-07T20:30:00Z"}]}`},
+		{"links with user info are dropped", `{"items":[{"title":"A","url":"https://a.lan@evil.example/"}]}`, `{"items":[{"title":"A"}]}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := CheckValue("progress", false, Value{Data: json.RawMessage(tt.data)})
+			checkValueResult(t, got, err, tt.want)
+		})
+	}
+
+	var items []string
+	for range 60 {
+		items = append(items, `{"title":"A"}`)
+	}
+	got, err := CheckValue("progress", false, Value{Data: json.RawMessage(`{"items":[` + strings.Join(items, ",") + `]}`)})
+	if err != nil || strings.Count(string(got.Data), "title") != 50 {
+		t.Fatalf("60 items → %s, %v; want the first 50", got.Data, err)
+	}
+	if got, err := CheckValue("progress", true, Value{Data: json.RawMessage(`{"items":[]}`), Stat: &Stat{Value: "2"}}); err != nil || got.Stat == nil || got.Stat.Value != "2" {
+		t.Fatalf("stat = %+v, %v", got.Stat, err)
+	}
+}
+
 // statusCase is one entry of testdata/status-cases.json, shared with the
-// UI's readStatus (web/src/lib/integrations/views.spec.ts). Want is the
+// UI's readStatus (web/src/lib/integrations/status.spec.ts). Want is the
 // cleaned data, or null when the value is invalid_value.
 type statusCase struct {
 	Name string          `json:"name"`

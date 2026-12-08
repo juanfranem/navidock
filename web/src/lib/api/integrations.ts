@@ -31,12 +31,14 @@ export interface Field {
 	/** List items: "text" or "url". */
 	items?: 'text' | 'url';
 	maxItems?: number;
+	/** List of text: the form offers to fill it from a file (M7f). */
+	import?: 'youtube-takeout';
 	default?: unknown;
 }
 
-export type View = 'list' | 'forecast' | 'status';
+export type View = 'list' | 'forecast' | 'progress' | 'status';
 
-const VIEWS: readonly unknown[] = ['list', 'forecast', 'status'] satisfies View[];
+const VIEWS: readonly string[] = ['list', 'forecast', 'progress', 'status'] satisfies View[];
 
 export interface CardSpec {
 	type: string;
@@ -152,7 +154,7 @@ function parseConnection(v: unknown): ConnectionSpec | null {
 
 function parseCard(v: unknown): CardSpec | null {
 	if (!isObject(v) || !isString(v.type) || !isString(v.labelKey)) return null;
-	if (!VIEWS.includes(v.view)) return null;
+	if (!isString(v.view) || !VIEWS.includes(v.view)) return null;
 	if (!Array.isArray(v.fields)) return null;
 	const fields = v.fields.map(parseField);
 	if (fields.some((f) => f === null)) return null;

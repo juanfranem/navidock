@@ -68,6 +68,62 @@ export function readForecast(data: unknown): Forecast | null {
 	return f;
 }
 
+/** The `progress` item states (ADR 0024), in the order the Go side lists them. */
+export const STATES = ['active', 'paused', 'queued', 'warning', 'error', 'done'] as const;
+export type State = (typeof STATES)[number];
+
+export const stateKey = (s: State): MessageKey => `integration.state.${s}`;
+
+export interface ProgressItem {
+	title: string;
+	subtitle?: string;
+	summary?: string;
+	url?: string;
+	/** Integer percentage, 0–100. */
+	progress?: number;
+	state?: State;
+	/** RFC 3339: when it ends or finishes. */
+	eta?: string;
+}
+
+const MAX_PROGRESS_ITEMS = 50;
+const WEB_URL = /^https?:\/\//i;
+
+/**
+ * `progress` data (ADR 0024), or null when it is not one. Mirrors the Go
+ * check (shared cases in internal/integration/testdata/progress-cases.json):
+ * items without a title are skipped, wrong optional fields dropped.
+ */
+export function readProgress(data: unknown): ProgressItem[] | null {
+	if (!isObject(data) || !Array.isArray(data.items)) return null;
+	const out: ProgressItem[] = [];
+	for (const raw of data.items) {
+		if (out.length === MAX_PROGRESS_ITEMS) break;
+		if (!isObject(raw) || !str(raw.title)) continue;
+		const item: ProgressItem = { title: raw.title as string };
+		for (const k of ['subtitle', 'summary'] as const) {
+			const v = str(raw[k]);
+			if (v) item[k] = v;
+		}
+		const url = str(raw.url);
+		if (url && WEB_URL.test(url)) item.url = url;
+		const p = num(raw.progress);
+		if (p !== undefined && Number.isInteger(p) && p >= 0 && p <= 100) item.progress = p;
+		if ((STATES as readonly unknown[]).includes(raw.state)) item.state = raw.state as State;
+		const eta = str(raw.eta);
+		if (eta && !Number.isNaN(Date.parse(eta))) item.eta = eta;
+		out.push(item);
+	}
+	return out;
+}
+
+/** "42%" (en) or "42 %" (es) for an integer percentage, in `locale`. */
+export function percent(p: number, locale: string): string {
+	return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
+		p / 100
+	);
+}
+
 /** The weather vocabulary (ADR 0017), in the order the Go side lists it. */
 export const CONDITIONS = [
 	'clear',

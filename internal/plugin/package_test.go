@@ -309,7 +309,7 @@ func TestParsePackage(t *testing.T) {
 	d.card(0)["ttlSec"] = 1
 	d.card(1)["ttlSec"] = 999999999
 	pkg, err = Parse(d.bytes(t), expectFor(&fakeRuntime{}))
-	if err != nil || pkg.Manifest.Cards[0].TTL != integration.MinTTL || pkg.Manifest.Cards[1].TTL != integration.MaxTTL {
+	if err != nil || pkg.Manifest.Cards[0].TTL != MinTTL || pkg.Manifest.Cards[1].TTL != integration.MaxTTL {
 		t.Fatalf("TTL not clamped: %v %+v", err, pkg.Manifest.Cards)
 	}
 

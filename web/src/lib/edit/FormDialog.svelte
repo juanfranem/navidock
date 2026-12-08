@@ -66,7 +66,11 @@
 	}
 </script>
 
-<dialog bind:this={dialog} aria-labelledby={id} oncancel={onclose}>
+<dialog
+	bind:this={dialog}
+	aria-labelledby={id}
+	oncancel={(e) => e.target === e.currentTarget && onclose()}
+>
 	<form onsubmit={submit} novalidate>
 		<h2 {id}>{title}</h2>
 		{@render children()}

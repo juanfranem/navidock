@@ -1,16 +1,22 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import en from '#lib/i18n/en.json';
+import es from '#lib/i18n/es.json';
 import {
 	CONDITIONS,
 	ERROR_CODES,
+	STATES,
 	condition,
 	conditionKey,
 	errorKey,
 	errorParams,
+	percent,
 	pluginId,
 	readForecast,
 	readList,
+	readProgress,
 	relativeTime,
+	stateKey,
 	weekday
 } from './views.js';
 
@@ -67,6 +73,46 @@ describe('readForecast', () => {
 	});
 });
 
+interface ProgressCase {
+	name: string;
+	data: unknown;
+	want: { items: unknown[] } | null;
+	read?: unknown[] | null;
+}
+
+// The same file the Go tests run (internal/integration/value_test.go).
+const progressCases = JSON.parse(
+	readFileSync(
+		new URL('../../../../internal/integration/testdata/progress-cases.json', import.meta.url),
+		'utf8'
+	)
+) as ProgressCase[];
+
+describe('readProgress (shared cases)', () => {
+	it('has cases', () => {
+		expect(progressCases.length).toBeGreaterThan(10);
+	});
+
+	for (const c of progressCases) {
+		it(c.name, () => {
+			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
+			expect(readProgress(c.data)).toEqual(want);
+		});
+	}
+
+	it('keeps at most 50 items', () => {
+		const items = Array.from({ length: 60 }, (_, i) => ({ title: `T${i}` }));
+		expect(readProgress({ items })).toHaveLength(50);
+	});
+
+	it('has a text for every state', () => {
+		for (const s of STATES) {
+			expect(Object.hasOwn(en, stateKey(s))).toBe(true);
+			expect(Object.hasOwn(es, stateKey(s))).toBe(true);
+		}
+	});
+});
+
 describe('conditions and errors', () => {
 	it('has a text for every condition and error code', () => {
 		for (const c of CONDITIONS) expect(Object.hasOwn(en, conditionKey(c))).toBe(true);
@@ -118,6 +164,14 @@ describe('relativeTime', () => {
 		['nope', 'en', '']
 	])('%s in %s', (iso, loc, want) => {
 		expect(relativeTime(iso, now, loc)).toBe(want);
+	});
+});
+
+describe('percent', () => {
+	it('formats in the locale', () => {
+		expect(percent(42, 'en')).toBe('42%');
+		expect(percent(42, 'es').replace(/\s/g, ' ')).toBe('42 %'); // a no-break space
+		expect(percent(0, 'en')).toBe('0%');
 	});
 });
 
