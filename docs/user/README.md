@@ -8,6 +8,7 @@ Everything a self-hoster needs to install, set up, use, back up and upgrade Navi
 | [Install](install.md) | Docker, Docker Compose, Unraid, the plain binary (with a systemd unit), building from source, checking the version |
 | [Configuration](configuration.md) | Every command-line flag and `NAVIDOCK_*` variable, the data directory, and the settings that live in the web UI instead |
 | [Dashboards](dashboards.md) | Boards, sections, link cards and status checks, edit mode, card styles, icons and privacy, import and export |
+| [Example dashboards](examples.md) | Three boards to import and make your own (media, home, server), each with a picture and what to fill in |
 | [Themes](themes.md) | Changing the colours, creating, publishing and importing a theme, custom CSS |
 | [Card gallery](cards.md) | Every card type with a picture, what it is for and its options |
 | [Integrations](integrations.md) | Connections and secrets, and one page per integration (`integrations/`): its cards, how to connect it, which key permissions it needs, its options, how often it refreshes and what guests see |
