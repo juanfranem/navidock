@@ -13,7 +13,7 @@ A new user can import a ready-made board (media, home, server) and only fill in 
 - [x] AC3: importing an example through the UI shows its board with cards in the missing-secret or unreachable state and no error dialog (Playwright imports one file; the others are covered by AC1).
 - [x] AC4: `make screenshots` writes `docs/images/examples/<name>.png` for each example with canned values; the docs image checks pass.
 - [x] AC5: `docs/user/examples.md` has per example: the screenshot, what is on it, a download link (full GitHub raw URL) and the steps (import, open Connections, fill in address and key). Linked from `docs/user/README.md` and the site nav.
-- [ ] AC6: `make docs-validate` passes.
+- [x] AC6: `make docs-validate` passes.
 
 ## Design notes
 The screenshot test seeds the example file itself (not a copy), with values canned per card type from the M10a fixtures.
