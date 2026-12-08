@@ -21,8 +21,9 @@ const maxCardImageBytes = 60 * 1024
 type cardDoc struct {
 	typ  string
 	keys []string
-	// host cards (ADR 0058) have no integration section to link to.
-	host bool
+	// page is the integration page (docs/user/integrations/<page>.md) the
+	// card's section must link to; empty for host cards (ADR 0058).
+	page string
 }
 
 // builtinCardDocs lists every host card type (config.HostCardTypes, ADR 0058)
@@ -30,11 +31,11 @@ type cardDoc struct {
 func builtinCardDocs() []cardDoc {
 	var cards []cardDoc
 	for _, h := range config.HostCardTypes() {
-		cards = append(cards, cardDoc{typ: h.Type, keys: h.OptionKeys, host: true})
+		cards = append(cards, cardDoc{typ: h.Type, keys: h.OptionKeys})
 	}
 	for _, in := range builtin.All() {
 		for _, c := range in.Manifest().Cards {
-			d := cardDoc{typ: c.Type}
+			d := cardDoc{typ: c.Type, page: in.Manifest().ID}
 			for _, f := range c.Fields {
 				d.keys = append(d.keys, f.Key)
 			}
@@ -87,8 +88,8 @@ func cardProblems(root, page string, cards []cardDoc) []string {
 		if !strings.Contains(section, "](../images/cards/"+c.typ+".png)") {
 			problems = append(problems, fmt.Sprintf("the `%s` section does not show ../images/cards/%s.png", c.typ, c.typ))
 		}
-		if !c.host && !strings.Contains(section, "](integrations.md#") {
-			problems = append(problems, fmt.Sprintf("the `%s` section does not link to its section of integrations.md", c.typ))
+		if c.page != "" && !strings.Contains(section, "](integrations/"+c.page+".md") {
+			problems = append(problems, fmt.Sprintf("the `%s` section does not link to integrations/%s.md", c.typ, c.page))
 		}
 		for _, k := range c.keys {
 			if !strings.Contains(section, "`"+k+"`") {
@@ -127,23 +128,23 @@ func TestCardProblems(t *testing.T) {
 	write("docs/images/cards/big.x.png", maxCardImageBytes+1)
 	write("docs/images/cards/nokey.x.png", 10)
 	write("docs/images/cards/noshow.x.png", 10)
+	write("docs/images/cards/nolink.x.png", 10)
 	write("docs/images/cards/old.x.png", 10)
-	write("docs/images/cards/host.png", 10)
 	write("docs/images/cards/notes.txt", 10)
 	write("docs/images/cards/.gitkeep", 0)
 	page := "# Cards\n\n" +
-		"## `ok.x`\n\n![A](../images/cards/ok.x.png)\n\n[Setup](integrations.md#ok) `a` `b`\n\n" +
-		"## `big.x`\n\n![A](../images/cards/big.x.png)\n\n[Setup](integrations.md#big) `a`\n\n" +
-		"## `nokey.x`\n\n![A](../images/cards/nokey.x.png)\n\n[Setup](integrations.md#nokey) `a`\n\n" +
-		"## `noshow.x`\n\n[Setup](integrations.md#noshow) `a`\n\n" +
-		"## `host`\n\n![A](../images/cards/host.png)\n\n`a`\n\n"
+		"## `ok.x`\n\n![A](../images/cards/ok.x.png)\n\n[Setup](integrations/x.md) `a` `b`\n\n" +
+		"## `big.x`\n\n![A](../images/cards/big.x.png)\n\n[Setup](integrations/x.md) `a`\n\n" +
+		"## `nokey.x`\n\n![A](../images/cards/nokey.x.png)\n\n[Setup](integrations/x.md) `a`\n\n" +
+		"## `nolink.x`\n\n![A](../images/cards/nolink.x.png)\n\n[Setup](integrations.md#x)\n\n" +
+		"## `noshow.x`\n\n[Setup](integrations/x.md) `a`\n\n"
 	cards := []cardDoc{
-		{typ: "ok.x", keys: []string{"a", "b"}},
-		{typ: "big.x", keys: []string{"a"}},
-		{typ: "nokey.x", keys: []string{"a", "b"}},
-		{typ: "noshow.x", keys: []string{"a"}},
-		{typ: "nopage.x"},
-		{typ: "host", keys: []string{"a"}, host: true}, // no integrations.md link needed
+		{"ok.x", []string{"a", "b"}, "x"},
+		{"big.x", []string{"a"}, "x"},
+		{"nokey.x", []string{"a", "b"}, "x"},
+		{"nolink.x", nil, "x"},
+		{"noshow.x", []string{"a"}, "x"},
+		{"nopage.x", nil, "x"},
 	}
 	got := cardProblems(root, page, cards)
 	want := []string{
@@ -153,6 +154,7 @@ func TestCardProblems(t *testing.T) {
 		"docs/images/cards/old.x.png is not the image of a card type",
 		"docs/user/cards.md has no \"## `nopage.x`\" section",
 		"the `nokey.x` section does not mention its option `b`",
+		"the `nolink.x` section does not link to integrations/x.md",
 		"the `noshow.x` section does not show ../images/cards/noshow.x.png",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
