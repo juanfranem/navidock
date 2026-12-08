@@ -7,10 +7,12 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
+	"github.com/juanfranem/navidock/internal/integration/immich"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
 	"github.com/juanfranem/navidock/internal/integration/lidarr"
 	"github.com/juanfranem/navidock/internal/integration/news"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
+	"github.com/juanfranem/navidock/internal/integration/paperless"
 	"github.com/juanfranem/navidock/internal/integration/prowlarr"
 	"github.com/juanfranem/navidock/internal/integration/radarr"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
@@ -25,6 +27,6 @@ func All() []integration.Integration {
 		sonarr.New(), homeassistant.New(),
 		radarr.New(), lidarr.New(),
 		prowlarr.New(), bazarr.New(),
-		frigate.New(),
+		frigate.New(), immich.New(), paperless.New(),
 	}
 }
