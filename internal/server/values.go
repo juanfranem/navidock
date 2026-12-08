@@ -203,7 +203,7 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 			return indexedCard{code: integration.CodeInvalidOptions}
 		}
 		if m, _, _ := reg.Integration(id); m.Connection.Secret != nil {
-			s, ok := boundSecret(ci.secrets, id, conn)
+			s, ok := boundSecret(ci.secrets, reg, id, conn)
 			switch {
 			case ok:
 				conn.SecretRev = s.Rev

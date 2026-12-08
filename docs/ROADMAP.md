@@ -54,7 +54,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M8c | Plugins: runtime & loading installed plugins 🔒 | M8b | done |
 | M8d | Plugins: install, update, rollback & remove from GitHub 🔒 | M8c | done |
 | M8e | Plugins: Plugins dialog (UI) 🔒 | M8d | done |
-| M8f | Plugins: connections & secrets 🔒 | M4d2, M8c | todo |
+| M8f | Plugins: connections & secrets 🔒 | M4d2, M8c | done |
 | M9 | Release 1.0 | all | todo |
 
 ## M0 — Scaffolding
@@ -142,7 +142,7 @@ Designed and split: architecture in [ADR 0021](adr/0021-external-plugins-archite
 - **M8c — Runtime & loading 🔒** ([spec](specs/m8c-plugin-runtime.md), Q1, Q5, Q6): declarative runtime (if Q1 = A), destination guard, start-up loading with digest check, `-no-plugins`.
 - **M8d — Install, update, rollback & remove from GitHub 🔒** ([spec](specs/m8d-plugin-install.md), Q3, Q4, Q7, Q8): releases client on `httptest` fixtures, preview → install of a pinned digest, update/rollback/remove with catalog swap, write-class routes.
 - **M8e — Plugins dialog (UI) 🔒** ([spec](specs/m8e-plugins-dialog.md), Q2, Q3, Q4, Q7): lazy-loaded dialog with preview (hosts, digest), update/rollback/remove.
-- **M8f — Plugin connections & secrets 🔒** (Q6 = B, [ADR 0023](adr/0023-integration-connections-and-secrets.md)): lift the M4d1 loader refusal; plugin manifests may declare a `connection` (only with `urlField`: a plugin-chosen fixed origin would be Q6 option C) and a `connection` card field; `{{connection.<key>}}` request placeholders; the destination guard also allows the connection's origin; secret injection and binding are the M4d2 host mechanism unchanged; the install preview shows where the secret is sent. Spec written when it is next.
+- **M8f — Plugin connections & secrets 🔒** ([spec](specs/m8f-plugin-connections.md), Q6 = B, [ADR 0023](adr/0023-integration-connections-and-secrets.md)): lift the M4d1 loader refusal; plugin manifests may declare a `connection` (only with `urlField`: a plugin-chosen fixed origin would be Q6 option C) and a `connection` card field; `{{connection.<key>}}` request placeholders; the destination guard also allows the connection's origin; secret injection is the M4d2 host mechanism; the install preview shows where the secret is sent; card values carrying the secret are refused; #75 = B + D's warning: a secret is also bound to the plugin's source repository (another repository with the same id gets `missing_secret`), and the install and update previews warn when a saved secret would be sent elsewhere than where it was typed.
 
 ## M9 — Release 1.0
 User docs, plugin author guide, Docker image on GHCR, release automation (changelog + versions from Conventional Commits), screenshots.

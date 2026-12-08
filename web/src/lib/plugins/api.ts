@@ -21,6 +21,15 @@ export interface InstalledPlugin {
 	hosts: string[];
 }
 
+/** Where the host puts a connection's secret: a header or a query parameter. */
+export interface SecretPlacement {
+	in: 'header' | 'query';
+	name: string;
+}
+
+/** Where a saved secret was sent when it was typed; empty when unknown (#75). */
+export type SavedPlacement = Partial<SecretPlacement>;
+
 /** Texts by locale, then key. */
 export type Texts = Record<string, Record<string, string>>;
 
@@ -49,10 +58,23 @@ export interface PreviewCard {
 	host?: string;
 	/** The fixed host's scheme: "http" or "https". */
 	scheme?: string;
-	/** …or the url field whose address it goes to. */
+	/** …or the url field whose address it goes to… */
 	urlField?: PreviewField;
+	/** …or the address of the plugin's connection (M8f). */
+	connection?: boolean;
 	/** The other fields sent with it. */
 	fields: PreviewField[];
+	/** The connection's fields sent with it. */
+	connectionFields?: PreviewField[];
+}
+
+/** Where a plugin connection's requests and secret go (M8f, Q6 = B). */
+export interface PreviewConnection {
+	labelKey: string;
+	/** The url field whose address the user types. */
+	urlField: PreviewField;
+	/** Where the host puts the secret, if the connection takes one. */
+	secret?: { labelKey: string; in: 'header' | 'query'; name: string };
 }
 
 export interface PluginPreview {
@@ -66,6 +88,12 @@ export interface PluginPreview {
 	/** Risky hosts: loopback, private or wide_wildcard. */
 	hostRisks: Record<string, string>;
 	cards: PreviewCard[];
+	connection?: PreviewConnection;
+	/**
+	 * Where the secrets saved for this plugin id and repository were sent
+	 * when they were typed (#75); unknown places are `{}`.
+	 */
+	savedSecrets: SavedPlacement[];
 	i18n: Texts;
 }
 
@@ -148,7 +176,30 @@ function card(v: unknown): PreviewCard | null {
 	if (str(v.scheme)) out.scheme = v.scheme;
 	const url = field(v.urlField);
 	if (url) out.urlField = url;
+	if (v.connection === true) out.connection = true;
+	if (Array.isArray(v.connectionFields))
+		out.connectionFields = v.connectionFields
+			.map(field)
+			.filter((f): f is PreviewField => f !== null);
 	return out;
+}
+
+function connection(v: unknown): PreviewConnection | null {
+	if (!isObject(v) || !str(v.labelKey)) return null;
+	const url = field(v.urlField);
+	if (!url) return null;
+	const out: PreviewConnection = { labelKey: v.labelKey, urlField: url };
+	const s = v.secret;
+	if (isObject(s) && str(s.labelKey) && str(s.name) && (s.in === 'header' || s.in === 'query'))
+		out.secret = { labelKey: s.labelKey, in: s.in, name: s.name };
+	return out;
+}
+
+/** A saved secret's place; anything odd is unknown, so it still warns. */
+function savedPlacement(v: unknown): SavedPlacement {
+	return isObject(v) && str(v.name) && (v.in === 'header' || v.in === 'query')
+		? { in: v.in, name: v.name }
+		: {};
 }
 
 function installed(v: unknown): InstalledPlugin | null {
@@ -191,9 +242,12 @@ function parsePreview(b: Obj): Preview | null {
 		cards: Array.isArray(p.cards)
 			? p.cards.map(card).filter((c): c is PreviewCard => c !== null)
 			: [],
+		savedSecrets: Array.isArray(p.savedSecrets) ? p.savedSecrets.map(savedPlacement) : [],
 		i18n: texts(p.i18n)
 	};
 	if (str(p.publishedAt)) plugin.publishedAt = p.publishedAt;
+	const conn = connection(p.connection);
+	if (conn) plugin.connection = conn;
 	return { source: b.source, versions: candidates(b.versions), plugin };
 }
 
