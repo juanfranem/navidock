@@ -505,6 +505,33 @@ test.describe('with login on', () => {
 		await expect(page.getByText('front_door')).toHaveCount(0);
 		expect(seen).toEqual([]);
 	});
+
+	test("guests' config has no Frigate address or camera names (#81)", async ({ page, request }) => {
+		await seedCards(request, false, { camera: true });
+		await signIn(page);
+		const full = await (await page.request.get('/api/config')).text();
+		expect(full).toContain(base);
+		expect(full).toContain('front_door');
+
+		await page.context().clearCookies();
+		const res = await page.request.get('/api/config');
+		expect(res.ok()).toBe(true);
+		const text = await res.text();
+		expect(text).not.toContain(new URL(base).host);
+		expect(text).not.toContain('front_door');
+		const doc = JSON.parse(text) as { connections?: unknown };
+		expect(doc.connections).toEqual([
+			{ id: 'cNvr', integration: 'frigate', name: 'NVR', options: {} }
+		]);
+
+		// The guest dashboard still renders its layout and cards.
+		await page.goto('/');
+		await expect(page.getByRole('heading', { name: 'Cameras' })).toBeVisible();
+		await expect(page.locator('[data-view="image"]')).toContainText('Sign in to see this card');
+		await expect(page.locator('[data-view="list"]').first()).toContainText(
+			'Sign in to see this card'
+		);
+	});
 });
 
 /** Turns login on with guest view, which signs the page's cookie jar in. */
