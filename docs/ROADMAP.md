@@ -36,7 +36,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M5b | Media: Jellyfin now playing, `progress` view & live cards | M5a | done |
 | M5c | Media: Jellyfin libraries & `counts` view | M5a | done |
 | M5d | Media: *arr base & Sonarr (queue, calendar, health) | M5b | done |
-| M5e | Media: Radarr & Lidarr | M5d | todo |
+| M5e | Media: Radarr & Lidarr | M5d | done |
 | M5f | Media: Prowlarr & Bazarr | M5c, M5d | todo |
 | M6a | Home: Home Assistant entities (read-only) | M4d3 | todo |
 | M6b | Home: Home Assistant toggles & actions 🔒 | M6a | todo |
@@ -111,7 +111,7 @@ Designed and split: new views `progress` and `counts`, an optional `level` on `l
 - **M5b — Jellyfin now playing, `progress` view & live cards** ([spec](specs/m5b-jellyfin-now-playing.md)): `progress` view (Go check, TS reader, shared cases, renderer, plugin shape), stat label fallback, `MinTTL` 30 s and poll interval from the board's smallest TTL (ADR 0026), `jellyfin.now-playing` (`/Sessions?activeWithinSeconds=960`, progress = position / runtime, paused state, `eta`, `showUsers` option default off, `stat` = active streams, TTL 30 s).
 - **M5c — Jellyfin libraries & `counts` view** ([spec](specs/m5c-jellyfin-libraries.md)): `counts` view (label or manifest `labelKey`, `Intl.NumberFormat`, plugin shape), `jellyfin.libraries` (`/Library/MediaFolders` + one item count per library, bounded concurrency 2, label = the user's library name).
 - **M5d — \*arr base & Sonarr** ([spec](specs/m5d-arr-sonarr.md)): `internal/integration/arr` helper (connection spec with `X-Api-Key`, status test, health, paged queue → `progress`, calendar window), `level` on `list` items, `sonarr` cards `queue`, `calendar`, `health`. Fixtures from the Sonarr OpenAPI file.
-- **M5e — Radarr & Lidarr**: the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums).
+- **M5e — Radarr & Lidarr** ([spec](specs/m5e-radarr-lidarr.md)): the same three cards on the helper (`/api/v3` movies, `/api/v1` artists/albums); Radarr calendar `release` option (any / cinemas / digital / physical, each movie once); links `/movie/<titleSlug>` and `/artist/<MusicBrainz id>`; Lidarr's failed states in the shared queue mapping.
 - **M5f — Prowlarr & Bazarr**: `prowlarr.health`, `prowlarr.indexers` (`counts`: enabled / failing); `bazarr.health`, `bazarr.wanted` (`counts` with `labelKey`s, from `/api/badges`).
 - **Artwork (posters, album covers):** answered in [#60](https://github.com/juanfranem/navidock/issues/60), M5-Q1 = A: no images for now; revisit together with the M6 image route (M6-Q5 = A).
 
