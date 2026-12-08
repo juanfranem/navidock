@@ -155,11 +155,13 @@ func TestActUpstreamResults(t *testing.T) {
 	}
 	for _, tt := range tests {
 		m := newServiceMock(t)
-		m.status = tt.status
-		m.body = nil
+		var body []byte
 		if tt.body != "" {
-			m.body = fixture(t, tt.body)
+			body = fixture(t, tt.body)
 		}
+		m.mu.Lock()
+		m.status, m.body = tt.status, body
+		m.mu.Unlock()
 		info := actThroughHost(t, card(t, m.srv.URL, "light.kitchen"), "light.kitchen", "turn_off")
 		switch {
 		case tt.code == "" && info != nil:
@@ -173,7 +175,9 @@ func TestActUpstreamResults(t *testing.T) {
 
 	// A big answer is read with the cap and discarded.
 	m := newServiceMock(t)
+	m.mu.Lock()
 	m.body = []byte("[" + strings.Repeat(`{"entity_id":"light.kitchen","state":"off"},`, 20000) + "{}]")
+	m.mu.Unlock()
 	if info := actThroughHost(t, card(t, m.srv.URL, "light.kitchen"), "light.kitchen", "turn_off"); info != nil {
 		t.Fatalf("big answer: %+v", info)
 	}

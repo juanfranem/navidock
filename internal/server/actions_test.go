@@ -111,6 +111,13 @@ func (h *fakeHA) serve(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(`[]`))
 }
 
+// set changes the fake under its lock.
+func (h *fakeHA) set(f func(h *fakeHA)) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	f(h)
+}
+
 func (h *fakeHA) serviceCalls() []string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -411,7 +418,7 @@ func TestActionUpstreamResults(t *testing.T) {
 		{500, "upstream_status"}, {503, "upstream_status"},
 	} {
 		e := newActionEnv(t, "", Options{})
-		e.ha.fail = tt.status
+		e.ha.set(func(h *fakeHA) { h.fail = tt.status })
 		r := decodeAct(t, e.act(t, actReq{card: "ha1", body: offBody}))
 		if r.OK || r.Error == nil || r.Error.Code != tt.code {
 			t.Fatalf("%d: %+v", tt.status, r)
@@ -435,7 +442,7 @@ func TestActionUpstreamResults(t *testing.T) {
 	// Slower than the action deadline.
 	e = newActionEnv(t, "", Options{}, 50*time.Millisecond)
 	block := make(chan struct{})
-	e.ha.block = block
+	e.ha.set(func(h *fakeHA) { h.block = block })
 	r := decodeAct(t, e.act(t, actReq{card: "ha1", body: offBody}))
 	close(block)
 	if r.OK || r.Error.Code != "upstream_timeout" {
@@ -524,7 +531,7 @@ func TestActionRateLimitAndAudit(t *testing.T) {
 	decodeAct(t, e.act(t, actReq{card: "ha1", body: `{"target":"light.kitchen","action":"turn_on"}`}))
 	// An upstream failure and a refusal are logged too.
 	e.clk.add(time.Second)
-	e.ha.fail = 500
+	e.ha.set(func(h *fakeHA) { h.fail = 500 })
 	decodeAct(t, e.act(t, actReq{card: "ha1", body: `{"target":"switch.x","action":"toggle"}`}))
 	wantStatus(t, e.act(t, actReq{card: "ha1", body: `{"target":"lock.front_door","action":"turn_on"}`}), 403, "action_not_allowed")
 
