@@ -241,9 +241,11 @@ func TestValueCarryingTheSecretIsRefused(t *testing.T) {
 	for _, tt := range []struct {
 		name, secret, shown, want string
 	}{
-		{"plain", "k-12345", "key k-12345!", CodeInvalidValue},
+		{"plain", "k-123456", "key k-123456!", CodeInvalidValue},
 		{"escaped by JSON", `a<b>&"c\d`, `x a<b>&"c\d y`, CodeInvalidValue},
-		{"absent", "k-12345", "k-1234 5", ""},
+		{"absent", "k-123456", "k-12345 6", ""},
+		// Shorter secrets would match ordinary text and JSON keys.
+		{"too short to look for", "items", "items", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			src := secretMap{"c1": {Integration: "demo", Origin: conn.Origin, Value: tt.secret, Rev: "r"}}

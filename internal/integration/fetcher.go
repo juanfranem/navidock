@@ -394,11 +394,15 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec *Secre
 	return v, nil
 }
 
+// minEchoedSecret is the shortest secret looked for in values: a shorter one
+// would match ordinary text and JSON keys of every value.
+const minEchoedSecret = 8
+
 // carriesSecret reports whether a marshalled value contains secret, written
 // the way json.Marshal writes it inside a string.
 func carriesSecret(value []byte, secret string) bool {
 	quoted, err := json.Marshal(secret)
-	if err != nil || len(quoted) <= 2 {
+	if err != nil || len(secret) < minEchoedSecret {
 		return false
 	}
 	return bytes.Contains(value, quoted[1:len(quoted)-1])
