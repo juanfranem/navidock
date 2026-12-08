@@ -17,8 +17,10 @@ const (
 	maxActionBody = 1 << 10
 	// actionInterval is the least time between two actions on one card.
 	actionInterval = time.Second
-	// actionRefreshWait is how long an action waits for the card's new value.
-	actionRefreshWait = 3 * time.Second
+	// ActionRefreshWait is how long an action waits for the card's new value
+	// after integration.MaxActionDeadline at most (cmd/navidock checks both
+	// fit the HTTP server's WriteTimeout).
+	ActionRefreshWait = 3 * time.Second
 )
 
 // actionAccess decides who may act on a card (ADR 0043 Decision 3 step 4,
@@ -189,7 +191,7 @@ func (h *actionHandler) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	audit("ok")
-	ctx, cancel := context.WithTimeout(r.Context(), actionRefreshWait)
+	ctx, cancel := context.WithTimeout(r.Context(), ActionRefreshWait)
 	defer cancel()
 	res := actionResponse{OK: true}
 	if v, ok := h.fetcher.Refresh(reg, c.card).Wait(ctx); ok {

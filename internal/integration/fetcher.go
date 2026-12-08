@@ -28,6 +28,10 @@ const (
 	firstBackOff         = 5 * time.Minute
 	// actDeadline bounds one card action (ADR 0043 Decision 2).
 	actDeadline = 10 * time.Second
+	// MaxActionDeadline caps an actor's own action deadline (ActionDeadliner),
+	// the wait for a fetch slot included. With the route's refresh wait it
+	// must stay under the HTTP server's WriteTimeout (cmd/navidock tests it).
+	MaxActionDeadline = 45 * time.Second
 )
 
 // Result is what GET /api/values serves for one card.
@@ -140,9 +144,13 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 // address after a public one" rule keeps its state per client (ADR 0019
 // Q3 = B), and skipping certificate checks only when the card's connection
 // opted in (Q6 = A).
-func (f *Fetcher) clientFor(conn *Connection, sec *boundSecret) *http.Client {
+//
+// wait, when longer than the usual limits, is how long a request may wait
+// for its answer (a slow card action); 0 keeps the fetch limits.
+func (f *Fetcher) clientFor(conn *Connection, sec *boundSecret, wait time.Duration) *http.Client {
 	opts := outbound.Options{
 		Timeout:            phaseTimeout,
+		HeaderTimeout:      wait,
 		MaxRedirects:       maxRedirects,
 		InsecureTLS:        conn != nil && conn.InsecureTLS,
 		NoLocalAfterPublic: true,
@@ -161,7 +169,7 @@ func (f *Fetcher) clientFor(conn *Connection, sec *boundSecret) *http.Client {
 		base = secretTransport{base: base, secret: *sec}
 	}
 	client.Transport = userAgent{base: base, ua: f.userAgent}
-	client.Timeout = f.clientTimeout
+	client.Timeout = max(f.clientTimeout, wait)
 	follow := client.CheckRedirect
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if err := follow(req, via); err != nil {
@@ -401,7 +409,7 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec *Secre
 			v, err = Value{}, invalidValue("fetch panicked: %v", p)
 		}
 	}()
-	env, closeAll := f.env(card.Connection, sec)
+	env, closeAll := f.env(card.Connection, sec, 0)
 	defer closeAll()
 	v, err = impl.Fetch(ctx, card, env)
 	if err != nil {
@@ -418,11 +426,11 @@ func (f *Fetcher) fetch(spec CardSpec, impl Integration, card Card, sspec *Secre
 
 // env builds what one fetch or test gets: a client for conn with sec
 // injected, NewHTTP making more of the same, and a func closing them all.
-func (f *Fetcher) env(conn *Connection, sec *boundSecret) (Env, func()) {
-	clients := []*http.Client{f.clientFor(conn, sec)}
+func (f *Fetcher) env(conn *Connection, sec *boundSecret, wait time.Duration) (Env, func()) {
+	clients := []*http.Client{f.clientFor(conn, sec, wait)}
 	var mu sync.Mutex
 	newHTTP := func() *http.Client {
-		c := f.clientFor(conn, sec)
+		c := f.clientFor(conn, sec, wait)
 		mu.Lock()
 		defer mu.Unlock()
 		clients = append(clients, c)
@@ -587,7 +595,7 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 			info = errorInfo(invalidValue("test panicked: %v", p), f.now())
 		}
 	}()
-	env, closeAll := f.env(&conn, bound)
+	env, closeAll := f.env(&conn, bound, 0)
 	defer closeAll()
 	if err := tester.TestConnection(ctx, conn, env); err != nil {
 		return errorInfo(err, f.now())
@@ -636,6 +644,17 @@ func (f *Fetcher) Refresh(reg *Registry, card Card) Pending {
 	return Pending{cl}
 }
 
+// actionDeadline is how long one action of actor may run: its own
+// ActionDeadline, capped at MaxActionDeadline, or the fetcher's (10 s).
+func (f *Fetcher) actionDeadline(actor Actor) time.Duration {
+	if d, ok := actor.(ActionDeadliner); ok {
+		if v := d.ActionDeadline(); v > 0 {
+			return min(v, MaxActionDeadline)
+		}
+	}
+	return f.actDeadline
+}
+
 // noRedirect makes a client return a 3xx answer instead of following it.
 func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
@@ -650,20 +669,23 @@ func (f *Fetcher) Act(ctx context.Context, reg *Registry, card Card, actor Actor
 	if err != nil {
 		return errorInfo(err, f.now())
 	}
+	// The deadline covers the wait for a slot too, so an action never holds
+	// its request longer than the deadline.
+	deadline := f.actionDeadline(actor)
+	ctx, cancel := context.WithTimeout(ctx, deadline)
+	defer cancel()
 	select {
 	case f.sem <- struct{}{}:
 	case <-ctx.Done():
 		return errorInfo(ctx.Err(), f.now())
 	}
 	defer func() { <-f.sem }()
-	ctx, cancel := context.WithTimeout(ctx, f.actDeadline)
-	defer cancel()
 	defer func() {
 		if p := recover(); p != nil {
 			info = errorInfo(&Error{Code: CodeInvalidResponse, Err: fmt.Errorf("action panicked: %v", p)}, f.now())
 		}
 	}()
-	env, closeAll := f.env(card.Connection, sec)
+	env, closeAll := f.env(card.Connection, sec, deadline)
 	defer closeAll()
 	// A write follows no redirect: a 307/308 would resend the request, and
 	// its secret, elsewhere. The 3xx answer itself reaches the actor, which

@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"slices"
+	"time"
 )
 
 // The host action vocabulary (ADR 0043 Decision 1): the only action names
@@ -63,6 +64,13 @@ type Actor interface {
 	// All network access goes through env.HTTP (outbound rules, secret
 	// injected by the host). It returns *Error codes like Fetch.
 	Act(ctx context.Context, card Card, target, action string, env Env) error
+}
+
+// ActionDeadliner is implemented by an Actor whose upstream answers an
+// action only once it is done and may take longer than the 10 s default
+// (Unraid stopping a container, ADR 0043 M7d amendment). The host caps it.
+type ActionDeadliner interface {
+	ActionDeadline() time.Duration
 }
 
 // AllowedActions returns the actions targets offers for target, keeping
