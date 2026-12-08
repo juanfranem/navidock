@@ -262,3 +262,18 @@ func TestActThroughHost(t *testing.T) {
 		}
 	}
 }
+
+// The key help keeps the read-only command and names what actions need.
+func TestKeyHelpNamesActionPermissions(t *testing.T) {
+	for lang, words := range map[string][]string{
+		"en": {"DOCKER:UPDATE_ANY", "VMS:UPDATE_ANY", "signed-in", "login is on"},
+		"es": {"DOCKER:UPDATE_ANY", "VMS:UPDATE_ANY", "sesión iniciada", "inicio de sesión"},
+	} {
+		help := New().Manifest().I18n[lang]["keyHelp"]
+		for _, w := range append(words, keyCommand) {
+			if !strings.Contains(help, w) {
+				t.Errorf("%s keyHelp lacks %q", lang, w)
+			}
+		}
+	}
+}
