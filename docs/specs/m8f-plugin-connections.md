@@ -44,3 +44,4 @@ Go table tests over handcrafted manifests and `httptest` upstreams (no network);
 
 ## Risks / open questions
 - Resolved: [#75](https://github.com/juanfranem/navidock/issues/75) answered "B, plus the warning on updates from D" (ADR 0023 amendment). Secrets saved before the source binding are not migrated: plugins must get the key typed again.
+- Open: [#90](https://github.com/juanfranem/navidock/issues/90) — whether requests with the key must stay under the typed URL's path and how the preview states the key's power (security review of PR #74).
