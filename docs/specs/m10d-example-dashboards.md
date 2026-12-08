@@ -8,8 +8,8 @@ A new user can import a ready-made board (media, home, server) and only fill in 
 - Out (explicitly deferred): a gallery inside the app; one-click import from a URL (a security decision); examples for integrations added after this milestone.
 
 ## Acceptance criteria
-- [ ] AC1: each example is a config document at `config.CurrentVersion` that passes `config.ValidateWith` with the built-in registry (Go test over the folder), so a schema bump that forgets them fails CI.
-- [ ] AC2: no example holds a secret or a real host: connection URLs use `http://<service>.example.lan`-style placeholders, and a test refuses any other host.
+- [x] AC1: each example is a config document at `config.CurrentVersion` that passes `config.ValidateWith` with the built-in registry (Go test over the folder), so a schema bump that forgets them fails CI.
+- [x] AC2: no example holds a secret or a real host: connection URLs use `http://<service>.example.lan`-style placeholders, and a test refuses any other host.
 - [ ] AC3: importing an example through the UI shows its board with cards in the missing-secret or unreachable state and no error dialog (Playwright imports one file; the others are covered by AC1).
 - [ ] AC4: `make screenshots` writes `docs/images/examples/<name>.png` for each example with canned values; the docs image checks pass.
 - [ ] AC5: `docs/user/examples.md` has per example: the screenshot, what is on it, a download link (full GitHub raw URL) and the steps (import, open Connections, fill in address and key). Linked from `docs/user/README.md` and the site nav.

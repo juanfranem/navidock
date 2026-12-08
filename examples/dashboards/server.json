@@ -1,0 +1,218 @@
+{
+  "version": 11,
+  "connections": [
+    {
+      "id": "kTower",
+      "integration": "unraid",
+      "name": "Tower",
+      "options": {
+        "url": "http://tower.example.lan"
+      }
+    }
+  ],
+  "boards": [
+    {
+      "id": "bServer",
+      "slug": "server",
+      "title": "Server",
+      "sections": [
+        {
+          "id": "sClock",
+          "title": "Now",
+          "span": 1,
+          "cards": [
+            {
+              "id": "tClock",
+              "type": "clock",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "hour": "24",
+                "label": "Server"
+              }
+            },
+            {
+              "id": "tNote",
+              "type": "note",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "title": "Maintenance",
+                "text": "Parity check: first Sunday of the month.\nBack up the flash drive before every upgrade."
+              }
+            }
+          ]
+        },
+        {
+          "id": "sArray",
+          "title": "Array",
+          "span": 1,
+          "cards": [
+            {
+              "id": "aArray",
+              "type": "unraid.array",
+              "w": 4,
+              "h": 4,
+              "options": {
+                "connection": "kTower"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sDocker",
+          "title": "Containers",
+          "span": 1,
+          "cards": [
+            {
+              "id": "dDocker",
+              "type": "unraid.docker",
+              "w": 4,
+              "h": 4,
+              "options": {
+                "connection": "kTower"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sVms",
+          "title": "Virtual machines",
+          "span": 1,
+          "cards": [
+            {
+              "id": "vVms",
+              "type": "unraid.vms",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kTower"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sServices",
+          "title": "Services",
+          "span": 4,
+          "cards": [
+            {
+              "id": "sTower",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Unraid",
+                "url": "http://tower.example.lan",
+                "icon": "🗄️",
+                "status": true
+              }
+            },
+            {
+              "id": "sRouter",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Router",
+                "url": "http://router.example.lan",
+                "icon": "📶",
+                "status": true
+              }
+            },
+            {
+              "id": "sPihole",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Pi-hole",
+                "url": "http://pihole.example.lan/admin",
+                "icon": "🛡️",
+                "status": true
+              }
+            },
+            {
+              "id": "sProxy",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Reverse proxy",
+                "url": "http://proxy.example.lan:81",
+                "icon": "🔀",
+                "status": true
+              }
+            },
+            {
+              "id": "sGrafana",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Grafana",
+                "url": "http://grafana.example.lan:3000",
+                "icon": "📈",
+                "status": true
+              }
+            },
+            {
+              "id": "sBackups",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Backups",
+                "url": "http://backups.example.lan",
+                "icon": "💾",
+                "status": true
+              }
+            },
+            {
+              "id": "sUps",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "UPS",
+                "url": "http://ups.example.lan",
+                "icon": "🔋",
+                "status": true
+              }
+            },
+            {
+              "id": "sSwitch",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Switch",
+                "url": "http://switch.example.lan",
+                "icon": "🔌",
+                "status": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "sNews",
+          "title": "Release news",
+          "span": 2,
+          "cards": [
+            {
+              "id": "nFeed",
+              "type": "news.feed",
+              "w": 4,
+              "h": 4,
+              "options": {
+                "sources": [
+                  "https://news.example.com/unraid/feed.xml"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
