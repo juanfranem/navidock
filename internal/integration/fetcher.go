@@ -630,6 +630,9 @@ func (f *Fetcher) Refresh(reg *Registry, card Card) Pending {
 	return Pending{cl}
 }
 
+// noRedirect makes a client return a 3xx answer instead of following it.
+func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
 // Act runs actor's action on target of card with the rules of a fetch
 // (ADR 0043 Decision 2): the shared semaphore, the action deadline, the
 // outbound client of the card's connection and its secret, bound and
@@ -656,6 +659,16 @@ func (f *Fetcher) Act(ctx context.Context, reg *Registry, card Card, actor Actor
 	}()
 	env, closeAll := f.env(card.Connection, sec)
 	defer closeAll()
+	// A write follows no redirect: a 307/308 would resend the request, and
+	// its secret, elsewhere. The 3xx answer itself reaches the actor, which
+	// reports it as upstream_status (ADR 0043 amendment).
+	env.HTTP.CheckRedirect = noRedirect
+	newHTTP := env.NewHTTP
+	env.NewHTTP = func() *http.Client {
+		c := newHTTP()
+		c.CheckRedirect = noRedirect
+		return c
+	}
 	if err := actor.Act(ctx, card, target, action, env); err != nil {
 		return errorInfo(err, f.now())
 	}

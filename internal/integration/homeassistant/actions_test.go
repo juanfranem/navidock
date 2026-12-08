@@ -209,3 +209,30 @@ func TestActTimeout(t *testing.T) {
 		t.Fatalf("slow action = %+v, want upstream_timeout", info)
 	}
 }
+
+func TestActFollowsNoRedirect(t *testing.T) {
+	for _, status := range []int{http.StatusMovedPermanently, http.StatusFound, http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+		var mu sync.Mutex
+		var paths []string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mu.Lock()
+			paths = append(paths, r.Method+" "+r.URL.Path)
+			mu.Unlock()
+			if r.URL.Path == "/elsewhere" {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			http.Redirect(w, r, "/elsewhere", status)
+		}))
+		info := actThroughHost(t, card(t, srv.URL, "light.kitchen"), "light.kitchen", "turn_off")
+		srv.Close()
+		if info == nil || info.Code != integration.CodeUpstreamStatus || info.Status != status {
+			t.Errorf("%d: Act = %+v, want upstream_status %d", status, info, status)
+		}
+		mu.Lock()
+		if len(paths) != 1 || paths[0] != "POST /api/services/light/turn_off" {
+			t.Errorf("%d: requests %v, want only the service call", status, paths)
+		}
+		mu.Unlock()
+	}
+}
