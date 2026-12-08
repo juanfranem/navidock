@@ -42,7 +42,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M6b | Home: Home Assistant toggles & actions 🔒 | M6a | done |
 | M6c | Home: Frigate connection & events 🔒 | M6a | done |
 | M6d | Home: camera snapshots 🔒 | M6c | done |
-| M6e | Home: live camera view 🔒 | M6d | todo |
+| M6e | Home: live camera view 🔒 | M6d | doing |
 | M7a | YouTube: latest videos from channels (no key) | M4e | done |
 | M7b | Unraid: connection, status view & array card 🔒 | M4d3 | done |
 | M7c | Unraid: Docker containers & VMs (read-only) 🔒 | M7b | done |
