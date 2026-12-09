@@ -317,6 +317,13 @@ func TestMergesBothServers(t *testing.T) {
 	if s := res.Value.Stat; s == nil || s.Value != "21.1" || s.Unit != "%" || s.Label != "" {
 		t.Fatalf("stat %+v", s)
 	}
+	checked, err := integration.CheckValueWith("list", true, *res.Value, New().Manifest().I18n["en"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(checked.Data) != string(res.Value.Data) || fmt.Sprint(*checked.Stat) != fmt.Sprint(*res.Value.Stat) {
+		t.Fatalf("CheckValue changed the value: %s vs %s", checked.Data, res.Value.Data)
+	}
 }
 
 func TestEachServerSeesOnlyItsOwnCredential(t *testing.T) {

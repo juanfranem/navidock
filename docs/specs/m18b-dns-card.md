@@ -7,7 +7,7 @@ A user who has a Pi-hole and/or an AdGuard Home connection adds one **DNS** card
 
 ## Scope
 - In:
-  - `pihole` and `adguard` export `Read(ctx, conn, env) (dnsstats.Snapshot, error)` (new helper `internal/integration/dnsstats`: `Snapshot{Queries, Blocked int64; Share float64}`), built on the requests their summary cards already send. Their own cards do not change.
+  - `pihole` and `adguard` export `Read(ctx, conn, env) (dnsstats.Snapshot, error)` (new helper `internal/integration/dnsstats`: `Snapshot{Queries, Blocked int64; Share float64; URL string}`), built on the requests their summary cards already send. Their own cards do not change.
   - New built-in integration `dns` (package `internal/integration/dnssummary`) with the card `dns.summary`, registered in `builtin.All()`, category `network`.
   - User docs (integration page, catalog tile, `cards.md` gallery, menu entry, screenshot), en + es texts, one Playwright test.
 - Out (explicitly deferred): two servers of one product on one card (add a second card, ADR 0060); the 24-hour chart and the blocking toggle; per-client or per-domain data.

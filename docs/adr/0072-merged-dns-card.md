@@ -9,4 +9,8 @@ Status: accepted. [ADR 0071](0071-merged-downloads-card.md) applies unchanged (n
 
 ## Consequences
 - No contract, security-model or schema change. Pi-hole's session, sign-in budget and AdGuard's Basic header stay in the host and are shared per connection with the single cards, so the merged card adds no sign-in.
-- A `Read` per source returns `dnsstats.Snapshot{Queries, Blocked, Share}`; the source's own summary card keeps its own parser and is unchanged.
+- A `Read` per source returns `dnsstats.Snapshot{Queries, Blocked, Share, URL}`; the source's own summary card keeps its own parser and is unchanged.
+
+## Security notes
+- Server rows carry each server's admin URL, which guests also see. The existing `pihole.summary` and `adguard.summary` cards do the same; nothing changes here.
+- A partial result is cached as a success (1 min TTL), so a failing Pi-hole is retried every minute instead of on the 5-min error back-off. This cannot lock anyone out: a refused password closes the host's sign-in gate until the secret changes.

@@ -63,9 +63,10 @@ func (Summary) Manifest() integration.Manifest {
 	for _, s := range sources {
 		en[s.key], es[s.key] = s.name+" server", "Servidor "+s.name
 		en[s.key+"Down"], es[s.key+"Down"] = s.name+" did not answer", s.name+" no responde"
+		en[s.key+"Auth"] = s.authText
 	}
-	en["piholeAuth"], es["piholeAuth"] = "Pi-hole: check the password", "Pi-hole: revisa la contraseña"
-	en["adguardAuth"], es["adguardAuth"] = "AdGuard Home: check the user and password", "AdGuard Home: revisa el usuario y la contraseña"
+	es["piholeAuth"] = "Pi-hole: revisa la contraseña"
+	es["adguardAuth"] = "AdGuard Home: revisa el usuario y la contraseña"
 	return integration.Manifest{
 		ID: "dns", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryNetwork,
 		// Both sources are public: the rows hold counts only (ADR 0072).

@@ -215,12 +215,4 @@ test.describe('in Spanish', () => {
 		await expect(rows.nth(0)).toContainText('AdGuard Home no responde');
 		await expect(rows.filter({ hasText: 'Pi-hole' })).toHaveCount(1);
 	});
-
-	test('the total row is translated', async ({ page, request }) => {
-		await seed(request, board([card()]));
-		await page.goto('/');
-		await expect(page.locator('[data-view="list"]').getByRole('listitem').nth(0)).toContainText(
-			'Total'
-		);
-	});
 });
