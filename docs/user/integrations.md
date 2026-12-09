@@ -219,6 +219,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see them
 
+-   **[DNS (Pi-hole, AdGuard Home)](integrations/dns.md)**
+
+    ---
+
+    The queries and the share blocked of your Pi-hole and AdGuard Home added up, with one row per server.
+
+    ![The dns.summary card](../images/cards/dns.summary.png)
+
+    `dns.summary`
+
+    Guests: see it
+
 -   **[Speedtest Tracker](integrations/speedtest.md)**
 
     ---
@@ -453,6 +465,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: must sign in
 
+-   **[Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant)](integrations/agenda.md)**
+
+    ---
+
+    What is coming up in one list: your iCal calendar, Sonarr, Radarr and Lidarr releases, and Home Assistant calendars.
+
+    ![The agenda.events card](../images/cards/agenda.events.png)
+
+    `agenda.events`
+
+    Guests: must sign in
+
 </div>
 
 <!-- markdownlint-enable MD030 MD033 -->
@@ -514,6 +538,10 @@ The `openmeteo.forecast` card, no connection and no key: see [Open-Meteo forecas
 ## Calendar
 
 The `calendar.events` card, with a "Calendar (iCal address)" connection whose private address is a secret: see [Calendar (Upcoming events)](integrations/calendar.md).
+
+## Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant)
+
+The `agenda.events` card, which uses the Calendar, Sonarr, Radarr, Lidarr and Home Assistant connections you already made: see [Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant)](integrations/agenda.md).
 
 ## Home Assistant entities
 
@@ -617,6 +645,10 @@ The `pihole.summary`, `pihole.blocked` and `pihole.activity` cards, with a "Pi-h
 ## AdGuard Home
 
 The `adguard.summary`, `adguard.blocked` and `adguard.activity` cards, with an "AdGuard Home server" connection that sends a user name and password as HTTP Basic: see [AdGuard Home](integrations/adguard.md).
+
+## DNS (Pi-hole, AdGuard Home)
+
+The `dns.summary` card, which uses the Pi-hole and AdGuard Home connections you already made: see [DNS (Pi-hole, AdGuard Home)](integrations/dns.md).
 
 ## Uptime Kuma
 

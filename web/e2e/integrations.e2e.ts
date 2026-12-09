@@ -12,6 +12,7 @@ const catalog = {
 	integrations: [
 		{
 			id: 'demo',
+			category: 'info',
 			version: '1.0.0',
 			contract: 1,
 			cards: [
@@ -353,6 +354,38 @@ test.describe('editing', () => {
 			'Cancel'
 		]);
 		await picker.getByRole('button', { name: /Link/ }).click();
+		await expect(page.getByRole('dialog', { name: 'New card' })).toBeVisible();
+	});
+
+	test('the picker groups by category and searches (M16c)', async ({ page }) => {
+		const plugin = {
+			id: 'extra',
+			version: '1',
+			contract: 1,
+			cards: [{ ...catalog.integrations[0].cards[0], type: 'extra.tool', labelKey: 'tool' }],
+			i18n: { en: { tool: 'Gadget' } }
+		};
+		await mock(page, {
+			catalog: { contract: 1, integrations: [catalog.integrations[0], plugin] }
+		});
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		await expect(picker.getByRole('heading', { level: 3 })).toHaveText([
+			'News, weather and calendars',
+			'Other'
+		]);
+		const search = picker.getByRole('searchbox', { name: 'Search card types' });
+		await expect(search).toBeFocused();
+		await search.fill('  gAdGeT ');
+		await expect(picker.getByRole('heading', { level: 3 })).toHaveText(['Other']);
+		await expect(picker.getByRole('button', { name: /Link/ })).toHaveCount(0);
+		await search.fill('nothing like this');
+		await expect(picker.getByText('No card matches')).toBeVisible();
+		await search.fill('');
+		await expect(picker.getByRole('button', { name: /Link/ })).toBeVisible();
+		await search.fill('weather');
+		await picker.getByRole('button', { name: 'Weather' }).click();
 		await expect(page.getByRole('dialog', { name: 'New card' })).toBeVisible();
 	});
 

@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/dnsstats"
 )
 
 const maxBodyBytes = 1 << 20
@@ -221,6 +222,32 @@ func (AdGuard) Fetch(ctx context.Context, card integration.Card, env integration
 		return activityValue(s, o.Series, now())
 	}
 	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown card type " + card.Type)}
+}
+
+// Read is today's totals of the server of conn, read with the same request as
+// adguard.summary, through env.HTTP (the host's client with its Basic header).
+// The merged DNS card calls it (M18b, ADR 0072). A missing or unusable number
+// of queries or blocked is invalid_response.
+func Read(ctx context.Context, conn *integration.Connection, env integration.Env) (dnsstats.Snapshot, error) {
+	base, err := baseURL(conn)
+	if err != nil {
+		return dnsstats.Snapshot{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	body, err := get(ctx, env, base, "stats")
+	if err != nil {
+		return dnsstats.Snapshot{}, err
+	}
+	s, err := parseStats(body)
+	if err != nil {
+		return dnsstats.Snapshot{}, err
+	}
+	q, okQ := count(s.Queries)
+	b, okB := count(s.Blocked)
+	if !okQ || !okB {
+		return dnsstats.Snapshot{}, invalid(errors.New("statistics without usable queries or blocked"))
+	}
+	share, _ := share(s)
+	return dnsstats.Snapshot{Queries: q, Blocked: b, Share: share, URL: base.String() + "/#"}, nil
 }
 
 // TestConnection implements integration.ConnectionTester: GET /control/status,

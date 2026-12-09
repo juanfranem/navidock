@@ -132,6 +132,8 @@ export interface Manifest {
 	/** Texts by locale, then key. */
 	i18n: Record<string, Record<string, string>>;
 	connection?: ConnectionSpec;
+	/** Built-ins only (ADR 0070): groups the card picker. */
+	category?: string;
 }
 
 /** The contract version this UI understands (ADR 0014). */
@@ -258,6 +260,7 @@ function parseManifest(v: unknown): Manifest | null {
 		i18n
 	};
 	if (connection) m.connection = connection;
+	if (isString(v.category) && v.category !== '') m.category = v.category;
 	return m;
 }
 

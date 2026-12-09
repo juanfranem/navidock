@@ -12,12 +12,12 @@ func TestBuiltinCategories(t *testing.T) {
 		integration.CategoryMedia:      {"jellyfin", "plex", "tautulli", "seerr"},
 		integration.CategoryArr:        {"sonarr", "radarr", "lidarr", "arr", "prowlarr", "bazarr"},
 		integration.CategoryDownloads:  {"qbittorrent", "transmission", "sabnzbd", "downloads"},
-		integration.CategoryNetwork:    {"pihole", "adguard", "speedtest"},
+		integration.CategoryNetwork:    {"pihole", "adguard", "speedtest", "dns"},
 		integration.CategoryServer:     {"unraid", "proxmox", "portainer", "docker"},
 		integration.CategoryMonitoring: {"uptimekuma", "glances"},
 		integration.CategoryHome:       {"homeassistant", "frigate"},
 		integration.CategoryApps:       {"immich", "paperless", "nextcloud"},
-		integration.CategoryInfo:       {"news", "youtube", "aemet", "openmeteo", "calendar"},
+		integration.CategoryInfo:       {"news", "youtube", "aemet", "openmeteo", "calendar", "agenda"},
 	}
 	want := map[string]integration.Category{}
 	for c, ids := range groups {

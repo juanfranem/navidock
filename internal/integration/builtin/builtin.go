@@ -5,9 +5,11 @@ import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/adguard"
 	"github.com/juanfranem/navidock/internal/integration/aemet"
+	"github.com/juanfranem/navidock/internal/integration/agenda"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
 	"github.com/juanfranem/navidock/internal/integration/calendar"
+	"github.com/juanfranem/navidock/internal/integration/dnssummary"
 	"github.com/juanfranem/navidock/internal/integration/docker"
 	"github.com/juanfranem/navidock/internal/integration/downloadqueue"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
@@ -53,8 +55,8 @@ func All() []integration.Integration {
 		transmission.New(), sabnzbd.New(), downloadqueue.New(),
 		pihole.New(),
 		docker.New(),
-		adguard.New(),
+		adguard.New(), dnssummary.New(),
 		uptimekuma.New(), glances.New(),
-		calendar.New(),
+		calendar.New(), agenda.New(),
 	}
 }

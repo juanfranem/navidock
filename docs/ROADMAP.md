@@ -100,15 +100,15 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |
 | M16a | Docs: integration catalog page (categories, card pictures, filter) | M10c | done |
 | M16b | Docs: one header template for every integration page | M16a | done |
-| M16c | Add-card picker grouped by category, with search (UI) | M16a | todo |
+| M16c | Add-card picker grouped by category, with search (UI) | M16a | done |
 | M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | done |
 | M17b | Actions: pause/resume downloads 🔒 | M17a | todo |
 | M17c | Actions: pause DNS blocking for a while 🔒 | M17a | todo |
 | M17d | Actions: approve/decline Seerr requests 🔒 | M17a | todo |
 | M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | todo |
 | M18a | Cards across services: one downloads card 🏛 | M12c | done |
-| M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | todo |
-| M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | todo |
+| M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | done |
+| M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | done ([spec](specs/m18c-merged-calendar.md)) |
 | M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a | todo |
 | M19a | New integrations: Emby, Navidrome, Audiobookshelf | M14d | todo |
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | todo |
@@ -278,7 +278,7 @@ Compared on 2026-12-09 with [Homarr](https://github.com/homarr-labs/homarr) (~95
 ### M16 — Docs: integrations the Homarr way, with our cards
 - **M16a — Integration catalog page** ([spec](specs/m16a-integration-catalog.md), [ADR 0070](adr/0070-integration-categories.md)): `docs/user/integrations.md` becomes a filterable grid grouped by category (Media, Media management, Downloads, Network, Servers and containers, Monitoring, Smart home and cameras, Apps, News/weather/calendars). Each tile: name, one line, a picture of its card (from `docs/images/cards/`), its card types and what guests see; a text filter. The category is a field of each built-in integration (one source for docs and UI). The menu is grouped the same way. A docs test fails when an integration has no category or tile. **Logos deferred:** no logo files until their source and licence are chosen (nothing may load from another site).
 - **M16b — Page header template**: every integration page starts the same: category line (logo deferred, ADR 0070), one paragraph, then **Cards** (thumbnail, one line, link to the gallery and to its options), then the existing Connect / Key permissions / Options / Refresh / What guests see. A shared "Before you connect" block (reachable address, least-privilege key, Connections, Test) replaces the repeated text. A docs test checks every page has the header and lists exactly its card types. Spec: [m16b-integration-page-header](specs/m16b-integration-page-header.md).
-- **M16c — Add-card picker by category**: **+ Add card** groups card types by the same categories, with a search box and the integration logo; i18n `en`/`es`.
+- **M16c — Add-card picker by category** ([spec](specs/m16c-add-card-picker.md)): **+ Add card** groups card types by the same categories, with a search box and the integration logo; i18n `en`/`es`.
 
 ### M17 — Actions 🔒🏛
 Today only Home Assistant and Unraid have buttons. Write actions open a new reach on the user's services, so the rules were asked first and answered by the maintainer in [#157](https://github.com/juanfranem/navidock/issues/157) (A A A B A, [ADR 0073](adr/0073-action-permissions.md)):
@@ -291,7 +291,7 @@ Then one milestone per family, reusing the action contract of M6b/M7d, all with 
 ### M18 — Cards across services
 Homarr's widgets read any service of a kind. We already merge several connections in `arr.upcoming` (ADR 0060); extend that.
 - **M18a 🏛** one `downloads` card over any mix of qBittorrent, Transmission, SABnzbd (and M19b ones): merged queue and total speed; the architect decides whether a "kind" (e.g. `download-client`) becomes part of the integration contract so plugins can join it. Spec: [m18a-downloads-card.md](specs/m18a-downloads-card.md); decided in [ADR 0071](adr/0071-merged-downloads-card.md) (no kind: the card lists the built-ins it accepts, ADR 0060 as is).
-- **M18b** one DNS card summing several Pi-hole and AdGuard servers; **M18c** one calendar with iCal events, \*arr releases and Home Assistant calendars; **M18d** one "now playing" over Jellyfin, Plex and Emby.
+- **M18b** one DNS card summing a Pi-hole and an AdGuard Home server. Spec: [m18b-dns-card.md](specs/m18b-dns-card.md); [ADR 0072](adr/0072-merged-dns-card.md) (ADR 0071 applies); **M18c** one calendar with iCal events, \*arr releases and Home Assistant calendars; **M18d** one "now playing" over Jellyfin, Plex and Emby.
 
 ### M19 — New integrations
 Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows the `new-integration` skill, read-only first.

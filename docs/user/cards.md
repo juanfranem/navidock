@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity)
+- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
 
 ## Card styles
 
@@ -623,6 +623,24 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `timeZone` | A time zone name such as `Europe/Madrid`; empty uses the server's time zone | the server's |
 | `hideName` | Leave the connection's name out of the place of each event (it is shown when more than one calendar is chosen) | off |
 
+## `agenda.events`
+
+![The Agenda card: a dentist visit, a new episode, a film release and a bin day from four sources in one list, each row saying where it comes from](../images/cards/agenda.events.png)
+
+**Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant).** What is coming up in the next days from the sources you choose, merged and soonest first; each row starts its second line with where it comes from. If one source does not answer, its row at the top says so and the others are still shown. Only signed-in users see it. Setup: [Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant)](integrations/agenda.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `calendar` | Your Calendar (iCal address) connection, or "Not used" | not used |
+| `sonarr` | The Sonarr server, or "Not used" | not used |
+| `radarr` | The Radarr server, or "Not used" | not used |
+| `lidarr` | The Lidarr server, or "Not used" | not used |
+| `homeassistant` | The Home Assistant, or "Not used" | not used |
+| `haCalendars` | The Home Assistant calendar entity ids, up to 10 (needed with `homeassistant`) | none |
+| `days` | How many days ahead to look, 1 to 30 | 7 |
+| `limit` | How many items to show, 1 to 50 | 10 |
+| `timeZone` | A time zone name such as `Europe/Madrid`; empty uses the server's time zone | the server's |
+
 ## `frigate.events`
 
 ![The Frigate events card: the latest detections, each with a small picture, what was seen, the camera and when](../images/cards/frigate.events.png)
@@ -973,3 +991,16 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | The AdGuard Home server | required |
 | `series` | Which lines: queries and blocked, queries only, or blocked only | both |
+
+## `dns.summary`
+
+![The DNS card: the share blocked of a Pi-hole and an AdGuard Home server added up, with a total row and one row per server](../images/cards/dns.summary.png)
+
+**DNS (Pi-hole, AdGuard Home).** Today's DNS queries and blocked queries of your Pi-hole and your AdGuard Home added up: the number is the share blocked, with a "Total" row and one row per server (queries · blocked · share blocked). If one server does not answer, its row at the top says so and the other is still shown. Setup: [DNS (Pi-hole, AdGuard Home)](integrations/dns.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `pihole` | The Pi-hole server to read, or "Not used" | not used |
+| `adguard` | The AdGuard Home server to read, or "Not used" | not used |
+
+At least one of the two must be chosen.
