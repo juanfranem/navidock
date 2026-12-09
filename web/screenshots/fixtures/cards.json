@@ -380,6 +380,69 @@
 			}
 		}
 	},
+	"audiobookshelf.latest": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Road",
+							"source": "Ada Example",
+							"time": "@now-5h",
+							"url": "http://books.home.lan:13378/item/li_a1"
+						},
+						{
+							"title": "Salt and Iron",
+							"source": "Ben Sample",
+							"time": "@now-1d",
+							"url": "http://books.home.lan:13378/item/li_a2"
+						},
+						{
+							"title": "Tiny Radio",
+							"source": "Radio Example",
+							"time": "@now-3d",
+							"url": "http://books.home.lan:13378/item/li_a3"
+						}
+					]
+				}
+			}
+		}
+	},
+	"audiobookshelf.libraries": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "label": "Audiobooks", "value": 214 },
+						{ "label": "Podcasts", "value": 18 }
+					]
+				}
+			}
+		}
+	},
+	"audiobookshelf.in-progress": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "title": "The Lantern Road", "subtitle": "Ada Example", "progress": 42 },
+						{
+							"title": "Tiny Radio",
+							"subtitle": "Radio Example",
+							"summary": "Episode 12: Static",
+							"progress": 90
+						}
+					]
+				}
+			}
+		}
+	},
 	"tautulli.activity": {
 		"h": 3,
 		"options": { "connection": "conn" },

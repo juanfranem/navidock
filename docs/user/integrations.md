@@ -33,6 +33,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see them
 
+-   **[Audiobookshelf](integrations/audiobookshelf.md)**
+
+    ---
+
+    What was added lately, how big your libraries are and what you are listening to on your Audiobookshelf server.
+
+    ![The audiobookshelf.latest card](../images/cards/audiobookshelf.latest.png)
+
+    `audiobookshelf.latest` · `audiobookshelf.libraries` · `audiobookshelf.in-progress`
+
+    Guests: see recently added and libraries; must sign in for listening
+
 -   **[Plex](integrations/plex.md)**
 
     ---
@@ -576,6 +588,10 @@ The `qbittorrent.torrents` card, with a "qBittorrent server" connection that sig
 ## Emby
 
 The `emby.latest`, `emby.now-playing` and `emby.libraries` cards, with an "Emby server" connection: see [Emby](integrations/emby.md).
+
+## Audiobookshelf
+
+The `audiobookshelf.latest`, `audiobookshelf.libraries` and `audiobookshelf.in-progress` cards, with an "Audiobookshelf server" connection and an API token: see [Audiobookshelf](integrations/audiobookshelf.md).
 
 ## Plex
 

@@ -1,0 +1,11 @@
+{
+  "results": [
+    {"id": "li_book_a", "addedAt": 1700000300000, "mediaType": "book",
+     "media": {"metadata": {"title": "The Lantern Road", "authorName": "Ada Example"}, "duration": 36000}},
+    {"id": "li_book_b", "addedAt": 1700000100000, "mediaType": "book",
+     "media": {"metadata": {"title": "Salt and Iron", "authorName": ""}, "duration": 7200}},
+    {"id": "li_book_c", "addedAt": 1700000050000, "mediaType": "book",
+     "media": {"metadata": {"title": "  "}}}
+  ],
+  "total": 42, "limit": 10, "page": 0
+}
