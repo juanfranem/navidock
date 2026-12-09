@@ -160,6 +160,10 @@ type CardSpec struct {
 	View     string  `json:"view"` // "list" | "forecast" (ADR 0017) | "progress" (ADR 0024) | "status" (ADR 0042) | "counts" (ADR 0024) | "entities" (ADR 0031) | "image" (ADR 0047) | "gauge" | "chart" (ADR 0059)
 	// Stat means values carry a stat summary, so the "stat" variant is allowed.
 	Stat bool `json:"stat"`
+	// RemoteImages lets `list` items carry an https image URL that viewers'
+	// browsers load while "Load icons from other sites" is on (ADR 0067).
+	// Built-in card types only: plugin manifests are refused it.
+	RemoteImages bool `json:"remoteImages,omitempty"`
 	// Private makes this card type signed-in only inside an integration that
 	// is public (ADR 0065); built-ins only. See PrivateCard.
 	Private bool `json:"private,omitempty"`

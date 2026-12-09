@@ -247,7 +247,9 @@ func Parse(data []byte, expect Expect) (Package, error) {
 //   - a field's import: the YouTube subscriptions import of a built-in;
 //   - a field's search: the municipality search of a built-in (M13c);
 //   - a field's integration: a card using another integration's connection
-//     (ADR 0060 Decision 7).
+//     (ADR 0060 Decision 7);
+//   - a card's remoteImages: pictures loaded from other sites by viewers'
+//     browsers are for the built-in card types reviewed with them (ADR 0067);
 //   - connection.secret in "basic" or "session", userField and session: the
 //     host-side sign-in with a password (ADR 0062 Decision 7).
 func builtinsOnly(m integration.Manifest) []Problem {
@@ -284,6 +286,9 @@ func builtinsOnly(m integration.Manifest) []Problem {
 		}
 	}
 	for i, c := range m.Cards {
+		if c.RemoteImages {
+			add(fmt.Sprintf("manifest.cards[%d].remoteImages", i))
+		}
 		if c.Private {
 			add(fmt.Sprintf("manifest.cards[%d].private", i))
 		}

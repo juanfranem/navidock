@@ -65,6 +65,11 @@ export interface CardSpec {
 	view: View;
 	/** Whether the card may use the `stat` variant. */
 	stat: boolean;
+	/**
+	 * Whether `list` items may carry an https image loaded from another site
+	 * (ADR 0067); only some built-in card types (news).
+	 */
+	remoteImages?: boolean;
 	/** Only signed-in users see cards of this type (ADR 0065). */
 	private?: boolean;
 	ttlSec: number;
@@ -199,6 +204,7 @@ function parseCard(v: unknown): CardSpec | null {
 		fields: fields as Field[],
 		view: v.view as View,
 		stat: v.stat === true,
+		...(v.remoteImages === true ? { remoteImages: true } : {}),
 		...(v.private === true ? { private: true } : {}),
 		ttlSec: num(v.ttlSec, 600),
 		w: num(v.w, 1),

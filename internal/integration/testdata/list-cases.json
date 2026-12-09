@@ -229,4 +229,40 @@
     "want": null,
     "read": [{"title": "A"}]
   }
+  ,
+  {
+    "name": "remote images: an https image of a card type with the flag is kept",
+    "remoteImages": true,
+    "data": {"items": [{"title": "A", "image": "https://img.example.com/a.jpg?w=96"}, {"title": "B", "image": "https://img.example.com:443/b.png"}]},
+    "want": {"items": [{"title": "A", "image": "https://img.example.com/a.jpg?w=96"}, {"title": "B", "image": "https://img.example.com:443/b.png"}]}
+  },
+  {
+    "name": "remote images: without the flag the same images are dropped",
+    "data": {"items": [{"title": "A", "image": "https://img.example.com/a.jpg?w=96"}]},
+    "want": {"items": [{"title": "A"}]}
+  },
+  {
+    "name": "remote images: http, IP addresses, localhost and other ports are dropped even with the flag",
+    "remoteImages": true,
+    "data": {"items": [{"title": "A", "image": "http://img.example.com/a.jpg"}, {"title": "B", "image": "https://203.0.113.7/a.jpg"}, {"title": "C", "image": "https://[::1]/a.jpg"}, {"title": "D", "image": "https://localhost/a.jpg"}, {"title": "E", "image": "https://foo.localhost/a.jpg"}, {"title": "F", "image": "https://img.example.com:8443/a.jpg"}, {"title": "G", "image": "https://nas/a.jpg"}, {"title": "H", "image": "https://127.1/a.jpg"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}, {"title": "E"}, {"title": "F"}, {"title": "G"}, {"title": "H"}]}
+  },
+  {
+    "name": "remote images: special-use suffixes (.local .lan .internal .home.arpa .test .invalid .example .localdomain) are dropped even with the flag",
+    "remoteImages": true,
+    "data": {"items": [{"title": "A", "image": "https://nas.local/a.jpg"}, {"title": "B", "image": "https://nas.lan/a.jpg"}, {"title": "C", "image": "https://img.corp.internal/a.jpg"}, {"title": "D", "image": "https://nas.home.arpa/a.jpg"}, {"title": "E", "image": "https://img.foo.test/a.jpg"}, {"title": "F", "image": "https://img.invalid/a.jpg"}, {"title": "G", "image": "https://img.foo.example/a.jpg"}, {"title": "H", "image": "https://nas.localdomain/a.jpg"}, {"title": "I", "image": "https://NAS.LAN/a.jpg"}, {"title": "J", "image": "https://img.mylan.com/a.jpg"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}, {"title": "E"}, {"title": "F"}, {"title": "G"}, {"title": "H"}, {"title": "I"}, {"title": "J", "image": "https://img.mylan.com/a.jpg"}]}
+  },
+  {
+    "name": "remote images: user info, fragments, spaces and other schemes are dropped even with the flag",
+    "remoteImages": true,
+    "data": {"items": [{"title": "A", "image": "https://user@img.example.com/a.jpg"}, {"title": "B", "image": "https://img.example.com/a.jpg#x"}, {"title": "C", "image": "https://img.example.com/a b.jpg"}, {"title": "D", "image": "javascript:alert(1)"}, {"title": "E", "image": "data:image/png;base64,AAAA"}, {"title": "F", "image": "//img.example.com/a.jpg"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}, {"title": "E"}, {"title": "F"}]}
+  },
+  {
+    "name": "remote images: YouTube thumbnails and card images keep working with the flag",
+    "remoteImages": true,
+    "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"}, {"title": "B", "image": "card-image:cam"}]},
+    "want": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"}, {"title": "B", "image": "card-image:cam"}]}
+  }
 ]

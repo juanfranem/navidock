@@ -25,6 +25,8 @@ var builtinOnlySamples = map[string]any{
 		"send":    map[string]any{"in": "cookie"},
 		"expired": []any{403},
 	},
+	// ADR 0067: a plugin cannot make viewers' browsers load images.
+	"remoteImages": true,
 }
 
 func TestBuiltinsOnlyKeysAreRefused(t *testing.T) {
