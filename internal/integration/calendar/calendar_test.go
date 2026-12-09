@@ -161,8 +161,8 @@ func TestManifest(t *testing.T) {
 			t.Errorf("field %s: %+v", k, f)
 		}
 	}
-	if byKey["showName"].Type != integration.FieldBoolean {
-		t.Errorf("showName: %+v", byKey["showName"])
+	if byKey["hideName"].Type != integration.FieldBoolean {
+		t.Errorf("hideName: %+v", byKey["hideName"])
 	}
 	if len(byKey) != 9 || byKey["calendar"].Type != integration.FieldConnection || !byKey["calendar"].Required ||
 		byKey["timeZone"].Type != integration.FieldText || byKey["timeZone"].Required {

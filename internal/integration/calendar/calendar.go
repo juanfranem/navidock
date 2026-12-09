@@ -71,7 +71,7 @@ func (Calendar) Manifest() integration.Manifest {
 				{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &maxL,
 					Default: json.RawMessage(strconv.Itoa(defaultLimit))},
 				{Key: "timeZone", Type: integration.FieldText, LabelKey: "timeZone", HelpKey: "timeZoneHelp", MaxLength: 64},
-				{Key: "showName", Type: integration.FieldBoolean, LabelKey: "showName", HelpKey: "showNameHelp"},
+				{Key: "hideName", Type: integration.FieldBoolean, LabelKey: "hideName", HelpKey: "hideNameHelp", Default: json.RawMessage("false")},
 			},
 		}},
 		I18n: map[string]map[string]string{
@@ -85,8 +85,8 @@ func (Calendar) Manifest() integration.Manifest {
 				"calendar3":    "Calendar 3",
 				"calendar4":    "Calendar 4",
 				"calendar5":    "Calendar 5",
-				"showName":     "Show the calendar name",
-				"showNameHelp": "Puts the name of the connection before the place of each event. On by default when more than one calendar is chosen.",
+				"hideName":     "Hide the calendar name",
+				"hideNameHelp": "With more than one calendar, the name of the connection is put before the place of each event. Turn this on to leave it out.",
 				"calendarKey":  "Check the calendar address",
 				"calendarDown": "Calendar did not answer",
 				"days":         "Days ahead",
@@ -106,8 +106,8 @@ func (Calendar) Manifest() integration.Manifest {
 				"calendar3":    "Calendario 3",
 				"calendar4":    "Calendario 4",
 				"calendar5":    "Calendario 5",
-				"showName":     "Mostrar el nombre del calendario",
-				"showNameHelp": "Pone el nombre de la conexión antes del lugar de cada evento. Activado por defecto cuando se eligen varios calendarios.",
+				"hideName":     "Ocultar el nombre del calendario",
+				"hideNameHelp": "Con varios calendarios, el nombre de la conexión va antes del lugar de cada evento. Actívalo para quitarlo.",
 				"calendarKey":  "Revisa la dirección del calendario",
 				"calendarDown": "El calendario no responde",
 				"days":         "Días por delante",
@@ -136,7 +136,7 @@ type options struct {
 	Days      int    `json:"days"`
 	Limit     int    `json:"limit"`
 	TimeZone  string `json:"timeZone"`
-	ShowName  *bool  `json:"showName"`
+	HideName  bool   `json:"hideName"`
 }
 
 // chosen returns the field keys that name a connection, in order.
@@ -221,10 +221,7 @@ func (Calendar) Fetch(ctx context.Context, card integration.Card, env integratio
 	if err != nil {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured}
 	}
-	showName := len(keys) > 1
-	if o.ShowName != nil {
-		showName = *o.ShowName
-	}
+	showName := len(keys) > 1 && !o.HideName
 	now := time.Now
 	if env.Now != nil {
 		now = env.Now
@@ -232,19 +229,7 @@ func (Calendar) Fetch(ctx context.Context, card integration.Card, env integratio
 	from := now()
 	window := ical.Options{Zone: zone, From: from, To: from.Add(time.Duration(o.Days) * 24 * time.Hour)}
 
-	results := make([]result, len(keys))
-	var wg sync.WaitGroup
-	slots := make(chan struct{}, readParallel)
-	for i, key := range keys {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			slots <- struct{}{}
-			defer func() { <-slots }()
-			results[i] = read(ctx, card.Connections[key].ID, env, window)
-		}()
-	}
-	wg.Wait()
+	results := readAll(ctx, keys, card, env, window)
 
 	warnings := []item{}
 	var events []taggedEvent
@@ -286,6 +271,52 @@ func (Calendar) Fetch(ctx context.Context, card integration.Card, env integratio
 		return integration.Value{}, fmt.Errorf("encode events: %w", err)
 	}
 	return integration.Value{Stat: &integration.Stat{Value: strconv.Itoa(today)}, Data: data}, nil
+}
+
+// readAll reads the calendars readParallel at a time, in field order. Each
+// read gets its own share of what is left of the shared deadline (the time
+// left divided by the reads still to start, per slot), so slow calendars
+// cannot use it all up before a later one starts.
+func readAll(ctx context.Context, keys []string, card integration.Card, env integration.Env, window ical.Options) []result {
+	results := make([]result, len(keys))
+	var mu sync.Mutex
+	next := 0
+	var wg sync.WaitGroup
+	for range min(readParallel, len(keys)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				mu.Lock()
+				i := next
+				next++
+				left := len(keys) - i
+				mu.Unlock()
+				if i >= len(keys) {
+					return
+				}
+				results[i] = readOne(ctx, card.Connections[keys[i]].ID, env, window, (left+readParallel-1)/readParallel)
+			}
+		}()
+	}
+	wg.Wait()
+	return results
+}
+
+// readOne is read with a timeout of the time left divided by rounds, and a
+// panic turned into an invalid-response error (its value is never kept).
+func readOne(ctx context.Context, connID string, env integration.Env, window ical.Options, rounds int) (res result) {
+	defer func() {
+		if recover() != nil {
+			res = result{err: &integration.Error{Code: integration.CodeInvalidResponse}}
+		}
+	}()
+	if dl, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, time.Until(dl)/time.Duration(max(rounds, 1)))
+		defer cancel()
+	}
+	return read(ctx, connID, env, window)
 }
 
 // read reads and parses one calendar; its events exclude cancelled ones.

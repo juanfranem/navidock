@@ -14,7 +14,7 @@ Events that repeat are listed at each of their dates inside the days shown, at t
 
 #### Several calendars
 
-A card can show up to five calendars at once: choose a Calendar connection in each of **Calendar** and **Calendar 2** to **Calendar 5**. Their events are merged and sorted by time, and the limit applies to the merged list; the same event in two calendars is shown twice. With more than one calendar, each row starts its place with the connection's name ("Family · Main St"); **Show the calendar name** turns that off, or on for a single calendar. A calendar that cannot be read (no address saved, the address no longer works, or the server does not answer) shows as one warning row at the top with its connection's name, and the other calendars are still shown; the warning rows are not counted in the limit or in today's count. Only when every calendar fails does the card show an error. A connection cannot be chosen twice in one card, and a connection used by a card cannot be removed.
+A card can show up to five calendars at once: choose a Calendar connection in each of **Calendar** and **Calendar 2** to **Calendar 5**. Their events are merged and sorted by time, and the limit applies to the merged list; the same event in two calendars is shown twice. With more than one calendar, each row starts its place with the connection's name ("Family · Main St"); **Hide the calendar name** turns that off. A calendar that cannot be read (no address saved, the address no longer works, or the server does not answer) shows as one warning row at the top with its connection's name, and the other calendars are still shown; the warning rows are not counted in the limit or in today's count. Only when every calendar fails does the card show an error. A connection cannot be chosen twice in one card, and a connection used by a card cannot be removed.
 
 #### Repeating events
 
@@ -60,11 +60,10 @@ None: the private address already carries the permission to read the calendar. I
 | `calendar3` | A third Calendar connection | none |
 | `calendar4` | A fourth Calendar connection | none |
 | `calendar5` | A fifth Calendar connection | none |
-| `showName` | Put the connection's name before the place of each event | on with more than one calendar, otherwise off |
+| `hideName` | Leave the connection's name out of the place of each event (it is shown when more than one calendar is chosen) | off |
 | `days` | How many days ahead to look, 1 to 30 | 7 |
 | `limit` | How many events to show, 1 to 30 | 8 |
 | `timeZone` | A time zone name such as `Europe/Madrid`; empty uses the server's time zone | the server's |
-| `showName` | Put the connection's name before the place of each event | on with more than one calendar, otherwise off |
 
 ### Time zone
 

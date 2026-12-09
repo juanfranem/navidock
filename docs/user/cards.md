@@ -607,7 +607,7 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `days` | How many days ahead to look, 1 to 30 | 7 |
 | `limit` | How many events to show, 1 to 30 | 8 |
 | `timeZone` | A time zone name such as `Europe/Madrid`; empty uses the server's time zone | the server's |
-| `showName` | Put the connection's name before the place of each event | on with more than one calendar, otherwise off |
+| `hideName` | Leave the connection's name out of the place of each event (it is shown when more than one calendar is chosen) | off |
 
 ## `frigate.events`
 
