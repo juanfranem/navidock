@@ -33,10 +33,10 @@ Visibility follows ADR 0045/0065 like the other integrations: both integrations 
 - [x] AC2: Jackett Test calls `GET /api/v2.0/indexers?configured=true`; `401`/`403` give `upstream_unauthorized`; a body that is not a JSON array gives `invalid_response`. Through `integration.NewFetcher` the key reaches only the connection's origin as `apikey`; a missing key gives `missing_secret` with no request.
 - [x] AC3: `jackett.summary` returns the number of configured indexers and the number with a `last_error`; passes `CheckValue`.
 - [x] AC4: `jackett.indexers` returns one status row per configured indexer (`ok`, or `error` with a `last_error`), errors first then by name, cut at the view's limit; no link carries the key; guests get `sign_in_required`; passes `CheckValue`.
-- [ ] AC5: `tdarr` manifest valid and in `builtin.All()`, category `media`: URL connection with `InsecureTLS`, an optional secret in the header `x-api-key`; en and es texts; Test calls `GET /api/v2/status` (a body without `status` is `invalid_response`); with a secret the header reaches only the connection's origin, without one no header is sent and the fetch still works.
-- [ ] AC6: `tdarr.queue` returns the transcode queue, the health-check queue and the error count (transcode + health-check) as counts; passes `CheckValue`.
-- [ ] AC7: `tdarr.savings` returns space saved (GB, rounded to a whole number, never negative) and files transcoded as counts; passes `CheckValue`.
-- [ ] AC8: Errors for both: `401`/`403`, `404`, `5xx` map through `StatusError`; a body that is not JSON, lacks its fields or is over 1 MiB is `invalid_response`; unusable options or address give `not_configured`.
+- [x] AC5: `tdarr` manifest valid and in `builtin.All()`, category `media`: URL connection with `InsecureTLS`, an optional secret in the header `x-api-key`; en and es texts; Test calls `GET /api/v2/status` (a body without `status` is `invalid_response`); with a secret the header reaches only the connection's origin, without one no header is sent and the fetch still works.
+- [x] AC6: `tdarr.queue` returns the transcode queue, the health-check queue and the error count (transcode + health-check) as counts; passes `CheckValue`.
+- [x] AC7: `tdarr.savings` returns space saved (GB, rounded to a whole number, never negative) and files transcoded as counts; passes `CheckValue`.
+- [x] AC8: Errors for both: `401`/`403`, `404`, `5xx` map through `StatusError`; a body that is not JSON, lacks its fields or is over 1 MiB is `invalid_response`; unusable options or address give `not_configured`.
 - [ ] AC9: Docs: `docs/user/integrations/jackett.md` and `tdarr.md` with the standard header, catalog tiles, gallery entries with screenshots, nav and README rows; docs tests and the strict docs build pass.
 - [ ] AC10: Playwright against local fake Jackett and Tdarr servers: add each connection and its cards, see counts and status rows; the secrets are not in `/api/config`.
 
