@@ -1,43 +1,78 @@
 <script lang="ts">
 	import { safeHref } from '#lib/config/links.js';
 	import { locale, t } from '#lib/i18n/index.js';
-	import { percent, relativeTime, type ProgressItem } from '#lib/integrations/views.js';
+	import {
+		cardImageTarget,
+		cardImageURL,
+		percent,
+		relativeTime,
+		type ProgressItem
+	} from '#lib/integrations/views.js';
 	import StateIcon from './StateIcon.svelte';
 
-	/** The `progress` view (ADR 0024): things under way; everything is rendered as text. */
-	let { items, now }: { items: ProgressItem[]; now: number } = $props();
+	/**
+	 * The `progress` view (ADR 0024): things under way, as text, plus a small
+	 * cover beside a row that has one (ADR 0064), loaded from the card's own
+	 * image route. A cover that fails to load is left out: the row stays text.
+	 */
+	let {
+		items,
+		now,
+		cardId = ''
+	}: { items: ProgressItem[]; now: number; cardId?: string } = $props();
+
+	/** Covers that failed to load, by target. */
+	let failed = $state<Record<string, true>>({});
 </script>
 
 <ul class="progress-list">
 	{#each items as item, i (i)}
 		{@const href = item.url ? safeHref(item.url) : undefined}
 		{@const ends = item.eta ? relativeTime(item.eta, now, $locale) : ''}
-		<li data-state={item.state}>
-			<div class="head">
-				{#if item.state}<StateIcon state={item.state} />{/if}
-				{#if href}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the service, not an app route -->
-					<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>{item.title}</a>
-				{:else}
-					<span class="title" title={item.summary}>{item.title}</span>
+		{@const target = cardImageTarget(item.image)}
+		{@const cover = target && !failed[target] ? cardImageURL(cardId, target) : undefined}
+		<li data-state={item.state} class:has-cover={cover}>
+			{#if cover && target}
+				<img
+					class="cover {item.shape ?? 'poster'}"
+					src={cover}
+					alt=""
+					loading="lazy"
+					decoding="async"
+					width="40"
+					height={item.shape === 'square' ? 40 : 60}
+					onerror={() => (failed[target] = true)}
+				/>
+			{/if}
+			<div class="main">
+				<div class="head">
+					{#if item.state}<StateIcon state={item.state} />{/if}
+					{#if href}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the service, not an app route -->
+						<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>
+							{item.title}
+						</a>
+					{:else}
+						<span class="title" title={item.summary}>{item.title}</span>
+					{/if}
+				</div>
+				{#if item.subtitle}<span class="sub">{item.subtitle}</span>{/if}
+				{#if item.progress !== undefined}
+					<div class="bar">
+						<progress
+							max="100"
+							value={item.progress}
+							aria-label={$t('integration.progressOf', { title: item.title })}
+						></progress>
+						<span class="pct" aria-hidden="true">{percent(item.progress, $locale)}</span>
+					</div>
+				{/if}
+				{#if item.eta && ends}
+					<span class="sub">
+						<time datetime={item.eta}>{$t('integration.eta', { when: ends })}</time>
+					</span>
 				{/if}
 			</div>
-			{#if item.subtitle}<span class="sub">{item.subtitle}</span>{/if}
-			{#if item.progress !== undefined}
-				<div class="bar">
-					<progress
-						max="100"
-						value={item.progress}
-						aria-label={$t('integration.progressOf', { title: item.title })}
-					></progress>
-					<span class="pct" aria-hidden="true">{percent(item.progress, $locale)}</span>
-				</div>
-			{/if}
-			{#if item.eta && ends}
-				<span class="sub">
-					<time datetime={item.eta}>{$t('integration.eta', { when: ends })}</time>
-				</span>
-			{/if}
 		</li>
 	{/each}
 </ul>
@@ -56,8 +91,33 @@
 	li {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
+		min-width: 0;
+	}
+	/* A cover beside the row (ADR 0064); without one the row is as it was. */
+	li.has-cover {
+		grid-template-columns: 2.5rem minmax(0, 1fr);
+		gap: 0.5rem;
+		align-items: start;
+	}
+	.main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.125rem;
 		min-width: 0;
+	}
+	.cover {
+		display: block;
+		width: 2.5rem;
+		height: auto;
+		border-radius: var(--radius-xs);
+		background: var(--border);
+		object-fit: cover;
+	}
+	.cover.poster {
+		aspect-ratio: 2 / 3;
+	}
+	.cover.square {
+		aspect-ratio: 1;
 	}
 	.head {
 		display: flex;

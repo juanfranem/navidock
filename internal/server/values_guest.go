@@ -13,12 +13,17 @@ import (
 
 // guestValue returns a copy of v for a caller without write access (ADR 0050,
 // #87 = A). In the view data:
+//
 //   - a `url` is removed when its host is the connection's host, a LAN host
 //     (private, loopback or link-local IP; single-label, .local, .lan,
 //     .internal or .home.arpa name), or a host that cannot be normalised;
+//
 //   - in display text, the connection's host as a whole token (with an
 //     optional port) becomes name, the connection's name, and private,
 //     loopback and link-local IPv4 addresses become "…".
+//
+// Card image references are removed by dropCardImages, which runs first and
+// once for every card.
 //
 // The stat label and value get the same text rewrite. v is not modified; on
 // a decode error nothing of the data is sent.
@@ -47,6 +52,52 @@ func guestValue(v *integration.Value, origin, name string) *integration.Value {
 	}
 	out.Data = b
 	return out
+}
+
+// dropCardImages returns a copy of v without any `image` that is a card image
+// reference (card-image:…), at any depth (ADR 0064 Decision 7): the image
+// route is for signed-in users, so a guest's page never asks for one. YouTube
+// thumbnails are not served by NaviDock and stay. It applies to every card,
+// whether or not it has a connection. v is not modified; on a decode error
+// nothing of the data is sent.
+func dropCardImages(v *integration.Value) *integration.Value {
+	if v == nil {
+		return nil
+	}
+	out := *v
+	dec := json.NewDecoder(bytes.NewReader(v.Data))
+	dec.UseNumber()
+	var data any
+	if dec.Decode(&data) != nil {
+		out.Data = json.RawMessage(`{}`)
+		return &out
+	}
+	var walk func(any)
+	walk = func(n any) {
+		switch t := n.(type) {
+		case map[string]any:
+			for k, e := range t {
+				if s, ok := e.(string); ok {
+					if k == "image" && integration.CardImagePattern.MatchString(s) {
+						delete(t, k)
+					}
+					continue
+				}
+				walk(e)
+			}
+		case []any:
+			for _, e := range t {
+				walk(e)
+			}
+		}
+	}
+	walk(data)
+	b, err := json.Marshal(data)
+	if err != nil {
+		b = []byte(`{}`)
+	}
+	out.Data = b
+	return &out
 }
 
 // guestTextKeys are the display-text keys of the views (ADR 0017, 0024,

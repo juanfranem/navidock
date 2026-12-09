@@ -2,6 +2,8 @@
 
 Status: accepted. Maintainer answer: issue #87 = A. Follows [ADR 0049](0049-guest-config-redaction.md) (guests do not get connection addresses from `/api/config`) and [ADR 0045](0045-frigate-events.md) Decision 5 (private integrations).
 
+Amended by [ADR 0064](0064-posters-view-and-artwork.md): the rewrite also removes every card image reference (`image: card-image:...`) from the data guests receive.
+
 ## Context
 After ADR 0049, `/api/config` no longer tells guests where each connection points. The card values in `/api/values` still did: Unraid container web-UI links (`[IP]` is the Unraid host) and the Unraid host-name fallback, Jellyfin item links, Sonarr/Radarr/Lidarr queue and calendar links, Bazarr count links, and any non-private plugin.
 

@@ -1,0 +1,9 @@
+{
+  "data": {
+    "metrics": {
+      "cpu": { "percentTotal": 37.2 },
+      "memory": { "total": 34359738368, "available": 8589934592, "percentTotal": 75 }
+    },
+    "info": { "os": { "uptime": "2026-11-27T08:00:00.000Z" } }
+  }
+}

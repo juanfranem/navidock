@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { APIRequestContext, BrowserContext, Locator, Page } from '@playwright/test';
 import { expect, SCHEMA_VERSION } from '../e2e/helpers';
@@ -106,13 +106,26 @@ export async function guard(
 			)
 		});
 	});
-	await context.route(on(/^\/api\/cards\/[^/]+\/image$/), (route) =>
-		route.fulfill({
+	// A cover target names a drawing in fixtures/covers (M12a); any other
+	// target gets the camera view.
+	await context.route(on(/^\/api\/cards\/[^/]+\/image$/), (route) => {
+		const target = new URL(route.request().url()).searchParams.get('target') ?? '';
+		const cover = path.join(FIXTURES, 'covers', `${path.basename(target)}.svg`);
+		return route.fulfill({
 			contentType: 'image/svg+xml',
 			headers: { 'Cache-Control': 'no-store' },
-			body: readFileSync(path.join(FIXTURES, 'camera.svg'))
-		})
-	);
+			body: readFileSync(existsSync(cover) ? cover : path.join(FIXTURES, 'camera.svg'))
+		});
+	});
+	// News thumbnails (M13d1): the example image host is answered from the
+	// fixtures, so nothing leaves the machine.
+	await context.route(/^https:\/\/images\.example\.com\/news\/[a-z-]+\.svg$/, (route) => {
+		const name = path.basename(new URL(route.request().url()).pathname);
+		return route.fulfill({
+			contentType: 'image/svg+xml',
+			body: readFileSync(path.join(FIXTURES, 'pictures', name))
+		});
+	});
 	await context.route(on(/^\/shots-icons\/[a-z]+\.svg$/), (route) => {
 		const name = path.basename(new URL(route.request().url()).pathname);
 		return route.fulfill({

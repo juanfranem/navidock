@@ -45,16 +45,20 @@ func ptr(n int64) *int64 { return &n }
 
 func TestNowPlayingManifest(t *testing.T) {
 	m := New().Manifest()
-	if len(m.Cards) != 3 {
+	if len(m.Cards) != 4 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
-	spec := m.Cards[1]
+	spec := m.Cards[2]
 	if spec.Type != "jellyfin.now-playing" || spec.LabelKey != "nowPlaying" || spec.View != "progress" || !spec.Stat ||
 		spec.TTL != 30*time.Second || spec.W != 2 || spec.H != 2 {
 		t.Errorf("card = %+v", spec)
 	}
-	if len(spec.Fields) != 2 {
+	if len(spec.Fields) != 3 {
 		t.Fatalf("fields = %+v", spec.Fields)
+	}
+	if f := spec.Fields[2]; f.Key != "covers" || f.Type != integration.FieldBoolean || f.Required ||
+		string(f.Default) != "true" || f.HelpKey == "" {
+		t.Errorf("covers field = %+v", f)
 	}
 	if f := spec.Fields[0]; f.Key != "connection" || f.Type != integration.FieldConnection || !f.Required {
 		t.Errorf("connection field = %+v", f)
@@ -145,11 +149,14 @@ func TestNowPlayingMapping(t *testing.T) {
 	wantItems := func(subs ...string) []progressItem {
 		return []progressItem{
 			{Title: "Harbor Lights · S02E05", Subtitle: subs[0], Summary: "The Fog Bell", Progress: p(42), State: "active",
-				ETA: "2026-12-07T21:11:06Z", URL: base + "/web/#/details?id=0123456789abcdef0123456789abcdef" + server},
+				ETA: "2026-12-07T21:11:06Z", URL: base + "/web/#/details?id=0123456789abcdef0123456789abcdef" + server,
+				Image: "card-image:11111111111111111111111111111111", Shape: "poster"}, // the series' poster
 			{Title: "The Lantern Keeper", Subtitle: subs[1], Summary: "2025", Progress: p(25), State: "paused",
-				URL: base + "/web/#/details?id=a1b2c3d4e5f60718293a4b5c6d7e8f90" + server},
+				URL:   base + "/web/#/details?id=a1b2c3d4e5f60718293a4b5c6d7e8f90" + server,
+				Image: "card-image:a1b2c3d4e5f60718293a4b5c6d7e8f90", Shape: "poster"},
 			{Title: "Low Tide", Subtitle: subs[2], Summary: "The Paper Moons, Sand Choir", Progress: p(41), State: "active",
-				ETA: "2026-12-07T20:47:20Z", URL: base + "/web/#/details?id=3f2504e0-4f89-11d3-9a0c-0305e82c3301" + server},
+				ETA: "2026-12-07T20:47:20Z", URL: base + "/web/#/details?id=3f2504e0-4f89-11d3-9a0c-0305e82c3301" + server,
+				Image: "card-image:9f1c2d3e4a5b6c7d8e9f0a1b2c3d4e5f", Shape: "square"}, // the album's cover, id normalised
 			{Title: "Harbor News 24", Subtitle: subs[3], State: "active"},
 		}
 	}
@@ -193,6 +200,38 @@ func TestNowPlayingMapping(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// AC6: with covers off the value has no image key at all; on, or without the
+// option, items carry their cover.
+func TestNowPlayingCovers(t *testing.T) {
+	u := newUpstream(t)
+	for _, tt := range []struct {
+		options string
+		covers  bool
+	}{
+		{`{"connection":"c1"}`, true},
+		{`{"connection":"c1","covers":true}`, true},
+		{`{"connection":"c1","covers":false}`, false},
+	} {
+		v, err := New().Fetch(context.Background(), playingCard(t, u.srv.URL, tt.options), fixedEnv())
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw := string(v.Data)
+		if got := strings.Contains(raw, `"image"`); got != tt.covers {
+			t.Errorf("%s: image present = %v: %s", tt.options, got, raw)
+		}
+		if strings.Contains(raw, `"shape"`) != tt.covers {
+			t.Errorf("%s: shape present != %v: %s", tt.options, tt.covers, raw)
+		}
+		if strings.Count(raw, `"image"`) != map[bool]int{true: 3}[tt.covers] {
+			t.Errorf("%s: %d covers, want 3 (the channel has no tag): %s", tt.options, strings.Count(raw, `"image"`), raw)
+		}
+		if _, err := integration.CheckValue("progress", true, v); err != nil {
+			t.Errorf("%s: CheckValue: %v", tt.options, err)
+		}
 	}
 }
 
@@ -243,7 +282,7 @@ func TestSessionMapping(t *testing.T) {
 			true, progressItem{Title: "M", Subtitle: "TV", State: "active"}, true},
 	}
 	for _, tt := range tests {
-		got, ok := toProgressItem(tt.in, nil, tt.show, testNow)
+		got, ok := toProgressItem(tt.in, nil, tt.show, true, testNow)
 		if ok != tt.ok || !reflect.DeepEqual(got, tt.want) {
 			gj, _ := json.Marshal(got)
 			wj, _ := json.Marshal(tt.want)

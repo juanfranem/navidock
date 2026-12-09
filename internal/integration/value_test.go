@@ -71,7 +71,7 @@ func TestCheckValueListShared(t *testing.T) {
 			for _, k := range tt.Keys {
 				texts[k] = "text of " + k
 			}
-			got, err := CheckValueWith("list", false, Value{Data: tt.Data}, texts)
+			got, err := CheckCardValue(CardSpec{View: "list", RemoteImages: tt.RemoteImages}, Value{Data: tt.Data}, texts)
 			want := ""
 			if string(tt.Want) != "null" {
 				var buf bytes.Buffer
@@ -115,6 +115,69 @@ func TestCheckValueImageShared(t *testing.T) {
 				t.Error("stat kept on a card type without one")
 			}
 		})
+	}
+}
+
+// TestCheckValuePostersShared runs testdata/posters-cases.json, shared with
+// the TS reader (views.spec.ts) (ADR 0064).
+func TestCheckValuePostersShared(t *testing.T) {
+	raw, err := os.ReadFile("testdata/posters-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []progressCase
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	if len(cases) < 10 {
+		t.Fatal("no cases")
+	}
+	for _, tt := range cases {
+		t.Run(tt.Name, func(t *testing.T) {
+			got, err := CheckValue("posters", false, Value{Data: tt.Data})
+			want := ""
+			if string(tt.Want) != "null" {
+				var buf bytes.Buffer
+				if err := json.Compact(&buf, tt.Want); err != nil {
+					t.Fatal(err)
+				}
+				want = buf.String()
+			}
+			checkValueResult(t, got, err, want)
+		})
+	}
+}
+
+func TestCheckValuePosters(t *testing.T) {
+	long := strings.Repeat("ñ", 400)
+	got, err := CheckValue("posters", false, Value{Data: json.RawMessage(
+		"{\"items\":[{\"title\":\" " + long + "\\u0007\",\"subtitle\":\"" + long + "\"}]}")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"items":[{"title":"` + long[:600] + `","subtitle":"` + long[:600] + `"}]}`
+	if string(got.Data) != want {
+		t.Errorf("text not cleaned and cut to 300: %s", got.Data)
+	}
+
+	got, err = CheckValue("posters", false, Value{Data: json.RawMessage(`{"items":[{"title":" "},{"title":"A","url":"https://bank.example@evil.example/","time":"2026-12-07T21:30:00+01:00"}]}`)})
+	if err != nil || string(got.Data) != `{"items":[{"title":"A","time":"2026-12-07T20:30:00Z"}]}` {
+		t.Errorf("blank title, link with user info, time zone → %s, %v", got.Data, err)
+	}
+
+	var items []string
+	for range 30 {
+		items = append(items, `{"title":"A"}`)
+	}
+	got, err = CheckValue("posters", false, Value{Data: json.RawMessage(`{"items":[` + strings.Join(items, ",") + `]}`)})
+	if err != nil || strings.Count(string(got.Data), "title") != 24 {
+		t.Fatalf("30 items → %s, %v; want the first 24", got.Data, err)
+	}
+	if got, err := CheckValue("posters", true, Value{Data: json.RawMessage(`{"items":[]}`), Stat: &Stat{Value: "2"}}); err != nil || got.Stat == nil {
+		t.Fatalf("stat = %+v, %v", got.Stat, err)
+	}
+	if got, _ := CheckValue("posters", false, Value{Data: json.RawMessage(`{"items":[]}`), Stat: &Stat{Value: "2"}}); got.Stat != nil {
+		t.Error("stat kept on a card type without one")
 	}
 }
 
@@ -169,6 +232,8 @@ type progressCase struct {
 	Want json.RawMessage `json:"want"`
 	// Keys are the manifest's English text keys (list titleKey).
 	Keys []string `json:"keys"`
+	// RemoteImages is the card type's flag (list cases, ADR 0067).
+	RemoteImages bool `json:"remoteImages"`
 }
 
 func TestCheckValueProgress(t *testing.T) {

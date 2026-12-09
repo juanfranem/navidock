@@ -1,6 +1,8 @@
 // Package news is the built-in "News" integration: one card that merges the
 // newest items of up to ten RSS 2.0 or Atom 1.0 feeds (M4e). Items are plain
-// text with http/https links only (ADR 0019 Q5 = A).
+// text with http/https links only (ADR 0019 Q5 = A), and may carry the https
+// picture the feed offers, which viewers' browsers load (ADR 0067); the server
+// never requests it.
 package news
 
 import (
@@ -39,8 +41,8 @@ const (
 // item is one entry of the merged list; time is the entry's updated time,
 // else its published time, zero when the feed gives neither.
 type item struct {
-	title, url, summary, source string
-	time                        time.Time
+	title, url, summary, source, image string
+	time                               time.Time
 }
 
 // News implements integration.Integration.
@@ -53,9 +55,9 @@ func New() News { return News{} }
 func (News) Manifest() integration.Manifest {
 	one, fifty := 1, 50
 	return integration.Manifest{
-		ID: "news", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "news", Version: "1.1.0", Contract: integration.ContractVersion,
 		Cards: []integration.CardSpec{{
-			Type: "news.feed", LabelKey: "card", View: "list", Stat: true,
+			Type: "news.feed", LabelKey: "card", View: "list", Stat: true, RemoteImages: true,
 			TTL: 15 * time.Minute, W: 2, H: 3,
 			Fields: []integration.Field{
 				{Key: "sources", Type: integration.FieldList, Items: integration.FieldURL, MaxItems: maxSources,
@@ -183,6 +185,11 @@ func merge(feeds []feed.Feed) []item {
 			if it.title == "" {
 				continue
 			}
+			// Only pictures the card's checker will keep are sent, so the
+			// size budget counts nothing else (ADR 0067).
+			if integration.IsRemoteImageURL(fi.Image) {
+				it.image = fi.Image
+			}
 			key := "u\x00" + it.url
 			if it.url == "" {
 				key = "t\x00" + it.title + "\x00" + it.source
@@ -227,14 +234,16 @@ type listItem struct {
 	Source  string `json:"source,omitempty"`
 	Time    string `json:"time,omitempty"`
 	Summary string `json:"summary,omitempty"`
+	Image   string `json:"image,omitempty"`
 }
 
-// listData encodes the list view. If long summaries would take the value over
-// the fetcher's size cap, summaries go first, then items from the end.
+// listData encodes the list view. If long summaries and pictures would take
+// the value over the fetcher's size cap, summaries go first, then pictures
+// from the last item, then items from the end.
 func listData(items []item) (json.RawMessage, error) {
 	out := make([]listItem, len(items))
 	for i, it := range items {
-		out[i] = listItem{Title: it.title, URL: it.url, Source: it.source, Summary: it.summary}
+		out[i] = listItem{Title: it.title, URL: it.url, Source: it.source, Summary: it.summary, Image: it.image}
 		if !it.time.IsZero() {
 			out[i].Time = it.time.UTC().Format(time.RFC3339)
 		}
@@ -247,6 +256,10 @@ func listData(items []item) (json.RawMessage, error) {
 	data, err := encode()
 	for i := len(out) - 1; err == nil && len(data) > valueBudget && i >= 0; i-- {
 		out[i].Summary = ""
+		data, err = encode()
+	}
+	for i := len(out) - 1; err == nil && len(data) > valueBudget && i >= 0; i-- {
+		out[i].Image = ""
 		data, err = encode()
 	}
 	for err == nil && len(data) > valueBudget && len(out) > 0 {
