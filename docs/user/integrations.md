@@ -10,6 +10,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Home Assistant entities](integrations/homeassistant.md) | `homeassistant.entities` | Home Assistant | see states, no controls |
 | [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera` | Frigate | must sign in |
 | [Jellyfin](integrations/jellyfin.md) | `jellyfin.latest`, `jellyfin.now-playing`, `jellyfin.libraries` | Jellyfin server | see them |
+| [qBittorrent](integrations/qbittorrent.md) | `qbittorrent.torrents` | qBittorrent server | must sign in |
 | [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health` | Sonarr server | see them |
 | [Radarr](integrations/radarr.md) | `radarr.queue`, `radarr.calendar`, `radarr.health` | Radarr server | see them |
 | [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health` | Lidarr server | see them |
@@ -33,6 +34,7 @@ A card's form then asks which connection to use, plus the card's own options:
 ![The form of a Jellyfin "now playing" card: the server, whether to show user names, style and size](../images/card-form.png)
 
 - **Keys are write-only.** A key (API key, token) is typed once and kept in `secrets.json` in the data directory (readable only by NaviDock), never in `config.json` and never in an export. The web UI never shows it again: a saved key shows as **Saved · Replace · Remove**.
+- **Passwords:** a few services (qBittorrent) have no key, so the connection asks for a user name and a password. NaviDock signs in with them itself, keeps the session only in memory (never on disk) and sends it only to the connection's own address. The password is write-only like a key.
 - **A key only goes to the address it was saved for.** NaviDock adds it to requests to that connection's address (scheme, host and port) and nowhere else, not even after a redirect to another address. If you change the connection's address, its cards show "Key missing" until you type the key again ("Saved for another address — enter it again").
 - **Test** (in the connection's form) makes one cheap request with the typed or saved key and says "Connection works" or what failed, e.g. "The service rejected the key (wrong or expired)".
 - **Plain http:** a connection address starting with `http://` while a key is set shows "The key will be sent unencrypted". Fine inside your home network; use `https://` for anything that crosses the internet.
@@ -63,6 +65,10 @@ The `frigate.events` and `frigate.camera` cards, with a "Frigate" connection: se
 ## Jellyfin
 
 The `jellyfin.latest`, `jellyfin.now-playing` and `jellyfin.libraries` cards, with a "Jellyfin server" connection: see [Jellyfin](integrations/jellyfin.md).
+
+## qBittorrent
+
+The `qbittorrent.torrents` card, with a "qBittorrent server" connection that signs in with a user name and password: see [qBittorrent](integrations/qbittorrent.md).
 
 ## Sonarr
 
