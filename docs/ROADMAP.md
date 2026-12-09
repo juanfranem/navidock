@@ -100,7 +100,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |
 | M16a | Docs: integration catalog page (categories, card pictures, filter) | M10c | done |
 | M16b | Docs: one header template for every integration page | M16a | done |
-| M16c | Add-card picker grouped by category, with search (UI) | M16a | todo |
+| M16c | Add-card picker grouped by category, with search (UI) | M16a | done |
 | M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | blocked (needs maintainer) #157 |
 | M17b | Actions: pause/resume downloads 🔒 | M17a | blocked (needs maintainer) #157 |
 | M17c | Actions: pause DNS blocking for a while 🔒 | M17a | blocked (needs maintainer) #157 |
@@ -278,7 +278,7 @@ Compared on 2026-12-09 with [Homarr](https://github.com/homarr-labs/homarr) (~95
 ### M16 — Docs: integrations the Homarr way, with our cards
 - **M16a — Integration catalog page** ([spec](specs/m16a-integration-catalog.md), [ADR 0070](adr/0070-integration-categories.md)): `docs/user/integrations.md` becomes a filterable grid grouped by category (Media, Media management, Downloads, Network, Servers and containers, Monitoring, Smart home and cameras, Apps, News/weather/calendars). Each tile: name, one line, a picture of its card (from `docs/images/cards/`), its card types and what guests see; a text filter. The category is a field of each built-in integration (one source for docs and UI). The menu is grouped the same way. A docs test fails when an integration has no category or tile. **Logos deferred:** no logo files until their source and licence are chosen (nothing may load from another site).
 - **M16b — Page header template**: every integration page starts the same: category line (logo deferred, ADR 0070), one paragraph, then **Cards** (thumbnail, one line, link to the gallery and to its options), then the existing Connect / Key permissions / Options / Refresh / What guests see. A shared "Before you connect" block (reachable address, least-privilege key, Connections, Test) replaces the repeated text. A docs test checks every page has the header and lists exactly its card types. Spec: [m16b-integration-page-header](specs/m16b-integration-page-header.md).
-- **M16c — Add-card picker by category**: **+ Add card** groups card types by the same categories, with a search box and the integration logo; i18n `en`/`es`.
+- **M16c — Add-card picker by category** ([spec](specs/m16c-add-card-picker.md)): **+ Add card** groups card types by the same categories, with a search box and the integration logo; i18n `en`/`es`.
 
 ### M17 — Actions 🔒🏛
 Today only Home Assistant and Unraid have buttons. Write actions open a new reach on the user's services, so **M17a** is designed first (architect + `needs-maintainer` issue): a per-connection "Allow actions" switch, off by default, which users may press (admin only? any signed-in user?), guests never, confirmation for destructive ones, and an audit line in the log. Then one milestone per family, reusing the action contract of M6b/M7d:
