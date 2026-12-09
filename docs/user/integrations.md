@@ -387,6 +387,30 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see system and history; disks need sign-in
 
+-   **[ntfy](integrations/ntfy.md)**
+
+    ---
+
+    The latest notifications of one topic on your own ntfy server.
+
+    ![The ntfy.messages card](../images/cards/ntfy.messages.png)
+
+    `ntfy.messages`
+
+    Guests: need sign-in
+
+-   **[Gotify](integrations/gotify.md)**
+
+    ---
+
+    The latest notifications of your own Gotify server, from every app or from one.
+
+    ![The gotify.messages card](../images/cards/gotify.messages.png)
+
+    `gotify.messages`
+
+    Guests: need sign-in
+
 </div>
 
 ## Smart home and cameras
@@ -743,3 +767,11 @@ The `uptimekuma.monitors` card, with an "Uptime Kuma status page" connection (th
 ## Glances
 
 The `glances.system`, `glances.history` and `glances.disks` cards, with a "Glances server" connection that sends a user name and password as HTTP Basic when Glances has a password: see [Glances](integrations/glances.md).
+
+## ntfy
+
+The `ntfy.messages` card, with an "ntfy server" connection and an optional access token: see [ntfy](integrations/ntfy.md).
+
+## Gotify
+
+The `gotify.messages` card, with a "Gotify server" connection and a client token: see [Gotify](integrations/gotify.md).

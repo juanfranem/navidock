@@ -2807,5 +2807,67 @@
 				}
 			}
 		}
+	},
+	"ntfy.messages": {
+		"h": 3,
+		"options": { "connection": "conn", "topic": "homelab" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "UPS on battery",
+							"source": "homelab",
+							"summary": "Power lost at the main socket.",
+							"level": "error",
+							"time": "@now-10m"
+						},
+						{
+							"title": "Disk temperature high",
+							"source": "homelab",
+							"level": "warning",
+							"time": "@now-2h"
+						},
+						{
+							"title": "Backup finished",
+							"source": "homelab",
+							"summary": "Nightly backup completed.",
+							"time": "@now-9h"
+						}
+					]
+				}
+			}
+		}
+	},
+	"gotify.messages": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Container restarted",
+							"source": "Watchtower",
+							"summary": "The jellyfin container was updated.",
+							"level": "warning",
+							"time": "@now-15m"
+						},
+						{
+							"title": "Scrub finished without errors.",
+							"source": "TrueNAS",
+							"time": "@now-5h"
+						},
+						{
+							"title": "SMART warning",
+							"source": "Watchtower",
+							"summary": "Disk sdb reports pending sectors.",
+							"level": "error",
+							"time": "@now-1d"
+						}
+					]
+				}
+			}
+		}
 	}
 }

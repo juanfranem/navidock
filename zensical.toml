@@ -68,6 +68,8 @@ nav = [
       { "Monitoring" = [
         { "Uptime Kuma" = "user/integrations/uptimekuma.md" },
         { "Glances" = "user/integrations/glances.md" },
+        { "ntfy" = "user/integrations/ntfy.md" },
+        { "Gotify" = "user/integrations/gotify.md" },
       ] },
       { "Smart home and cameras" = [
         { "Home Assistant" = "user/integrations/homeassistant.md" },

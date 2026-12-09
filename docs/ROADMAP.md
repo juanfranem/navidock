@@ -118,7 +118,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
 | M19e | New integrations: Beszel, Gatus, Healthchecks, Scrutiny, What's Up Docker | M14e2 | todo |
 | M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
-| M19g | New integrations: ntfy & Gotify notifications | M4d3 | todo |
+| M19g | New integrations: ntfy & Gotify notifications | M4d3 | done |
 | M20a | Widgets: releases of GitHub repos and images | M11a | todo |
 | M20b | Widgets: air quality & UV (Open-Meteo) | M11d | done |
 | M20c | Widgets: countdown & world clocks | M11a | done |
@@ -303,7 +303,7 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 - **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid).
 - **M19e** Beszel (systems grid), Gatus and Healthchecks (check status), Scrutiny (disk SMART health), What's Up Docker (containers with an update).
 - **M19f 🔒** Technitium DNS (as Pi-hole), UniFi controller (clients, devices, WAN), OPNsense/pfSense (gateways, traffic; key + secret), Traefik (routers and services status).
-- **M19g** ntfy and Gotify: the latest notifications of chosen topics/apps (`list` view).
+- **M19g** ntfy and Gotify: the latest notifications of chosen topics/apps (`list` view) ✅ (M19g, `ntfy.messages` and `gotify.messages`, both private cards).
 
 ### M20 — Widgets without a service
 - **M20a** Releases: the latest version of chosen GitHub repositories or container images, with the date (fixed origin `api.github.com`, no key, rate-limited; same outbound rules as YouTube).

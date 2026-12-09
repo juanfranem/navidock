@@ -1,0 +1,6 @@
+{"messages":[
+{"id":12,"appid":2,"message":"Container <script>alert(1)</script> restarted","title":"Watchtower","priority":5,"date":"2026-01-01T10:05:00.123456789Z"},
+{"id":11,"appid":3,"message":"Scrub finished without errors.","title":"","priority":1,"date":"2026-01-01T09:00:00Z"},
+{"id":10,"appid":2,"message":"Disk failing","title":"SMART","priority":9,"date":"2026-01-01T08:00:00+01:00"},
+{"id":9,"appid":99,"message":"From a deleted app","title":"Old","priority":0,"date":"2026-01-01T07:00:00Z"}
+],"paging":{"size":4,"since":9,"limit":10}}
