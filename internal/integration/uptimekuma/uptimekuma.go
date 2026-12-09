@@ -63,7 +63,7 @@ func (UptimeKuma) Manifest() integration.Manifest {
 				"url":          "Server address",
 				"urlHelp":      "The address you open Uptime Kuma at, e.g. http://192.168.1.10:3001 or https://status.example.com, including the sub-path if it sits behind a reverse proxy.",
 				"slug":         "Status page slug",
-				"slugHelp":     "Create a status page with the monitors you want and type its slug: the part after /status/ in the status page address. The page is public in Uptime Kuma anyway.",
+				"slugHelp":     "Create a status page with the monitors you want and type its slug: the part after /status/ in the status page address. The page is public in Uptime Kuma anyway.", //nolint:misspell // Spanish text
 				"server":       "Uptime Kuma status page",
 				"monitors":     "Uptime Kuma: monitors",
 				"monitorsHelp": "Shows the monitors of the status page as up or down. Only the monitors on that page are shown. Uptime Kuma keeps its answers for a few minutes, so a change can take that long to show.",
@@ -76,13 +76,13 @@ func (UptimeKuma) Manifest() integration.Manifest {
 				"url":          "Dirección del servidor",
 				"urlHelp":      "La dirección con la que abres Uptime Kuma, p. ej. http://192.168.1.10:3001 o https://estado.example.com, con su subruta si está detrás de un proxy inverso.",
 				"slug":         "Identificador de la página de estado",
-				"slugHelp":     "Crea una página de estado con los monitores que quieras y escribe su identificador (slug): la parte que sigue a /status/ en la dirección de la página. Esa página ya es pública en Uptime Kuma.",
+				"slugHelp":     "Crea una página de estado con los monitores que quieras y escribe su identificador (slug): la parte que sigue a /status/ en la dirección de la página. Esa página ya es pública en Uptime Kuma.", //nolint:misspell // Spanish text
 				"server":       "Página de estado de Uptime Kuma",
-				"monitors":     "Uptime Kuma: monitores",
-				"monitorsHelp": "Muestra los monitores de la página de estado como activos o caídos. Solo salen los monitores de esa página. Uptime Kuma guarda sus respuestas unos minutos, así que un cambio puede tardar eso en verse.",
+				"monitors":     "Uptime Kuma: monitores",                                                                                                                                                                                   //nolint:misspell // Spanish text
+				"monitorsHelp": "Muestra los monitores de la página de estado como activos o caídos. Solo salen los monitores de esa página. Uptime Kuma guarda sus respuestas unos minutos, así que un cambio puede tardar eso en verse.", //nolint:misspell // Spanish text
 				"show":         "Mostrar",
-				"showAll":      "Todos los monitores",
-				"showProblems": "Solo problemas",
+				"showAll":      "Todos los monitores", //nolint:misspell // Spanish text
+				"showProblems": "Solo problemas",      //nolint:misspell // Spanish text
 			},
 		},
 	}

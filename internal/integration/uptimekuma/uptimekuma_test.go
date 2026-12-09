@@ -61,10 +61,10 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	path := strings.TrimPrefix(r.URL.Path, u.prefix)
 	kind, body := "", []byte(nil)
-	switch {
-	case path == "/api/status-page/homelab":
+	switch path {
+	case "/api/status-page/homelab":
 		kind, body = "page", u.page
-	case path == "/api/status-page/heartbeat/homelab":
+	case "/api/status-page/heartbeat/homelab":
 		kind, body = "heartbeat", u.beats
 	default:
 		http.NotFound(w, r)
