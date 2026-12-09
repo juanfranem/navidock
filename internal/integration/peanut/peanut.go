@@ -55,7 +55,7 @@ func connection() *integration.ConnectionSpec {
 	}
 }
 
-func texts() map[string]map[string]string {
+func texts() map[string]map[string]string { //nolint:gosec // G101: UI texts, not credentials
 	return map[string]map[string]string{
 		"en": {
 			"connection":   "PeaNUT server",
@@ -73,15 +73,15 @@ func texts() map[string]map[string]string {
 			"battery":      "Battery",
 			"upsLoad":      "Load",
 		},
-		"es": {
+		"es": { //nolint:gosec // G101: UI texts, not credentials
 			"connection":   "Servidor PeaNUT",
 			"server":       "Servidor PeaNUT",
 			"url":          "Dirección del servidor",
 			"urlHelp":      "La dirección con la que abres la interfaz web de PeaNUT, p. ej. http://192.168.1.10:8080, con su subruta si está detrás de un proxy inverso. NaviDock añade /api/v1 por su cuenta.",
 			"username":     "Usuario",
-			"usernameHelp": "Solo si activaste la autenticación en PeaNUT. Déjalo vacío en caso contrario.",
+			"usernameHelp": "Solo si tienes la autenticación de PeaNUT activada. Déjalo vacío en caso contrario.",
 			"password":     "Contraseña",
-			"passwordHelp": "Solo si activaste la autenticación en PeaNUT. NaviDock la envía como HTTP Basic solo a esta dirección, y solo lee. Tras un rechazo no se envía nada más hasta que corrijas la contraseña y pulses Probar. Déjala vacía si PeaNUT deja entrar a esta dirección sin contraseña.",
+			"passwordHelp": "Solo si tienes la autenticación de PeaNUT activada. NaviDock la envía como HTTP Basic solo a esta dirección, y solo lee. Tras un rechazo no se envía nada más hasta que corrijas la contraseña y pulses Probar. Déjala vacía si PeaNUT deja entrar a esta dirección sin contraseña.",
 			"ups":          "NUT (PeaNUT): SAI",
 			"upsHelp":      "Muestra la carga de la batería y la carga eléctrica de un SAI como medidores redondos; la estadística es la autonomía restante, con el estado del SAI.",
 			"upsName":      "Nombre del SAI",

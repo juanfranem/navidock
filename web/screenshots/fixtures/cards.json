@@ -1140,6 +1140,20 @@
 			}
 		}
 	},
+	"peanut.ups": {
+		"options": { "connection": "conn", "ups": "ups" },
+		"result": {
+			"value": {
+				"stat": { "value": "30", "unit": "min", "label": "Online, Charging" },
+				"data": {
+					"items": [
+						{ "labelKey": "battery", "percent": 100 },
+						{ "labelKey": "upsLoad", "percent": 25, "value": 150, "unit": "W" }
+					]
+				}
+			}
+		}
+	},
 	"unraid.notifications": {
 		"h": 4,
 		"options": { "connection": "conn", "show": "all", "limit": 10 },
