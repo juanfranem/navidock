@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { needsConfirm, type ConfirmRequest } from '#lib/api/actions.js';
+	import type { ActionName, CardActions } from '#lib/api/integrations.js';
 	import { safeHref } from '#lib/config/links.js';
 	import { remoteImagesBlocked } from '#lib/config/remoteImages.js';
-	import { locale } from '#lib/i18n/index.js';
+	import { locale, t } from '#lib/i18n/index.js';
 	import { listImage, relativeTime, styledTime, type ListItem } from '#lib/integrations/views.js';
+	import ActionConfirm from './ActionConfirm.svelte';
 	import LevelIcon from './LevelIcon.svelte';
 
 	/**
@@ -10,19 +13,55 @@
 	 * image per item: a YouTube thumbnail (M7e) or a news picture (ADR 0067)
 	 * only while remote images are allowed (otherwise no <img> exists, so
 	 * nothing is requested), or an image of the card from its same-origin
-	 * route (ADR 0047).
+	 * route (ADR 0047). With `actions` (ADR 0043, only for users who may act)
+	 * an item whose `id` has actions gets buttons (M17d: approve, decline);
+	 * actions that `needsConfirm` ask first in the shared dialog.
 	 */
 	let {
 		items,
 		now,
 		titleOf = (item) => item.title,
-		cardId = ''
+		cardId = '',
+		actions,
+		disabled = false,
+		busy = null,
+		rowError = null,
+		noteOf,
+		onAction
 	}: {
 		items: ListItem[];
 		now: number;
 		titleOf?: (item: ListItem) => string;
 		cardId?: string;
+		actions?: CardActions;
+		/** Every control of the card is disabled (a request or its cool-down). */
+		disabled?: boolean;
+		/** The target whose request is running. */
+		busy?: string | null;
+		/** A failed action's message, shown under its row. */
+		rowError?: { target: string; text: string } | null;
+		noteOf?: (action: ActionName) => string;
+		onAction?: (target: string, action: ActionName) => void;
 	} = $props();
+
+	const ORDER: ActionName[] = ['approve', 'decline'];
+	/** The actions an item offers, in a fixed order: only ids the server listed. */
+	const actionsOf = (item: ListItem): ActionName[] => {
+		if (!onAction || !actions || !item.id || !Object.hasOwn(actions, item.id)) return [];
+		const acts = actions[item.id];
+		return ORDER.filter((a) => acts.includes(a));
+	};
+
+	let request = $state<ConfirmRequest | null>(null);
+
+	function click(item: ListItem, action: ActionName) {
+		if (disabled || !item.id) return;
+		if (needsConfirm(action)) {
+			request = { target: item.id, action, name: titleOf(item) };
+			return;
+		}
+		onAction?.(item.id, action);
+	}
 
 	const blockRemote = $derived(remoteImagesBlocked());
 	/** Thumbnails that failed to load; their rows fall back to text only. */
@@ -38,6 +77,7 @@
 				? styledTime(item.time, item.timeStyle, now, $locale)
 				: relativeTime(item.time, now, $locale)}
 		{@const title = titleOf(item)}
+		{@const acts = actionsOf(item)}
 		{@const img = listImage(item.image, cardId)}
 		{@const image = img && !(img.remote && blockRemote) && !failed[img.src] ? img.src : undefined}
 		{@const shape = item.shape ?? 'wide'}
@@ -75,10 +115,38 @@
 							</time>{/if}
 					</span>
 				{/if}
+				{#if acts.length > 0}
+					<span class="acts">
+						{#each acts as a, j (j)}
+							<button
+								type="button"
+								class="act"
+								aria-label={$t('actions.label', { action: $t(`actions.${a}`), name: title })}
+								aria-busy={busy === item.id}
+								aria-disabled={disabled}
+								data-testid="list-action"
+								onclick={() => click(item, a)}
+							>
+								{$t(`actions.${a}`)}
+							</button>
+						{/each}
+					</span>
+				{/if}
+				{#if rowError && item.id && rowError.target === item.id}
+					<span class="row-error" role="alert">{rowError.text}</span>
+				{/if}
 			</div>
 		</li>
 	{/each}
 </ul>
+
+{#if onAction}
+	<ActionConfirm
+		bind:request
+		{noteOf}
+		onConfirm={(target: string, action: ActionName) => onAction?.(target, action)}
+	/>
+{/if}
 
 <style>
 	.list {
@@ -166,6 +234,36 @@
 	a:hover,
 	a:focus-visible {
 		text-decoration: underline;
+	}
+	/* Action buttons: their own line, at the end. */
+	.acts {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.375rem;
+	}
+	.act {
+		min-height: 1.5rem;
+		padding: 0.125rem 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--bg);
+		color: inherit;
+		font: inherit;
+		font-size: 0.75rem;
+		cursor: pointer;
+	}
+	.act[aria-disabled='true'] {
+		cursor: default;
+		opacity: 0.6;
+	}
+	.act:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.row-error {
+		color: var(--danger);
+		font-size: 0.75rem;
+		overflow-wrap: anywhere;
 	}
 	.meta {
 		overflow: hidden;
