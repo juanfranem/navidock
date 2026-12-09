@@ -342,6 +342,12 @@ func TestKeyOfACardWithConnections(t *testing.T) {
 	if Key(c, "1") != k {
 		t.Error("layout changed the key")
 	}
+	// The name of a single (classic) connection is not part of the key.
+	one := Card{Type: "demo.card", Connection: &Connection{ID: "c1"}}
+	named := Card{Type: "demo.card", Connection: &Connection{ID: "c1", Name: "Home"}}
+	if Key(one, "1") != Key(named, "1") {
+		t.Error("the name of the single connection changed the key")
+	}
 	// Filling a field the other way round is not the same card either.
 	onlyA := mergeCard(&Connection{ID: "c1", Integration: "demo"}, nil)
 	onlyB := mergeCard(nil, &Connection{ID: "c1", Integration: "peer"})
