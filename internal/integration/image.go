@@ -22,6 +22,17 @@ const (
 	// liveImageInterval: a live request (ADR 0048, ADR 0033 Q8 = A) gets a
 	// new image once the cached one's fetch started this long ago.
 	liveImageInterval = 2 * time.Second
+
+	// Artwork (ADR 0064 Decision 6): images that do not change for a given
+	// target are kept longer and apart from camera images, with caps of their
+	// own, so neither kind can starve or evict the other.
+	artworkTTL        = time.Hour
+	artworkFailureTTL = 30 * time.Second
+	maxArtworkEntries = 96
+	maxArtworkBytes   = 4 << 20
+	// maxArtworkFetches bounds the artwork fetches running at once (waiting
+	// for one of the maxConcurrentImages upstream slots included).
+	maxArtworkFetches = 32
 )
 
 // imageDeadline bounds one image fetch, the wait for a free slot included;
@@ -69,6 +80,14 @@ type LiveImager interface {
 	LiveTarget(card Card, target string) bool
 }
 
+// ArtworkImager is optionally implemented by an Imager whose targets include
+// artwork: images that do not change for a given target (posters, covers).
+// The host caches those longer and apart from other images (ADR 0064).
+type ArtworkImager interface {
+	// ArtworkTarget reports whether target of card is artwork. Pure.
+	ArtworkTarget(card Card, target string) bool
+}
+
 // Imager returns the image source of cardType's integration, only for
 // built-in integrations: a plugin implementing the interface is ignored.
 func (r *Registry) Imager(cardType string) (Imager, bool) {
@@ -98,6 +117,21 @@ type imageCall struct {
 	at       time.Time
 	img      Image
 	err      *ErrorInfo
+	// art: an artwork target (ArtworkImager), cached by the artwork rules.
+	art bool
+	// served: when it was last asked for (artwork eviction order).
+	served time.Time
+}
+
+// ttl is how long a finished entry is served.
+func (c *imageCall) ttl() time.Duration {
+	switch {
+	case !c.art:
+		return imageCacheTTL
+	case c.err != nil:
+		return artworkFailureTTL
+	}
+	return artworkTTL
 }
 
 // SniffImage returns the type of an image from its first bytes: JPEG, PNG
@@ -141,29 +175,34 @@ func (f *Fetcher) image(ctx context.Context, reg *Registry, card Card, target st
 	if !ok || !slices.Contains(imager.ImageTargets(card, f.Last(reg, card)), target) {
 		return Image{}, &ErrorInfo{Code: CodeNotFound, At: f.now().UTC()}
 	}
-	if li, ok := imager.(LiveImager); !ok || !li.LiveTarget(card, target) {
-		live = false
+	art := false
+	if ai, ok := imager.(ArtworkImager); ok {
+		art = ai.ArtworkTarget(card, target)
+	}
+	if li, ok := imager.(LiveImager); !ok || art || !li.LiveTarget(card, target) {
+		live = false // artwork is never refetched for a live viewer
 	}
 	key := Key(card, reg.Version(card.Type)) + "\x00" + target
 	f.mu.Lock()
 	now := f.now()
 	c := f.images[key]
 	switch {
-	case c != nil && c.finished && now.Sub(c.at) < imageCacheTTL && live && now.Sub(c.started) >= liveImageInterval:
+	case c != nil && c.finished && now.Sub(c.at) < c.ttl() && live && now.Sub(c.started) >= liveImageInterval:
 		// A live refetch of a cached image takes its place: the cache does
 		// not grow, so no other image is evicted and it is never busy.
-		c = &imageCall{done: make(chan struct{}), started: now}
+		c = &imageCall{done: make(chan struct{}), started: now, served: now}
 		f.images[key] = c
 		go f.runImage(reg, card, imager, target, c)
-	case c == nil || c.finished && now.Sub(c.at) >= imageCacheTTL:
-		f.pruneImages(now)
-		if len(f.images) >= maxImageEntries {
+	case c == nil || c.finished && now.Sub(c.at) >= c.ttl():
+		if !f.makeRoom(now, art) {
 			f.mu.Unlock()
 			return Image{}, &ErrorInfo{Code: CodeImagesBusy, At: now.UTC()}
 		}
-		c = &imageCall{done: make(chan struct{}), started: now}
+		c = &imageCall{done: make(chan struct{}), started: now, served: now, art: art}
 		f.images[key] = c
 		go f.runImage(reg, card, imager, target, c)
+	default:
+		c.served = now
 	}
 	f.mu.Unlock()
 	select {
@@ -174,33 +213,95 @@ func (f *Fetcher) image(ctx context.Context, reg *Registry, card Card, target st
 	}
 }
 
-// pruneExpired drops finished entries older than imageCacheTTL. Called with
-// f.mu held.
+// pruneExpired drops finished entries past their ttl. Called with f.mu held.
 func (f *Fetcher) pruneExpired(now time.Time) {
 	for k, c := range f.images {
-		if c.finished && now.Sub(c.at) >= imageCacheTTL {
+		if c.finished && now.Sub(c.at) >= c.ttl() {
 			delete(f.images, k)
 		}
 	}
 }
 
-// pruneImages makes room for a new entry: expired entries go and, at the
-// cap, the oldest finished ones; entries still running are never dropped,
-// so the map may stay full of them. Called with f.mu held, on insert only.
-func (f *Fetcher) pruneImages(now time.Time) {
-	f.pruneExpired(now)
-	for len(f.images) >= maxImageEntries {
-		oldest := ""
-		for k, c := range f.images {
-			if c.finished && (oldest == "" || c.at.Before(f.images[oldest].at)) {
-				oldest = k
+// count returns how many entries of one kind (artwork or not) exist and how
+// many of them still run. Called with f.mu held.
+func (f *Fetcher) count(art bool) (total, running int) {
+	for _, c := range f.images {
+		if c.art == art {
+			total++
+			if !c.finished {
+				running++
 			}
 		}
-		if oldest == "" {
-			return // all in flight
-		}
-		delete(f.images, oldest)
 	}
+	return total, running
+}
+
+// evictOldest drops the finished entry of one kind that was served least
+// recently (artwork) or fetched longest ago (other images), except keep; false
+// if there is none (all in flight). Called with f.mu held.
+func (f *Fetcher) evictOldest(art bool, keep *imageCall) bool {
+	oldest := ""
+	var oc *imageCall
+	for k, c := range f.images {
+		if c.art != art || !c.finished || c == keep {
+			continue
+		}
+		t, ot := c.at, time.Time{}
+		if art {
+			t = c.served
+		}
+		if oc != nil {
+			ot = oc.at
+			if art {
+				ot = oc.served
+			}
+		}
+		if oc == nil || t.Before(ot) {
+			oldest, oc = k, c
+		}
+	}
+	if oc == nil {
+		return false
+	}
+	delete(f.images, oldest)
+	return true
+}
+
+// makeRoom makes room for a new entry of one kind: expired entries go and,
+// at the kind's cap, the oldest finished ones; entries still running are never
+// dropped, so the map may stay full of them. It reports false when no entry
+// may start: too many fetches of the kind run (busy). Artwork and other images
+// never evict each other. Called with f.mu held, on insert only.
+func (f *Fetcher) makeRoom(now time.Time, art bool) bool {
+	f.pruneExpired(now)
+	limit := maxImageEntries
+	if art {
+		limit = maxArtworkEntries
+	}
+	for {
+		total, running := f.count(art)
+		if art && running >= maxArtworkFetches {
+			return false
+		}
+		if total < limit {
+			return true
+		}
+		if !f.evictOldest(art, nil) {
+			return false // all in flight
+		}
+	}
+}
+
+// artworkBytes is the size of the finished artwork images held. Called with
+// f.mu held.
+func (f *Fetcher) artworkBytes() int {
+	n := 0
+	for _, c := range f.images {
+		if c.art && c.finished {
+			n += len(c.img.Body)
+		}
+	}
+	return n
 }
 
 // ImageEntries is the number of cached or running image fetches, for tests
@@ -211,18 +312,36 @@ func (f *Fetcher) ImageEntries() int {
 	return len(f.images)
 }
 
+// ArtworkEntries is the number of cached or running artwork fetches and the
+// bytes of the finished ones, for tests.
+func (f *Fetcher) ArtworkEntries() (entries, size int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	entries, _ = f.count(true)
+	return entries, f.artworkBytes()
+}
+
 func (f *Fetcher) runImage(reg *Registry, card Card, imager Imager, target string, c *imageCall) {
 	img, err := f.fetchImage(reg, card, imager, target)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	c.at, c.finished = f.now(), true
 	// Expired entries only: cap eviction here could drop this entry, or
-	// another fresh one, right after it finished.
+	// another fresh one, right after it finished. The exception is the bytes
+	// of artwork, which are only known now: the least recently served other
+	// artwork goes until the cap holds.
 	f.pruneExpired(c.at)
 	if err != nil {
 		c.err = errorInfo(err, c.at)
 	} else {
 		c.img = img
+	}
+	if c.art {
+		for f.artworkBytes() > maxArtworkBytes {
+			if !f.evictOldest(true, c) {
+				break
+			}
+		}
 	}
 	close(c.done)
 }
