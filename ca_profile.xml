@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Repository profile for Unraid Community Applications (docs/user/install.md#unraid). -->
+<CommunityApplications>
+  <Profile>
+**NaviDock** is a self-hosted, lightweight homelab dashboard: shortcuts with online checks and live cards for your services (Unraid, Home Assistant, Jellyfin, the *arr apps and more), all configured from the web panel. One small container, no database.
+
+This repository holds the NaviDock template (templates/navidock.xml). Documentation: https://github.com/juanfranem/navidock/blob/main/docs/user/install.md#unraid
+
+Support and bug reports: https://github.com/juanfranem/navidock/issues
+  </Profile>
+  <Icon>https://raw.githubusercontent.com/juanfranem/navidock/main/icon.svg</Icon>
+  <WebPage>https://github.com/juanfranem/navidock</WebPage>
+</CommunityApplications>
