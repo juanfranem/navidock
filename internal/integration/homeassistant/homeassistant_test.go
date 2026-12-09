@@ -44,6 +44,11 @@ var fixtures = map[string]string{
 	"fan.bedroom":                    "no-friendly-name.json",
 	"sensor.broken":                  "malformed.json",
 	"sensor.no_state":                "no-state.json",
+	"climate.living_room":            "climate-heating.json",
+	"climate.bedroom":                "climate-off.json",
+	"climate.office":                 "climate-no-current.json",
+	"cover.living_blind":             "cover-position.json",
+	"cover.bad_blind":                "cover-bad-position.json",
 }
 
 func fixture(t *testing.T, name string) []byte {
@@ -57,6 +62,8 @@ func fixture(t *testing.T, name string) []byte {
 
 type request struct {
 	method, path, auth, accept string
+	// rawURL is path and query as sent, e.g. /api/history/period/…?end_time=…
+	rawURL string
 }
 
 // upstream is a Home Assistant made of fixtures, also under the /ha
@@ -80,10 +87,16 @@ type upstream struct {
 	apiBody   []byte
 	// onRequest runs for each request, before it is answered.
 	onRequest func()
+	// cfgStatus and cfgBody answer GET /api/config (200 and config.json by
+	// default); histStatus and histBody answer GET /api/history/period/…
+	// (404 without a body by default).
+	cfgStatus, histStatus int
+	cfgBody, histBody     []byte
 }
 
 func newUpstream(t *testing.T) *upstream {
-	u := &upstream{t: t, status: map[string]int{}, body: map[string][]byte{}, apiStatus: http.StatusOK, apiBody: fixture(t, "api-running.json")}
+	u := &upstream{t: t, status: map[string]int{}, body: map[string][]byte{}, apiStatus: http.StatusOK, apiBody: fixture(t, "api-running.json"),
+		cfgBody: fixture(t, "config.json")}
 	u.srv = httptest.NewServer(http.HandlerFunc(u.serve))
 	t.Cleanup(u.srv.Close)
 	return u
@@ -91,7 +104,7 @@ func newUpstream(t *testing.T) *upstream {
 
 func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	u.mu.Lock()
-	u.seen = append(u.seen, request{r.Method, r.URL.Path, r.Header.Get("Authorization"), r.Header.Get("Accept")})
+	u.seen = append(u.seen, request{r.Method, r.URL.Path, r.Header.Get("Authorization"), r.Header.Get("Accept"), r.URL.RequestURI()})
 	u.inflight++
 	u.peak = max(u.peak, u.inflight)
 	delay, on := u.delay, u.onRequest
@@ -119,6 +132,20 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 		u.mu.Lock()
 		status, body := u.apiStatus, u.apiBody
 		u.mu.Unlock()
+		w.WriteHeader(status)
+		_, _ = w.Write(body)
+		return
+	}
+	if p == "/api/config" || strings.HasPrefix(p, "/api/history/period/") {
+		u.mu.Lock()
+		status, body := u.cfgStatus, u.cfgBody
+		if p != "/api/config" {
+			status, body = u.histStatus, u.histBody
+		}
+		u.mu.Unlock()
+		if status == 0 {
+			status = http.StatusOK
+		}
 		w.WriteHeader(status)
 		_, _ = w.Write(body)
 		return
@@ -239,7 +266,7 @@ func TestManifestIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := h.Manifest()
-	if m.ID != "homeassistant" || m.Version != "1.1.0" {
+	if m.ID != "homeassistant" || m.Version != "1.2.0" {
 		t.Errorf("manifest = %s %s", m.ID, m.Version)
 	}
 	c := m.Connection
@@ -253,7 +280,7 @@ func TestManifestIsValid(t *testing.T) {
 	if c.Secret == nil || *c.Secret != wantSecret {
 		t.Errorf("secret = %+v", c.Secret)
 	}
-	if len(m.Cards) != 2 {
+	if len(m.Cards) != 3 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
 	spec := m.Cards[0]
@@ -371,8 +398,14 @@ func TestAtMostFourAtATime(t *testing.T) {
 	}
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	if len(u.seen) != 20 || u.peak > 4 || u.peak < 2 {
-		t.Errorf("%d requests, peak %d in flight; want 20, at most 4", len(u.seen), u.peak)
+	states := 0
+	for _, r := range u.seen {
+		if strings.Contains(r.path, "/api/states/") {
+			states++
+		}
+	}
+	if states != 20 || u.peak > 4 || u.peak < 2 {
+		t.Errorf("%d state requests, peak %d in flight; want 20, at most 4", states, u.peak)
 	}
 }
 
@@ -405,7 +438,7 @@ func TestMapping(t *testing.T) {
 		{"lock.front_door", integration.Entity{Name: "Front door lock", Status: "ok", Kind: "sensor",
 			StateKey: "jammed", Icon: "lock", ChangedAt: "2026-12-07T07:58:00Z"}},
 		{"cover.garage", integration.Entity{Name: "Garage door", Status: "ok", Kind: "sensor",
-			StateKey: "opening", Icon: "cover", ChangedAt: "2026-12-07T09:14:20Z"}},
+			StateKey: "opening", Icon: "cover", ChangedAt: "2026-12-07T09:14:20Z", Position: ptrI(40)}},
 		{"binary_sensor.bedroom_window", integration.Entity{Name: "Bedroom window", Status: "ok", Kind: "binary",
 			StateKey: "unknown", Icon: "window", ChangedAt: "2026-12-07T04:00:00Z"}},
 		{"fan.bedroom", integration.Entity{Name: "fan.bedroom", Status: "ok", Kind: "toggle", On: &off,
@@ -492,10 +525,10 @@ func TestDomainTable(t *testing.T) {
 		{"person.h", "home", "", "sensor", "home", "", nil, "person"},
 		{"device_tracker.p", "not_home", "", "sensor", "away", "", nil, "person"},
 		{"device_tracker.z", "Gym", "", "sensor", "", "Gym", nil, "person"},
-		{"climate.living", "heat", "", "sensor", "", "heat", nil, "generic"},
+		{"climate.living", "heat", "", "sensor", "", "", nil, "thermostat"}, // M13a2: the state is current_temperature
 	}
 	for _, tt := range tests {
-		e := toEntity(tt.id, stateObject{EntityID: tt.id, State: tt.state, DeviceClass: tt.class})
+		e := toEntity(tt.id, stateObject{EntityID: tt.id, State: tt.state, DeviceClass: tt.class}, "")
 		if e.Kind != tt.kind || e.StateKey != tt.key || e.State != tt.raw || e.Icon != tt.icon ||
 			(e.On == nil) != (tt.on == nil) || e.On != nil && *e.On != *tt.on {
 			t.Errorf("%s %q (%s): got %+v", tt.id, tt.state, tt.class, e)

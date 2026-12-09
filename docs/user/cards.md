@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
 ## Card styles
 
@@ -438,12 +438,24 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 
 ![The Home Assistant entities card: five rows, each with an icon, a name and its state, one with an on and off switch](../images/cards/homeassistant.entities.png)
 
-**Home Assistant entities.** The state of up to 20 things in your Home Assistant, such as sensors, lights and doors. Lights, switches and a few others can be switched from the card. Setup: [Home Assistant entities](integrations/homeassistant.md).
+**Home Assistant entities.** The state of up to 20 things in your Home Assistant, such as sensors, lights and doors. Lights, switches and a few others can be switched from the card; thermostats show their temperature, target and what they are doing, and covers how far open they are (read-only). Setup: [Home Assistant entities](integrations/homeassistant.md).
 
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | Your Home Assistant | required |
 | `entities` | Entity ids, one per line, for example `sensor.living_room_temperature`, up to 20 | required |
+
+## `homeassistant.history`
+
+![The Home Assistant history card: one small temperature line over the last day with its last value](../images/cards/homeassistant.history.png)
+
+**Home Assistant history.** A small line for each of up to four numeric sensors over the last hours, from Home Assistant's own history. Setup: [Home Assistant](integrations/homeassistant.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your Home Assistant | required |
+| `entities` | Entity ids of numeric sensors, one per line, for example `sensor.living_room_temperature`, from one to four | required |
+| `hours` | How many hours back the lines go, 1 to 48 | 24 |
 
 ## `homeassistant.camera`
 
