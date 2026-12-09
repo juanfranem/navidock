@@ -52,14 +52,10 @@
 	oncancel={(e) => e.target === e.currentTarget && onclose()}
 >
 	<h2 id="type-picker-title">{$t('edit.pickType')}</h2>
-	<input
-		type="search"
-		class="search"
-		bind:this={search}
-		bind:value={query}
-		aria-label={$t('edit.pickTypeSearch')}
-		placeholder={$t('edit.pickTypeSearch')}
-	/>
+	<label class="search">
+		<span>{$t('edit.pickTypeSearch')}</span>
+		<input type="search" bind:this={search} bind:value={query} />
+	</label>
 	<div class="list">
 		{#if visibleHost.length > 0}
 			<ul>
@@ -87,9 +83,10 @@
 				</ul>
 			</section>
 		{/each}
-		{#if visibleHost.length === 0 && groups.length === 0}
-			<p class="none" role="status">{$t('edit.pickTypeNone')}</p>
-		{/if}
+		<!-- Always present so screen readers announce the text when it appears. -->
+		<p class="none" role="status">
+			{#if visibleHost.length === 0 && groups.length === 0}{$t('edit.pickTypeNone')}{/if}
+		</p>
 	</div>
 	<div class="buttons">
 		<button type="button" class="cancel" onclick={onclose}>{$t('form.cancel')}</button>
@@ -108,10 +105,26 @@
 		margin: 0 0 1rem;
 		font-size: 1.125rem;
 	}
+	/* Same look as the inputs of FormDialog, which this dialog (no form) does not inherit. */
 	.search {
+		display: grid;
+		gap: 0.25rem;
+		margin: 0 0 0.75rem;
+		font-size: 0.875rem;
+	}
+	.search input {
 		box-sizing: border-box;
 		width: 100%;
-		margin: 0 0 0.75rem;
+		padding: 0.375rem 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--card-bg);
+		color: inherit;
+		font: inherit;
+	}
+	.search input:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
 	}
 	.list {
 		display: grid;
