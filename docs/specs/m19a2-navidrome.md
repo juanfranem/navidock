@@ -9,12 +9,12 @@ The user connects a Navidrome server (Subsonic API) and adds cards for what is p
 
 ## Acceptance criteria
 Decided by the maintainer in #167: A (host-side secret mode `subsonic`, ADR 0062 addendum).
-- [ ] AC1: Connection test (`ping`) works and maps Subsonic errors (code 40/41 wrong credentials, 70 not found) onto integration errors.
-- [ ] AC2: `navidrome.now-playing` shows entries, user names left out unless `showUsers`.
-- [ ] AC3: `navidrome.library` shows artist, album and song counts.
-- [ ] AC4: `navidrome.recent` lists the newest albums.
-- [ ] AC5: Fetch through `integration.NewFetcher` sends the auth the chosen way; no secret gives `missing_secret` and no request.
-- [ ] AC6: Docs page, tile, i18n en+es, e2e flow, screenshots.
+- [x] AC1: Connection test (`ping`) works and maps Subsonic errors (code 40/41 wrong credentials, 70 not found) onto integration errors.
+- [x] AC2: `navidrome.now-playing` shows entries, user names left out unless `showUsers`.
+- [x] AC3: `navidrome.library` shows artist, album and song counts.
+- [x] AC4: `navidrome.recent` lists the newest albums.
+- [x] AC5: Fetch through `integration.NewFetcher` sends the auth the chosen way; no secret gives `missing_secret` and no request.
+- [x] AC6: Docs page, tile, i18n en+es, e2e flow, screenshots.
 
 ## Design notes
 Subsonic auth is `u=<user>&t=md5(password+salt)&s=<salt>&v=1.16.1&c=navidock&f=json`, with a fresh salt per request. The salt and token depend on the password, and the host injects a secret as-is (header, query, session sign-in via POST, `address`). None of the existing modes can build `t` and `s`. `Fetch` must never see the secret (new-integration skill, section 4).
