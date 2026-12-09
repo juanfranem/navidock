@@ -96,7 +96,7 @@ func fetchDocker(ctx context.Context, env integration.Env, base *url.URL) (integ
 	}
 	host := hostname(data.Info, base)
 	if data.Docker == nil || data.Docker.Containers == nil {
-		return serviceOff(errs, data.Info != nil, host)
+		return serviceOff(errs, data.Info != nil, host, permDocker)
 	}
 	rows := []integration.StatusRow{}
 	for _, c := range *data.Docker.Containers {
@@ -126,7 +126,7 @@ func fetchVMs(ctx context.Context, env integration.Env, base *url.URL) (integrat
 	}
 	host := hostname(data.Info, base)
 	if data.VMs == nil || data.VMs.Domains == nil {
-		return serviceOff(errs, data.Info != nil, host)
+		return serviceOff(errs, data.Info != nil, host, permVMs)
 	}
 	rows := []integration.StatusRow{}
 	for _, d := range *data.VMs.Domains {
@@ -142,8 +142,8 @@ func fetchVMs(ctx context.Context, env integration.Env, base *url.URL) (integrat
 // an error; a server that answered (info came back) has the service turned
 // off, shown as a stopped summary with no rows; anything else is the M7b
 // error mapping.
-func serviceOff(errs []gqlError, answered bool, host string) (integration.Value, error) {
-	if err := keyRefused(errs); err != nil {
+func serviceOff(errs []gqlError, answered bool, host, own string) (integration.Value, error) {
+	if err := readRefused(errs, own); err != nil {
 		return integration.Value{}, err
 	}
 	if !answered {

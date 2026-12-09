@@ -158,7 +158,7 @@ func (Unraid) Fetch(ctx context.Context, card integration.Card, env integration.
 		return fetchVMs(ctx, env, base)
 	}
 	var data arrayData
-	if err := query(ctx, env, base, arrayQuery, &data, func() bool { return data.Array != nil }); err != nil {
+	if err := query(ctx, env, base, arrayQuery, &data, permArray, func() bool { return data.Array != nil }); err != nil {
 		return integration.Value{}, err
 	}
 	return arrayValue(*data.Array, hostname(data.Info, base))
@@ -174,31 +174,15 @@ func (Unraid) TestConnection(ctx context.Context, conn integration.Connection, e
 	var data struct {
 		Info *json.RawMessage `json:"info"`
 	}
-	return query(ctx, env, base, testQuery, &data, func() bool { return data.Info != nil && string(*data.Info) != "null" })
-}
-
-type gqlError struct {
-	Message    string `json:"message"`
-	Extensions struct {
-		Code string `json:"code"`
-	} `json:"extensions"`
-}
-
-// unauthorized reports a GraphQL error that means the key was refused.
-func (e gqlError) unauthorized() bool {
-	switch e.Extensions.Code {
-	case "UNAUTHENTICATED", "FORBIDDEN":
-		return true
-	}
-	m := strings.ToLower(e.Message)
-	return strings.Contains(m, "unauthorized") || strings.Contains(m, "forbidden")
+	return query(ctx, env, base, testQuery, &data, permInfo, func() bool { return data.Info != nil && string(*data.Info) != "null" })
 }
 
 // query POSTs q to {base}/graphql and decodes the answer's data into out.
 // usable says whether out holds what the caller needs: when it does,
 // GraphQL errors next to it (a part refused or disabled) are ignored;
-// when it does not, they decide the error code (ADR 0041).
-func query(ctx context.Context, env integration.Env, base *url.URL, q string, out any, usable func() bool) error {
+// when it does not, they decide the error code (ADR 0041, ADR 0066); own is
+// the permission of the card's first root field.
+func query(ctx context.Context, env integration.Env, base *url.URL, q string, out any, own string, usable func() bool) error {
 	errs, err := post(ctx, env, base, q, out)
 	if err != nil {
 		return err
@@ -206,7 +190,7 @@ func query(ctx context.Context, env integration.Env, base *url.URL, q string, ou
 	if usable() {
 		return nil
 	}
-	if err := keyRefused(errs); err != nil {
+	if err := readRefused(errs, own); err != nil {
 		return err
 	}
 	return noData(errs)
@@ -259,17 +243,6 @@ func postVars(ctx context.Context, env integration.Env, base *url.URL, q string,
 		}
 	}
 	return r.Errors, nil
-}
-
-// keyRefused is upstream_unauthorized when an error says the key was
-// refused, else nil.
-func keyRefused(errs []gqlError) error {
-	for _, e := range errs {
-		if e.unauthorized() {
-			return &integration.Error{Code: integration.CodeUpstreamUnauthorized, Err: errors.New(e.Message)}
-		}
-	}
-	return nil
 }
 
 // noData is the invalid_response of an answer without the data asked for.

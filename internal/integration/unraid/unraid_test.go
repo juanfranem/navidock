@@ -406,7 +406,7 @@ var errorCases = []errCase{
 	{"no data", http.StatusOK, "", []byte(`{}`), integration.CodeInvalidResponse, 0},
 	{"body over 1 MiB", http.StatusOK, "", []byte(`{"data":null` + strings.Repeat(" ", maxBodyBytes) + `}`), integration.CodeInvalidResponse, 0},
 	{"UNAUTHENTICATED", http.StatusOK, "errors-unauthenticated.json", nil, integration.CodeUpstreamUnauthorized, 0},
-	{"FORBIDDEN", http.StatusOK, "errors-forbidden.json", nil, integration.CodeUpstreamUnauthorized, 0},
+	{"FORBIDDEN", http.StatusOK, "errors-forbidden.json", nil, integration.CodeMissingPermission, 0},
 	{"unauthorized message only", http.StatusOK, "errors-message-only.json", nil, integration.CodeUpstreamUnauthorized, 0},
 	{"other GraphQL error", http.StatusOK, "errors-other.json", nil, integration.CodeInvalidResponse, 0},
 }
