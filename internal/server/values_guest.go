@@ -13,12 +13,17 @@ import (
 
 // guestValue returns a copy of v for a caller without write access (ADR 0050,
 // #87 = A). In the view data:
+//
 //   - a `url` is removed when its host is the connection's host, a LAN host
 //     (private, loopback or link-local IP; single-label, .local, .lan,
 //     .internal or .home.arpa name), or a host that cannot be normalised;
+//
 //   - in display text, the connection's host as a whole token (with an
 //     optional port) becomes name, the connection's name, and private,
 //     loopback and link-local IPv4 addresses become "…".
+//
+//   - every `image` that is a card image reference (card-image:…) is removed
+//     (ADR 0064), at any depth.
 //
 // The stat label and value get the same text rewrite. v is not modified; on
 // a decode error nothing of the data is sent.
@@ -76,6 +81,11 @@ func (g guestRedactor) walk(v any) any {
 				if h := hostOf(s); h == "" || h == g.host || lanHost(h) {
 					delete(t, k)
 				}
+			case isText && k == "image" && integration.CardImagePattern.MatchString(s):
+				// ADR 0064 Decision 7: the image route is for signed-in
+				// users, so a guest's page never asks for one. YouTube
+				// thumbnails are not served by NaviDock and stay.
+				delete(t, k)
 			case isText && guestTextKeys[k]:
 				t[k] = g.text(s)
 			case !isText:
