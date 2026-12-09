@@ -1,7 +1,14 @@
 // Client-side mirror of internal/config/validate.go (ADR 0004), used to give
 // inline form errors before saving. The server stays the authority; the
 // shared table in testdata/cases.json keeps both sides in sync.
-import type { BookmarksOptions, ClockOptions, LinkOptions, NoteOptions } from './types.js';
+import { SEARCH_ENGINES, SEARCH_SLOT } from './searchEngines.js';
+import type {
+	BookmarksOptions,
+	ClockOptions,
+	LinkOptions,
+	NoteOptions,
+	SearchOptions
+} from './types.js';
 
 export type FieldProblems<K extends string> = Partial<Record<K, string>>;
 
@@ -109,6 +116,61 @@ export function validateBookmarks(o: BookmarksOptions): Record<string, string> {
 		p[`links[${i}].url`] = urlProblem(l.url);
 		p[`links[${i}].icon`] = iconProblem(l.icon ?? '');
 	});
+	return compact(p) as Record<string, string>;
+}
+
+const SEARCH_KEYS = ['engine', 'url', 'newTab', 'placeholder'];
+
+/**
+ * A custom search address: absolute http(s), no user info, at most 500 bytes,
+ * the %s slot exactly once and only in the path or the query, so the typed
+ * text can never reach the scheme or the host. Same rules as the server.
+ */
+export function searchUrlProblem(url: string): string | undefined {
+	if (url === '') return 'required';
+	if (bytes(url) > 500) return 'too_long';
+	const m = /^https?:\/\//i.exec(url);
+	if (!m || url.split(SEARCH_SLOT).length !== 2) return 'invalid_url';
+	const slot = url.indexOf(SEARCH_SLOT);
+	const rest = url.slice(m[0].length);
+	const stop = rest.search(/[/?#]/);
+	const authority = stop < 0 ? rest : rest.slice(0, stop);
+	const hash = url.indexOf('#');
+	if (
+		slot < m[0].length + authority.length ||
+		authority.includes('@') ||
+		(hash >= 0 && slot > hash) ||
+		!isWebURL(url.replace(SEARCH_SLOT, 'x'))
+	) {
+		return 'invalid_url';
+	}
+	return undefined;
+}
+
+/**
+ * Problems of a search card by key: 'engine', 'url', 'placeholder', and '' for options
+ * that are not an object of the right shape (unknown field, wrong type).
+ */
+export function validateSearch(o: SearchOptions): Record<string, string> {
+	const raw = o as Record<string, unknown>;
+	const p: Record<string, string | undefined> = {};
+	if (Object.keys(raw).some((k) => !SEARCH_KEYS.includes(k))) p[''] = 'unknown_field';
+	else if (
+		(raw.engine !== undefined && typeof raw.engine !== 'string') ||
+		(raw.url !== undefined && typeof raw.url !== 'string') ||
+		(raw.newTab !== undefined && typeof raw.newTab !== 'boolean') ||
+		(raw.placeholder !== undefined && typeof raw.placeholder !== 'string')
+	) {
+		p[''] = 'invalid_format';
+	}
+	if (p['']) return p as Record<string, string>;
+	const engine = o.engine ?? '';
+	if (engine !== '' && engine !== 'custom' && !Object.hasOwn(SEARCH_ENGINES, engine)) {
+		p.engine = 'invalid_format';
+	}
+	if (engine === 'custom') p.url = searchUrlProblem(o.url ?? '');
+	else if ((o.url ?? '') !== '') p.url = 'invalid_format';
+	p.placeholder = text(o.placeholder ?? '', false, 60);
 	return compact(p) as Record<string, string>;
 }
 

@@ -82,6 +82,8 @@ func TestHostCardOptions(t *testing.T) {
 		{"bookmarks unknown field", "bookmarks", "", `{"links":[{"label":"A","url":"http://a"}],"x":1}`, map[string]string{"": CodeUnknownField}},
 		{"bookmarks unknown link field", "bookmarks", "", `{"links":[{"label":"A","url":"http://a","newTab":true}]}`, map[string]string{"": CodeUnknownField}},
 		{"bookmarks tile variant", "bookmarks", "tile", `{"links":[{"label":"A","url":"http://a"}]}`, map[string]string{"variant": CodeInvalidFormat}},
+		{"search ok", "search", "", `{"engine":"kagi","placeholder":"Find"}`, nil},
+		{"search tile variant", "search", "tile", `{}`, map[string]string{"variant": CodeInvalidFormat}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -108,7 +110,11 @@ func TestHostCardCanonical(t *testing.T) {
 		{"clock", `{"hour":"12","showDate":false,"showSeconds":true,"label":"X"}`, `{"hour":"12","showDate":false,"showSeconds":true,"label":"X"}`},
 		{"clock", `null`, `{}`},
 		{"note", `{"text":"a\nb","title":"T"}`, `{"title":"T","text":"a\nb"}`},
-		{"bookmarks", `{"links":[{"icon":"x","url":"http://a","label":"A"},{"label":"B","url":"http://b"}],"title":"T"}`, `{"title":"T","links":[{"label":"A","url":"http://a","icon":"x"},{"label":"B","url":"http://b"}]}`}}
+		{"bookmarks", `{"links":[{"icon":"x","url":"http://a","label":"A"},{"label":"B","url":"http://b"}],"title":"T"}`, `{"title":"T","links":[{"label":"A","url":"http://a","icon":"x"},{"label":"B","url":"http://b"}]}`},
+		{"search", `{"engine":"duckduckgo","newTab":true,"placeholder":"Find"}`, `{"placeholder":"Find"}`},
+		{"search", `{"newTab":false,"url":"http://s/?q=%s","engine":"custom"}`, `{"engine":"custom","url":"http://s/?q=%s","newTab":false}`},
+		{"search", `null`, `{}`},
+	}
 	for _, tt := range tests {
 		got, err := cardTypes[tt.typ].canonical(json.RawMessage(tt.in))
 		if err != nil || string(got) != tt.want {
@@ -124,7 +130,7 @@ func TestHostCardTypes(t *testing.T) {
 		got[h.Type] = h.OptionKeys
 		order = append(order, h.Type)
 	}
-	if !slices.Equal(order, []string{"bookmarks", "clock", "link", "note"}) {
+	if !slices.Equal(order, []string{"bookmarks", "clock", "link", "note", "search"}) {
 		t.Errorf("types = %v", order)
 	}
 	want := map[string][]string{
@@ -133,6 +139,7 @@ func TestHostCardTypes(t *testing.T) {
 		"note":  {"title", "text"},
 
 		"bookmarks": {"title", "links"},
+		"search":    {"engine", "url", "newTab", "placeholder"},
 	}
 	for typ, keys := range want {
 		if !slices.Equal(got[typ], keys) {

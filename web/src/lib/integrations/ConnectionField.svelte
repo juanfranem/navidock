@@ -1,22 +1,26 @@
 <script lang="ts">
-	import type { Manifest } from '#lib/api/integrations.js';
 	import { editMode } from '#lib/config/mode.svelte.js';
 	import { t } from '#lib/i18n/index.js';
 
 	/**
 	 * A card's `connection` field (ADR 0023): one of the draft's connections of
-	 * the card's integration. With exactly one and nothing chosen, that one is
-	 * chosen. "Manage connections" opens the Connections dialog on top.
+	 * `integration` (the card's own, or the one the field names, ADR 0060).
+	 * With exactly one and nothing chosen, a required field chooses that one;
+	 * an optional field offers "Not used" and is never chosen for the user.
+	 * "Manage connections" opens the Connections dialog on top.
 	 */
 	let {
 		label,
-		manifest,
+		integration,
+		required,
 		value = $bindable(),
 		invalid,
 		describedBy
 	}: {
 		label: string;
-		manifest: Manifest;
+		/** The id of the integration whose connections are listed. */
+		integration: string;
+		required: boolean;
 		value: unknown;
 		invalid: boolean;
 		describedBy: string;
@@ -24,12 +28,13 @@
 
 	const editor = $derived(editMode.editor);
 	const choices = $derived(
-		(editor?.draft.connections ?? []).filter((c) => c.integration === manifest.id)
+		(editor?.draft.connections ?? []).filter((c) => c.integration === integration)
 	);
 	let managing = $state(false);
 
 	$effect(() => {
-		if ((value === undefined || value === '') && choices.length === 1) value = choices[0].id;
+		if (required && (value === undefined || value === '') && choices.length === 1)
+			value = choices[0].id;
 	});
 </script>
 
@@ -42,7 +47,9 @@
 			aria-invalid={invalid}
 			aria-describedby={describedBy}
 		>
-			{#if choices.length !== 1 || !choices.some((c) => c.id === value)}
+			{#if !required}
+				<option value="">{$t('connections.notUsed')}</option>
+			{:else if choices.length !== 1 || !choices.some((c) => c.id === value)}
 				<option value="">{choices.length ? '' : $t('connections.none')}</option>
 			{/if}
 			{#each choices as c (c.id)}

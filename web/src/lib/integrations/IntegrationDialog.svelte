@@ -4,6 +4,7 @@
 	import type { IntegrationValue } from '#lib/edit/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
 	import type { CardEntry } from './catalog.svelte.js';
+	import { connectionProblems } from './connections.js';
 	import { canonicalOptions, validateOptions } from './fields.js';
 	import SchemaForm from './SchemaForm.svelte';
 	import { integrationText } from './text.js';
@@ -59,21 +60,12 @@
 		}
 		return out;
 	});
-	// The server's unknown_connection check (ADR 0023), against the draft.
-	const connectionIds = $derived(
-		(editMode.editor?.draft.connections ?? [])
-			.filter((c) => c.integration === entry.manifest.id)
-			.map((c) => c.id)
-	);
+	// The server's connection checks (ADR 0023, ADR 0060), against the draft.
 	const problems = $derived.by(() => {
 		const found = validateOptions(fields, options, 'options');
-		for (const f of fields) {
-			const v = options[f.key];
-			const path = `options.${f.key}`;
-			if (f.type !== 'connection' || typeof v !== 'string' || v === '') continue;
-			if (!found.some((p) => p.path === path) && !connectionIds.includes(v))
-				found.push({ path, code: 'unknown_connection' });
-		}
+		const conns = editMode.editor?.draft.connections ?? [];
+		for (const p of connectionProblems(fields, options, conns, entry.manifest.id))
+			if (!found.some((q) => q.path === p.path)) found.push(p);
 		return found;
 	});
 
@@ -100,6 +92,7 @@
 	{ondelete}
 	deleteLabel={$t('edit.deleteCard')}
 >
+	{#if entry.spec.private}<p class="hint" data-testid="private-hint">{$t('form.private')}</p>{/if}
 	<SchemaForm {fields} manifest={entry.manifest} bind:values {problems} {touched} />
 	{#if entry.spec.stat}
 		<label>

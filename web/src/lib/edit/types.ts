@@ -4,6 +4,7 @@ import type {
 	ClockOptions,
 	LinkOptions,
 	NoteOptions,
+	SearchOptions,
 	SectionLayout
 } from '#lib/config/types.js';
 
@@ -37,6 +38,12 @@ export interface BookmarksValue extends CardBase {
 	options: BookmarksOptions;
 }
 
+/** What the search card form edits. */
+export interface SearchValue extends CardBase {
+	type: 'search';
+	options: SearchOptions;
+}
+
 /** What the integration card form edits: options as the card type's fields describe them. */
 export interface IntegrationValue extends CardBase {
 	type: string;
@@ -44,7 +51,8 @@ export interface IntegrationValue extends CardBase {
 }
 
 /** What a card form edits. */
-export type CardValue = LinkValue | ClockValue | NoteValue | BookmarksValue | IntegrationValue;
+export type CardValue =
+	LinkValue | ClockValue | NoteValue | BookmarksValue | SearchValue | IntegrationValue;
 
 export interface SectionValue {
 	title: string;

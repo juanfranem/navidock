@@ -20,7 +20,7 @@ const (
 	FieldSelect  = "select"
 	FieldList    = "list"
 	// FieldConnection's value is the id of a connection of the same
-	// integration (ADR 0023).
+	// integration (ADR 0023), or of Field.Integration when set (ADR 0060).
 	FieldConnection = "connection"
 )
 
@@ -59,20 +59,24 @@ const (
 
 // Field is one card option (ADR 0015).
 type Field struct {
-	Key       string          `json:"key"`
-	Type      string          `json:"type"`
-	LabelKey  string          `json:"labelKey"`
-	HelpKey   string          `json:"helpKey,omitempty"`
-	Required  bool            `json:"required,omitempty"`
-	MaxLength int             `json:"maxLength,omitempty"` // text and list of text; 0 = 200
-	Min       *int            `json:"min,omitempty"`       // number
-	Max       *int            `json:"max,omitempty"`       // number
-	Choices   []Choice        `json:"choices,omitempty"`   // select
-	Items     string          `json:"items,omitempty"`     // list: "text" or "url"
-	MaxItems  int             `json:"maxItems,omitempty"`  // list
-	Import    string          `json:"import,omitempty"`    // list of text: ImportYouTubeTakeout
-	Search    string          `json:"search,omitempty"`    // text: SearchAEMETMunicipality
-	Default   json.RawMessage `json:"default,omitempty"`
+	Key       string   `json:"key"`
+	Type      string   `json:"type"`
+	LabelKey  string   `json:"labelKey"`
+	HelpKey   string   `json:"helpKey,omitempty"`
+	Required  bool     `json:"required,omitempty"`
+	MaxLength int      `json:"maxLength,omitempty"` // text and list of text; 0 = 200
+	Min       *int     `json:"min,omitempty"`       // number
+	Max       *int     `json:"max,omitempty"`       // number
+	Choices   []Choice `json:"choices,omitempty"`   // select
+	Items     string   `json:"items,omitempty"`     // list: "text" or "url"
+	MaxItems  int      `json:"maxItems,omitempty"`  // list
+	Import    string   `json:"import,omitempty"`    // list of text: ImportYouTubeTakeout
+	Search    string   `json:"search,omitempty"`    // text: SearchAEMETMunicipality
+	// Integration, on a connection field of a built-in card, names the
+	// integration whose connections the field accepts, which may be another
+	// than the card's own (ADR 0060). Such a field may be optional.
+	Integration string          `json:"integration,omitempty"`
+	Default     json.RawMessage `json:"default,omitempty"`
 }
 
 // Choice is one value of a select field.

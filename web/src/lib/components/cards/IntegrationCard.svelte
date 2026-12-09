@@ -425,8 +425,13 @@
 		overflow: hidden;
 		font-size: 0.875rem;
 		font-weight: 600;
-		white-space: nowrap;
-		text-overflow: ellipsis;
+		/* Up to two lines, so a long card name such as "Upcoming (Sonarr,
+		   Radarr, Lidarr)" is not cut in a card two units wide. */
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow-wrap: anywhere;
 	}
 	.scroll {
 		flex: 1;

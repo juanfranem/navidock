@@ -15,7 +15,7 @@ var emptyOptions = json.RawMessage(`{}`)
 // guestConfig is the document served to callers without write access
 // (#81 = A, ADR 0049): connections keep id, integration and name but lose
 // their options (the service URL) and insecureTls, and cards of private
-// integrations (ADR 0045) lose their options. Layout, titles, links and the
+// integrations (ADR 0045) and private card types (ADR 0065) lose their options. Layout, titles, links and the
 // options of other cards are kept. Its ETag never equals the stored one, so
 // the redacted document can never be saved over it (PUT answers 412).
 func guestConfig(body []byte, reg *integration.Registry) ([]byte, string, error) {
@@ -44,13 +44,30 @@ func guestConfig(body []byte, reg *integration.Registry) ([]byte, string, error)
 	return out, `"guest-` + hex.EncodeToString(sum[:])[:16] + `"`, nil
 }
 
-// privateCard reports whether a card type belongs to an installed private
-// integration.
+// privateCard reports whether a card type is signed-in only: its integration
+// is private, its card spec is private (ADR 0065), or it has a connection
+// field that names a private integration (ADR 0060): a card that reads a
+// private service is as private as that service's own cards. It is the only
+// place that decides it, for the values index and the guest config.
 func privateCard(reg *integration.Registry, cardType string) bool {
 	id, _, ok := integration.SplitType(cardType)
 	if !ok || reg == nil {
 		return false
 	}
-	m, _, found := reg.Integration(id)
-	return found && m.Private
+	spec, _, specFound := reg.Lookup(cardType)
+	if m, _, found := reg.Integration(id); found && integration.PrivateCard(m, spec) {
+		return true
+	}
+	if !specFound {
+		return false
+	}
+	for _, f := range spec.Fields {
+		if f.Integration == "" {
+			continue
+		}
+		if m, _, found := reg.Integration(f.Integration); found && m.Private {
+			return true
+		}
+	}
+	return false
 }

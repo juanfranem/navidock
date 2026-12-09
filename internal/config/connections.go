@@ -74,7 +74,8 @@ func (v *validator) connections(conns []Connection, types integrationTypes) {
 }
 
 // connectionRefs checks that the connection fields of a built-in card's
-// valid options name a connection of the card's integration.
+// valid options name a connection of the card's integration, or of the
+// integration the field names (ADR 0060).
 func (v *validator) connectionRefs(path string, spec integration.CardSpec, raw json.RawMessage) {
 	id, _, _ := strings.Cut(spec.Type, ".")
 	var values map[string]json.RawMessage
@@ -84,10 +85,16 @@ func (v *validator) connectionRefs(path string, spec integration.CardSpec, raw j
 			continue
 		}
 		var ref string
-		if json.Unmarshal(values[f.Key], &ref) != nil {
-			continue // absent: only an optional field can be, and none is
+		if json.Unmarshal(values[f.Key], &ref) != nil || strings.TrimSpace(ref) == "" {
+			continue // absent or empty: only an optional field can be
 		}
-		if integ, ok := v.conns[ref]; !ok || integ != id {
+		// A field naming an integration accepts that integration's
+		// connections (ADR 0060), else the card's own.
+		want := f.Integration
+		if want == "" {
+			want = id
+		}
+		if integ, ok := v.conns[ref]; !ok || integ != want {
 			v.add(path+"."+f.Key, CodeUnknownConnection)
 		}
 	}

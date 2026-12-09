@@ -125,7 +125,7 @@ func (Sonarr) Fetch(ctx context.Context, card integration.Card, env integration.
 		if err != nil {
 			return integration.Value{}, err
 		}
-		items, err := calendarItems(entries, c.Base)
+		items, err := CalendarItems(entries, c.Base)
 		if err != nil {
 			return integration.Value{}, err
 		}
@@ -198,10 +198,10 @@ func describe(raw json.RawMessage, base *url.URL) arr.Description {
 	return d
 }
 
-// calendarItems maps the EpisodeResource array of /calendar to list items:
+// CalendarItems maps the EpisodeResource array of /calendar to list items:
 // title = series, source = "S02E06 · Episode title", time = air time. An
 // episode without an air time or any title is skipped.
-func calendarItems(entries []json.RawMessage, base *url.URL) ([]arr.ListItem, error) {
+func CalendarItems(entries []json.RawMessage, base *url.URL) ([]arr.ListItem, error) {
 	items := make([]arr.ListItem, 0, len(entries))
 	for _, raw := range entries {
 		var e episode

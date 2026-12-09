@@ -33,6 +33,10 @@
 			]
 		}
 	},
+	"search": {
+		"h": 1,
+		"options": { "engine": "brave", "placeholder": "Search with Brave" }
+	},
 	"news.feed": {
 		"h": 4,
 		"options": { "sources": ["https://news.example.com/feed.xml"] },
@@ -674,6 +678,56 @@
 			}
 		}
 	},
+	"arr.upcoming": {
+		"h": 4,
+		"connections": ["sonarr", "radarr", "lidarr"],
+		"options": { "sonarr": "sonarr", "radarr": "radarr", "lidarr": "lidarr" },
+		"result": {
+			"value": {
+				"stat": { "value": "6" },
+				"data": {
+					"items": [
+						{
+							"title": "Harbor Lights",
+							"source": "Sonarr · S01E04 · The Night Ferry",
+							"time": "@now+5h",
+							"url": "http://sonarr.home.lan:8080/series/harbor-lights"
+						},
+						{
+							"title": "Lantern Bay (2026)",
+							"source": "Radarr",
+							"time": "@now+20h",
+							"url": "http://radarr.home.lan:8080/movie/915001"
+						},
+						{
+							"title": "Harbor Songs II",
+							"source": "Lidarr · The Lanterns",
+							"time": "@now+1d",
+							"url": "http://lidarr.home.lan:8080/artist/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0"
+						},
+						{
+							"title": "The Quiet Orbit",
+							"source": "Sonarr · S02E01 · Liftoff",
+							"time": "@now+2d",
+							"url": "http://sonarr.home.lan:8080/series/the-quiet-orbit"
+						},
+						{
+							"title": "The Last Orchard (2025)",
+							"source": "Radarr",
+							"time": "@now+3d",
+							"url": "http://radarr.home.lan:8080/movie/915003"
+						},
+						{
+							"title": "Copper & Pine",
+							"source": "Sonarr · S03E07 · Sawdust",
+							"time": "@now+4d",
+							"url": "http://sonarr.home.lan:8080/series/copper-and-pine"
+						}
+					]
+				}
+			}
+		}
+	},
 	"sonarr.health": {
 		"h": 2,
 		"options": { "connection": "conn" },
@@ -1066,6 +1120,11 @@
 				}
 			}
 		}
+	},
+	"homeassistant.camera": {
+		"h": 3,
+		"options": { "connection": "conn", "entity": "camera.front_yard" },
+		"result": { "value": { "data": { "target": "camera.front_yard", "alt": "Front yard" } } }
 	},
 	"frigate.camera": {
 		"h": 3,

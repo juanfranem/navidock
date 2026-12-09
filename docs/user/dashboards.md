@@ -1,6 +1,6 @@
 # Dashboards
 
-A dashboard is a set of **boards** (tabs, each at its own address `/b/<slug>`). A board holds **sections**, and a section holds **cards**: link cards to your services, clock, note and bookmarks cards, and integration cards with live data (see [Integrations](integrations.md)).
+A dashboard is a set of **boards** (tabs, each at its own address `/b/<slug>`). A board holds **sections**, and a section holds **cards**: link cards to your services, clock, note, bookmarks and web search cards, and integration cards with live data (see [Integrations](integrations.md)).
 
 ## Boards and sections
 - Boards are listed in the header in their order; the first one opens at `/`.
@@ -29,6 +29,16 @@ A bookmarks card puts several links in one card: an optional **Title** and 1 to 
 
 It is listed with its options in the [Card gallery](cards.md#bookmarks).
 
+## Web search cards
+A web search card is a search box. Type, press Enter (or the search button), and your search engine opens with the text. It needs no service and makes no request to the server once the page is loaded.
+- **Search engine**: DuckDuckGo (the default), Google, Bing, Brave Search, Startpage, Kagi, Qwant, Ecosia, or **Custom address**.
+- **Search address** (custom only): an `http://` or `https://` address with `%s` exactly once, in the path or the query, where the text goes, for example `https://search.example.com/?q=%s`. Anything else is refused, including `javascript:` and addresses with a user name or password.
+- **Placeholder text** and **Open in a new tab** (on by default). Blank text does nothing, and the box is cleared after a search.
+- The text goes straight from your browser to the search engine. NaviDock's server never sees it, and nothing is saved in your browser. The card does not suggest searches while you type, because that would send every key you press to the engine. When it opens a new tab, the engine is not told which dashboard you came from.
+- In edit mode the card is a button that opens its form; it does not search.
+
+It is listed with its options in the [Card gallery](cards.md#search).
+
 ## Status checks
 A link card can show whether its service is online. The NaviDock server (not your browser) checks the card's saved URL with a `HEAD` request (a `GET` when the service does not accept `HEAD`), at most every 30 s per card, and only while a dashboard showing that card is open. It never follows redirects, never reads the response body, verifies TLS certificates (each card can opt out for self-signed certificates), and refuses link-local and cloud-metadata addresses such as `169.254.169.254` (also through NAT64). Upgrading from a config written before this feature keeps a copy of the old file as `config.v1.bak`.
 
@@ -44,9 +54,9 @@ Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** 
 
 ![Edit mode: the toolbar on top, each section and card with its handle and settings button](../images/edit-mode.png)
 
-**Add card** first asks what kind of card: a link, a [clock or a note](#clock-and-note-cards), [bookmarks](#bookmarks-cards), or one of the integration cards (see [Integrations](integrations.md)).
+**Add card** first asks what kind of card: a link, a [clock or a note](#clock-and-note-cards), [bookmarks](#bookmarks-cards), a [web search box](#web-search-cards), or one of the integration cards (see [Integrations](integrations.md)).
 
-![The "What kind of card?" dialog listing Link, Clock and date, Note, Bookmarks and the integration card types](../images/add-card.png)
+![The "What kind of card?" dialog listing Link, Clock and date, Note, Bookmarks, Web search and the integration card types](../images/add-card.png)
 
 ## Card styles and list sections
 - Each card has a **Style**: **Compact** (icon beside the label, the default), **Tile** (icon above the label), or, for integration cards that summarise a number, **Glance** (one big value, e.g. new news items in the last 24 hours).

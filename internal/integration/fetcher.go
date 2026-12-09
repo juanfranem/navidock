@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -237,7 +238,24 @@ func Key(c Card, version string) string {
 		h.Write(compact(conn.Options))
 		_, _ = fmt.Fprintf(h, "\x00%t\x00%s", conn.InsecureTLS, conn.SecretRev)
 	}
+	// A card with several connections (ADR 0060): each one, by field key.
+	// Nothing is written for a card without, so existing keys do not change.
+	for _, key := range sortedKeys(c.Connections) {
+		conn := c.Connections[key]
+		_, _ = fmt.Fprintf(h, "\x00conn\x00%s\x00%s\x00%s\x00", key, conn.Integration, conn.ID)
+		h.Write(compact(conn.Options))
+		_, _ = fmt.Fprintf(h, "\x00%t\x00%s", conn.InsecureTLS, conn.SecretRev)
+	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+func sortedKeys(m map[string]Connection) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
 }
 
 // compact returns raw without insignificant spaces (raw itself if invalid).
@@ -312,7 +330,7 @@ func (f *Fetcher) start(reg *Registry, card Card) Pending {
 	if !running {
 		cl = &call{done: make(chan struct{})}
 		f.inflight[key] = cl
-		go f.run(key, spec, impl, card, secretRuleOf(reg, card.Type), cl)
+		go f.run(key, spec, impl, card, rulesFor(reg, card), cl)
 	}
 	if e != nil && e.value != nil {
 		return done(e.result(now))
@@ -404,10 +422,15 @@ func (f *Fetcher) run(key string, spec CardSpec, impl Integration, card Card, ss
 // fetch runs one Fetch under the deadline and checks what it returns. A
 // card whose connection needs a secret that is not saved, or was saved for
 // another integration, source or origin, fails with missing_secret before
-// any request is sent.
+// any request is sent. A card with several connections (ADR 0060) does not
+// fail as a whole: each connection's client is refused alone.
 func (f *Fetcher) fetch(key string, spec CardSpec, impl Integration, card Card, sspec secretRule) (v Value, err error) {
 	integrationID, _, _ := SplitType(card.Type)
 	sec, err := f.bind(integrationID, sspec, card.Connection)
+	if err != nil {
+		return Value{}, err
+	}
+	conns, err := f.bindAll(spec, card, sspec)
 	if err != nil {
 		return Value{}, err
 	}
@@ -421,6 +444,11 @@ func (f *Fetcher) fetch(key string, spec CardSpec, impl Integration, card Card, 
 	env, closeAll := f.env(card.Connection, sec, 0)
 	defer closeAll()
 	env.Recorder = f.recorder(key, spec.TTL)
+	if len(conns) > 0 {
+		var closeConns func()
+		env.ClientFor, closeConns = f.clientsFor(conns)
+		defer closeConns()
+	}
 	v, err = impl.Fetch(ctx, card, env)
 	if err != nil {
 		return Value{}, err
@@ -428,8 +456,12 @@ func (f *Fetcher) fetch(key string, spec CardSpec, impl Integration, card Card, 
 	// An upstream may echo its key (a plugin could map that field): the
 	// secret never reaches a card (M8f). The value as returned is checked
 	// too, because cleaning cuts texts and could keep only part of it.
+	secrets := conns.secrets()
 	if sec != nil {
-		if raw, err := json.Marshal(v); err != nil || carriesSecret(raw, sec.secret.Value) {
+		secrets = append(secrets, sec.secret.Value)
+	}
+	if len(secrets) > 0 {
+		if raw, err := json.Marshal(v); err != nil || carriesAny(raw, secrets) {
 			return Value{}, invalidValue("value carries the connection's secret")
 		}
 	}
@@ -440,10 +472,98 @@ func (f *Fetcher) fetch(key string, spec CardSpec, impl Integration, card Card, 
 	if err != nil || len(b) > maxValueBytes {
 		return Value{}, invalidValue("value larger than %d bytes", maxValueBytes)
 	}
-	if sec != nil && carriesSecret(b, sec.secret.Value) {
+	if carriesAny(b, secrets) {
 		return Value{}, invalidValue("value carries the connection's secret")
 	}
 	return v, nil
+}
+
+// carriesAny reports whether a marshalled value contains any of secrets.
+func carriesAny(value []byte, secrets []string) bool {
+	for _, s := range secrets {
+		if carriesSecret(value, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// boundConn is one connection of a card with several: its client is built
+// from conn and sec alone, or refused with err (no secret usable).
+type boundConn struct {
+	conn Connection
+	sec  *boundSecret
+	err  error
+}
+
+type boundConns map[string]boundConn
+
+// secrets returns the values of every bound secret.
+func (b boundConns) secrets() []string {
+	var out []string
+	for _, c := range b {
+		if c.sec != nil {
+			out = append(out, c.sec.secret.Value)
+		}
+	}
+	return out
+}
+
+// bindAll binds the secret of each connection of a card with several (ADR
+// 0060). The integration a connection belongs to must be the one the card's
+// field names, which the compiled manifest fixes, and its secret rule comes
+// from that integration: a config cannot point a field at another
+// integration's connection. A connection whose secret is not usable is kept
+// with its error, so ClientFor refuses it and nothing is sent to it.
+func (f *Fetcher) bindAll(spec CardSpec, card Card, rules secretRule) (boundConns, error) {
+	if len(card.Connections) == 0 {
+		return nil, nil
+	}
+	out := boundConns{}
+	for key, conn := range card.Connections {
+		fi := slices.IndexFunc(spec.Fields, func(fl Field) bool { return fl.Key == key })
+		rule, known := rules.conns[conn.Integration]
+		if fi < 0 || spec.Fields[fi].Type != FieldConnection || spec.Fields[fi].Integration == "" ||
+			spec.Fields[fi].Integration != conn.Integration || !known {
+			return nil, &Error{Code: CodeInvalidOptions, Err: fmt.Errorf("connection %q does not fit its field", key)}
+		}
+		sec, err := f.bind(conn.Integration, rule, &conn)
+		out[key] = boundConn{conn: conn, sec: sec, err: err}
+	}
+	return out, nil
+}
+
+// clientsFor returns Env.ClientFor over conns: one client per connection,
+// built on first use with that connection's secret alone, and a func closing
+// them.
+func (f *Fetcher) clientsFor(conns boundConns) (func(string) (*http.Client, error), func()) {
+	var mu sync.Mutex
+	clients := map[string]*http.Client{}
+	clientFor := func(key string) (*http.Client, error) {
+		c, ok := conns[key]
+		if !ok {
+			return nil, &Error{Code: CodeNotConfigured, Err: fmt.Errorf("no connection for %q", key)}
+		}
+		if c.err != nil {
+			return nil, c.err
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if cl := clients[key]; cl != nil {
+			return cl, nil
+		}
+		cl := f.clientFor(&c.conn, c.sec, 0)
+		clients[key] = cl
+		return cl, nil
+	}
+	closeAll := func() {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, c := range clients {
+			c.CloseIdleConnections()
+		}
+	}
+	return clientFor, closeAll
 }
 
 // minEchoedSecret is the shortest secret looked for in values: a shorter one
@@ -512,6 +632,29 @@ type secretRule struct {
 	spec     *SecretSpec
 	source   string
 	bindable bool
+	// conns are the rules of the integrations a card with several connections
+	// names, by integration id (ADR 0060).
+	conns map[string]secretRule
+}
+
+// rulesFor is secretRuleOf for a card, plus the rule of the integration of
+// each of its Connections. The rule of an integration is read from the
+// registry, never from the stored connection.
+func rulesFor(reg *Registry, card Card) secretRule {
+	rule := secretRuleOf(reg, card.Type)
+	for _, c := range card.Connections {
+		if _, done := rule.conns[c.Integration]; done {
+			continue
+		}
+		if rule.conns == nil {
+			rule.conns = map[string]secretRule{}
+		}
+		if _, _, ok := reg.Integration(c.Integration); ok {
+			// secretRuleOf takes a card type; the integration's id is its prefix.
+			rule.conns[c.Integration] = secretRuleOf(reg, c.Integration+".x")
+		}
+	}
+	return rule
 }
 
 // secretRuleOf returns the secret rule of the integration of cardType.
@@ -712,7 +855,7 @@ func (f *Fetcher) Refresh(reg *Registry, card Card) Pending {
 	}
 	cl := &call{done: make(chan struct{})}
 	f.inflight[key] = cl
-	go f.run(key, spec, impl, card, secretRuleOf(reg, card.Type), cl)
+	go f.run(key, spec, impl, card, rulesFor(reg, card), cl)
 	return Pending{cl}
 }
 

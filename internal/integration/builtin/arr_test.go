@@ -1,0 +1,17 @@
+package builtin
+
+import "testing"
+
+// M12c: the Upcoming card's integration is compiled in, next to the apps
+// whose connections it reads (ADR 0060).
+func TestArrUpcomingIsBuiltIn(t *testing.T) {
+	ids := map[string]bool{}
+	for _, in := range All() {
+		ids[in.Manifest().ID] = true
+	}
+	for _, id := range []string{"arr", "sonarr", "radarr", "lidarr"} {
+		if !ids[id] {
+			t.Errorf("%s is not in All()", id)
+		}
+	}
+}

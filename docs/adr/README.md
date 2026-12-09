@@ -53,8 +53,10 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0057](0057-theme-style-options.md) | Theme style options: corners, cards, buttons, density, font and background as fixed words, never CSS |
 | [0058](0058-host-widget-cards.md) | Host widget cards: clock/date and note render in the browser, no integration, no network |
 | [0059](0059-chart-and-gauge-views.md) | The `gauge` and `chart` views, and history kept by the host |
+| [0060](0060-cards-with-several-connections.md) | Cards with several connections: `connection` fields that name another built-in integration, one outbound client per connection |
 | [0061](0061-m11-m14-security-decisions.md) | M11–M14 security decisions: search engines, iCal addresses as secrets, artwork for signed-in users, Basic and session sign-in, Plex, Docker socket proxy |
 | [0065](0065-private-card-types.md) | Private card types inside a public integration (`CardSpec.Private`, built-ins only) |
 | [0066](0066-missing-permission-error.md) | Fetch errors that name a missing permission (`missing_permission`) |
 | [0067](0067-remote-list-images.md) | Remote https images on list items of chosen built-in card types (`CardSpec.RemoteImages`) |
 | [0068](0068-m13-view-additions.md) | Additive fields for the `entities` (target, activity, position) and `gauge` (`upSince`) views |
+| [0069](0069-session-json-header-logout.md) | Session sign-in completed for Pi-hole v6: JSON login, session in a header, best-effort logout |

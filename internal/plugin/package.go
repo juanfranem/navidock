@@ -241,9 +241,13 @@ func Parse(data []byte, expect Expect) (Package, error) {
 //     secret to a host the plugin picked (ADR 0021 Q6 option C, not B; ADR 0023);
 //   - private: guests' access to private integrations (ADR 0033 Q7 = B) is
 //     for built-ins reviewed with it;
+//   - cards[i].private: one signed-in-only card type of a public integration
+//     (ADR 0065), also for built-ins only;
 //   - connection.testable: set by the registry, never declared;
 //   - a field's import: the YouTube subscriptions import of a built-in;
-//   - a field's search: the municipality search of a built-in (M13c).
+//   - a field's search: the municipality search of a built-in (M13c);
+//   - a field's integration: a card using another integration's connection
+//     (ADR 0060 Decision 7).
 func builtinsOnly(m integration.Manifest) []Problem {
 	var ps []Problem
 	add := func(path string) { ps = append(ps, Problem{Path: path, Code: CodeUnsupportedFeature}) }
@@ -267,12 +271,25 @@ func builtinsOnly(m integration.Manifest) []Problem {
 		}
 	}
 	for i, c := range m.Cards {
+		if c.Private {
+			add(fmt.Sprintf("manifest.cards[%d].private", i))
+		}
 		for j, f := range c.Fields {
 			if f.Import != "" {
 				add(fmt.Sprintf("manifest.cards[%d].fields[%d].import", i, j))
 			}
 			if f.Search != "" {
 				add(fmt.Sprintf("manifest.cards[%d].fields[%d].search", i, j))
+			}
+			if f.Integration != "" {
+				add(fmt.Sprintf("manifest.cards[%d].fields[%d].integration", i, j))
+			}
+		}
+	}
+	if c := m.Connection; c != nil {
+		for j, f := range c.Fields {
+			if f.Integration != "" {
+				add(fmt.Sprintf("manifest.connection.fields[%d].integration", j))
 			}
 		}
 	}

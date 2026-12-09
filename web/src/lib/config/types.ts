@@ -1,5 +1,6 @@
-// Mirrors the config document schema v12 (docs/adr/0004, 0009, 0010, 0011, 0023, 0057, 0058). Kept by hand: the
+// Mirrors the config document schema v13 (docs/adr/0004, 0009, 0010, 0011, 0023, 0057, 0058, 0061). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
+import type { SearchEngineId } from './searchEngines.js';
 import type { Theme } from '#lib/theme/tokens.js';
 
 export interface ConfigDocument {
@@ -98,6 +99,17 @@ export interface Bookmark {
 export interface BookmarksOptions {
 	title?: string;
 	links: Bookmark[];
+}
+
+/** Options of a "search" card (M11c, ADR 0058): the browser opens the engine with the typed text. */
+export interface SearchOptions {
+	/** Absent = "duckduckgo". */
+	engine?: SearchEngineId | 'custom';
+	/** The address of a custom engine, with one %s slot (only with engine "custom"). */
+	url?: string;
+	/** Absent = true. */
+	newTab?: boolean;
+	placeholder?: string;
 }
 
 /** One validation problem reported by the server (path + stable code). */

@@ -12,6 +12,12 @@ interface CardFixture {
 	/** Rows tall (default: the card type's own default height). */
 	h?: number;
 	options: Record<string, unknown>;
+	/**
+	 * Integrations whose connection the card names through its own fields
+	 * (ADR 0060): one connection is seeded for each, with the id of the
+	 * integration.
+	 */
+	connections?: string[];
 	/** What /api/values answers for the card (see values.json). */
 	result?: Record<string, unknown>;
 	/** What /api/status answers for a link card. */
@@ -40,7 +46,7 @@ test('every card type has a fixture', async ({ request }) => {
 	// (internal/docscheck) keeps this list honest through config.HostCardTypes.
 	const types = integrations
 		.flatMap((m) => m.cards.map((c) => c.type))
-		.concat('link', 'clock', 'note', 'bookmarks');
+		.concat('link', 'clock', 'note', 'bookmarks', 'search');
 	expect(types.filter((t) => !Object.hasOwn(fixtures, t))).toEqual([]);
 	expect(Object.keys(fixtures).filter((t) => !types.includes(t))).toEqual([]);
 });
@@ -60,18 +66,30 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 		const manifest = catalog.integrations.find((m) => type.startsWith(`${m.id}.`));
 		const spec = manifest?.cards.find((c) => c.type === type);
 		const urlField = manifest?.connection?.urlField;
+		const named = (fixture.connections ?? []).map((id) => {
+			const field = catalog.integrations.find((m) => m.id === id)?.connection?.urlField;
+			return {
+				id,
+				integration: id,
+				name: id,
+				options: field ? { [field]: `http://${id}.home.lan:8080` } : {}
+			};
+		});
 		const doc = {
 			version: SCHEMA_VERSION,
-			connections: manifest?.connection
-				? [
-						{
-							id: 'conn',
-							integration: manifest.id,
-							name: manifest.id,
-							options: urlField ? { [urlField]: 'http://server.home.lan:8080' } : {}
-						}
-					]
-				: [],
+			connections: [
+				...(manifest?.connection
+					? [
+							{
+								id: 'conn',
+								integration: manifest.id,
+								name: manifest.id,
+								options: urlField ? { [urlField]: 'http://server.home.lan:8080' } : {}
+							}
+						]
+					: []),
+				...named
+			],
 			boards: [
 				{
 					id: 'bShot',
@@ -116,6 +134,9 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 		} else if (type === 'bookmarks') {
 			await expect(page.getByTestId('bookmarks').getByRole('link')).toHaveCount(5);
 			await expect(card.locator('img')).toHaveCount(3);
+			await idle(page);
+		} else if (type === 'search') {
+			await expect(page.getByTestId('search-input')).toBeVisible();
 			await idle(page);
 		} else {
 			await settled(page);

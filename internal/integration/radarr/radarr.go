@@ -151,7 +151,7 @@ func (Radarr) Fetch(ctx context.Context, card integration.Card, env integration.
 			return integration.Value{}, err
 		}
 		start, end := arr.Window(at, o.Days)
-		items, err := calendarItems(entries, c.Base, o.Release, start, end)
+		items, err := CalendarItems(entries, c.Base, o.Release, start, end)
 		if err != nil {
 			return integration.Value{}, err
 		}
@@ -242,12 +242,12 @@ func inWindow(s string, start, end time.Time) (time.Time, bool) {
 	return t, !t.Before(start) && t.Before(end)
 }
 
-// calendarItems maps the MovieResource array of /calendar to list items:
+// CalendarItems maps the MovieResource array of /calendar to list items:
 // one per movie, at its earliest date of the chosen release kinds inside
 // [start, end); movies with none, or without a title, are left out. Radarr
 // returns a movie when any of its dates is in the window, so it is checked
 // again here.
-func calendarItems(entries []json.RawMessage, base *url.URL, release string, start, end time.Time) ([]arr.ListItem, error) {
+func CalendarItems(entries []json.RawMessage, base *url.URL, release string, start, end time.Time) ([]arr.ListItem, error) {
 	items := make([]arr.ListItem, 0, len(entries))
 	for _, raw := range entries {
 		var m movie

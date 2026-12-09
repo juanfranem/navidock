@@ -51,6 +51,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 | `fields` | array | yes | no | The card's options, see [Field](#field). A card using the connection has exactly one `connection` field. |
 | `view` | text | yes | yes | One of the [views](#views): `list`, `forecast`, `progress`, `counts`, `gauge`, `chart`. |
 | `stat` | boolean | yes | no | `true` lets the card show the compact stat style; the `fetch` block then may have a `stat` mapping. |
+| `private` | boolean | built-ins only | — | Makes one card type signed-in only inside a public integration. Plugin cards cannot be made private. |
 | `ttlSec` | number | yes | no | Seconds a value is cached. Raised to 5 minutes and cut to 24 hours. |
 | `w` | number | yes | yes | Default width of a new card, 1–4 grid units. |
 | `h` | number | yes | yes | Default height of a new card, 1–4 grid units. |
@@ -74,6 +75,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 | `maxItems` | number | yes | for `list` | 1–50. |
 | `import` | text | built-ins only | — | Fills a list from a file (YouTube subscriptions). |
 | `search` | text | built-ins only | — | Lets the user find a value by name in a built-in list (AEMET municipalities). |
+| `integration` | text | built-ins only | — | On a `connection` field: the built-in integration whose connections it accepts (the \*arr upcoming card). Plugins use the connection of their own manifest. |
 | `default` | any | yes | no | Value of a new card; must be valid for the field (`invalid_default`). |
 
 ## Field types
