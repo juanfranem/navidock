@@ -8,9 +8,10 @@ import {
 	validateClock,
 	validateLink,
 	validateNote,
+	validateSearch,
 	validateSection
 } from './validate.js';
-import type { BookmarksOptions, LinkOptions, NoteOptions } from './types.js';
+import type { BookmarksOptions, LinkOptions, NoteOptions, SearchOptions } from './types.js';
 
 /** "LONG<n>" in a URL expands to n extra "a"s, to keep the fixture readable. */
 function expand(o: LinkOptions): LinkOptions {
@@ -29,8 +30,9 @@ describe('validateLink (shared with Go: testdata/cases.json)', () => {
  */
 function expandToken(v: unknown): unknown {
 	if (typeof v === 'string') {
-		const m = /^(LONG|RUNE)(\d+)$/.exec(v);
-		return m ? (m[1] === 'LONG' ? 'a' : 'é').repeat(Number(m[2])) : v;
+		return v.replace(/(LONG|RUNE)(\d+)/g, (_, kind: string, n: string) =>
+			(kind === 'LONG' ? 'a' : 'é').repeat(Number(n))
+		);
 	}
 	if (Array.isArray(v)) return v.map(expandToken);
 	if (v && typeof v === 'object') {
@@ -43,7 +45,7 @@ function expandToken(v: unknown): unknown {
 	return v;
 }
 
-describe('validateClock / validateNote / validateBookmarks (shared with Go: testdata/host-cases.json)', () => {
+describe('validateClock / validateNote / validateBookmarks / validateSearch (shared with Go: testdata/host-cases.json)', () => {
 	it.each(hostCases.map((c) => [c.name, c] as const))('%s', (_, c) => {
 		const options = expandToken(c.options) as Record<string, unknown>;
 		const got =
@@ -51,7 +53,9 @@ describe('validateClock / validateNote / validateBookmarks (shared with Go: test
 				? validateClock(options)
 				: c.type === 'bookmarks'
 					? validateBookmarks(options as unknown as BookmarksOptions)
-					: validateNote(options as unknown as NoteOptions);
+					: c.type === 'search'
+						? validateSearch(options as unknown as SearchOptions)
+						: validateNote(options as unknown as NoteOptions);
 		expect(got).toEqual(c.problems);
 	});
 
