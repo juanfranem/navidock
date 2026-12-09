@@ -118,7 +118,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
 | M19e | New integrations: Beszel, Gatus, Healthchecks, Scrutiny, What's Up Docker | M14e2 | todo |
 | M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
-| M19g | New integrations: ntfy & Gotify notifications | M4d3 | todo |
+| M19g | New integrations: ntfy & Gotify notifications | M4d3 | doing |
 | M20a | Widgets: releases of GitHub repos and images | M11a | todo |
 | M20b | Widgets: air quality & UV (Open-Meteo) | M11d | todo |
 | M20c | Widgets: countdown & world clocks | M11a | done |
