@@ -177,6 +177,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: must sign in
 
+-   **[Downloads (qBittorrent, Transmission, SABnzbd)](integrations/downloads.md)**
+
+    ---
+
+    Everything you are downloading from your clients, in one list.
+
+    ![The downloads.queue card](../images/cards/downloads.queue.png)
+
+    `downloads.queue`
+
+    Guests: must sign in
+
 </div>
 
 ## Network
@@ -507,6 +519,10 @@ The `transmission.torrents` card, with a "Transmission server" connection that s
 ## SABnzbd
 
 The `sabnzbd.queue` card, with a "SABnzbd server" connection and its API key: see [SABnzbd](integrations/sabnzbd.md).
+
+## Downloads (qBittorrent, Transmission, SABnzbd)
+
+The `downloads.queue` card, which uses the qBittorrent, Transmission and SABnzbd connections you already made: see [Downloads (qBittorrent, Transmission, SABnzbd)](integrations/downloads.md).
 
 ## Sonarr
 

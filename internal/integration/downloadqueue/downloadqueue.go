@@ -80,7 +80,7 @@ func (Queue) Manifest() integration.Manifest {
 	i18n["en"]["transmissionAuth"], i18n["es"]["transmissionAuth"] = "Transmission: check the user and password", "Transmission: revisa el usuario y la contraseña"
 	i18n["en"]["sabnzbdAuth"], i18n["es"]["sabnzbdAuth"] = "SABnzbd: check the API key", "SABnzbd: revisa la clave de la API"
 	return integration.Manifest{
-		ID: "downloads", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "downloads", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryDownloads,
 		// The titles are raw torrent and release names: guests see nothing, as
 		// with the three clients (ADR 0062).
 		Private: true,
