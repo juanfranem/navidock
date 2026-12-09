@@ -881,6 +881,53 @@
 		"options": { "connection": "conn", "camera": "front_yard" },
 		"result": { "value": { "data": { "target": "front_yard", "alt": "Front yard" } } }
 	},
+	"frigate.stats": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3" },
+				"data": {
+					"items": [
+						{
+							"id": "camera.back_garden",
+							"name": "back_garden",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "10",
+							"unit": "fps",
+							"icon": "camera"
+						},
+						{
+							"id": "camera.driveway",
+							"name": "driveway",
+							"status": "unavailable",
+							"kind": "sensor",
+							"icon": "camera"
+						},
+						{
+							"id": "camera.front_yard",
+							"name": "front_yard",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "5.02",
+							"unit": "fps",
+							"icon": "camera"
+						},
+						{
+							"id": "detector.coral",
+							"name": "coral",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "8.17",
+							"unit": "ms",
+							"icon": "generic"
+						}
+					]
+				}
+			}
+		}
+	},
 	"nextcloud.stats": {
 		"h": 2,
 		"options": { "connection": "conn" },
