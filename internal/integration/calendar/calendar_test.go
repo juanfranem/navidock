@@ -3,6 +3,7 @@ package calendar
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -283,7 +284,7 @@ func TestErrors(t *testing.T) {
 		{"a web page", func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = w.Write([]byte("<!DOCTYPE html><html><body>Sign in</body></html>"))
 		}, "invalid_response", 0},
-		{"empty", func(w http.ResponseWriter, _ *http.Request) {}, "invalid_response", 0},
+		{"empty", func(http.ResponseWriter, *http.Request) {}, "invalid_response", 0},
 		{"too big", func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = w.Write([]byte("BEGIN:VCALENDAR\n"))
 			_, _ = w.Write([]byte(strings.Repeat("X-PAD:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n", 30000)))
@@ -334,7 +335,7 @@ func TestAddressInTitleIsInvalidValue(t *testing.T) {
 // description point at a server that must stay untouched, and Fetch works with
 // a client-less Env, so it has no other way to reach the network.
 func TestNothingInTheFileIsFetched(t *testing.T) {
-	elsewhere := serve(t, func(w http.ResponseWriter, _ *http.Request) {})
+	elsewhere := serve(t, func(http.ResponseWriter, *http.Request) {})
 	body := strings.ReplaceAll(string(fixture(t, "upcoming.ics")), "https://elsewhere.example.test", elsewhere.URL)
 	srv := serveBody(t, "text/calendar", []byte(body))
 	if r := fetch(t, srv.addr, opts); r.Error != nil {
@@ -378,11 +379,7 @@ func TestFetchWithoutConnectionOrReader(t *testing.T) {
 	}
 }
 
-func asError(err error, target **integration.Error) bool {
-	e, ok := err.(*integration.Error)
-	*target = e
-	return ok
-}
+func asError(err error, target **integration.Error) bool { return errors.As(err, target) }
 
 func TestTestConnection(t *testing.T) {
 	tests := []struct {

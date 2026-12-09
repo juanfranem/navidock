@@ -29,7 +29,7 @@ func newCalendarServer(t *testing.T, gate Gate) (h http.Handler, hits *atomic.In
 	t.Helper()
 	hits = &atomic.Int32{}
 	start := time.Now().UTC().Add(2 * time.Hour).Format("20060102T150405Z")
-	cal := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	cal := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		hits.Add(1)
 		_, _ = fmt.Fprintf(w, "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:e1\nDTSTART:%s\nSUMMARY:Dentist\nLOCATION:Main St\nEND:VEVENT\nEND:VCALENDAR\n", start)
 	}))

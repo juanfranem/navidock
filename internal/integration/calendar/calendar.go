@@ -81,7 +81,7 @@ func (Calendar) Manifest() integration.Manifest {
 				"timeZoneHelp": "A name such as Europe/Madrid. Empty uses the server's time zone (the TZ setting of its container). It decides when all-day events start and where today ends.",
 				"untitled":     "Untitled",
 			},
-			"es": {
+			"es": { //nolint:gosec // G101: texts that say "secreto", not a credential
 				"card":         "Próximos eventos",
 				"connection":   "Calendario (dirección iCal)",
 				"secret":       "Dirección del calendario",

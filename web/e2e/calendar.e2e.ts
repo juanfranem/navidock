@@ -18,7 +18,6 @@ let base: string;
 let address: string;
 /** What the fake calendar answers with; "gone" is a 404. */
 let mode: 'ok' | 'gone' = 'ok';
-let hits = 0;
 
 const DAY = 86_400_000;
 /** YYYYMMDD of today + n days, in UTC. */
@@ -54,7 +53,6 @@ function calendar(): string {
 
 test.beforeAll(async () => {
 	server = http.createServer((req, res) => {
-		hits++;
 		if (req.method !== 'GET' || req.url !== PATH || mode === 'gone') {
 			res.writeHead(404).end('not found');
 			return;

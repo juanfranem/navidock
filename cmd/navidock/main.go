@@ -18,10 +18,6 @@ import (
 	"slices"
 	"syscall"
 	"time"
-	// The zone database rides in the binary, so a calendar's TZIDs mean the
-	// same hours on a host without one (a plain Windows binary, a minimal
-	// container): ADR 0063 / M11e2, about 450 kB.
-	_ "time/tzdata"
 
 	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
