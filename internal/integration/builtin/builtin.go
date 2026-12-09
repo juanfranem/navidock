@@ -10,6 +10,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/calendar"
 	"github.com/juanfranem/navidock/internal/integration/docker"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
+	"github.com/juanfranem/navidock/internal/integration/glances"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/immich"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
@@ -32,6 +33,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/tautulli"
 	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
+	"github.com/juanfranem/navidock/internal/integration/uptimekuma"
 	"github.com/juanfranem/navidock/internal/integration/youtube"
 )
 
@@ -51,6 +53,7 @@ func All() []integration.Integration {
 		pihole.New(),
 		docker.New(),
 		adguard.New(),
+		uptimekuma.New(), glances.New(),
 		calendar.New(),
 	}
 }

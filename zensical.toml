@@ -56,6 +56,8 @@ nav = [
       { "Tautulli" = "user/integrations/tautulli.md" },
       { "Pi-hole" = "user/integrations/pihole.md" },
       { "AdGuard Home" = "user/integrations/adguard.md" },
+      { "Uptime Kuma" = "user/integrations/uptimekuma.md" },
+      { "Glances" = "user/integrations/glances.md" },
     ] },
     { "Login" = "user/login.md" },
     { "Plugins" = "user/plugins.md" },

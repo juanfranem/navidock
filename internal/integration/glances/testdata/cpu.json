@@ -1,0 +1,18 @@
+{
+  "total": 12.3,
+  "user": 8.1,
+  "nice": 0.0,
+  "system": 3.2,
+  "idle": 87.7,
+  "iowait": 0.5,
+  "irq": 0.0,
+  "steal": 0.0,
+  "guest": 0.0,
+  "ctx_switches": 2837,
+  "interrupts": 1534,
+  "soft_interrupts": 1012,
+  "syscalls": 0,
+  "cpucore": 4,
+  "time_since_update": 2.01,
+  "ctx_switches_gauge": 123456789
+}

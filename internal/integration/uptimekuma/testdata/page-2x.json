@@ -1,0 +1,24 @@
+{
+  "config": {
+    "slug": "homelab",
+    "title": "Home Lab",
+    "description": null,
+    "icon": "/icon.svg",
+    "theme": "auto",
+    "published": true
+  },
+  "incident": null,
+  "incidents": [],
+  "publicGroupList": [
+    {
+      "id": 1,
+      "name": "Core",
+      "weight": 1,
+      "monitorList": [
+        { "id": 1, "name": "Router", "type": "ping" },
+        { "id": 2, "name": "NAS", "type": "ping" }
+      ]
+    }
+  ],
+  "maintenanceList": []
+}
