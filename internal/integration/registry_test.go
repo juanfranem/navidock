@@ -279,6 +279,9 @@ func TestCardSpecJSONRoundTrip(t *testing.T) {
 	if c.TTL != time.Hour || c.W != 2 || c.H != 1 || c.View != "list" || !c.Stat || len(c.Fields) != 4 {
 		t.Fatalf("card 0 = %+v", c)
 	}
+	if m.Cards[0].Private || !m.Cards[1].Private {
+		t.Fatalf("private flags = %v, %v, want false, true", m.Cards[0].Private, m.Cards[1].Private)
+	}
 	if c := m.Cards[1]; c.TTL != 5*time.Minute || c.W != 4 || c.H != 2 {
 		t.Fatalf("card 1 = %+v", c)
 	}
