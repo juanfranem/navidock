@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { APIRequestContext } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { allowAllActions, expect, seed, SCHEMA_VERSION, test } from './helpers';
 
 // Starting, stopping and restarting containers through Portainer (M17e,
 // ADR 0073), against the real server and a local fake Portainer this file
@@ -67,13 +67,18 @@ async function setLogin(request: APIRequestContext, enabled: boolean) {
 		});
 	}
 	if (!res.ok()) throw new Error(`setting login failed: ${res.status()}`);
+	if (enabled && wantActions) await allowAllActions(request);
 }
 
 test.afterEach(async ({ request }) => {
 	await setLogin(request, false);
 });
 
+// Turning login on switches every "Allow actions" off (#165): setLogin puts them back.
+let wantActions = false;
+
 async function seedBoard(request: APIRequestContext, allowActions: boolean) {
+	wantActions = allowActions;
 	writes = [];
 	await seed(
 		request,

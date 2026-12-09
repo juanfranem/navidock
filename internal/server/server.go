@@ -85,7 +85,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		return name, via, opts.TrustedProxies.clientIP(r)
 	}
 	if opts.Auth != nil {
-		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies, proxies: opts.TrustedProxies, proxy: proxy, cfg: opts.Config, writes: writes, who: who}
+		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies, proxies: opts.TrustedProxies, proxy: proxy, cfg: opts.Config, writes: writes}
 		t.public("/api/auth/login", a.login)
 		t.public("/api/auth/logout", a.logout)
 		t.writeOnly("/api/auth/settings", a.settings)
@@ -128,7 +128,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t.writeOnly("/api/cards/{cardId}/action", acts.serve)
 	// Camera images are write class (ADR 0033 Q7 = B, ADR 0047).
 	t.writeOnly("/api/cards/{cardId}/image", imageHandler(cards, values))
-	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes}
+	conns := connectionHandlers{config: opts.Config, cat: opts.Integrations, secrets: sec, fetcher: values, writes: writes, canWrite: t.canWrite}
 	t.writeOnly("/api/connections/{id}/secret", conns.secret)
 	t.writeOnly("/api/connections/{id}/test", conns.test)
 	if opts.Plugins != nil {

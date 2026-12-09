@@ -37,7 +37,7 @@ func configHandler(store *config.Store, cat *integration.Catalog, sec *secrets.S
 			}
 			writeConfig(w, body, etag)
 		case http.MethodPut:
-			putConfig(w, r, store, sec, writes, who)
+			putConfig(w, r, store, sec, writes, canWrite, who)
 		default:
 			w.Header().Set("Allow", "GET, HEAD, PUT")
 			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
@@ -45,7 +45,7 @@ func configHandler(store *config.Store, cat *integration.Catalog, sec *secrets.S
 	}
 }
 
-func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec *secrets.Store, writes *sync.Mutex, who func(*http.Request) (name, via, ip string)) {
+func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec *secrets.Store, writes *sync.Mutex, canWrite func(*http.Request) bool, who func(*http.Request) (name, via, ip string)) {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", nil)
 		return
@@ -84,6 +84,11 @@ func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec 
 	// Held until the secrets are pruned (see connectionHandlers.writes).
 	writes.Lock()
 	defer writes.Unlock()
+	// The gate ran before the body was read: login may be on by now.
+	if !canWrite(r) {
+		writeUnauthenticated(w)
+		return
+	}
 	before, _ := store.Get()
 	body, etag, err := store.Replace(ifMatch, doc)
 	var invalid *config.ValidationError

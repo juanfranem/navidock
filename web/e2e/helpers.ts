@@ -25,6 +25,21 @@ export async function seed(request: APIRequestContext, body: string): Promise<vo
 }
 
 /**
+ * Turns "Allow actions" on for every connection, as the signed-in admin does
+ * after enabling login: turning login on switches them all off (issue #165).
+ */
+export async function allowAllActions(request: APIRequestContext): Promise<void> {
+	const current = await request.get('/api/config');
+	const doc = JSON.parse(await current.text());
+	for (const c of doc.connections ?? []) c.allowActions = true;
+	const res = await request.put('/api/config', {
+		data: JSON.stringify(doc),
+		headers: { 'Content-Type': 'application/json', 'If-Match': current.headers()['etag'] }
+	});
+	if (!res.ok()) throw new Error(`allowing actions failed: ${res.status()} ${await res.text()}`);
+}
+
+/**
  * The Playwright test, failing any test in which the browser blocks
  * something because of the Content-Security-Policy (M1e, AC5), as reported
  * on the console by Chromium and by the page's securitypolicyviolation event.

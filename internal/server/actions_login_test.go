@@ -1,9 +1,15 @@
 package server
 
 import (
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+
+	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/secrets"
 )
 
 // Issue #165, decision A: turning login on switches every "Allow actions"
@@ -35,8 +41,7 @@ func TestLoginOnClearsActionSwitches(t *testing.T) {
 				e.put(t, e.doc(t, true), e.cookie)
 			}
 			before := len(logLines(logs, "connection actions"))
-			res := send(t, e.h, authReq{method: http.MethodPut, path: "/api/auth/settings", body: tt.body, cookie: e.cookie})
-			_ = res
+			_ = send(t, e.h, authReq{method: http.MethodPut, path: "/api/auth/settings", body: tt.body, cookie: e.cookie})
 			body, _ := e.store.Get()
 			got := strings.Contains(string(body), `"allowActions": true`)
 			if got != tt.wantOn {
@@ -47,7 +52,7 @@ func TestLoginOnClearsActionSwitches(t *testing.T) {
 				t.Fatalf("lines %v, want %d", lines, tt.wantLines)
 			}
 			if tt.wantLines == 1 {
-				for _, want := range []string{"connection=o1", "integration=optin", "allowed=false", "reason=login_on"} {
+				for _, want := range []string{"connection=o1", "integration=optin", "allowed=false", "reason=login_on", "user=admin", "via=session"} {
 					if !strings.Contains(lines[0], want) {
 						t.Errorf("line lacks %s: %s", want, lines[0])
 					}
@@ -57,5 +62,62 @@ func TestLoginOnClearsActionSwitches(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A write whose gate passed while login was off, but that reaches the lock
+// after login is on, is refused and saves nothing.
+func TestWritesRecheckedUnderLock(t *testing.T) {
+	e := newOptInEnv(t, "", Options{}, false)
+	refuse := func(*http.Request) bool { return false }
+	sec := secrets.NewMemory()
+
+	t.Run("config", func(t *testing.T) {
+		_, etag := e.store.Get()
+		body, _ := json.Marshal(e.doc(t, true))
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/api/config", strings.NewReader(string(body)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("If-Match", etag)
+		rec := httptest.NewRecorder()
+		who := func(*http.Request) (string, string, string) { return "-", "none", "" }
+		configHandler(e.store, e.cat, sec, &sync.Mutex{}, refuse, who)(rec, req)
+		wantStatus(t, rec, http.StatusUnauthorized, "")
+		if got, _ := e.store.Get(); strings.Contains(string(got), `"allowActions": true`) {
+			t.Error("the refused write saved allowActions: true")
+		}
+	})
+	t.Run("secret", func(t *testing.T) {
+		h := connectionHandlers{config: e.store, cat: e.cat, secrets: sec, writes: &sync.Mutex{}, canWrite: refuse}
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/api/connections/o1/secret", strings.NewReader(`{"value":"abc"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.SetPathValue("id", "o1")
+		rec := httptest.NewRecorder()
+		h.secret(rec, req)
+		wantStatus(t, rec, http.StatusUnauthorized, "")
+		if _, ok := sec.Info("o1"); ok {
+			t.Error("the refused write saved a secret")
+		}
+	})
+}
+
+// If the switches cannot be cleared, login stays off, the request fails and
+// the document is unchanged.
+func TestEnableLoginFailsWhenSwitchesCannotBeCleared(t *testing.T) {
+	e := newOptInEnv(t, "", Options{}, true)
+	empty, err := integration.NewRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.cat.Swap(empty) // the stored connection is now invalid: Replace refuses it
+	before, _ := e.store.Get()
+	res := send(t, e.h, authReq{method: http.MethodPut, path: "/api/auth/settings", body: enableBody})
+	wantStatus(t, res, http.StatusInternalServerError, "")
+	after, _ := e.store.Get()
+	if string(before) != string(after) {
+		t.Error("the document changed")
+	}
+	st := send(t, e.h, authReq{method: http.MethodGet, path: "/api/auth/settings"})
+	if !strings.Contains(st.Body.String(), `"enabled":false`) {
+		t.Errorf("login is on: %s", st.Body.String())
 	}
 }

@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { APIRequestContext } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { allowAllActions, expect, seed, SCHEMA_VERSION, test } from './helpers';
 
 // Pausing and resuming downloads (M17b, ADR 0073), against the real server and
 // a local fake SABnzbd this file starts, never the network.
@@ -93,6 +93,7 @@ async function setLogin(request: APIRequestContext, enabled: boolean) {
 		});
 	}
 	if (!res.ok()) throw new Error(`setting login failed: ${res.status()}`);
+	if (enabled && wantActions) await allowAllActions(request);
 }
 
 test.afterEach(async ({ request }) => {
@@ -100,7 +101,11 @@ test.afterEach(async ({ request }) => {
 });
 
 /** A board with the SABnzbd card and the merged queue card; the switch is as asked. */
+// Turning login on switches every "Allow actions" off (#165): setLogin puts them back.
+let wantActions = false;
+
 async function seedBoard(request: APIRequestContext, allowActions: boolean) {
+	wantActions = allowActions;
 	await seed(
 		request,
 		JSON.stringify({
