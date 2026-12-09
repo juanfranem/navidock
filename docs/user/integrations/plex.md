@@ -28,9 +28,10 @@ What is playing, what was added lately and how big your libraries are on your ow
 
 Add a "Plex server" in **Connections** with the address of your own server and its Plex token. To type the token, see [Connections and secrets](../integrations.md#connections-and-secrets).
 
-- **Server address.** Use the address of the server itself, for example `http://192.168.1.10:32400`. The long `https://…plex.direct:32400` address that Plex gives your server works too; its certificate only matches that name, so use that exact address, or the `http` one on your network with the certificate check skipped. A sub-path behind a reverse proxy is kept. NaviDock never contacts plex.tv, so addresses such as `app.plex.tv` are refused.
+- **Server address.** Use the address of the server itself, for example `http://192.168.1.10:32400`. The long `https://…plex.direct:32400` address that Plex gives your server works too; its certificate only matches that name, so use that exact address, or the `http` one on your network with the certificate check skipped. A sub-path behind a reverse proxy is kept. A server address on plex.tv, such as `app.plex.tv`, is refused by name.
 - **Token.** In Plex Web open an item, then **⋯ → Get Info → View XML**, and copy the `X-Plex-Token` value from the address of the page that opens. NaviDock sends it to your server in a header, never in an address.
-- **No plex.tv.** NaviDock does not sign in through plex.tv, does not look up your servers there and does not follow a redirect that leaves your server's address.
+- **No plex.tv.** NaviDock does not sign in through plex.tv, does not look up your servers there and does not follow a redirect that leaves your server's address (another host, scheme or port).
+- **Hidden libraries.** A library you left out of Home and of global search in Plex counts as hidden: the cards do not show it.
 
 ## Key permissions
 

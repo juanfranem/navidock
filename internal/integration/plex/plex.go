@@ -258,7 +258,18 @@ func (Plex) TestConnection(ctx context.Context, conn integration.Connection, env
 		return err
 	}
 	var mc struct{}
-	return get(ctx, env, base.JoinPath("library", "sections", "all"), nil, &mc)
+	return getSections(ctx, env, base, &mc)
+}
+
+// getSections asks for the library listing: /library/sections/all, or, when a
+// server answers 404 to it (an older one), the long-standing /library/sections.
+func getSections(ctx context.Context, env integration.Env, base *url.URL, v any) error {
+	err := get(ctx, env, base.JoinPath("library", "sections", "all"), nil, v)
+	var e *integration.Error
+	if errors.As(err, &e) && e.Code == integration.CodeUpstreamStatus && e.Status == http.StatusNotFound {
+		return get(ctx, env, base.JoinPath("library", "sections"), nil, v)
+	}
+	return err
 }
 
 // window is the X-Plex-Container-Start and -Size of a paged request.
@@ -382,7 +393,7 @@ func sections(ctx context.Context, env integration.Env, base *url.URL) ([]sectio
 	var mc struct {
 		Directory []section `json:"Directory"`
 	}
-	if err := get(ctx, env, base.JoinPath("library", "sections", "all"), nil, &mc); err != nil {
+	if err := getSections(ctx, env, base, &mc); err != nil {
 		return nil, err
 	}
 	var out []section

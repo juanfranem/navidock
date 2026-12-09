@@ -46,7 +46,7 @@ func latest(ctx context.Context, env integration.Env, base *url.URL, kind string
 		typeNum int
 	}
 	var jobs []job
-	for _, s := range secs {
+	for _, s := range secs[:min(len(secs), maxLibraries)] {
 		for _, k := range kindTypes[kind] {
 			if s.Type == k.section {
 				jobs = append(jobs, job{string(s.Key), k.typeNum})

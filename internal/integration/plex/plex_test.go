@@ -96,7 +96,7 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, u.prefix)
 	key, name := path, ""
 	switch {
-	case path == "/library/sections/all":
+	case path == "/library/sections/all" || path == "/library/sections":
 		name = "sections.json"
 	case path == "/status/sessions":
 		name = "sessions.json"
@@ -555,7 +555,11 @@ func TestErrors(t *testing.T) {
 		for typ, path := range paths {
 			t.Run(tt.name+" "+typ, func(t *testing.T) {
 				u := newUpstream(t)
-				u.set(func(u *upstream) { u.status[path], u.files[path] = tt.status, tt.body })
+				u.set(func(u *upstream) {
+					u.status[path], u.files[path] = tt.status, tt.body
+					// The listing's fallback answers the same.
+					u.status["/library/sections"], u.files["/library/sections"] = tt.status, tt.body
+				})
 				_, err := New().Fetch(context.Background(), cardOf(t, typ, u.srv.URL, `{"connection":"c1"}`), env())
 				if c, s := code(err); c != tt.code || s != tt.upCode {
 					t.Errorf("err = %v (%s %d), want %s %d", err, c, s, tt.code, tt.upCode)
@@ -571,6 +575,7 @@ func TestErrors(t *testing.T) {
 			u := newUpstream(t)
 			u.set(func(u *upstream) {
 				u.status["/library/sections/all"], u.files["/library/sections/all"] = tt.status, tt.body
+				u.status["/library/sections"], u.files["/library/sections"] = tt.status, tt.body
 			})
 			err := New().TestConnection(context.Background(), conn(t, u.srv.URL), env())
 			if c, s := code(err); c != tt.code || s != tt.upCode {
