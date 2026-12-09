@@ -13,7 +13,10 @@
 	import { valuesState } from '#lib/integrations/values.svelte.js';
 	import {
 		actionErrorKey,
-		errorKey,
+		errorMessageKey,
+		PERMISSION_MARK,
+		permissionName,
+		splitPermission,
 		failureCurrent,
 		errorParams,
 		listTitle,
@@ -160,10 +163,23 @@
 			: missingKey
 				? $t('connections.keyMissing')
 				: result?.error
-					? $t(errorKey(result.error.code), errorParams(result.error, card.type))
+					? $t(errorMessageKey(result.error), errorParams(result.error, card.type))
 					: value && !readable
 						? $t('integration.error.invalid_value')
 						: ''
+	);
+	// A missing permission is shown as code inside its sentence (ADR 0066): the
+	// text is cut around the name, which is never put in as HTML.
+	const permission = $derived(result?.error ? permissionName(result.error) : '');
+	const permissionParts = $derived(
+		result?.error && permission
+			? splitPermission(
+					$t(errorMessageKey(result.error), {
+						...errorParams(result.error, card.type),
+						permission: PERMISSION_MARK
+					})
+				)
+			: null
 	);
 	// One row: in list sections, and in grid cells one row tall, where the full
 	// view has no room (the stat variant fits on its own).
@@ -365,7 +381,13 @@
 					{:else if counts}
 						<CountsView items={counts.items} labelOf={countName} {title} />
 					{:else if gauge}
-						<GaugeView items={gauge.items} labelOf={gaugeName} {title} />
+						<GaugeView
+							items={gauge.items}
+							labelOf={gaugeName}
+							{title}
+							upSince={gauge.upSince}
+							{now}
+						/>
 					{:else if chart}
 						<ChartView series={chart.series} labelOf={seriesName} {title} {now} />
 					{/if}
@@ -378,7 +400,9 @@
 		{/if}
 		{#if errorText}
 			<p class="error" role="status" title={errorText} data-testid="integration-error">
-				{errorText}
+				{#if permissionParts}{permissionParts[0]}<code>
+						{permission}
+					</code>{permissionParts[1]}{:else}{errorText}{/if}
 			</p>
 			{#if missingKey && !oneRow && canEdit(sessionState.current) && !configState.redacted}
 				<button

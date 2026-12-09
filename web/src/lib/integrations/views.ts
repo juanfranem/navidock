@@ -380,6 +380,8 @@ export const ERROR_CODES = [
 	'upstream_unauthorized',
 	'upstream_rate_limited',
 	'invalid_response',
+	// The key lacks a permission the card needs; may name it (ADR 0066).
+	'missing_permission',
 	'blocked_address',
 	'invalid_value',
 	'missing_secret',
@@ -409,9 +411,42 @@ export function actionErrorKey(code: string): MessageKey {
 	return ACTION_REFUSALS.includes(code) ? (`actions.error.${code}` as MessageKey) : errorKey(code);
 }
 
-/** The values an error text may use: the upstream status and the plugin id. */
-export function errorParams(error: FetchError, type: string): { status: number | ''; id: string } {
-	return { status: error.status ?? '', id: pluginId(type) ?? type };
+/** Same shape the host keeps a permission name to (ADR 0066). */
+const PERMISSION_NAME = /^[A-Za-z][A-Za-z0-9_.:-]{0,63}$/;
+
+/** The permission a missing_permission error names; '' when none or implausible. */
+export function permissionName(error: FetchError): string {
+	return error.code === 'missing_permission' && PERMISSION_NAME.test(error.permission ?? '')
+		? (error.permission ?? '')
+		: '';
+}
+
+/** i18n key of a fetch error; a missing permission without a name has its own text. */
+export function errorMessageKey(error: FetchError): MessageKey {
+	return error.code === 'missing_permission' && !permissionName(error)
+		? 'integration.error.missing_permission_unnamed'
+		: errorKey(error.code);
+}
+
+/** The values an error text may use: the upstream status, the plugin id and the permission. */
+export function errorParams(
+	error: FetchError,
+	type: string
+): { status: number | ''; id: string; permission: string } {
+	return {
+		status: error.status ?? '',
+		id: pluginId(type) ?? type,
+		permission: permissionName(error)
+	};
+}
+
+/** Stands for the permission name while a message is translated, to show it as code. */
+export const PERMISSION_MARK = '';
+
+/** The text before and after the permission mark; the name goes between them. */
+export function splitPermission(text: string): [string, string] {
+	const i = text.indexOf(PERMISSION_MARK);
+	return i < 0 ? [text, ''] : [text.slice(0, i), text.slice(i + 1)];
 }
 
 const PLUGIN_TYPE = /^([a-z][a-z0-9-]{1,30})\.[a-z][a-z0-9-]{0,30}$/;

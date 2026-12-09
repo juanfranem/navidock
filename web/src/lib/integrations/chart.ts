@@ -4,7 +4,7 @@
 // internal/integration/testdata/chart-cases.json so the UI never shows a shape
 // it does not expect, and ignores keys it does not know.
 import type { Manifest } from '#lib/api/integrations.js';
-import { bounded, clip, isObject, text } from './gauge.js';
+import { bounded, clip, isObject, iso, seconds, text } from './gauge.js';
 import { integrationText } from './text.js';
 
 /** One sample: `t` an RFC 3339 time in UTC whole seconds, `v` a number or null for a hole. */
@@ -31,22 +31,6 @@ const MAX_SERIES = 4;
 const MAX_POINTS = 150;
 const MAX_LABEL = 100;
 const MAX_UNIT = 16;
-
-const RFC3339 =
-	/^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
-
-/** Seconds since the epoch of an RFC 3339 time, or null when it is not one. */
-function seconds(t: unknown): number | null {
-	if (typeof t !== 'string') return null;
-	const m = RFC3339.exec(t);
-	if (!m) return null;
-	const [year, month, day] = [+m[1], +m[2], +m[3]];
-	if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
-	const ms = Date.parse(t);
-	return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
-}
-
-const iso = (s: number) => new Date(s * 1000).toISOString().replace('.000Z', 'Z');
 
 /** The points a series keeps: ordered, with a hole only between two numbers, the newest 150. */
 function readPoints(raw: unknown[]): ChartPoint[] | null {

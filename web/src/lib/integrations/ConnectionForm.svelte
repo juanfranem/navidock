@@ -17,7 +17,7 @@
 		validateConnection
 	} from './connections.js';
 	import { integrationText } from './text.js';
-	import { errorKey } from './views.js';
+	import { errorMessageKey, permissionName } from './views.js';
 
 	/**
 	 * Adds or edits one connection. Apply changes the draft and the editor's
@@ -198,8 +198,12 @@
 				? { ok: true, key: 'connections.test.ok' }
 				: {
 						ok: false,
-						key: TEST_KEYS[v.code] ?? errorKey(v.code),
-						params: { status: v.status ?? '', id: integration }
+						key: TEST_KEYS[v.code] ?? errorMessageKey({ ...v, at: '' }),
+						params: {
+							status: v.status ?? '',
+							id: integration,
+							permission: permissionName({ ...v, at: '' })
+						}
 					};
 			return;
 		}

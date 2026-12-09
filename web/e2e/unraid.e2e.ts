@@ -19,6 +19,11 @@ const docker = readFileSync(path.join(testdata, 'docker.json'));
 const vms = readFileSync(path.join(testdata, 'vms.json'));
 // Served under /off/graphql: a server with the VMs turned off.
 const vmsDisabled = readFileSync(path.join(testdata, 'vms-disabled.json'));
+// The M13b1 cards; /denied/graphql is a key without the SHARE permission.
+const system = readFileSync(path.join(testdata, 'system.json'));
+const load = readFileSync(path.join(testdata, 'load.json'));
+const shares = readFileSync(path.join(testdata, 'shares.json'));
+const sharesForbidden = readFileSync(path.join(testdata, 'shares-forbidden.json'));
 
 let unraid: http.Server;
 let base: string;
@@ -39,13 +44,17 @@ test.beforeAll(async () => {
 				return;
 			}
 			const off = url.pathname === '/off/graphql';
-			if (req.method !== 'POST' || (url.pathname !== '/graphql' && !off)) {
+			const denied = url.pathname === '/denied/graphql';
+			if (req.method !== 'POST' || (url.pathname !== '/graphql' && !off && !denied)) {
 				res.writeHead(404).end();
 				return;
 			}
 			const { query } = JSON.parse(body) as { query: string };
 			res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-			if (query.includes('array')) res.end(array);
+			if (query.includes('shares')) res.end(denied ? sharesForbidden : shares);
+			else if (query.includes('uptime')) res.end(system);
+			else if (query.includes('metrics')) res.end(load);
+			else if (query.includes('array')) res.end(array);
 			else if (query.includes('docker')) res.end(docker);
 			else if (query.includes('vms')) res.end(off ? vmsDisabled : vms);
 			else res.end(info);
@@ -316,4 +325,168 @@ test('Docker containers and VMs cards (M7c)', async ({ page, request }) => {
 		expect((JSON.parse(r.body) as { query: string }).query).toMatch(/^query \{/);
 		expect(r.body.toLowerCase()).not.toContain('mutation');
 	}
+});
+
+test('system, load and shares cards, and a missing permission (M13b1)', async ({
+	page,
+	request
+}) => {
+	const card = (id: string, type: string, h: number, connection = 'cTower') => ({
+		id,
+		type,
+		w: 2,
+		h,
+		options: { connection }
+	});
+	await seed(
+		request,
+		JSON.stringify({
+			version: SCHEMA_VERSION,
+			connections: [
+				{ id: 'cTower', integration: 'unraid', name: 'Tower', options: { url: base } },
+				{ id: 'cDenied', integration: 'unraid', name: 'Denied', options: { url: `${base}/denied` } }
+			],
+			boards: [
+				{
+					id: 'bHome',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 'sServer',
+							title: 'Server',
+							span: 2,
+							cards: [
+								card('uSystem', 'unraid.system', 3),
+								card('uLoad', 'unraid.load', 2),
+								card('uShares', 'unraid.shares', 3),
+								card('uDenied', 'unraid.shares', 3, 'cDenied')
+							]
+						}
+					]
+				}
+			]
+		})
+	);
+	for (const id of ['cTower', 'cDenied']) {
+		const put = await request.put(`/api/connections/${id}/secret`, { data: { value: KEY } });
+		expect(put.ok()).toBe(true);
+	}
+
+	await page.goto('/');
+
+	// Meters: CPU 37 %, memory 75 % with 25.8 GB in the middle, and the uptime
+	// counted from the boot time the fake server sent.
+	const gauges = page.locator('[data-view="gauge"]').first().getByTestId('gauge');
+	await expect(gauges).toHaveCount(2);
+	await expect(gauges.nth(0)).toHaveAttribute('aria-label', 'CPU');
+	await expect(gauges.nth(0)).toHaveAttribute('aria-valuenow', '37');
+	await expect(gauges.nth(1)).toHaveAttribute('aria-label', 'Memory');
+	await expect(gauges.nth(1)).toHaveAttribute('aria-valuenow', '75');
+	await expect(gauges.nth(1)).toContainText('25.8');
+	await expect(page.getByTestId('gauge-uptime')).toContainText(/^\s*Up for \d+ days\s*$/);
+	await expect(page.getByTestId('gauge-uptime')).toHaveAttribute('title', /2026/);
+
+	// The history: two lines with one point each (nobody has looked before).
+	const chart = page.locator('[data-view="chart"]');
+	await expect(chart).toBeVisible();
+	await expect(chart).toContainText('CPU');
+	await expect(chart).toContainText('Memory');
+
+	// Shares, sorted by name, with their used space.
+	const rows = page.locator('[data-view="status"]').first().getByRole('listitem');
+	await expect(rows).toHaveCount(3);
+	await expect(rows.nth(0)).toContainText('Appdata');
+	await expect(rows.nth(0)).toContainText('3.1 / 4.1 MB');
+	await expect(rows.nth(2)).toContainText('media');
+
+	// A key without SHARE:READ_ANY: the card names the permission.
+	const denied = page.getByTestId('integration-error');
+	await expect(denied).toHaveCount(1);
+	await expect(denied).toContainText('The key is missing the permission SHARE:READ_ANY');
+	await expect(denied.locator('code')).toHaveText('SHARE:READ_ANY');
+
+	for (const r of seen) {
+		expect(r).toMatchObject({ method: 'POST', key: KEY });
+		expect((JSON.parse(r.body) as { query: string }).query).toMatch(/^query \{/);
+		expect(r.body.toLowerCase()).not.toContain('mutation');
+	}
+});
+
+test.describe('with login on', () => {
+	const USER = 'admin';
+	const PASSWORD = 'password1';
+
+	test.afterEach(async ({ page }) => {
+		const body = { enabled: false, guestView: false };
+		let res = await page.request.put('/api/auth/settings', { data: body });
+		if (res.status() === 401) {
+			await page.request.post('/api/auth/login', { data: { username: USER, password: PASSWORD } });
+			res = await page.request.put('/api/auth/settings', { data: body });
+		}
+		expect(res.ok()).toBe(true);
+	});
+
+	test('guests get no shares card and Unraid sees no shares request', async ({ page, request }) => {
+		await seed(
+			request,
+			JSON.stringify({
+				version: SCHEMA_VERSION,
+				connections: [
+					{ id: 'cTower', integration: 'unraid', name: 'Tower', options: { url: base } }
+				],
+				boards: [
+					{
+						id: 'bHome',
+						slug: 'home',
+						title: 'Home',
+						sections: [
+							{
+								id: 'sServer',
+								title: 'Server',
+								span: 2,
+								cards: [
+									{
+										id: 'uShares',
+										type: 'unraid.shares',
+										w: 2,
+										h: 3,
+										options: { connection: 'cTower' }
+									},
+									{
+										id: 'uSystem',
+										type: 'unraid.system',
+										w: 2,
+										h: 3,
+										options: { connection: 'cTower' }
+									}
+								]
+							}
+						]
+					}
+				]
+			})
+		);
+		const put = await request.put('/api/connections/cTower/secret', { data: { value: KEY } });
+		expect(put.ok()).toBe(true);
+		const res = await page.request.put('/api/auth/settings', {
+			data: { enabled: true, guestView: true, admin: { username: USER, password: PASSWORD } }
+		});
+		expect(res.ok()).toBe(true);
+
+		// Signed in (the settings call signs this cookie jar in): the names show.
+		await page.goto('/');
+		await expect(page.locator('[data-view="status"]').getByRole('listitem')).toHaveCount(3);
+
+		await page.context().clearCookies();
+		seen = [];
+		await page.reload();
+		await expect(page.getByText('Sign in to see this card')).toBeVisible();
+		await expect(page.getByTestId('gauge').first()).toBeVisible();
+		await expect(page.getByText('Appdata')).toHaveCount(0);
+		const values = await (await page.request.get('/api/values?cards=uShares')).text();
+		expect(values).toContain('sign_in_required');
+		expect(values).not.toContain('Appdata');
+		expect(seen.filter((r) => r.body.includes('shares'))).toEqual([]);
+	});
 });
