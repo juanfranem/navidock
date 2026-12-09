@@ -3,6 +3,7 @@ package builtin
 
 import (
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/adguard"
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
@@ -44,5 +45,6 @@ func All() []integration.Integration {
 		proxmox.New(), portainer.New(),
 		plex.New(),
 		transmission.New(), sabnzbd.New(),
+		adguard.New(),
 	}
 }
