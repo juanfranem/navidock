@@ -107,8 +107,8 @@ func TestActAlreadyInState(t *testing.T) {
 
 func TestActProxyWithoutPost(t *testing.T) {
 	err := act(t, &writer{status: http.StatusForbidden}, "docker.containers", cid, "stop")
-	if c, perm, _ := code(err); c != integration.CodeMissingPermission || perm != "POST" {
-		t.Fatalf("Act = %v, want missing_permission POST", err)
+	if c, perm, _ := code(err); c != integration.CodeMissingPermission || perm != permPost {
+		t.Fatalf("Act = %v, want missing_permission %s", err, permPost)
 	}
 }
 

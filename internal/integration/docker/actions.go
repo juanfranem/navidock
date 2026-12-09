@@ -9,8 +9,9 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/dockerapi"
 )
 
-// permPost is the proxy setting that allows writes (Tecnativa's `POST=1`).
-const permPost = "POST"
+// permPost names what a proxy must allow for actions: Tecnativa's narrow
+// flags, or `POST=1` as the broad fallback.
+const permPost = "ALLOW_START / ALLOW_STOP / ALLOW_RESTARTS (or POST)"
 
 // actionDeadline is how long one action may take: the Engine answers a stop
 // or restart only once done, after up to 10 s of grace for the container.
