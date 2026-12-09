@@ -259,6 +259,9 @@ func Key(c Card, version string) string {
 	for _, key := range sortedKeys(c.Connections) {
 		conn := c.Connections[key]
 		_, _ = fmt.Fprintf(h, "\x00conn\x00%s\x00%s\x00%s\x00", key, conn.Integration, conn.ID)
+		if conn.Name != "" {
+			_, _ = fmt.Fprintf(h, "name\x00%s\x00", conn.Name)
+		}
 		h.Write(compact(conn.Options))
 		_, _ = fmt.Fprintf(h, "\x00%t\x00%s", conn.InsecureTLS, conn.SecretRev)
 	}

@@ -35,6 +35,7 @@ func peerManifest() Manifest {
 func TestMultiConnectionManifestRules(t *testing.T) {
 	both := CheckOptions{RequireLocales: []string{"en", "es"}, Views: Views()}
 	five := []Field{peerField("a", "demo", false), peerField("b", "peer", false), peerField("c", "demo", false), peerField("d", "demo", false), peerField("e", "demo", false)}
+	six := append(slices.Clone(five), peerField("f", "demo", false))
 	tests := []struct {
 		name   string
 		fields []Field
@@ -47,7 +48,8 @@ func TestMultiConnectionManifestRules(t *testing.T) {
 		{"one optional field", []Field{peerField("a", "demo", false)}, []Integration{stub{connManifest()}}, nil, false},
 		{"four fields, mixed required", []Field{peerField("a", "demo", true), peerField("b", "peer", false), peerField("c", "demo", false), peerField("d", "peer", false)},
 			[]Integration{stub{connManifest()}, stub{peerManifest()}}, nil, false},
-		{"five fields", five, []Integration{stub{connManifest()}, stub{peerManifest()}}, &Problem{"cards[0].fields[4].type", "too_many"}, true},
+		{"five fields, four naming one integration", five, []Integration{stub{connManifest()}, stub{peerManifest()}}, nil, false},
+		{"six fields", six, []Integration{stub{connManifest()}, stub{peerManifest()}}, &Problem{"cards[0].fields[5].type", "too_many"}, true},
 		{"mixed with a classic field", []Field{peerField("a", "demo", false), {Key: "c", Type: FieldConnection, LabelKey: "f.label", Required: true}},
 			[]Integration{stub{connManifest()}}, &Problem{"cards[0].fields[1].integration", "invalid_format"}, true},
 		{"integration on a text field", []Field{{Key: "a", Type: FieldText, LabelKey: "f.label", Integration: "demo"}},

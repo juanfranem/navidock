@@ -252,6 +252,11 @@ type Connection struct {
 	// Integration is the integration the stored connection belongs to, set by
 	// the host; secrets are bound with it (ADR 0060).
 	Integration string
+	// Name is the stored connection's name, set by the host for the entries of
+	// Card.Connections only (ADR 0063 Decision 6): a card that lists several
+	// connections of one integration tells them apart with it. Part of the cache
+	// key of those entries, so renaming one refetches.
+	Name string
 	// Options are canonical, validated against ConnectionSpec.Fields.
 	Options     json.RawMessage
 	InsecureTLS bool

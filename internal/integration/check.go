@@ -100,7 +100,7 @@ func checkManifest(m Manifest, o CheckOptions) []issue {
 
 // maxNamedConnections bounds the connection fields of one card that name an
 // integration (ADR 0060).
-const maxNamedConnections = 4
+const maxNamedConnections = 5
 
 // checkCard checks a card spec; hasConn says whether the manifest declares
 // a connection, which a "connection" field needs.
@@ -133,7 +133,7 @@ func checkCard(c CardSpec, p string, views []string, label labelCheck, hasConn b
 			continue
 		}
 		if f.Integration != "" {
-			// A field naming an integration (ADR 0060): 1–4 per card, optional
+			// A field naming an integration (ADR 0060): 1–5 per card, optional
 			// allowed, never together with a classic one.
 			named++
 			switch {

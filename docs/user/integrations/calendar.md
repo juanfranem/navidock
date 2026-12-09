@@ -12,6 +12,10 @@ The next events of a calendar you publish as a private iCal (`.ics`) address, as
 
 Events that repeat are listed at each of their dates inside the days shown, at the same local time all year (a 09:00 event stays at 09:00 across clock changes). Descriptions, links, attachments, guests and alarms in the calendar are never read or shown.
 
+#### Several calendars
+
+A card can show up to five calendars at once: choose a Calendar connection in each of **Calendar** and **Calendar 2** to **Calendar 5**. Their events are merged and sorted by time, and the limit applies to the merged list; the same event in two calendars is shown twice. With more than one calendar, each row starts its place with the connection's name ("Family · Main St"); **Hide the calendar name** turns that off. A calendar that cannot be read (no address saved, the address no longer works, or the server does not answer) shows as one warning row at the top with its connection's name, and the other calendars are still shown; the warning rows are not counted in the limit or in today's count. Only when every calendar fails does the card show an error. A connection cannot be chosen twice in one card, and a connection used by a card cannot be removed.
+
 #### Repeating events
 
 These rules are supported:
@@ -52,6 +56,11 @@ None: the private address already carries the permission to read the calendar. I
 | Option | Meaning | Default |
 |---|---|---|
 | `calendar` | Your Calendar connection | required |
+| `calendar2` | A second Calendar connection (a connection can be chosen once per card) | none |
+| `calendar3` | A third Calendar connection | none |
+| `calendar4` | A fourth Calendar connection | none |
+| `calendar5` | A fifth Calendar connection | none |
+| `hideName` | Leave the connection's name out of the place of each event (it is shown when more than one calendar is chosen) | off |
 | `days` | How many days ahead to look, 1 to 30 | 7 |
 | `limit` | How many events to show, 1 to 30 | 8 |
 | `timeZone` | A time zone name such as `Europe/Madrid`; empty uses the server's time zone | the server's |

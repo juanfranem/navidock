@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -42,6 +43,8 @@ func (p peerFake) Manifest() integration.Manifest {
 type mergeFake struct {
 	integrationtest.Counter
 	links bool
+	// names, when set, receives the Name of each connection the card is given.
+	names chan<- string
 }
 
 func (mergeFake) Manifest() integration.Manifest {
@@ -63,6 +66,9 @@ func (m mergeFake) Fetch(ctx context.Context, card integration.Card, env integra
 		conn, ok := card.Connections[key]
 		if !ok {
 			continue
+		}
+		if m.names != nil {
+			m.names <- key + "=" + conn.Name
 		}
 		if m.links {
 			items = append(items, map[string]string{"title": key + " on " + strings.TrimPrefix(conn.Origin, "https://"), "url": conn.Origin + "/item"})
@@ -352,4 +358,41 @@ func TestCardNamingAPrivateIntegrationIsPrivate(t *testing.T) {
 			t.Error("a card naming no private integration lost its options")
 		}
 	})
+}
+
+// The host gives each connection of a card with several its stored name
+// (ADR 0063 Decision 6), and only those: a classic connection has none.
+func TestConnectionsOfACardCarryTheirNames(t *testing.T) {
+	names := make(chan string, 4)
+	reg, err := integration.NewRegistry(integrationtest.Counter{}, peerFake{}, mergeFake{links: true, names: names})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat := integration.NewCatalog(reg)
+	store, err := config.Load(t.TempDir(), config.WithIntegrations(cat))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := config.Decode(strings.NewReader(fmt.Sprintf(`{"version":%d,"connections":[`+
+		`{"id":"ka","integration":"fake","name":"NAS","options":{"url":"https://nas.lan"}},`+
+		`{"id":"kb","integration":"peer","name":"Media","options":{"url":"https://media.lan"}}],`+
+		`"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[`+
+		`{"id":"c1","type":"merge.card","w":1,"h":1,"options":{"a":"ka","b":"kb"}}]}]}]}`, config.CurrentVersion)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, etag := store.Get()
+	if _, _, err := store.Replace(etag, doc); err != nil {
+		t.Fatal(err)
+	}
+	fetcher := integration.NewFetcher(cat, integration.FetcherOptions{UserAgent: "t", Secrets: secrets.NewMemory()})
+	h := New(Options{Version: "t", Static: builtUI, Config: store, Integrations: cat, Values: fetcher, Secrets: secrets.NewMemory()})
+	if res := do(t, h, http.MethodGet, "/api/values?cards=c1"); res.Code != http.StatusOK {
+		t.Fatalf("status %d", res.Code)
+	}
+	got := []string{<-names, <-names}
+	slices.Sort(got)
+	if want := []string{"a=NAS", "b=Media"}; !slices.Equal(got, want) {
+		t.Fatalf("names %v, want %v", got, want)
+	}
 }
