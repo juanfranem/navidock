@@ -65,3 +65,4 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0069](0069-session-json-header-logout.md) | Session sign-in completed for Pi-hole v6: JSON login, session in a header, best-effort logout |
 | [0070](0070-integration-categories.md) | Integration categories (`Manifest.Category`, built-ins only) for the docs overview and menu |
 | [0071](0071-merged-downloads-card.md) | One downloads card over several download clients: no service "kind" in the contract, a shared `Read` per client, upload in the stat label, `titleKey` on `progress` items |
+| [0073](0073-action-permissions.md) | Action permissions (#157): "Allow actions" switch per connection (`allowActions`, schema v14), `ActOptIn` policy (signed-in, login on, switch on), `actions_disabled`, audit of the switch, one confirmation list; what M17b–e may add |
