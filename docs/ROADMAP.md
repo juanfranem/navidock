@@ -117,7 +117,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
 | M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
 | M19e1 | New integrations: Beszel, Gatus, Healthchecks | M14e2 | todo |
-| M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | doing |
+| M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | done ([spec](specs/m19e2-scrutiny-wud.md)) |
 | M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
 | M19g | New integrations: ntfy & Gotify notifications | M4d3 | done |
 | M20a | Widgets: releases of GitHub repos | M11a | done |

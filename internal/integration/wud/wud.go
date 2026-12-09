@@ -22,9 +22,8 @@ import (
 const (
 	maxBodyBytes = 1 << 20
 	// maxRows is the list view's item limit.
-	maxRows    = 50
-	maxTitle   = 100
-	maxSummary = 200
+	maxRows  = 50
+	maxTitle = 100
 )
 
 // WUD implements integration.Integration and ConnectionTester.
@@ -208,15 +207,15 @@ func updates(all []container) ([]listItem, int) {
 		if title == "" {
 			continue
 		}
-		cur, next := clean(c.Image.Tag.Value, 60), clean(c.Result.Tag, 60)
-		summary := cur
+		cur, next := clean(c.Image.Tag.Value, 45), clean(c.Result.Tag, 45)
+		version := cur
 		if next != "" && next != cur {
-			summary = clean(cur+" → "+next, maxSummary)
+			version = clean(cur+" → "+next, maxTitle)
 			if cur == "" {
-				summary = next
+				version = next
 			}
 		}
-		items = append(items, listItem{Title: title, Source: clean(c.Image.Name, maxTitle), Summary: summary})
+		items = append(items, listItem{Title: title, Source: version, Summary: clean(c.Image.Name, maxTitle)})
 	}
 	sort.SliceStable(items, func(a, b int) bool { return strings.ToLower(items[a].Title) < strings.ToLower(items[b].Title) })
 	total := len(items)

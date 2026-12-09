@@ -282,9 +282,9 @@ func TestUpdates(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := `{"items":[` +
-		`{"title":"Home Assistant","source":"home-assistant/home-assistant","summary":"2024.1.0 → 2024.2.1"},` +
-		`{"title":"mariadb","source":"library/mariadb","summary":"latest"},` +
-		`{"title":"nginx","source":"library/nginx","summary":"1.24.0 → 1.25.3"}]}`
+		`{"title":"Home Assistant","source":"2024.1.0 → 2024.2.1","summary":"home-assistant/home-assistant"},` +
+		`{"title":"mariadb","source":"latest","summary":"library/mariadb"},` +
+		`{"title":"nginx","source":"1.24.0 → 1.25.3","summary":"library/nginx"}]}`
 	if string(v.Data) != want {
 		t.Errorf("data =\n%s\nwant\n%s", v.Data, want)
 	}
@@ -339,8 +339,8 @@ func TestUpdatesUntrusted(t *testing.T) {
 		t.Errorf("stat = %+v, want 60", v.Stat)
 	}
 	for _, it := range d.Items {
-		if len([]rune(it.Title)) > maxTitle || len([]rune(it.Source)) > maxTitle || len([]rune(it.Summary)) > maxSummary ||
-			strings.ContainsAny(it.Title+it.Summary, "\x00\n\x07") {
+		if len([]rune(it.Title)) > maxTitle || len([]rune(it.Source)) > maxTitle || len([]rune(it.Summary)) > maxTitle ||
+			strings.ContainsAny(it.Title+it.Source, "\x00\n\x07") {
 			t.Errorf("item = %+v", it)
 		}
 	}
