@@ -11,12 +11,13 @@ Read `CLAUDE.md` and `docs/ROADMAP.md` first. Work on exactly one milestone at a
 **Models:** each step below names the model to ask for when it hands work to an agent (the Agent tool's `model`). The rule and the full table are in `docs/agents/models.md`; change them there first.
 
 ## Autopilot (how this skill runs)
-- On start, create the flag file: `touch .claude/autopilot` (git-ignored). While it exists, a Stop hook (`scripts/autopilot-stop-hook.sh`) blocks ending the turn and sends you back here.
+- On start, create an empty flag file: `: > .claude/autopilot` (git-ignored). A hook writes this session's id into it right after that command, so the Stop hook (`scripts/autopilot-stop-hook.sh`) blocks ending the turn and sends you back here only in this session; other sessions in the same checkout are left alone.
 - **Never end a turn between steps or between milestones.** After a merge, go straight to the next milestone in the same turn. Progress messages are one line, not a report.
 - **Never ask the maintainer in chat**, and never end a message with a question ("¿Sigo?", "¿Cierro las PRs?", "¿A o B?"). Outside the CLAUDE.md STOP list, pick your recommended option, do it, and record non-trivial choices in the spec/ADR or PR body. The only channel for questions is a `needs-maintainer` issue.
 - Do not use `AskUserQuestion`, do not wait for "ok" to commit, push, open/merge PRs or start the next milestone: the maintainer already authorised the whole cycle.
 - **Housekeeping you decide alone:** Dependabot PRs (merge when CI is green and the bump is patch/minor; close an incompatible major with a one-line comment and add an `ignore` rule if it would come back), flaky tests, lint/format fixes, small follow-up `fix:` PRs, roadmap edits, splitting a milestone.
-- Long sessions are fine: context is compacted automatically. Keep state in the repo/GitHub (spec checkboxes, roadmap, PRs) so a compacted or new session resumes from step 0.
+- Long sessions are fine: context is compacted automatically (at ~200k tokens, `autoCompactWindow` in `.claude/settings.json`). Keep state in the repo/GitHub (spec checkboxes, roadmap, PRs) so a compacted or new session resumes from step 0.
+- Keep this session's context small: it is re-read on every step. Leave long reads (diffs, logs, many files) to agents and keep only their summaries.
 
 ## Stopping the autopilot
 Stop only in these cases, then report in Spanish (≤10 lines):
@@ -47,7 +48,7 @@ State lives in GitHub and the repo, never only in the conversation. Before picki
 - Commit: `docs: spec for MN <name>`.
 
 ## 3. Implement with TDD
-Hand the implementation to one `general-purpose` agent with `model: sonnet`: give it the spec path, the branch and this step, and ask for a short report (criteria done, tests run, anything left). Check its report against the spec and the test run before going on; do small fixes yourself.
+Hand the implementation to one `implementer` agent (`sonnet`): give it the spec path and the branch; it follows the loop below and reports in a few lines. It starts with far less context than `general-purpose` and does not push or wait for CI (that stays here). A milestone with more than ~8 criteria: give it half the criteria per run. Check its report against the spec and the test run before going on; do small fixes yourself.
 
 For each acceptance criterion:
 1. Write the failing test (Go `_test.go`, Vitest, or Playwright). Run it, see it fail for the right reason.
