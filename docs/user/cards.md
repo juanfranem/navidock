@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
 ## Card styles
 
@@ -561,6 +561,51 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Unraid server | required |
+
+## `proxmox.nodes`
+
+![The Proxmox nodes card: three nodes, two online with their memory in use and one offline](../images/cards/proxmox.nodes.png)
+
+**Proxmox: nodes.** Every node of your Proxmox VE server or cluster with its state and the memory it is using. Only signed-in users see this card (everyone while login is off). Setup: [Proxmox VE](integrations/proxmox.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Proxmox VE server | required |
+
+## `proxmox.guests`
+
+![The Proxmox guests card: virtual machines and containers, the running ones first with their memory in use](../images/cards/proxmox.guests.png)
+
+**Proxmox: virtual machines and containers.** Every virtual machine and LXC container (not templates) with its state and, while it runs, its memory in use. Setup: [Proxmox VE](integrations/proxmox.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Proxmox VE server | required |
+| `show` | `all` or only the `running` ones | all |
+| `kind` | `all`, only virtual machines (`qemu`) or only containers (`lxc`) | all |
+| `node` | Only the guests of the node with exactly this name | empty (every node) |
+
+## `portainer.environments`
+
+![The Portainer environments card: three Docker environments, two up and one down](../images/cards/portainer.environments.png)
+
+**Portainer: environments.** Every Docker environment of your Portainer server with its state and a link to it in Portainer. Setup: [Portainer](integrations/portainer.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Portainer server | required |
+
+## `portainer.containers`
+
+![The Portainer containers card: Docker containers of one environment, most running, one unhealthy, one paused and one stopped](../images/cards/portainer.containers.png)
+
+**Portainer: containers.** The Docker containers of one environment with their state, each linked to its page in Portainer. Setup: [Portainer](integrations/portainer.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Portainer server | required |
+| `environment` | The number of the environment, as in Portainer's address bar | required |
+| `show` | `all` containers or only the `running` ones | all |
 
 ## `nextcloud.stats`
 

@@ -1,0 +1,10 @@
+{"data":[
+  {"id":"qemu/100","type":"qemu","vmid":100,"name":"web","node":"pve1","status":"running","template":0,"mem":2147483648,"maxmem":4294967296,"cpu":0.02,"maxcpu":2,"uptime":86400},
+  {"id":"lxc/101","type":"lxc","vmid":101,"name":"Dns","node":"pve1","status":"running","mem":134217728,"maxmem":536870912,"uptime":3600},
+  {"id":"qemu/102","type":"qemu","vmid":102,"name":"backup-vm","node":"pve2","status":"stopped","template":0,"mem":0,"maxmem":8589934592},
+  {"id":"qemu/103","type":"qemu","vmid":103,"name":"ubuntu-template","node":"pve1","status":"stopped","template":1,"maxmem":2147483648},
+  {"id":"qemu/104","type":"qemu","vmid":104,"name":"paused-vm","node":"pve2","status":"paused","template":0,"mem":1073741824,"maxmem":2147483648},
+  {"id":"lxc/105","type":"lxc","vmid":105,"node":"pve2","status":"stopped","maxmem":268435456},
+  {"id":"qemu/106","type":"qemu","vmid":106,"name":"hibernated","node":"pve1","status":"suspended","template":0,"maxmem":2147483648},
+  {"id":"qemu/107","type":"qemu","vmid":107,"name":"odd","node":"pve1","status":"prelaunch","template":0}
+]}
