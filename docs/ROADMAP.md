@@ -98,6 +98,29 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M14g1 | Apps: Immich & Paperless-ngx | M12d | done |
 | M14g2 | Apps: Nextcloud & Speedtest Tracker | M12d | done |
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |
+| M16a | Docs: integration catalog page (logos, categories, filter) | M10c | todo |
+| M16b | Docs: one header template for every integration page | M16a | todo |
+| M16c | Add-card picker grouped by category, with search (UI) | M16a | todo |
+| M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | todo |
+| M17b | Actions: pause/resume downloads 🔒 | M17a | todo |
+| M17c | Actions: pause DNS blocking for a while 🔒 | M17a | todo |
+| M17d | Actions: approve/decline Seerr requests 🔒 | M17a | todo |
+| M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | todo |
+| M18a | Cards across services: one downloads card 🏛 | M12c | todo |
+| M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | todo |
+| M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | todo |
+| M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a | todo |
+| M19a | New integrations: Emby, Navidrome, Audiobookshelf | M14d | todo |
+| M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | todo |
+| M19c | New integrations: Jackett & Tdarr | M5f | todo |
+| M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
+| M19e | New integrations: Beszel, Gatus, Healthchecks, Scrutiny, What's Up Docker | M14e2 | todo |
+| M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
+| M19g | New integrations: ntfy & Gotify notifications | M4d3 | todo |
+| M20a | Widgets: releases of GitHub repos and images | M11a | todo |
+| M20b | Widgets: air quality & UV (Open-Meteo) | M11d | todo |
+| M20c | Widgets: countdown & world clocks | M11a | todo |
+| M20d | Widgets: embedded page (iframe) 🔒 | M1e | todo |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).
@@ -245,3 +268,39 @@ Independent of the product milestones and cheap, so it can run first: every late
 - **Haiku**: reading and summarising files, searches, log and test-output summaries.
 The chosen model per skill, agent and step is listed in one table in `docs/agents/`, so the rule is written once.
 Done ([spec](specs/m15-model-per-skill.md)): the table is [`docs/agents/models.md`](https://github.com/juanfranem/navidock/blob/main/docs/agents/models.md); a docs test keeps it equal to the `model` line of every skill and agent.
+
+## M16–M20 — From the Homarr and Heimdall comparison
+Compared on 2026-12-09 with [Homarr](https://github.com/homarr-labs/homarr) (~95 integrations, ~65 widgets) and [Heimdall](https://github.com/linuxserver/Heimdall) (a launcher: ~155 "enhanced" app tiles that show one or two numbers each).
+- **Where NaviDock is already better:** each integration page says what the key can reach, what guests see and how often it refreshes, and has a screenshot of every card; sign-in lockouts are guarded; all tests run on fixtures. Heimdall's stats are a subset of our `stat` cards.
+- **Gaps:** (1) the docs are hard to browse: a flat table and a flat menu, no logos, no categories, no search; (2) almost everything is read-only, while Homarr lets allowed users pause downloads, pause DNS blocking, approve requests and start containers, behind a per-integration "Interact" permission; (3) our cards belong to one service, while Homarr's widgets belong to a kind of service (one downloads widget fed by any download client); (4) missing popular services and small widgets.
+- **Not taken:** Readarr (retired upstream), Pi-hole v5 (no longer maintained), stock prices, Minecraft status and the "custom API" widget: niche, and a [plugin](plugins/README.md) covers them.
+
+### M16 — Docs: integrations the Homarr way, with our cards
+- **M16a — Integration catalog page**: `docs/user/integrations.md` becomes a filterable grid grouped by category (Media, Requests, \*arr, Downloads, Network & DNS, Server & NAS, Monitoring, Home, Apps, Widgets). Each tile: logo, name, one line, its card thumbnails (from `docs/images/cards/`) and the guest column; a text filter by name or category. The category is a field of each built-in integration (one source for docs and UI). Logos are local SVGs whose licence is checked and noted; nothing loads from another site. The menu is grouped the same way. A docs test fails when an integration has no category, logo or tile.
+- **M16b — Page header template**: every integration page starts the same: logo, category line, one paragraph, then **Cards** (thumbnail, one line, link to the gallery and to its options), then the existing Connect / Key permissions / Options / Refresh / What guests see. A shared "Before you connect" block (reachable address, least-privilege key, Connections, Test) replaces the repeated text. A docs test checks every page has the header and lists exactly its card types.
+- **M16c — Add-card picker by category**: **+ Add card** groups card types by the same categories, with a search box and the integration logo; i18n `en`/`es`.
+
+### M17 — Actions 🔒🏛
+Today only Home Assistant and Unraid have buttons. Write actions open a new reach on the user's services, so **M17a** is designed first (architect + `needs-maintainer` issue): a per-connection "Allow actions" switch, off by default, which users may press (admin only? any signed-in user?), guests never, confirmation for destructive ones, and an audit line in the log. Then one milestone per family, reusing the action contract of M6b/M7d:
+- **M17b** pause/resume a torrent or the whole queue (qBittorrent, Transmission, SABnzbd); **M17c** pause DNS blocking for 5 min/30 min/until resumed and resume (Pi-hole, AdGuard Home); **M17d** approve/decline pending Seerr requests; **M17e** start/stop/restart containers (Docker socket proxy with `POST` allowed only if the user enables it, Portainer).
+
+### M18 — Cards across services
+Homarr's widgets read any service of a kind. We already merge several connections in `arr.upcoming` (ADR 0060); extend that.
+- **M18a 🏛** one `downloads` card over any mix of qBittorrent, Transmission, SABnzbd (and M19b ones): merged queue and total speed; the architect decides whether a "kind" (e.g. `download-client`) becomes part of the integration contract so plugins can join it.
+- **M18b** one DNS card summing several Pi-hole and AdGuard servers; **M18c** one calendar with iCal events, \*arr releases and Home Assistant calendars; **M18d** one "now playing" over Jellyfin, Plex and Emby.
+
+### M19 — New integrations
+Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows the `new-integration` skill, read-only first.
+- **M19a** Emby (latest, now playing, libraries; Jellyfin-like API), Navidrome (now playing, counts), Audiobookshelf (libraries, listening stats).
+- **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only).
+- **M19c** Jackett (indexer status) and Tdarr (transcode queue and saved space).
+- **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid).
+- **M19e** Beszel (systems grid), Gatus and Healthchecks (check status), Scrutiny (disk SMART health), What's Up Docker (containers with an update).
+- **M19f 🔒** Technitium DNS (as Pi-hole), UniFi controller (clients, devices, WAN), OPNsense/pfSense (gateways, traffic; key + secret), Traefik (routers and services status).
+- **M19g** ntfy and Gotify: the latest notifications of chosen topics/apps (`list` view).
+
+### M20 — Widgets without a service
+- **M20a** Releases: the latest version of chosen GitHub repositories or container images, with the date (fixed origin `api.github.com`, no key, rate-limited; same outbound rules as YouTube).
+- **M20b** Air quality & UV from Open-Meteo's air-quality API (no key), as a `stat`/`gauge`.
+- **M20c** Countdown to a date, and a clock card with up to 6 cities.
+- **M20d 🔒** Embedded page: an iframe of a user URL. Widens `frame-src` in the Content-Security-Policy, so which addresses are allowed is a maintainer decision.
