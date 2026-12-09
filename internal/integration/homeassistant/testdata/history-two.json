@@ -1,0 +1,56 @@
+[
+	[
+		{
+			"entity_id": "sensor.outdoor_humidity",
+			"state": "62",
+			"attributes": {
+				"unit_of_measurement": "%",
+				"device_class": "humidity",
+				"friendly_name": "Outdoor humidity"
+			},
+			"last_changed": "2026-12-07T12:00:00+00:00",
+			"last_updated": "2026-12-07T12:00:00+00:00"
+		},
+		{ "state": "64", "last_changed": "2026-12-07T18:00:00.123456+00:00" },
+		{ "state": "unavailable", "last_changed": "2026-12-08T02:00:00+00:00" },
+		{ "state": "70", "last_changed": "2026-12-08T06:00:00+00:00" },
+		{
+			"entity_id": "sensor.outdoor_humidity",
+			"state": "71",
+			"attributes": {
+				"unit_of_measurement": "%",
+				"device_class": "humidity",
+				"friendly_name": "Outdoor humidity"
+			},
+			"last_changed": "2026-12-08T09:00:00+00:00",
+			"last_updated": "2026-12-08T09:00:00+00:00"
+		}
+	],
+	[
+		{
+			"entity_id": "sensor.living_room_temperature",
+			"state": "20.5",
+			"attributes": {
+				"unit_of_measurement": "°C",
+				"device_class": "temperature",
+				"friendly_name": "Living room temperature"
+			},
+			"last_changed": "2026-12-07T10:00:00+00:00",
+			"last_updated": "2026-12-07T10:00:00+00:00"
+		},
+		{ "state": "21", "last_changed": "2026-12-07T13:00:00+00:00" },
+		{ "state": "unknown", "last_changed": "2026-12-07T20:00:00+00:00" },
+		{ "state": "21.5", "last_changed": "2026-12-08T08:00:00+00:00" },
+		{
+			"entity_id": "sensor.living_room_temperature",
+			"state": "22",
+			"attributes": {
+				"unit_of_measurement": "°C",
+				"device_class": "temperature",
+				"friendly_name": "Living room temperature"
+			},
+			"last_changed": "2026-12-08T11:30:00+00:00",
+			"last_updated": "2026-12-08T11:30:00+00:00"
+		}
+	]
+]

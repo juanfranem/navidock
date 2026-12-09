@@ -76,7 +76,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M12d | Views: `chart` (sparkline) & `gauge` | M4c | done |
 | M12e | Views: chart history kept by the host | M12d | done |
 | M13a1 | Home Assistant: camera entities 🔒 | M6d | done |
-| M13a2 | Home Assistant: sensor history, climate & covers (read-only) | M6d, M12d | todo |
+| M13a2 | Home Assistant: sensor history, climate & covers (read-only) | M6d, M12d | done |
 | M13b1 | Unraid: system, load & shares 🔒 | M7c, M12e | done |
 | M13b2 | Unraid: UPS & notifications 🔒 | M13a1, M13b1 | todo |
 | M13c | AEMET: municipality search, hourly forecast & warnings | M4f | done |
@@ -87,9 +87,9 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M14b1 | Network: Pi-hole v6 🔒 | M12d, M14a1 | todo |
 | M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | todo |
 | M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | done |
-| M14c2 | Media: Tautulli | M12a | todo |
+| M14c2 | Media: Tautulli | M12a | done |
 | M14d | Media: Plex 🔒 | M12a, M13a1 | done |
-| M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | todo |
+| M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | done |
 | M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | todo |
 | M14f | Server: Docker through a socket proxy 🔒 | M14e1 | todo |
 | M14g1 | Apps: Immich & Paperless-ngx | M12d | done |

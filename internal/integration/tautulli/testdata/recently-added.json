@@ -1,0 +1,55 @@
+{
+  "response": {
+    "result": "success",
+    "message": null,
+    "data": {
+      "recently_added": [
+        {
+          "media_type": "movie",
+          "rating_key": "1001",
+          "parent_rating_key": "",
+          "grandparent_rating_key": "",
+          "title": "The Lantern Keeper",
+          "parent_title": "",
+          "grandparent_title": "",
+          "year": "2025",
+          "added_at": "1796700000"
+        },
+        {
+          "media_type": "episode",
+          "rating_key": "2005",
+          "parent_rating_key": "2002",
+          "grandparent_rating_key": "2001",
+          "title": "The Fog Bell",
+          "parent_title": "Season 2",
+          "grandparent_title": "Harbor Lights",
+          "year": "2019",
+          "added_at": 1796690000
+        },
+        {
+          "media_type": "season",
+          "rating_key": "2002",
+          "parent_rating_key": "2001",
+          "grandparent_rating_key": "",
+          "title": "Season 2",
+          "parent_title": "Harbor Lights",
+          "grandparent_title": "",
+          "year": "2019",
+          "added_at": "1796680000"
+        },
+        {
+          "media_type": "album",
+          "rating_key": "3002",
+          "parent_rating_key": "3001",
+          "grandparent_rating_key": "",
+          "title": "Quiet Tides",
+          "parent_title": "Sand Choir",
+          "grandparent_title": "",
+          "year": "2021",
+          "added_at": "1796670000"
+        }
+      ],
+      "recently_added_count": 4
+    }
+  }
+}

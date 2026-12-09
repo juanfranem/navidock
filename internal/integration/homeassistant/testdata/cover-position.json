@@ -1,0 +1,18 @@
+{
+	"entity_id": "cover.living_blind",
+	"state": "open",
+	"attributes": {
+		"current_position": 40,
+		"device_class": "blind",
+		"friendly_name": "Living room blind",
+		"supported_features": 15
+	},
+	"last_changed": "2026-12-07T08:00:00+00:00",
+	"last_reported": "2026-12-07T08:00:00+00:00",
+	"last_updated": "2026-12-07T08:00:00+00:00",
+	"context": {
+		"id": "01JEQ8Z4N6W2K7XQ5R3T9V1B0G",
+		"parent_id": null,
+		"user_id": null
+	}
+}

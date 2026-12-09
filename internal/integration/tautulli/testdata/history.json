@@ -1,0 +1,68 @@
+{
+  "response": {
+    "result": "success",
+    "message": null,
+    "data": {
+      "draw": 1,
+      "recordsTotal": 4,
+      "recordsFiltered": 4,
+      "total_duration": "3 hrs 10 mins",
+      "filter_duration": "3 hrs 10 mins",
+      "data": [
+        {
+          "row_id": 904,
+          "date": 1796700000,
+          "started": 1796693000,
+          "stopped": 1796700123,
+          "rating_key": 1001,
+          "full_title": "The Lantern Keeper",
+          "media_type": "movie",
+          "percent_complete": 97,
+          "watched_status": 1,
+          "friendly_name": "ana",
+          "user": "ana-login"
+        },
+        {
+          "row_id": 903,
+          "date": "1796690000",
+          "started": "1796686000",
+          "stopped": "0",
+          "rating_key": "2005",
+          "full_title": "Harbor Lights - The Fog Bell",
+          "media_type": "episode",
+          "percent_complete": "45.6",
+          "watched_status": 0.5,
+          "friendly_name": "ben",
+          "user": "ben-login"
+        },
+        {
+          "row_id": 902,
+          "date": 1796680000,
+          "started": 1796679000,
+          "stopped": 1796680500,
+          "rating_key": null,
+          "full_title": "Sand Choir - Low Tide",
+          "media_type": "track",
+          "percent_complete": 100,
+          "watched_status": 1,
+          "friendly_name": "cleo",
+          "user": "cleo-login"
+        },
+        {
+          "row_id": 901,
+          "date": 1796670000,
+          "started": 1796669000,
+          "stopped": 1796670400,
+          "rating_key": 1003,
+          "full_title": "",
+          "title": "",
+          "media_type": "movie",
+          "percent_complete": 10,
+          "watched_status": 0,
+          "friendly_name": "ana",
+          "user": "ana-login"
+        }
+      ]
+    }
+  }
+}

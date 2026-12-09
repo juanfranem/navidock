@@ -307,8 +307,8 @@
 			}
 		}
 	},
-	"plex.now-playing": {
-		"h": 4,
+	"tautulli.activity": {
+		"h": 3,
 		"options": { "connection": "conn" },
 		"result": {
 			"value": {
@@ -316,27 +316,18 @@
 					"items": [
 						{
 							"title": "The Lantern Keeper",
-							"subtitle": "Plex for Android",
+							"subtitle": "Plex for Android (TV)",
 							"state": "active",
-							"progress": 25,
-							"eta": "@now+90m",
+							"progress": 42,
+							"eta": "@now+58m",
 							"image": "card-image:poster-lantern",
 							"shape": "poster"
 						},
 						{
-							"title": "Harbor Lights",
-							"subtitle": "S02E05 · The Fog Bell · Plex Web",
+							"title": "Sand Choir - Low Tide",
+							"subtitle": "Plexamp",
 							"state": "paused",
-							"progress": 40,
-							"image": "card-image:poster-harbor",
-							"shape": "poster"
-						},
-						{
-							"title": "Low Tide",
-							"subtitle": "Sand Choir · Plexamp",
-							"state": "active",
-							"progress": 25,
-							"eta": "@now+2m",
+							"progress": 71,
 							"image": "card-image:album-tides",
 							"shape": "square"
 						}
@@ -345,7 +336,37 @@
 			}
 		}
 	},
-	"plex.latest": {
+	"tautulli.history": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"source": "97%",
+							"time": "@now-2h",
+							"url": "http://server.home.lan:8080/info?rating_key=1001"
+						},
+						{
+							"title": "Harbor Lights - The Fog Bell",
+							"source": "46%",
+							"time": "@now-1d",
+							"url": "http://server.home.lan:8080/info?rating_key=2005"
+						},
+						{
+							"title": "Sand Choir - Low Tide",
+							"source": "100%",
+							"time": "@now-2d",
+							"url": "http://server.home.lan:8080/info?rating_key=3003"
+						}
+					]
+				}
+			}
+		}
+	},
+	"tautulli.recently-added": {
 		"h": 4,
 		"options": { "connection": "conn" },
 		"result": {
@@ -353,53 +374,37 @@
 				"data": {
 					"items": [
 						{
-							"title": "Harbor Lights",
-							"subtitle": "S02E05",
-							"time": "@now-2h",
-							"image": "card-image:poster-harbor",
+							"title": "The Lantern Keeper",
+							"subtitle": "2025",
+							"time": "@now-3h",
+							"url": "http://server.home.lan:8080/info?rating_key=1001",
+							"image": "card-image:poster-lantern",
 							"shape": "poster"
 						},
 						{
-							"title": "Tide Tables",
-							"subtitle": "Sand Choir",
-							"time": "@now-5h",
-							"image": "card-image:album-tides",
-							"shape": "square"
-						},
-						{
-							"title": "The Lantern Keeper",
-							"subtitle": "2025",
+							"title": "Harbor Lights",
+							"subtitle": "The Fog Bell",
 							"time": "@now-1d",
-							"image": "card-image:poster-lantern",
+							"url": "http://server.home.lan:8080/info?rating_key=2005",
+							"image": "card-image:poster-harbor",
 							"shape": "poster"
 						},
 						{
 							"title": "Night Ferry",
 							"subtitle": "2019",
-							"time": "@now-2d",
+							"time": "@now-1d",
+							"url": "http://server.home.lan:8080/info?rating_key=1002",
 							"image": "card-image:poster-ferry",
 							"shape": "poster"
 						},
 						{
-							"title": "Lantern Collection",
-							"time": "@now-3d",
-							"shape": "poster"
+							"title": "Tide Tables",
+							"subtitle": "Sand Choir",
+							"time": "@now-2d",
+							"url": "http://server.home.lan:8080/info?rating_key=3002",
+							"image": "card-image:album-tides",
+							"shape": "square"
 						}
-					]
-				}
-			}
-		}
-	},
-	"plex.libraries": {
-		"h": 2,
-		"options": { "connection": "conn" },
-		"result": {
-			"value": {
-				"data": {
-					"items": [
-						{ "label": "Movies", "value": 1284 },
-						{ "label": "TV Shows", "value": 96 },
-						{ "label": "Music", "value": 412 }
 					]
 				}
 			}
@@ -505,6 +510,135 @@
 						},
 						{ "id": "c4", "name": "wiki", "state": "paused" },
 						{ "id": "c5", "name": "backup", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
+	"proxmox.nodes": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3", "label": "pve.home.lan" },
+				"data": {
+					"summary": { "name": "pve.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "pve1",
+							"state": "ok",
+							"usage": { "used": 21474836480, "total": 34359738368 }
+						},
+						{
+							"name": "pve2",
+							"state": "ok",
+							"usage": { "used": 9663676416, "total": 17179869184 }
+						},
+						{ "name": "pve3", "state": "error" }
+					]
+				}
+			}
+		}
+	},
+	"proxmox.guests": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "3/5", "label": "pve.home.lan" },
+				"data": {
+					"summary": { "name": "pve.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "dns",
+							"state": "running",
+							"usage": { "used": 134217728, "total": 536870912 }
+						},
+						{
+							"name": "home-assistant",
+							"state": "running",
+							"usage": { "used": 2147483648, "total": 4294967296 }
+						},
+						{
+							"name": "nextcloud",
+							"state": "running",
+							"usage": { "used": 3221225472, "total": 8589934592 }
+						},
+						{ "name": "test-vm", "state": "paused" },
+						{ "name": "windows", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
+	"portainer.environments": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3", "label": "portainer.home.lan" },
+				"data": {
+					"summary": { "name": "portainer.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "nas",
+							"state": "ok",
+							"url": "https://portainer.home.lan:9443/#!/2/docker/dashboard"
+						},
+						{
+							"name": "garage-pi",
+							"state": "error",
+							"url": "https://portainer.home.lan:9443/#!/3/docker/dashboard"
+						},
+						{
+							"name": "primary",
+							"state": "ok",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/dashboard"
+						}
+					]
+				}
+			}
+		}
+	},
+	"portainer.containers": {
+		"h": 3,
+		"options": { "connection": "conn", "environment": 1 },
+		"result": {
+			"value": {
+				"stat": { "value": "4/6", "label": "portainer.home.lan" },
+				"data": {
+					"summary": { "name": "portainer.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "authelia",
+							"state": "running",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/1111111111111111"
+						},
+						{
+							"name": "bookstack",
+							"state": "warning",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/2222222222222222"
+						},
+						{
+							"name": "gitea",
+							"state": "running",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/3333333333333333"
+						},
+						{
+							"name": "homepage",
+							"state": "running",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/4444444444444444"
+						},
+						{
+							"name": "cadvisor",
+							"state": "paused",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/5555555555555555"
+						},
+						{
+							"name": "backup",
+							"state": "stopped",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/6666666666666666"
+						}
 					]
 				}
 			}
@@ -905,7 +1039,7 @@
 		}
 	},
 	"homeassistant.entities": {
-		"h": 3,
+		"h": 4,
 		"options": {
 			"connection": "conn",
 			"entities": [
@@ -913,7 +1047,9 @@
 				"sensor.living_room_humidity",
 				"light.porch",
 				"binary_sensor.front_door",
-				"lock.back_door"
+				"lock.back_door",
+				"climate.living_room",
+				"cover.living_blind"
 			]
 		},
 		"result": {
@@ -963,11 +1099,63 @@
 							"kind": "sensor",
 							"stateKey": "locked",
 							"icon": "lock"
+						},
+						{
+							"id": "climate.living_room",
+							"name": "Thermostat",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "21.5",
+							"unit": "°C",
+							"target": 22,
+							"activity": "heating",
+							"icon": "thermostat"
+						},
+						{
+							"id": "cover.living_blind",
+							"name": "Living room blind",
+							"status": "ok",
+							"kind": "sensor",
+							"stateKey": "open",
+							"position": 40,
+							"icon": "cover"
 						}
 					]
 				}
 			},
 			"actions": { "light.porch": ["toggle", "turn_on", "turn_off"] }
+		}
+	},
+	"homeassistant.history": {
+		"h": 2,
+		"options": {
+			"connection": "conn",
+			"entities": ["sensor.living_room_temperature"],
+			"hours": 24
+		},
+		"result": {
+			"value": {
+				"stat": { "value": "22", "unit": "°C", "label": "Living room temperature" },
+				"data": {
+					"series": [
+						{
+							"label": "Living room temperature",
+							"unit": "°C",
+							"points": [
+								{ "t": "2026-12-06T10:00:00Z", "v": 19.4 },
+								{ "t": "2026-12-06T13:00:00Z", "v": 20.1 },
+								{ "t": "2026-12-06T16:00:00Z", "v": 21.3 },
+								{ "t": "2026-12-06T19:00:00Z", "v": 20.8 },
+								{ "t": "2026-12-06T22:00:00Z", "v": 19.9 },
+								{ "t": "2026-12-07T01:00:00Z", "v": 18.7 },
+								{ "t": "2026-12-07T04:00:00Z", "v": 18.2 },
+								{ "t": "2026-12-07T07:00:00Z", "v": 19.6 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 22 }
+							]
+						}
+					]
+				}
+			}
 		}
 	},
 	"radarr.queue": {
@@ -1519,6 +1707,104 @@
 							"state": "paused",
 							"progress": 30
 						}
+					]
+				}
+			}
+		}
+	},
+	"plex.now-playing": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "Plex for Android",
+							"state": "active",
+							"progress": 25,
+							"eta": "@now+90m",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Harbor Lights",
+							"subtitle": "S02E05 · The Fog Bell · Plex Web",
+							"state": "paused",
+							"progress": 40,
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Low Tide",
+							"subtitle": "Sand Choir · Plexamp",
+							"state": "active",
+							"progress": 25,
+							"eta": "@now+2m",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						}
+					]
+				}
+			}
+		}
+	},
+	"plex.latest": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Harbor Lights",
+							"subtitle": "S02E05",
+							"time": "@now-2h",
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Tide Tables",
+							"subtitle": "Sand Choir",
+							"time": "@now-5h",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						},
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "2025",
+							"time": "@now-1d",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Night Ferry",
+							"subtitle": "2019",
+							"time": "@now-2d",
+							"image": "card-image:poster-ferry",
+							"shape": "poster"
+						},
+						{
+							"title": "Lantern Collection",
+							"time": "@now-3d",
+							"shape": "poster"
+						}
+					]
+				}
+			}
+		}
+	},
+	"plex.libraries": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "label": "Movies", "value": 1284 },
+						{ "label": "TV Shows", "value": 96 },
+						{ "label": "Music", "value": 412 }
 					]
 				}
 			}
