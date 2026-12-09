@@ -1,5 +1,7 @@
 # Prowlarr
 
+**Category:** [Media management (\*arr)](../integrations.md#media-management-arr)
+
 The health and the indexers of your Prowlarr. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -18,7 +20,7 @@ The health and the indexers of your Prowlarr. Add its cards in edit mode with **
 
 ## Connect
 
-Add a "Prowlarr server" in **Connections** with the address you open Prowlarr at (including its URL Base, if you set one) and the API key from Prowlarr's Settings → General → Security. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Prowlarr server" in **Connections** with the address you open Prowlarr at (including its URL Base, if you set one) and the API key from Prowlarr's Settings → General → Security. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

@@ -1,5 +1,7 @@
 # Immich
 
+**Category:** [Apps](../integrations.md#apps)
+
 How many photos and videos your Immich server holds and how full its disk is. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -18,7 +20,7 @@ How many photos and videos your Immich server holds and how full its disk is. Ad
 
 ## Connect
 
-Add an "Immich server" in **Connections** with the address you open Immich at (a sub-path behind a reverse proxy works) and an API key. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets). **Test** reads the server's "about" page, so it also tells you whether the key works.
+Add an "Immich server" in **Connections** with the address you open Immich at (a sub-path behind a reverse proxy works) and an API key. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares. **Test** reads the server's "about" page, so it also tells you whether the key works.
 
 ## Key permissions
 

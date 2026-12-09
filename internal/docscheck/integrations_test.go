@@ -103,6 +103,7 @@ func integrationPageProblems(page string, m integration.Manifest) []string {
 	var problems []string
 	add := func(format string, a ...any) { problems = append(problems, file+": "+fmt.Sprintf(format, a...)) }
 	names, bodies := splitSections(page)
+	problems = append(problems, headerProblems(page, m)...)
 	if !slices.Equal(names, integrationSections) {
 		add("## sections are %q, want %q", names, integrationSections)
 		return problems
@@ -112,6 +113,12 @@ func integrationPageProblems(page string, m integration.Manifest) []string {
 		add("Cards does not link to the gallery ../cards.md")
 	}
 	en := m.I18n["en"]
+	if m.Connection != nil && !strings.Contains(connect, "](../integrations.md#before-you-connect)") {
+		add("Connect does not link ../integrations.md#before-you-connect")
+	}
+	if m.Connection == nil && strings.Contains(connect, "#before-you-connect") {
+		add("Connect links Before you connect, but needs no connection")
+	}
 	if m.Connection == nil {
 		if !strings.Contains(connect, "No connection needed") {
 			add("Connect does not say \"No connection needed\"")
@@ -169,13 +176,39 @@ func integrationPageProblems(page string, m integration.Manifest) []string {
 	return problems
 }
 
+// introSentence ends the intro of every integration page (M16b AC2).
+const introSentence = "Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md)."
+
+// headerProblems checks what opens an integration page: the category line
+// right after the title, then an intro ending with the standard sentence
+// (M16b AC1, AC2).
+func headerProblems(page string, m integration.Manifest) []string {
+	file := "docs/user/integrations/" + m.ID + ".md"
+	page = strings.ReplaceAll(page, "\r\n", "\n")
+	paras := strings.Split(page, "\n\n")
+	if len(paras) < 3 || !strings.HasPrefix(paras[0], "# ") {
+		return []string{file + ": no title, category line and intro"}
+	}
+	var ps []string
+	title := categoryTitles[m.Category]
+	want := "**Category:** [" + title + "](../integrations.md#" + newSlugger().slug(title) + ")"
+	if paras[1] != want {
+		ps = append(ps, fmt.Sprintf("%s: category line is %q, want %q", file, paras[1], want))
+	}
+	if !strings.HasSuffix(paras[2], introSentence) {
+		ps = append(ps, file+": the intro does not end with the standard sentence about + Add card")
+	}
+	return ps
+}
+
 func TestIntegrationPageProblems(t *testing.T) {
 	m := integration.Manifest{
-		ID:    "x",
-		Cards: []integration.CardSpec{{Type: "x.card", LabelKey: "l", TTL: 30 * time.Second, Fields: []integration.Field{{Key: "limit"}}}},
-		I18n:  map[string]map[string]string{"en": {"l": "X"}},
+		ID:       "x",
+		Category: integration.CategoryNetwork,
+		Cards:    []integration.CardSpec{{Type: "x.card", LabelKey: "l", TTL: 30 * time.Second, Fields: []integration.Field{{Key: "limit"}}}},
+		I18n:     map[string]map[string]string{"en": {"l": "X"}},
 	}
-	good := "# X\n\n## Cards\n\n![a](../../images/cards/x.card.png)\n\n`x.card`, [gallery](../cards.md#xcard)\n\n## Connect\n\nNo connection needed.\n\n" +
+	good := "# X\n\n**Category:** [Network](../integrations.md#network)\n\nIt does X. " + introSentence + "\n\n## Cards\n\n![a](../../images/cards/x.card.png)\n\n`x.card`, [gallery](../cards.md#xcard)\n\n## Connect\n\nNo connection needed.\n\n" +
 		"## Key permissions\n\nNone.\n\n## Options\n\n### `x.card`\n\n| `limit` | n |\n\n## Refresh\n\n| `x.card` | every 30 seconds |\n\n## What guests see\n\nGuests see it.\n"
 	if got := integrationPageProblems(good, m); len(got) != 0 {
 		t.Errorf("good page: %q", got)
@@ -187,7 +220,20 @@ func TestIntegrationPageProblems(t *testing.T) {
 			t.Errorf("bad page: no %q in\n%s", want, got)
 		}
 	}
-	if got := integrationPageProblems("# X\n\n## Cards\n", m); len(got) != 1 || !strings.Contains(got[0], "## sections are") {
+	badHead := strings.Replace(strings.Replace(good, "[Network](../integrations.md#network)", "[Media](../integrations.md#media)", 1), " Add its cards", " Add cards", 1)
+	got = strings.Join(integrationPageProblems(badHead, m), "\n")
+	for _, want := range []string{"category line is", "intro does not end"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("bad header: no %q in\n%s", want, got)
+		}
+	}
+	withConn := m
+	withConn.Connection = &integration.ConnectionSpec{LabelKey: "l"}
+	got = strings.Join(integrationPageProblems(strings.Replace(good, "No connection needed.", "Connect \"X\".", 1), withConn), "\n")
+	if !strings.Contains(got, "does not link ../integrations.md#before-you-connect") {
+		t.Errorf("missing Before you connect link not caught:\n%s", got)
+	}
+	if got := integrationPageProblems(strings.SplitN(good, "## Cards", 2)[0]+"## Cards\n", m); len(got) != 1 || !strings.Contains(got[0], "## sections are") {
 		t.Errorf("missing sections: %q", got)
 	}
 }
@@ -231,6 +277,11 @@ func TestIntegrationsOverview(t *testing.T) {
 	bySlug := map[string]string{}
 	for _, n := range names {
 		bySlug[sl.slug(n)] = n
+	}
+	if !slices.Contains(names, "Before you connect") {
+		t.Error("docs/user/integrations.md has no ## Before you connect")
+	} else if slices.Index(names, "Before you connect") > slices.Index(names, "Connections and secrets") {
+		t.Error("## Before you connect must come before ## Connections and secrets")
 	}
 	for _, a := range oldIntegrationAnchors {
 		name, ok := bySlug[a]
@@ -333,7 +384,7 @@ func TestIntegrationsCatalog(t *testing.T) {
 		}
 		want = append(want, title)
 	}
-	want = append(want, "Connections and secrets")
+	want = append(want, "Before you connect", "Connections and secrets")
 	if len(names) < len(want) || !slices.Equal(names[:len(want)], want) {
 		t.Fatalf("## sections start %q, want %q", names, want)
 	}

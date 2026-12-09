@@ -1,5 +1,7 @@
 # Proxmox VE
 
+**Category:** [Servers and containers](../integrations.md#servers-and-containers)
+
 The nodes, virtual machines and containers of your Proxmox VE server, with their state and memory in use. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -18,7 +20,7 @@ The nodes, virtual machines and containers of your Proxmox VE server, with their
 
 ## Connect
 
-Add a "Proxmox VE server" in **Connections** with the address you open the Proxmox web interface at (for example `https://pve.lan:8006`; one node of a cluster is enough) and an API token. To type the token, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Proxmox VE server" in **Connections** with the address you open the Proxmox web interface at (for example `https://pve.lan:8006`; one node of a cluster is enough) and an API token. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 The token is the whole text `user@realm!tokenid=secret-uuid`, for example `root@pam!navidock=0f1e2d3c-…`. Create it in Proxmox under **Datacenter → Permissions → API Tokens → Add** and copy the secret when it is shown: Proxmox shows it only once. A fresh Proxmox server uses a self-signed certificate: allow that in the connection's form ("Skip TLS certificate verification"), knowing it then trusts any certificate.
 

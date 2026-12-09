@@ -1,5 +1,7 @@
 # Radarr
 
+**Category:** [Media management (\*arr)](../integrations.md#media-management-arr)
+
 The download queue, the upcoming movies, what is wanted, the disk space and the health of your Radarr. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -36,7 +38,7 @@ The download queue, the upcoming movies, what is wanted, the disk space and the 
 
 ## Connect
 
-Add a "Radarr server" in **Connections** with the address you open Radarr at (including its URL Base, if you set one) and the API key from Radarr's Settings → General → Security, the same way as for [Sonarr](sonarr.md). To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Radarr server" in **Connections** with the address you open Radarr at (including its URL Base, if you set one) and the API key from Radarr's Settings → General → Security, the same way as for [Sonarr](sonarr.md). See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

@@ -1,5 +1,7 @@
 # Portainer
 
+**Category:** [Servers and containers](../integrations.md#servers-and-containers)
+
 The Docker environments of your Portainer server and the containers of one of them, with their state. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -18,7 +20,7 @@ The Docker environments of your Portainer server and the containers of one of th
 
 ## Connect
 
-Add a "Portainer server" in **Connections** with the address you open Portainer at (for example `https://portainer.lan:9443`; a sub-path is kept) and an access token. To type the token, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Portainer server" in **Connections** with the address you open Portainer at (for example `https://portainer.lan:9443`; a sub-path is kept) and an access token. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 Create the token in Portainer under **My account → Access tokens → Add access token** and copy it when it is shown: Portainer shows it only once. Portainer uses a self-signed certificate by default: allow that in the connection's form ("Skip TLS certificate verification"), knowing it then trusts any certificate.
 

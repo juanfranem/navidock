@@ -1,5 +1,7 @@
 # News
 
+**Category:** [News, weather and calendars](../integrations.md#news-weather-and-calendars)
+
 Your RSS and Atom feeds merged into one list. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards

@@ -1,5 +1,7 @@
 # Lidarr
 
+**Category:** [Media management (\*arr)](../integrations.md#media-management-arr)
+
 The download queue, the upcoming albums, what is wanted, the disk space and the health of your Lidarr. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -36,7 +38,7 @@ The download queue, the upcoming albums, what is wanted, the disk space and the 
 
 ## Connect
 
-Add a "Lidarr server" in **Connections** with the address you open Lidarr at (including its URL Base, if you set one) and the API key from Lidarr's Settings → General → Security, the same way as for [Sonarr](sonarr.md). To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Lidarr server" in **Connections** with the address you open Lidarr at (including its URL Base, if you set one) and the API key from Lidarr's Settings → General → Security, the same way as for [Sonarr](sonarr.md). See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

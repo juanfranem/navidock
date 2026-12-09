@@ -1,5 +1,7 @@
 # AEMET forecast
 
+**Category:** [News, weather and calendars](../integrations.md#news-weather-and-calendars)
+
 The weather of a Spanish town (daily and hourly forecast) and the weather warnings of a region, from the Spanish weather service. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -24,7 +26,7 @@ The weather of a Spanish town (daily and hourly forecast) and the weather warnin
 
 ## Connect
 
-Add an "AEMET OpenData account" in **Connections** with your free API key (keys expire every 3 months), then add a card. For the municipality, type the name of the town (accents and capitals do not matter) and pick it from the list with the arrow keys and Enter, or the mouse. The list of Spanish municipalities, from the Spanish statistics institute (INE), is part of NaviDock and loads only when a card form opens, so nothing is sent anywhere to search it. You can also type the 5-digit INE code (e.g. 28079 for Madrid), which is what the card stores; cards saved with a code keep working. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add an "AEMET OpenData account" in **Connections** with your free API key (keys expire every 3 months), then add a card. For the municipality, type the name of the town (accents and capitals do not matter) and pick it from the list with the arrow keys and Enter, or the mouse. The list of Spanish municipalities, from the Spanish statistics institute (INE), is part of NaviDock and loads only when a card form opens, so nothing is sent anywhere to search it. You can also type the 5-digit INE code (e.g. 28079 for Madrid), which is what the card stores; cards saved with a code keep working. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 
