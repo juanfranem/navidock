@@ -21,10 +21,12 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/proxmox"
 	"github.com/juanfranem/navidock/internal/integration/qbittorrent"
 	"github.com/juanfranem/navidock/internal/integration/radarr"
+	"github.com/juanfranem/navidock/internal/integration/sabnzbd"
 	"github.com/juanfranem/navidock/internal/integration/seerr"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
 	"github.com/juanfranem/navidock/internal/integration/speedtest"
 	"github.com/juanfranem/navidock/internal/integration/tautulli"
+	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/youtube"
 )
@@ -41,5 +43,6 @@ func All() []integration.Integration {
 		tautulli.New(),
 		proxmox.New(), portainer.New(),
 		plex.New(),
+		transmission.New(), sabnzbd.New(),
 	}
 }

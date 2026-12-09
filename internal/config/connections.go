@@ -63,7 +63,11 @@ func (v *validator) connections(conns []Connection, types integrationTypes) {
 		case spec == nil:
 			v.add(p+".integration", CodeUnknownType)
 		default:
-			for _, pr := range integration.ValidateOptions(spec.Fields, c.Options, p+".options") {
+			problems := integration.ValidateOptions(spec.Fields, c.Options, p+".options")
+			if len(problems) == 0 {
+				problems = integration.CheckConnectionUser(spec, c.Options, p+".options")
+			}
+			for _, pr := range problems {
 				v.add(pr.Path, pr.Code)
 			}
 			if c.InsecureTLS && !spec.InsecureTLS {
