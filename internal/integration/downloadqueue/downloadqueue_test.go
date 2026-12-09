@@ -36,11 +36,10 @@ type seen struct {
 	method, path, query, auth, cookie, token string
 }
 
-// server is a fake download client: handler answers once the request has
+// server is a fake download client: it answers from fixtures once the request has
 // been recorded, unless status or body override it.
 type server struct {
-	id      string
-	handler func(w http.ResponseWriter, r *http.Request, body []byte)
+	id string
 
 	mu     sync.Mutex
 	reqs   []seen
