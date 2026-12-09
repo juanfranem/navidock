@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { locale, t } from '#lib/i18n/index.js';
-	import { gaugeText, type GaugeItem } from '#lib/integrations/gauge.js';
+	import { gaugeText, uptime, type GaugeItem } from '#lib/integrations/gauge.js';
 	import { levelKey } from '#lib/integrations/views.js';
 	import LevelIcon from './LevelIcon.svelte';
 
@@ -11,13 +11,23 @@
 	 * ring is inline SVG coloured by theme tokens; a level also shows its
 	 * icon, so it is never told by colour alone. In a narrow card each meter is
 	 * one row: small ring, label, then the text. The list scrolls inside the
-	 * card (by keyboard too); its bottom edge fades.
+	 * card (by keyboard too); its bottom edge fades. `upSince` (ADR 0068) adds
+	 * a line under the meters (outside their scrolling frame), counted from `now`, with the boot time in its
+	 * title.
 	 */
 	let {
 		items,
 		labelOf,
-		title
-	}: { items: GaugeItem[]; labelOf: (item: GaugeItem) => string; title: string } = $props();
+		title,
+		upSince,
+		now = 0
+	}: {
+		items: GaugeItem[];
+		labelOf: (item: GaugeItem) => string;
+		title: string;
+		upSince?: string;
+		now?: number;
+	} = $props();
 
 	const alarming = (item: GaugeItem) => item.level === 'warning' || item.level === 'error';
 	const valueText = (item: GaugeItem) => {
@@ -26,6 +36,13 @@
 			? $t('gauge.valueText', { text: shown, level: $t(levelKey(item.level)) })
 			: shown;
 	};
+	const bootTime = $derived(
+		upSince
+			? new Intl.DateTimeFormat($locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
+					new Date(upSince)
+				)
+			: ''
+	);
 </script>
 
 <!-- A scrolling region must be reachable by keyboard. -->
@@ -70,6 +87,11 @@
 		{/each}
 	</div>
 </div>
+{#if upSince}
+	<p class="uptime" title={bootTime} data-testid="gauge-uptime">
+		{$t('gauge.upFor', { duration: uptime(upSince, now || Date.now(), $locale) })}
+	</p>
+{/if}
 
 <style>
 	/* The layout follows the card's width, not the window's. */
@@ -141,6 +163,14 @@
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
+	}
+	/* Under the scrolling meters, so it is always in view. */
+	.uptime {
+		flex-shrink: 0;
+		margin: 0;
+		color: var(--muted);
+		font-size: 0.75rem;
+		text-align: center;
 	}
 	/* Narrow cards: one row per meter, a small ring, the label, then the text. */
 	@container (max-width: 15rem) {

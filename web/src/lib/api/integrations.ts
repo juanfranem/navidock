@@ -264,6 +264,8 @@ export interface Stat {
 export interface FetchError {
 	code: string;
 	status?: number;
+	/** The missing permission of a missing_permission error (ADR 0066). */
+	permission?: string;
 	at: string;
 }
 
@@ -347,6 +349,7 @@ export function parseResult(v: unknown): ValueResult | null {
 	if (isObject(v.error) && isString(v.error.code)) {
 		error = { code: v.error.code, at: isString(v.error.at) ? v.error.at : '' };
 		if (typeof v.error.status === 'number') error.status = v.error.status;
+		if (isString(v.error.permission)) error.permission = v.error.permission;
 	}
 	if (!value && !error) return null;
 	const r: ValueResult = {

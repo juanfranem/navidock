@@ -20,6 +20,8 @@ export interface GaugeItem {
 
 export interface Gauge {
 	items: GaugeItem[];
+	/** When the machine booted: an RFC 3339 time in UTC whole seconds (ADR 0068). */
+	upSince?: string;
 }
 
 const MAX_ITEMS = 8;
@@ -43,6 +45,25 @@ export const clip = (s: string, max: number): string => [...s.trim()].slice(0, m
 /** A finite number of at most 10^15 in size. */
 export const bounded = (v: unknown): v is number =>
 	typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= MAX_ABS_NUMBER;
+
+const RFC3339 =
+	/^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+
+/** Seconds since the epoch of an RFC 3339 time, or null when it is not one. */
+export function seconds(t: unknown): number | null {
+	if (typeof t !== 'string') return null;
+	const m = RFC3339.exec(t);
+	if (!m) return null;
+	const [year, month, day] = [+m[1], +m[2], +m[3]];
+	if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
+	const ms = Date.parse(t);
+	return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
+}
+
+export const iso = (s: number) => new Date(s * 1000).toISOString().replace('.000Z', 'Z');
+
+/** How far ahead of the clock an upSince may be, in seconds. */
+const MAX_CLOCK_SKEW = 5 * 60;
 
 /**
  * `gauge` data, or null when it is not one (a bad percent, both label kinds).
@@ -76,7 +97,10 @@ export function readGauge(data: unknown, hasKey: (key: string) => boolean): Gaug
 		if ((LEVELS as readonly string[]).includes(level)) item.level = level as Level;
 		items.push(item);
 	}
-	return { items };
+	const gauge: Gauge = { items };
+	const up = seconds(data.upSince);
+	if (up !== null && up <= Date.now() / 1000 + MAX_CLOCK_SKEW) gauge.upSince = iso(up);
+	return gauge;
 }
 
 /** What a meter is called: its label, or its labelKey's text in `locale`. */
@@ -99,4 +123,22 @@ export function gaugeText(item: Pick<GaugeItem, 'percent' | 'value' | 'unit'>, l
 	if (item.value === undefined) return percent(item.percent, locale);
 	const v = formatGaugeValue(item.value, locale);
 	return item.unit ? `${v}\u00a0${item.unit}` : v;
+}
+
+/** The largest whole unit of days, hours or minutes since `since` (never negative). */
+export function uptimeParts(
+	since: string,
+	nowMs: number
+): { n: number; unit: 'day' | 'hour' | 'minute' } {
+	const from = seconds(since);
+	const minutes = from === null ? 0 : Math.max(0, Math.floor((nowMs / 1000 - from) / 60));
+	if (minutes >= 1440) return { n: Math.floor(minutes / 1440), unit: 'day' };
+	if (minutes >= 60) return { n: Math.floor(minutes / 60), unit: 'hour' };
+	return { n: minutes, unit: 'minute' };
+}
+
+/** How long a machine has been up, e.g. "12 days", in the locale (ADR 0068). */
+export function uptime(since: string, nowMs: number, locale: string): string {
+	const { n, unit } = uptimeParts(since, nowMs);
+	return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(n);
 }

@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -48,10 +49,14 @@ type Result struct {
 
 // ErrorInfo is the last failed fetch of a card.
 type ErrorInfo struct {
-	Code   string    `json:"code"`
-	Status int       `json:"status,omitempty"`
-	At     time.Time `json:"at"`
+	Code   string `json:"code"`
+	Status int    `json:"status,omitempty"`
+	// Permission is the missing permission of "missing_permission" (ADR 0066).
+	Permission string    `json:"permission,omitempty"`
+	At         time.Time `json:"at"`
 }
+
+var permissionName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.:-]{0,63}$`)
 
 // FetcherOptions configures NewFetcher.
 type FetcherOptions struct {
@@ -754,6 +759,9 @@ func errorInfo(err error, at time.Time) *ErrorInfo {
 	switch {
 	case errors.As(err, &e):
 		info.Code, info.Status = e.Code, e.Status
+		if e.Code == CodeMissingPermission && permissionName.MatchString(e.Permission) {
+			info.Permission = e.Permission
+		}
 	case errors.Is(err, outbound.ErrBlocked):
 		info.Code = CodeBlockedAddress
 	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout():

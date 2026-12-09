@@ -1,0 +1,9 @@
+{
+  "errors": [
+    {
+      "message": "Cannot query field \"metrics\" on type \"Query\".",
+      "locations": [{ "line": 1, "column": 9 }],
+      "extensions": { "code": "GRAPHQL_VALIDATION_FAILED" }
+    }
+  ]
+}

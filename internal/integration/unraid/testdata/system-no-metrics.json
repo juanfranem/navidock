@@ -1,0 +1,13 @@
+{
+  "errors": [
+    {
+      "message": "Forbidden resource",
+      "path": ["metrics"],
+      "extensions": { "code": "FORBIDDEN" }
+    }
+  ],
+  "data": {
+    "metrics": null,
+    "info": { "os": { "uptime": "2026-11-27T08:00:00.000Z" } }
+  }
+}
