@@ -4,7 +4,7 @@ Three ready-made boards you can import and make your own: one for a media server
 
 **Importing replaces your whole dashboard.** Use **Export config** first if you want to keep what you have (see [Import and export](dashboards.md#import-and-export)). Sign in first if login is on.
 
-The pictures show each board with made-up values, as it looks once the connections work. Right after importing, its cards say "Key missing — set it in Connections" or that the service cannot be reached, until you do the last step below.
+The pictures show each board with made-up values, as it looks once the connections work. Right after importing, its integration cards say "Key missing — set it in Connections" or that the service cannot be reached, until you do the last step below (the clock and the Open-Meteo forecast need no key and work right away).
 
 Every address in the files is a placeholder of the form `http://jellyfin.example.lan:8096`, and the files hold no keys. You replace the addresses and type the keys in the steps below.
 
