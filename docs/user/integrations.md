@@ -219,6 +219,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see them
 
+-   **[DNS (Pi-hole, AdGuard Home)](integrations/dns.md)**
+
+    ---
+
+    The queries and the share blocked of your Pi-hole and AdGuard Home added up, with one row per server.
+
+    ![The dns.summary card](../images/cards/dns.summary.png)
+
+    `dns.summary`
+
+    Guests: see it
+
 -   **[Speedtest Tracker](integrations/speedtest.md)**
 
     ---
@@ -604,6 +616,10 @@ The `pihole.summary`, `pihole.blocked` and `pihole.activity` cards, with a "Pi-h
 ## AdGuard Home
 
 The `adguard.summary`, `adguard.blocked` and `adguard.activity` cards, with an "AdGuard Home server" connection that sends a user name and password as HTTP Basic: see [AdGuard Home](integrations/adguard.md).
+
+## DNS (Pi-hole, AdGuard Home)
+
+The `dns.summary` card, which uses the Pi-hole and AdGuard Home connections you already made: see [DNS (Pi-hole, AdGuard Home)](integrations/dns.md).
 
 ## Uptime Kuma
 

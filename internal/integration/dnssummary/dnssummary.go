@@ -108,7 +108,7 @@ type item struct {
 	Title    string `json:"title"`
 	TitleKey string `json:"titleKey,omitempty"`
 	URL      string `json:"url,omitempty"`
-	Summary  string `json:"summary,omitempty"`
+	Source   string `json:"source,omitempty"`
 	Level    string `json:"level,omitempty"`
 }
 
@@ -163,14 +163,14 @@ func (Summary) Fetch(ctx context.Context, card integration.Card, env integration
 		}
 		queries += r.snap.Queries
 		blocked += r.snap.Blocked
-		servers = append(servers, item{Title: s.name, URL: r.snap.URL, Summary: summaryText(r.snap.Queries, r.snap.Blocked, r.snap.Share)})
+		servers = append(servers, item{Title: s.name, URL: r.snap.URL, Source: summaryText(r.snap.Queries, r.snap.Blocked, r.snap.Share)})
 	}
 	if failed == len(picked) {
 		return integration.Value{}, firstErr
 	}
 	rows := warnings
 	if len(servers) > 1 {
-		rows = append(rows, item{Title: "Total", TitleKey: "total", Summary: summaryText(queries, blocked, dnsstats.ShareOf(queries, blocked))})
+		rows = append(rows, item{Title: "Total", TitleKey: "total", Source: summaryText(queries, blocked, dnsstats.ShareOf(queries, blocked))})
 	}
 	rows = append(rows, servers...)
 	data, err := json.Marshal(struct {

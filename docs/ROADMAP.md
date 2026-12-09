@@ -107,7 +107,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M17d | Actions: approve/decline Seerr requests 🔒 | M17a | blocked (needs maintainer) #157 |
 | M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | blocked (needs maintainer) #157 |
 | M18a | Cards across services: one downloads card 🏛 | M12c | done |
-| M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | doing |
+| M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | done |
 | M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | todo |
 | M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a | todo |
 | M19a | New integrations: Emby, Navidrome, Audiobookshelf | M14d | todo |

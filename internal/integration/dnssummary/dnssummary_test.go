@@ -226,7 +226,7 @@ func (r *rig) fetch(t *testing.T, card integration.Card) integration.Result {
 	return res
 }
 
-type row struct{ Title, TitleKey, Summary, Level, URL string }
+type row struct{ Title, TitleKey, Source, Level, URL string }
 
 func rows(t *testing.T, v *integration.Value) []row {
 	t.Helper()
@@ -307,9 +307,9 @@ func TestMergesBothServers(t *testing.T) {
 	got := rows(t, res.Value)
 	// Pi-hole 18342 / 4021, AdGuard 12345 / 2469: 30687 queries, 6490 blocked, 21.1 %.
 	want := []row{
-		{Title: "Total", TitleKey: "total", Summary: "30687 · 6490 · 21.1 %"},
-		{Title: "Pi-hole", Summary: "18342 · 4021 · 21.9 %", URL: r.ph.URL + "/admin/"},
-		{Title: "AdGuard Home", Summary: "12345 · 2469 · 20.0 %", URL: r.ag.URL + "/#"},
+		{Title: "Total", TitleKey: "total", Source: "30687 · 6490 · 21.1 %"},
+		{Title: "Pi-hole", Source: "18342 · 4021 · 21.9 %", URL: r.ph.URL + "/admin/"},
+		{Title: "AdGuard Home", Source: "12345 · 2469 · 20.0 %", URL: r.ag.URL + "/#"},
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("rows %+v\nwant %+v", got, want)
@@ -407,10 +407,10 @@ func TestOneServerDown(t *testing.T) {
 				t.Fatalf("rows %+v", got)
 			}
 			warn := got[0]
-			if warn.TitleKey != tt.key || warn.Level != "warning" || warn.Summary != "" || warn.Title == "" {
+			if warn.TitleKey != tt.key || warn.Level != "warning" || warn.Source != "" || warn.Title == "" {
 				t.Fatalf("first row %+v", warn)
 			}
-			if got[1].Level != "" || got[1].Summary == "" {
+			if got[1].Level != "" || got[1].Source == "" {
 				t.Errorf("the other server's row %+v", got[1])
 			}
 			// The stat is the one server's share.
