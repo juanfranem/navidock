@@ -6,7 +6,6 @@
 package github
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -110,16 +109,6 @@ func (GitHub) ValidateOptions(_ string, raw json.RawMessage, path string) []inte
 		}
 	}
 	return problems
-}
-
-// Fetch implements integration.Integration.
-func (g GitHub) Fetch(context.Context, integration.Card, integration.Env) (integration.Value, error) {
-	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured}
-}
-
-// TestConnection implements integration.ConnectionTester.
-func (g GitHub) TestConnection(context.Context, integration.Connection, integration.Env) error {
-	return nil
 }
 
 func texts() (en, es map[string]string) {

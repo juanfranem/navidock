@@ -66,3 +66,24 @@ func TestRepoCounts(t *testing.T) {
 		t.Errorf("repos field = %+v", f)
 	}
 }
+
+func TestTextsInEnglishAndSpanish(t *testing.T) {
+	m := New().Manifest()
+	if len(m.I18n["en"]) == 0 || len(m.I18n["en"]) != len(m.I18n["es"]) {
+		t.Fatalf("en has %d keys, es %d", len(m.I18n["en"]), len(m.I18n["es"]))
+	}
+	keys := []string{m.Connection.LabelKey, m.Connection.Secret.LabelKey, m.Connection.Secret.HelpKey}
+	for _, c := range m.Cards {
+		keys = append(keys, c.LabelKey)
+		for _, f := range c.Fields {
+			keys = append(keys, f.LabelKey, f.HelpKey)
+		}
+	}
+	for _, lang := range []string{"en", "es"} {
+		for _, k := range keys {
+			if k != "" && m.I18n[lang][k] == "" {
+				t.Errorf("%s: missing text %q", lang, k)
+			}
+		}
+	}
+}
