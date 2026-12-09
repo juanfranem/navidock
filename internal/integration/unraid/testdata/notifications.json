@@ -1,0 +1,49 @@
+{
+  "data": {
+    "notifications": {
+      "overview": { "unread": { "info": 2, "warning": 2, "alert": 1, "total": 5 } },
+      "list": [
+        {
+          "id": "n-old",
+          "title": "Unraid Status",
+          "subject": "Array started",
+          "description": "Array has started with all disks present",
+          "importance": "INFO",
+          "timestamp": "2026-12-07T08:00:00.000Z"
+        },
+        {
+          "id": "n-new",
+          "title": "Disk 3 error",
+          "subject": "Disk 3 in error state",
+          "description": "Disk 3 (sdc) reports read errors",
+          "importance": "ALERT",
+          "timestamp": "2026-12-09T09:30:00.000Z"
+        },
+        {
+          "id": "n-undated",
+          "title": "Parity check",
+          "subject": "Parity check finished",
+          "description": "Duration 9 hours, 0 errors",
+          "importance": "INFO",
+          "timestamp": null
+        },
+        {
+          "id": "n-nosubject",
+          "title": "Docker update",
+          "subject": "",
+          "description": "Container plex has an update",
+          "importance": "WARNING",
+          "timestamp": "2026-12-08T12:15:00+02:00"
+        },
+        {
+          "id": "n-warn",
+          "title": "Flash drive",
+          "subject": "Flash drive usage high",
+          "description": "Flash is 87% full",
+          "importance": "WARNING",
+          "timestamp": "2026-12-08T20:00:00Z"
+        }
+      ]
+    }
+  }
+}

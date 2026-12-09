@@ -81,7 +81,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M13a1 | Home Assistant: camera entities 🔒 | M6d | done |
 | M13a2 | Home Assistant: sensor history, climate & covers (read-only) | M6d, M12d | done |
 | M13b1 | Unraid: system, load & shares 🔒 | M7c, M12e | done |
-| M13b2 | Unraid: UPS & notifications 🔒 | M13a1, M13b1 | todo |
+| M13b2 | Unraid: UPS & notifications 🔒 | M13a1, M13b1 | done |
 | M13c | AEMET: municipality search, hourly forecast & warnings | M4f | done |
 | M13d1 | News thumbnails 🔒 | M7e | done |
 | M13d2 | YouTube @handles & Frigate stats | M7e, M6c | done |
