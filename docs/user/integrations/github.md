@@ -12,7 +12,7 @@ The latest release and its date of up to 10 GitHub repositories, to know when th
 
 `github.releases`: One row per repository, in the order you typed them, with the version (the release's tag) and how long ago it was published; the row links to the repository's latest release page on github.com. Only full releases count: pre-releases and drafts are skipped, as GitHub does for its "latest release". A repository with no release, or one GitHub did not answer for, shows a warning marker and a dash. ([in the gallery](../cards.md#githubreleases))
 
-Container images (Docker Hub, GHCR) are not covered yet.
+For container images (Docker Hub, GHCR) see [Container image releases](images.md).
 
 ## Connect
 
