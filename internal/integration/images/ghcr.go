@@ -18,7 +18,8 @@ const (
 // ghcrTags reads the tags of a public GHCR image: an anonymous pull token from
 // the fixed origin, then the OCI tag list, following pages by building the
 // next URL itself (never from Link or WWW-Authenticate). The token lives in
-// this function only and goes to the GHCR origin only.
+// this function only and goes to the GHCR origin only. It returns at most one
+// tag, the newest version seen across the pages.
 func (g Images) ghcrTags(ctx context.Context, env integration.Env, path string) ([]tag, error) {
 	base, err := url.Parse(g.ghcr)
 	if err != nil {
@@ -41,7 +42,8 @@ func (g Images) ghcrTags(ctx context.Context, env integration.Env, path string) 
 	}
 
 	lu := base.JoinPath(append([]string{"v2"}, append(strings.Split(path, "/"), "tags", "list")...)...)
-	var tags []tag
+	var best version
+	found := false
 	last := ""
 	for page := 0; page < ghcrMaxPages; page++ {
 		q := url.Values{"n": {"1000"}}
@@ -60,13 +62,20 @@ func (g Images) ghcrTags(ctx context.Context, env integration.Env, path string) 
 		if err := json.Unmarshal(body, &d); err != nil {
 			return nil, invalid(err)
 		}
+		// Keep only the best candidate so far (ADR 0075), not every tag.
 		for _, n := range d.Tags {
-			tags = append(tags, tag{name: n})
+			v, ok := parseVersion(tag{name: n})
+			if ok && (!found || better(v, best)) {
+				best, found = v, true
+			}
 		}
 		if len(d.Tags) < ghcrPageSize {
 			break
 		}
 		last = d.Tags[len(d.Tags)-1]
 	}
-	return tags, nil
+	if !found {
+		return nil, nil
+	}
+	return []tag{best.tag}, nil
 }
