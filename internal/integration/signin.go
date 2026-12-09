@@ -105,6 +105,9 @@ type signInStore struct {
 	gates     map[string]*gate
 	flights   map[string]*loginCall
 	lastLogin map[string]lastLogin
+	// verified are the Basic keys whose password the service accepted, and when
+	// it last did (signin_basic.go).
+	verified map[string]time.Time
 	// live are the keys of the connections cards use now, as of the last
 	// retain; nil before the first one.
 	live map[string]bool
@@ -116,6 +119,7 @@ func newSignInStore() *signInStore {
 		gates:     map[string]*gate{},
 		flights:   map[string]*loginCall{},
 		lastLogin: map[string]lastLogin{},
+		verified:  map[string]time.Time{},
 	}
 }
 
@@ -139,6 +143,11 @@ func (s *signInStore) retain(live map[string]bool) {
 			delete(s.lastLogin, k)
 		}
 	}
+	for k := range s.verified {
+		if !live[k] {
+			delete(s.verified, k)
+		}
+	}
 }
 
 // sweep drops sessions unused for sessionIdle, waits that ended long ago and
@@ -147,6 +156,11 @@ func (s *signInStore) sweep(now time.Time) {
 	for k, v := range s.sessions {
 		if now.Sub(v.lastUsed) > sessionIdle {
 			delete(s.sessions, k)
+		}
+	}
+	for k, at := range s.verified {
+		if now.Sub(at) > sessionIdle {
+			delete(s.verified, k)
 		}
 	}
 	for k, g := range s.gates {
