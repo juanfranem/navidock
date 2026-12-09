@@ -15,7 +15,7 @@ Source: the official Audiobookshelf API docs (api.audiobookshelf.org). Fixtures 
 | Test | `GET /api/libraries` | `libraries` array (needs the token) |
 | Latest | `GET /api/libraries` then per library `GET /api/libraries/{id}/items?sort=addedAt&desc=1&limit=n&minified=1` | libraries: `id`, `name`; `results[]`: `id`, `addedAt` (ms), `media.metadata.title`, `authorName`/`author` |
 | Libraries | `GET /api/libraries`, then per library `GET /api/libraries/{id}/items?limit=1&minified=1` | `total` |
-| In progress | `GET /api/me/items-in-progress` and `GET /api/me` | `libraryItems[]`: `id`, `media.metadata.title`, `authorName`/`author`, `media.duration`; `mediaProgress[]`: `libraryItemId`, `episodeId`, `progress` (0–1), `isFinished` |
+| In progress | `GET /api/me/items-in-progress` and `GET /api/me` | `libraryItems[]`: `id`, `media.metadata.title`, `authorName`/`author`, `recentEpisode.id`/`title`; `mediaProgress[]`: `libraryItemId`, `episodeId`, `progress` (0–1), `isFinished` |
 
 ## Cards
 | Card | View | Options | TTL | Size | Guests |
@@ -37,7 +37,7 @@ Source: the official Audiobookshelf API docs (api.audiobookshelf.org). Fixtures 
 ## Design notes
 - Own package `internal/integration/audiobookshelf`, copying the small helpers of emby (base URL, `get`) to keep packages independent.
 - The token belongs to one user, so the "in progress" card shows that user's listening: private card per ADR 0065 (the established rule for personal data), as Plex's now playing.
-- Items in progress that are podcast episodes (`recentEpisode`) use the episode's title as the subtitle; their progress is matched by `episodeId`.
+- Items in progress show the author as the subtitle; podcast episodes (`recentEpisode`) put the episode's title in the summary; their progress is matched by `episodeId`.
 
 ## Security considerations
 Same choice as Emby/Jellyfin (ADR 0023/0025): the token is a connection secret the host injects as a header on the bound origin; nothing new is open. Ids from the upstream are checked before they enter a path or link.

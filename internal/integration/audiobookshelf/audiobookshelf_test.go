@@ -90,6 +90,9 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		file = "items-" + id + ".json"
+		if strings.HasPrefix(id, "lib_many") {
+			file = "items-lib_many.json"
+		}
 	default:
 		http.NotFound(w, r)
 		return
@@ -189,12 +192,44 @@ type errCase struct {
 	upCode int
 }
 
+func loginPage() []byte {
+	b, err := os.ReadFile(filepath.Join("testdata", "login-page.html"))
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
+
+// TestRequestsAreBounded uses more valid libraries than workers, so the limit
+// is what keeps the requests in flight down.
+func TestRequestsAreBounded(t *testing.T) {
+	for _, typ := range []string{"audiobookshelf.latest", "audiobookshelf.libraries"} {
+		u := newUpstream(t)
+		u.set(func(u *upstream) { u.libs = "libraries-many.json" })
+		if _, err := New().Fetch(context.Background(), cardOf(t, typ, u.srv.URL, `{"connection":"c1"}`), env()); err != nil {
+			t.Fatal(err)
+		}
+		items := 0
+		for _, q := range u.requests() {
+			if strings.HasSuffix(q.path, "/items") {
+				items++
+			}
+		}
+		if items != 5 {
+			t.Errorf("%s: %d items requests, want 5", typ, items)
+		}
+		if u.maxActive > workers || u.maxActive < 2 {
+			t.Errorf("%s: %d requests at once, want 2..%d", typ, u.maxActive, workers)
+		}
+	}
+}
+
 var errorCases = []errCase{
 	{"401", http.StatusUnauthorized, []byte(`{}`), integration.CodeUpstreamUnauthorized, 401},
 	{"403", http.StatusForbidden, []byte(`{}`), integration.CodeUpstreamUnauthorized, 403},
 	{"404", http.StatusNotFound, []byte(`{}`), integration.CodeUpstreamStatus, 404},
 	{"500", http.StatusInternalServerError, []byte(`{}`), integration.CodeUpstreamStatus, 500},
-	{"login page with 200", http.StatusOK, []byte(`<html>`), integration.CodeInvalidResponse, 0},
+	{"login page with 200", http.StatusOK, loginPage(), integration.CodeInvalidResponse, 0},
 	{"no array", http.StatusOK, []byte(`{}`), integration.CodeInvalidResponse, 0},
 	{"body over 1 MiB", http.StatusOK, []byte(`{"libraries":[]` + strings.Repeat(" ", maxBodyBytes) + `}`), integration.CodeInvalidResponse, 0},
 }

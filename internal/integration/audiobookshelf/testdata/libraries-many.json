@@ -1,0 +1,5 @@
+{"libraries": [
+  {"id": "lib_many1", "name": "One"}, {"id": "lib_many2", "name": "Two"},
+  {"id": "lib_many3", "name": "Three"}, {"id": "lib_many4", "name": "Four"},
+  {"id": "lib_many5", "name": "Five"}
+]}
