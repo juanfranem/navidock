@@ -35,7 +35,7 @@ func New() Jellyfin { return Jellyfin{} }
 func (Jellyfin) Manifest() integration.Manifest {
 	one, most := 1, maxLimit
 	return integration.Manifest{
-		ID: "jellyfin", Version: "1.2.0", Contract: integration.ContractVersion,
+		ID: "jellyfin", Version: "1.3.0", Contract: integration.ContractVersion,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{
@@ -52,19 +52,12 @@ func (Jellyfin) Manifest() integration.Manifest {
 		Cards: []integration.CardSpec{{
 			Type: "jellyfin.latest", LabelKey: "latest", View: "list", Stat: false,
 			TTL: 10 * time.Minute, W: 2, H: 2,
-			Fields: []integration.Field{
-				{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", Required: true},
-				{Key: "kind", Type: integration.FieldSelect, LabelKey: "kind", HelpKey: "cardHelp",
-					Default: json.RawMessage(strconv.Quote(defaultKind)),
-					Choices: []integration.Choice{
-						{Value: "all", LabelKey: "kindAll"},
-						{Value: "movies", LabelKey: "kindMovies"},
-						{Value: "episodes", LabelKey: "kindEpisodes"},
-						{Value: "albums", LabelKey: "kindAlbums"},
-					}},
-				{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &most,
-					Default: json.RawMessage(strconv.Itoa(defaultLimit))},
-			},
+			Fields: latestFields(one, most),
+		}, {
+			// The same items as a grid of covers (ADR 0064 Decision 4).
+			Type: "jellyfin.latest-posters", LabelKey: "latestPosters", View: "posters", Stat: false,
+			TTL: 10 * time.Minute, W: 4, H: 2,
+			Fields: latestFields(one, most),
 		}, {
 			// Live (ADR 0026): playback changes within seconds.
 			Type: "jellyfin.now-playing", LabelKey: "nowPlaying", View: "progress", Stat: true,
@@ -73,6 +66,8 @@ func (Jellyfin) Manifest() integration.Manifest {
 				{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", Required: true},
 				{Key: "showUsers", Type: integration.FieldBoolean, LabelKey: "showUsers", HelpKey: "showUsersHelp",
 					Default: json.RawMessage("false")},
+				{Key: "covers", Type: integration.FieldBoolean, LabelKey: "covers", HelpKey: "coversHelp",
+					Default: json.RawMessage("true")},
 			},
 		}, {
 			// Libraries change slowly; 1 + up to 20 requests per fetch.
@@ -90,6 +85,9 @@ func (Jellyfin) Manifest() integration.Manifest {
 				"key":           "API key",
 				"keyHelp":       "In Jellyfin: Dashboard → API Keys → add a key named NaviDock. The key has administrator rights; NaviDock only reads.",
 				"latest":        "Jellyfin: recently added",
+				"latestPosters": "Jellyfin: recently added (covers)",
+				"covers":        "Show covers",
+				"coversHelp":    "Shows the poster or album cover next to each stream. Only signed-in users see covers (everyone, if login is off).",
 				"server":        "Jellyfin server",
 				"kind":          "Show",
 				"cardHelp":      "Shows the whole server's newest items (not a single user's).",
@@ -111,6 +109,9 @@ func (Jellyfin) Manifest() integration.Manifest {
 				"key":           "Clave de la API",
 				"keyHelp":       "En Jellyfin: Panel de control → Claves API → añade una clave llamada NaviDock. La clave tiene permisos de administrador; NaviDock solo lee.",
 				"latest":        "Jellyfin: añadido recientemente",
+				"latestPosters": "Jellyfin: añadido recientemente (carátulas)",
+				"covers":        "Mostrar carátulas",
+				"coversHelp":    "Muestra el póster o la carátula del álbum junto a cada reproducción. Solo los usuarios con sesión iniciada ven las carátulas (todos, si el inicio de sesión está desactivado).",
 				"server":        "Servidor Jellyfin",
 				"kind":          "Mostrar",
 				"cardHelp":      "Muestra lo más nuevo de todo el servidor (no de un usuario concreto).",
@@ -129,6 +130,23 @@ func (Jellyfin) Manifest() integration.Manifest {
 	}
 }
 
+// latestFields are the fields of the two "recently added" cards.
+func latestFields(one, most int) []integration.Field {
+	return []integration.Field{
+		{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", Required: true},
+		{Key: "kind", Type: integration.FieldSelect, LabelKey: "kind", HelpKey: "cardHelp",
+			Default: json.RawMessage(strconv.Quote(defaultKind)),
+			Choices: []integration.Choice{
+				{Value: "all", LabelKey: "kindAll"},
+				{Value: "movies", LabelKey: "kindMovies"},
+				{Value: "episodes", LabelKey: "kindEpisodes"},
+				{Value: "albums", LabelKey: "kindAlbums"},
+			}},
+		{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &most,
+			Default: json.RawMessage(strconv.Itoa(defaultLimit))},
+	}
+}
+
 // includeTypes is the includeItemTypes query value of each kind.
 var includeTypes = map[string]string{
 	"all":      "Movie,Episode,MusicAlbum",
@@ -141,6 +159,9 @@ type options struct {
 	Kind      string `json:"kind"`
 	Limit     int    `json:"limit"`
 	ShowUsers bool   `json:"showUsers"`
+	// Covers is on unless the card says otherwise, so cards saved before the
+	// option existed get it (ADR 0064 Decision 4).
+	Covers *bool `json:"covers"`
 }
 
 type connOptions struct {
@@ -185,7 +206,7 @@ func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integratio
 		if err != nil || berr != nil {
 			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}
 		}
-		return nowPlaying(ctx, env, base, o.ShowUsers)
+		return nowPlaying(ctx, env, base, o.ShowUsers, o.Covers == nil || *o.Covers)
 	}
 	if o.Kind == "" {
 		o.Kind = defaultKind
@@ -197,8 +218,9 @@ func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integratio
 	if err != nil || berr != nil || !known || o.Limit < 1 || o.Limit > maxLimit {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}
 	}
+	posters := card.Type == "jellyfin.latest-posters"
 	u := base.JoinPath("Items")
-	u.RawQuery = url.Values{
+	q := url.Values{
 		"recursive":              {"true"},
 		"sortBy":                 {"DateCreated"},
 		"sortOrder":              {"Descending"},
@@ -207,12 +229,23 @@ func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integratio
 		"enableTotalRecordCount": {"false"},
 		"includeItemTypes":       {types},
 		"limit":                  {strconv.Itoa(o.Limit)},
-	}.Encode()
+	}
+	if posters {
+		// Ask for the image tags of the primary image only (ADR 0064).
+		q.Set("enableImageTypes", "Primary")
+		q.Set("imageTypeLimit", "1")
+	}
+	u.RawQuery = q.Encode()
 	body, err := get(ctx, env, u.String())
 	if err != nil {
 		return integration.Value{}, err
 	}
-	list, err := parseItems(body, base, o.Limit)
+	var list any
+	if posters {
+		list, err = parsePosters(body, base, o.Limit)
+	} else {
+		list, err = parseItems(body, base, o.Limit)
+	}
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -225,7 +258,7 @@ func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integratio
 
 // nowPlaying is the server's sessions that play something (ADR 0025
 // Decision 2): GET /Sessions with the key alone, no user needed.
-func nowPlaying(ctx context.Context, env integration.Env, base *url.URL, showUsers bool) (integration.Value, error) {
+func nowPlaying(ctx context.Context, env integration.Env, base *url.URL, showUsers, covers bool) (integration.Value, error) {
 	u := base.JoinPath("Sessions")
 	u.RawQuery = url.Values{"activeWithinSeconds": {"960"}}.Encode()
 	body, err := get(ctx, env, u.String())
@@ -236,7 +269,7 @@ func nowPlaying(ctx context.Context, env integration.Env, base *url.URL, showUse
 	if env.Now != nil {
 		now = env.Now
 	}
-	d, err := parseSessions(body, base, showUsers, now())
+	d, err := parseSessions(body, base, showUsers, covers, now())
 	if err != nil {
 		return integration.Value{}, err
 	}
