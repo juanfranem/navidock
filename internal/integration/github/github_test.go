@@ -20,6 +20,10 @@ func TestManifestIsValid(t *testing.T) {
 	if m.Cards[0].TTL.Hours() != 1 || m.Connection == nil || !m.Connection.Secret.Optional {
 		t.Errorf("TTL %v / connection %+v", m.Cards[0].TTL, m.Connection)
 	}
+	// A token with private-repo access must not show those releases to guests.
+	if !m.Private {
+		t.Error("the integration must be private")
+	}
 	if m.Connection.Origin != "https://api.github.com" || m.Connection.Secret.In != integration.SecretInHeader ||
 		m.Connection.Secret.Name != "Authorization" || m.Connection.Secret.Prefix != "Bearer " {
 		t.Errorf("connection = %+v", m.Connection)

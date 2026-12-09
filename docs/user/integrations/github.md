@@ -20,7 +20,7 @@ Add a "GitHub" connection in **Connections**; it has no address, and the access 
 
 ## Key permissions
 
-None: a token with no permissions is enough, as only public repositories are read. The token is sent only to `api.github.com`, in a header, and never shown to guests.
+None for public repositories: a token with no permissions is enough. A token that can read private repositories also shows their releases, to signed-in users only. The token is sent only to `api.github.com`, in a header, and never shown to guests.
 
 ## Options
 
@@ -39,4 +39,4 @@ None: a token with no permissions is enough, as only public repositories are rea
 
 ## What guests see
 
-Guests see the card: release versions of public repositories are public information. Guests never see the connection or the token.
+Guests must sign in to see this card, because a token with access to private repositories would otherwise show their releases to anyone. Guests never see the connection or the token; the card shows "Sign in to see this card".

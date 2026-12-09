@@ -145,7 +145,7 @@ func rows(t *testing.T, r integration.Result) []gotRow {
 	return d.Items
 }
 
-const testToken = "ghp_madeUpTokenForTests0123456789"
+const testToken = "test-token-not-real"
 
 func TestFetchRequestAndToken(t *testing.T) {
 	ok := answer{200, fixture(t, "release-latest.json")}

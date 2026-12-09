@@ -547,7 +547,7 @@ Integration cards show live data from your services; add them in edit mode with 
 
     `github.releases`
 
-    Guests: see it
+    Guests: must sign in
 
 -   **[Calendar (Upcoming events)](integrations/calendar.md)**
 

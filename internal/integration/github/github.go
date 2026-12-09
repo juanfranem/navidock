@@ -58,7 +58,7 @@ func newWithBase(base string) GitHub {
 func (g GitHub) Manifest() integration.Manifest {
 	en, es := texts()
 	return integration.Manifest{
-		ID: "github", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryInfo,
+		ID: "github", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryInfo, Private: true,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields:   []integration.Field{},
