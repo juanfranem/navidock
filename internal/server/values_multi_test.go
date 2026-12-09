@@ -3,9 +3,11 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -65,13 +67,18 @@ func (m mergeFake) Fetch(ctx context.Context, card integration.Card, env integra
 		client, err := env.ClientFor(key)
 		if err != nil {
 			code := "error"
-			if e, ok := err.(*integration.Error); ok {
+			var e *integration.Error
+			if errors.As(err, &e) {
 				code = e.Code
 			}
 			items = append(items, map[string]string{"title": key + " " + code})
 			continue
 		}
-		resp, err := client.Get(conn.Origin + "/x")
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, conn.Origin+"/x", nil)
+		if err != nil {
+			return integration.Value{}, err
+		}
+		resp, err := client.Do(req)
 		if err != nil {
 			return integration.Value{}, err
 		}
@@ -170,11 +177,11 @@ func newMergeServer(t *testing.T, links bool, gate Gate) *mergeServer {
 
 func mustOrigin(t *testing.T, raw string) string {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodGet, raw, nil)
+	u, err := url.Parse(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	o, ok := integration.Origin(req.URL)
+	o, ok := integration.Origin(u)
 	if !ok {
 		t.Fatalf("no origin for %s", raw)
 	}

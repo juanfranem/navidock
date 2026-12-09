@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -13,6 +14,15 @@ import (
 // card "merge.card" has two optional connection fields, a (integration
 // "demo") and b (integration "peer"); both integrations take an X-Api-Key
 // header secret.
+
+// codeOf is the code of an *Error, "" for nil or another error.
+func codeOf(err error) string {
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Code
+	}
+	return ""
+}
 
 func mergeCard(a, b *Connection) Card {
 	conns := map[string]Connection{}
@@ -125,7 +135,7 @@ func TestEachConnectionClientSendsItsOwnKeyOnly(t *testing.T) {
 				return Value{}, err
 			}
 		}
-		if _, err := env.ClientFor("c"); err == nil || err.(*Error).Code != CodeNotConfigured {
+		if _, err := env.ClientFor("c"); codeOf(err) != CodeNotConfigured {
 			return Value{}, invalidValue("a key the card does not have gave %v", err)
 		}
 		return listValue("ok"), nil
@@ -210,7 +220,7 @@ func TestAConnectionWithoutAUsableSecretFailsAlone(t *testing.T) {
 				card = mergeCard(&c, cb)
 			}
 			fr := mergeFetcher(t, src, func(ctx context.Context, _ Card, env Env) (Value, error) {
-				if _, err := env.ClientFor("a"); err == nil || err.(*Error).Code != CodeMissingSecret {
+				if _, err := env.ClientFor("a"); codeOf(err) != CodeMissingSecret {
 					return Value{}, invalidValue("ClientFor(a) = %v, want missing_secret", err)
 				}
 				c, err := env.ClientFor("b")

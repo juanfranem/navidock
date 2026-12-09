@@ -175,7 +175,8 @@ test('an Upcoming card added through the form shows the three calendars together
 	// What was stored: the three connection ids, no key.
 	const text = await (await request.get('/api/config')).text();
 	for (const app of APPS) expect(text).not.toContain(KEY[app]);
-	expect(JSON.parse(text).boards[0].sections[0].cards[0]).toMatchObject({
+	const stored = JSON.parse(text) as { boards: { sections: { cards: unknown[] }[] }[] };
+	expect(stored.boards[0].sections[0].cards[0]).toMatchObject({
 		type: 'arr.upcoming',
 		options: { sonarr: 'cShows', radarr: 'cMovies', lidarr: 'cMusic', limit: 12 }
 	});

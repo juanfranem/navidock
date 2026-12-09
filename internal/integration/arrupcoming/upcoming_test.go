@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -93,11 +94,11 @@ func (s secretMap) Secret(id string) (integration.Secret, bool) { v, ok := s[id]
 
 func origin(t *testing.T, raw string) string {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodGet, raw, nil)
+	u, err := url.Parse(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	o, ok := integration.Origin(req.URL)
+	o, ok := integration.Origin(u)
 	if !ok {
 		t.Fatal(raw)
 	}
@@ -376,9 +377,9 @@ func TestARedirectToAnotherAppCarriesNoKey(t *testing.T) {
 
 func TestOneAppDown(t *testing.T) {
 	cases := []struct {
-		name   string
-		break_ func(r *rig)
-		key    string // expected titleKey of the warning row
+		name    string
+		breakIt func(r *rig)
+		key     string // expected titleKey of the warning row
 	}{
 		{"401", func(r *rig) { r.radarr.set(http.StatusUnauthorized, "") }, "radarrKey"},
 		{"500", func(r *rig) { r.radarr.set(http.StatusInternalServerError, "") }, "radarrDown"},
@@ -394,7 +395,7 @@ func TestOneAppDown(t *testing.T) {
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			tt.break_(r)
+			tt.breakIt(r)
 			res := r.fetch(t, r.card(t, allOptions, r.sonarr, r.radarr, r.lidarr))
 			if res.Error != nil {
 				t.Fatalf("error %+v", res.Error)
@@ -427,7 +428,7 @@ func TestTimeoutIsAWarningRow(t *testing.T) {
 	r := newRig(t)
 	slow := &http.Client{Timeout: 50 * time.Millisecond}
 	block := make(chan struct{})
-	hung := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) { <-block }))
+	hung := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) { <-block }))
 	t.Cleanup(hung.Close)
 	t.Cleanup(func() { close(block) })
 	clients := map[string]*http.Client{"radarr": slow}
