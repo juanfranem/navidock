@@ -15,6 +15,11 @@
     "want": {"items": [{"title": "Night Ferry"}]}
   },
   {
+    "name": "an id is kept only in the form of an item id",
+    "data": {"items": [{"title": "A", "id": "SABnzbd_nzo_ab1"}, {"title": "B", "id": "../x"}, {"title": "D", "id": ""}]},
+    "want": {"items": [{"id": "SABnzbd_nzo_ab1", "title": "A"}, {"title": "B"}, {"title": "D"}]}
+  },
+  {
     "name": "items without a title are skipped",
     "data": {"items": [{"subtitle": "x", "progress": 3}, {"title": ""}, {"title": "B"}]},
     "want": {"items": [{"title": "B"}]}

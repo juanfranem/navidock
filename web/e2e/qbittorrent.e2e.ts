@@ -131,7 +131,7 @@ test('a qBittorrent connection and a torrents card', async ({ page, request }) =
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Service').selectOption({ label: 'qBittorrent server' });
-	await expect(form).toContainText('NaviDock signs in with it and only reads');
+	await expect(form).toContainText('NaviDock signs in with it and reads');
 	await form.getByLabel('Name', { exact: true }).fill('Torrents');
 	await form.getByLabel('Server address').fill(`${base}/`);
 	await form.getByLabel('User name').fill(USER_NAME);

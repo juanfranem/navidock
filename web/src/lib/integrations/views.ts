@@ -234,6 +234,8 @@ export type State = (typeof STATES)[number];
 export const stateKey = (s: State): MessageKey => `integration.state.${s}`;
 
 export interface ProgressItem {
+	/** The service's id of the row, the target of its actions (M17b). */
+	id?: string;
 	title: string;
 	/** A key of the card's manifest texts that names the item; `title` is the fallback (ADR 0071). */
 	titleKey?: string;
@@ -252,6 +254,8 @@ export interface ProgressItem {
 
 const MAX_PROGRESS_ITEMS = 50;
 const WEB_URL = /^https?:\/\//i;
+/** The form of an item id, as integration.StatusIDPattern. */
+const ITEM_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,254}$/;
 
 /**
  * `progress` data (ADR 0024), or null when it is not one. Mirrors the Go
@@ -277,6 +281,8 @@ export function readProgress(
 		}
 		const url = str(raw.url);
 		if (url && WEB_URL.test(url)) item.url = url;
+		const id = str(raw.id);
+		if (id && ITEM_ID.test(id)) item.id = id;
 		const p = num(raw.progress);
 		if (p !== undefined && Number.isInteger(p) && p >= 0 && p <= 100) item.progress = p;
 		if ((STATES as readonly unknown[]).includes(raw.state)) item.state = raw.state as State;

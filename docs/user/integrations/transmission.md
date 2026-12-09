@@ -22,7 +22,9 @@ A refused password is not retried: after Transmission answers 401 the card keeps
 
 ## Key permissions
 
-NaviDock only reads (ADR 0027): it sends the RPC methods `torrent-get` and `session-get` and nothing else. Transmission's RPC is a POST for every method; these two do not change anything.
+NaviDock reads (ADR 0027): it sends the RPC methods `torrent-get` and `session-get`. Transmission's RPC is a POST for every method; these two do not change anything. Only if you turn on actions it also sends `torrent-stop` and `torrent-start`.
+
+**Pause and resume.** With login on, a signed-in user, and **Allow actions** ticked on the connection (**Edit** → **Connections**; off by default), the card gets **Pause** or **Resume** on each torrent and **Pause all** / **Resume all** above the list. They need no confirmation and do nothing else: no removal of torrents or data. The merged [Downloads](downloads.md) card never shows them. NaviDock sends `torrent-stop` or `torrent-start` for that torrent's hash, or for every torrent. With the checkbox off, or for a guest, nothing is sent to Transmission. See [Actions](../integrations.md#actions).
 
 ## Options
 

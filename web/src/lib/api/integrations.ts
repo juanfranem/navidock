@@ -305,7 +305,11 @@ export const ACTION_NAMES = [
 	'press',
 	'start',
 	'stop',
-	'restart'
+	'restart',
+	'pause',
+	'resume',
+	'pauseAll',
+	'resumeAll'
 ] as const;
 
 export type ActionName = (typeof ACTION_NAMES)[number];

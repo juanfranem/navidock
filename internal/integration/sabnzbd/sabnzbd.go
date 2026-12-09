@@ -39,7 +39,7 @@ func (SABnzbd) Manifest() integration.Manifest {
 		"url":        "Server address",
 		"urlHelp":    "The address you open SABnzbd at, e.g. http://192.168.1.10:8080, including the sub-path if it sits behind a reverse proxy (e.g. https://example.com/sabnzbd).",
 		"key":        "API key",
-		"keyHelp":    "The full API key, not the NZB key: SABnzbd, Config, General, Security. NaviDock only reads.",
+		"keyHelp":    "The full API key, not the NZB key: SABnzbd, Config, General, Security. NaviDock reads; it only pauses or resumes downloads if you turn on Allow actions for this connection.",
 		"queue":      "SABnzbd: queue",
 		"queueHelp":  "Shows the downloads in the queue with their progress, state and time left; the stat is the current download speed.",
 	} {
@@ -51,7 +51,7 @@ func (SABnzbd) Manifest() integration.Manifest {
 		"url":        "Dirección del servidor",
 		"urlHelp":    "La dirección con la que abres SABnzbd, p. ej. http://192.168.1.10:8080, con su subruta si está detrás de un proxy inverso (p. ej. https://example.com/sabnzbd).",
 		"key":        "Clave API",
-		"keyHelp":    "La clave API completa, no la clave NZB: SABnzbd, Config, General, Security. NaviDock solo lee.",
+		"keyHelp":    "La clave API completa, no la clave NZB: SABnzbd, Config, General, Security. NaviDock lee; solo pausa o reanuda descargas si activas Permitir acciones en esta conexión.",
 		"queue":      "SABnzbd: cola",
 		"queueHelp":  "Muestra las descargas de la cola con su progreso, estado y tiempo restante; la estadística es la velocidad de descarga actual.",
 	} {
@@ -123,6 +123,11 @@ func Read(ctx context.Context, conn *integration.Connection, env integration.Env
 		}
 		state := stateOf(qd.Paused, s.Status)
 		it := downloads.Item{Title: s.Filename, State: state}
+		// With the whole queue paused no job can be paused or resumed alone
+		// (resuming a job leaves the queue paused): no id, no row actions.
+		if !qd.Paused {
+			it.ID = s.NzoID
+		}
 		if p, ok := s.Percentage.float(); ok {
 			it.Progress = downloads.Percent(p / 100)
 		}
@@ -175,6 +180,7 @@ func (n num) float() (float64, bool) {
 }
 
 type slot struct {
+	NzoID      string `json:"nzo_id"`
 	Filename   string `json:"filename"`
 	Status     string `json:"status"`
 	Percentage num    `json:"percentage"`

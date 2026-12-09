@@ -5,7 +5,7 @@
 // qBittorrent signs in with a user name and a password. Both are the
 // connection's: the user name is an ordinary field, the password the secret
 // the host signs in with (ADR 0062), keeping the session in memory. This
-// package never sees the password or the session; it only sends GET requests.
+// package never sees the password or the session; it sends GET requests and, for actions, form POSTs.
 // A sign-in error comes back from the host as an *integration.Error and is
 // handed on unchanged.
 package qbittorrent
@@ -53,7 +53,7 @@ func (QBittorrent) Manifest() integration.Manifest {
 		"username":     "User name",
 		"usernameHelp": "The Web UI user. Leave it empty if qBittorrent lets this address in without a password.",
 		"password":     "Password",
-		"passwordHelp": "The Web UI password. NaviDock signs in with it and only reads. qBittorrent bans an address after several wrong passwords, so NaviDock never retries a refused password by itself and sends at most 4 wrong ones to this server (cards and Test together) in 2 hours. If it is refused, fix the password and press Test. Leave it empty if qBittorrent lets this address in without a password.",
+		"passwordHelp": "The Web UI password. NaviDock signs in with it and reads; it only pauses or resumes torrents if you turn on Allow actions for this connection. qBittorrent bans an address after several wrong passwords, so NaviDock never retries a refused password by itself and sends at most 4 wrong ones to this server (cards and Test together) in 2 hours. If it is refused, fix the password and press Test. Leave it empty if qBittorrent lets this address in without a password.",
 		"torrents":     "qBittorrent: torrents",
 		"torrentsHelp": "Shows the torrents being downloaded with their progress, state, speed and time left; the stat is the current download speed.",
 	}, map[string]string{ //nolint:gosec // G101: UI texts, not credentials
@@ -64,7 +64,7 @@ func (QBittorrent) Manifest() integration.Manifest {
 		"username":     "Usuario",
 		"usernameHelp": "El usuario de la interfaz web. Déjalo vacío si qBittorrent deja entrar a esta dirección sin contraseña.",
 		"password":     "Contraseña",
-		"passwordHelp": "La contraseña de la interfaz web. NaviDock inicia sesión con ella y solo lee. qBittorrent bloquea una dirección tras varias contraseñas erróneas, así que NaviDock nunca reintenta por sí solo una contraseña rechazada y envía como máximo 4 erróneas a este servidor (tarjetas y Probar juntos) en 2 horas. Si la rechaza, corrige la contraseña y pulsa Probar. Déjala vacía si qBittorrent deja entrar a esta dirección sin contraseña.",
+		"passwordHelp": "La contraseña de la interfaz web. NaviDock inicia sesión con ella y lee; solo pausa o reanuda torrents si activas Permitir acciones en esta conexión. qBittorrent bloquea una dirección tras varias contraseñas erróneas, así que NaviDock nunca reintenta por sí solo una contraseña rechazada y envía como máximo 4 erróneas a este servidor (tarjetas y Probar juntos) en 2 horas. Si la rechaza, corrige la contraseña y pulsa Probar. Déjala vacía si qBittorrent deja entrar a esta dirección sin contraseña.",
 		"torrents":     "qBittorrent: torrents",
 		"torrentsHelp": "Muestra los torrents que se están descargando con su progreso, estado, velocidad y tiempo restante; la estadística es la velocidad de descarga actual.",
 	})
@@ -195,6 +195,7 @@ func (QBittorrent) TestConnection(ctx context.Context, conn integration.Connecti
 
 // torrent holds the TorrentInfo fields the card uses; others are ignored.
 type torrent struct {
+	Hash     string   `json:"hash"`
 	Name     string   `json:"name"`
 	Progress *float64 `json:"progress"`
 	State    string   `json:"state"`
@@ -216,7 +217,7 @@ func parseTorrents(body []byte, hideDone bool, now time.Time) ([]downloads.Item,
 		if hideDone && state == "done" {
 			continue
 		}
-		it := downloads.Item{Title: t.Name, State: state}
+		it := downloads.Item{ID: t.Hash, Title: t.Name, State: state}
 		if t.Progress != nil {
 			it.Progress = downloads.Percent(*t.Progress)
 		}

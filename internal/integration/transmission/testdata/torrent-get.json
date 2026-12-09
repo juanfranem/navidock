@@ -1,18 +1,18 @@
 {
   "arguments": {
     "torrents": [
-      {"name": "ubuntu-24.04-desktop-amd64.iso", "percentDone": 0.4213, "status": 4, "eta": 1230, "rateDownload": 5242880, "rateUpload": 2048, "error": 0, "errorString": "", "leftUntilDone": 3472200000},
-      {"name": "debian-12-netinst.iso", "percentDone": 0.15, "status": 3, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 552500000},
-      {"name": "archlinux-2024.iso", "percentDone": 1, "status": 6, "eta": -1, "rateDownload": 0, "rateUpload": 4096, "error": 0, "errorString": "", "leftUntilDone": 0},
-      {"name": "fedora-workstation.iso", "percentDone": 0.77, "status": 0, "eta": -1, "rateDownload": 0, "rateUpload": -1, "error": 0, "errorString": "", "leftUntilDone": 460000000},
-      {"name": "gentoo-stage3.tar.xz", "percentDone": 0.02, "status": 1, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 245000000},
-      {"name": "broken-download.iso", "percentDone": 0.5, "status": 0, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 3, "errorString": "No data found! Ensure your drives are connected or use \"Set Location\".", "leftUntilDone": 50000000},
-      {"name": "tracker-warning.iso", "percentDone": 0.6, "status": 4, "eta": -2, "rateDownload": 0, "rateUpload": 0, "error": 1, "errorString": "Tracker gave a warning: slow down", "leftUntilDone": 40000000},
-      {"name": "tracker-error.iso", "percentDone": 0.3, "status": 3, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 2, "errorString": "Tracker gave an error: unregistered torrent", "leftUntilDone": 70000000},
-      {"name": "slackware-install.iso", "percentDone": 0.9, "status": 4, "eta": 60, "rateDownload": 102400, "rateUpload": 512, "error": 0, "errorString": "", "leftUntilDone": 300000000},
-      {"name": "checking-files.iso", "percentDone": 0.1, "status": 2, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 90000000},
-      {"name": "finished-and-stopped.iso", "percentDone": 1, "status": 0, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 0},
-      {"name": "future-state.iso", "percentDone": 0.5, "status": 9, "eta": 100, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 50}
+      {"hashString": "0000000000000000000000000000000000000001", "name": "ubuntu-24.04-desktop-amd64.iso", "percentDone": 0.4213, "status": 4, "eta": 1230, "rateDownload": 5242880, "rateUpload": 2048, "error": 0, "errorString": "", "leftUntilDone": 3472200000},
+      {"hashString": "0000000000000000000000000000000000000002", "name": "debian-12-netinst.iso", "percentDone": 0.15, "status": 3, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 552500000},
+      {"hashString": "0000000000000000000000000000000000000003", "name": "archlinux-2024.iso", "percentDone": 1, "status": 6, "eta": -1, "rateDownload": 0, "rateUpload": 4096, "error": 0, "errorString": "", "leftUntilDone": 0},
+      {"hashString": "0000000000000000000000000000000000000004", "name": "fedora-workstation.iso", "percentDone": 0.77, "status": 0, "eta": -1, "rateDownload": 0, "rateUpload": -1, "error": 0, "errorString": "", "leftUntilDone": 460000000},
+      {"hashString": "0000000000000000000000000000000000000005", "name": "gentoo-stage3.tar.xz", "percentDone": 0.02, "status": 1, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 245000000},
+      {"hashString": "0000000000000000000000000000000000000006", "name": "broken-download.iso", "percentDone": 0.5, "status": 0, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 3, "errorString": "No data found! Ensure your drives are connected or use \"Set Location\".", "leftUntilDone": 50000000},
+      {"hashString": "0000000000000000000000000000000000000007", "name": "tracker-warning.iso", "percentDone": 0.6, "status": 4, "eta": -2, "rateDownload": 0, "rateUpload": 0, "error": 1, "errorString": "Tracker gave a warning: slow down", "leftUntilDone": 40000000},
+      {"hashString": "0000000000000000000000000000000000000008", "name": "tracker-error.iso", "percentDone": 0.3, "status": 3, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 2, "errorString": "Tracker gave an error: unregistered torrent", "leftUntilDone": 70000000},
+      {"hashString": "0000000000000000000000000000000000000009", "name": "slackware-install.iso", "percentDone": 0.9, "status": 4, "eta": 60, "rateDownload": 102400, "rateUpload": 512, "error": 0, "errorString": "", "leftUntilDone": 300000000},
+      {"hashString": "000000000000000000000000000000000000000a", "name": "checking-files.iso", "percentDone": 0.1, "status": 2, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 90000000},
+      {"hashString": "000000000000000000000000000000000000000b", "name": "finished-and-stopped.iso", "percentDone": 1, "status": 0, "eta": -1, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 0},
+      {"hashString": "000000000000000000000000000000000000000c", "name": "future-state.iso", "percentDone": 0.5, "status": 9, "eta": 100, "rateDownload": 0, "rateUpload": 0, "error": 0, "errorString": "", "leftUntilDone": 50}
     ]
   },
   "result": "success"

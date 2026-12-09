@@ -371,7 +371,17 @@
 						<ForecastView {forecast} />
 					{:else if progress}
 						<div class="scroll">
-							<ProgressView items={progress} {now} cardId={card.id} manifest={entry?.manifest} />
+							<ProgressView
+								items={progress}
+								{now}
+								cardId={card.id}
+								manifest={entry?.manifest}
+								{actions}
+								{busy}
+								{rowError}
+								disabled={busy !== null || coolingDown}
+								onAction={act}
+							/>
 						</div>
 					{:else if posters}
 						<div class="scroll">
