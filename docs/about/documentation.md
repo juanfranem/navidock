@@ -24,6 +24,25 @@ How the documentation is written, illustrated and checked, for contributors and 
 - A new page goes into the `nav` of `zensical.toml`; a new user page also into `docs/user/README.md`; a new ADR into `docs/adr/README.md`.
 - Headings are unique within a page, because links point at them.
 
+## Integration pages
+Each built-in integration has a page `docs/user/integrations/<id>.md` that opens the same way (checked by `TestIntegrationPages`), then has the `##` sections Cards, Connect, Key permissions, Options, Refresh and What guests see:
+
+````markdown
+# Sonarr
+
+**Category:** [Media management (\*arr)](../integrations.md#media-management-arr)
+
+What it shows, in one paragraph. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+
+## Cards
+...
+## Connect
+
+Add a "Sonarr server" in **Connections** with … See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
+````
+
+The category is the integration's `Category` in its manifest, with the title and anchor of its section in `docs/user/integrations.md`. A page whose integration needs no connection says "No connection needed" in Connect and does not link Before you connect. Put in Connect only what is specific to the service; the address, least-rights key, **Connections** and **Test** advice lives once in Before you connect.
+
 ## Screenshots, GIFs and the tour video
 Every file in `docs/images/` is produced by a script that drives the real interface with invented data. Nothing is edited by hand, and a run fails if the page tries to reach anything but the local server.
 
