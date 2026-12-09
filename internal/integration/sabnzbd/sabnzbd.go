@@ -39,7 +39,7 @@ func (SABnzbd) Manifest() integration.Manifest {
 		"url":        "Server address",
 		"urlHelp":    "The address you open SABnzbd at, e.g. http://192.168.1.10:8080, including the sub-path if it sits behind a reverse proxy (e.g. https://example.com/sabnzbd).",
 		"key":        "API key",
-		"keyHelp":    "The full API key, not the NZB key: SABnzbd, Config, General, Security. NaviDock only reads.",
+		"keyHelp":    "The full API key, not the NZB key: SABnzbd, Config, General, Security. NaviDock reads; it only pauses or resumes downloads if you turn on Allow actions for this connection.",
 		"queue":      "SABnzbd: queue",
 		"queueHelp":  "Shows the downloads in the queue with their progress, state and time left; the stat is the current download speed.",
 	} {
@@ -51,7 +51,7 @@ func (SABnzbd) Manifest() integration.Manifest {
 		"url":        "Dirección del servidor",
 		"urlHelp":    "La dirección con la que abres SABnzbd, p. ej. http://192.168.1.10:8080, con su subruta si está detrás de un proxy inverso (p. ej. https://example.com/sabnzbd).",
 		"key":        "Clave API",
-		"keyHelp":    "La clave API completa, no la clave NZB: SABnzbd, Config, General, Security. NaviDock solo lee.",
+		"keyHelp":    "La clave API completa, no la clave NZB: SABnzbd, Config, General, Security. NaviDock lee; solo pausa o reanuda descargas si activas Permitir acciones en esta conexión.",
 		"queue":      "SABnzbd: cola",
 		"queueHelp":  "Muestra las descargas de la cola con su progreso, estado y tiempo restante; la estadística es la velocidad de descarga actual.",
 	} {

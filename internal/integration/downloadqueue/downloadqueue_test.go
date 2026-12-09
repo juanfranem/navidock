@@ -378,6 +378,10 @@ func TestMergesTheThreeClients(t *testing.T) {
 			t.Errorf("row %d = %+v, want %v", i, got[i], w)
 		}
 	}
+	// The merged card has no actions (M17b): its rows carry no client id.
+	if strings.Contains(string(res.Value.Data), `"id"`) {
+		t.Errorf("merged rows carry an id: %s", res.Value.Data)
+	}
 	// 5 MiB/s + 100 KiB/s from each torrent client and 5 MiB/s from SABnzbd.
 	if s := res.Value.Stat; s == nil || s.Value != "15.2" || s.Unit != "MiB/s" || s.Label != "↑ 7.5 KiB/s" {
 		t.Fatalf("stat %+v", s)
