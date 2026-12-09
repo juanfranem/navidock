@@ -1,15 +1,8 @@
 import type { ClockOptions } from '#lib/config/types.js';
 
-/** Whether this browser knows an IANA time zone name. */
-export function isTimeZone(zone: string): boolean {
-	if (zone === '') return false;
-	try {
-		new Intl.DateTimeFormat('en', { timeZone: zone });
-		return true;
-	} catch {
-		return false;
-	}
-}
+import { isTimeZone } from '#lib/config/time.js';
+
+export { isTimeZone };
 
 export interface ClockFace {
 	time: string;

@@ -1,7 +1,7 @@
 // Client-side mirror of internal/config/validate.go (ADR 0004), used to give
 // inline form errors before saving. The server stays the authority; the
 // shared table in testdata/cases.json keeps both sides in sync.
-import { targetInstant } from '#lib/components/cards/countdown.js';
+import { targetInstant } from './time.js';
 import { SEARCH_ENGINES, SEARCH_SLOT } from './searchEngines.js';
 import type {
 	BookmarksOptions,

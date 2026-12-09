@@ -1,8 +1,9 @@
 <script lang="ts">
 	import type { CountdownOptions } from '#lib/config/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
-	import { isTimeZone, startTicking } from './clock.js';
-	import { formatRemaining, remainingParts, targetInstant } from './countdown.js';
+	import { isTimeZone, targetInstant } from '#lib/config/time.js';
+	import { startTicking } from './clock.js';
+	import { formatRemaining, remainingParts } from './countdown.js';
 
 	let { options }: { options: CountdownOptions } = $props();
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatRemaining, remainingParts, targetInstant } from './countdown.js';
+import { targetInstant } from '#lib/config/time.js';
+import { formatRemaining, remainingParts } from './countdown.js';
 
 describe('targetInstant', () => {
 	it.each([
@@ -10,7 +11,13 @@ describe('targetInstant', () => {
 		['2027-07-15T12:00', 'Asia/Tokyo', Date.UTC(2027, 6, 15, 3, 0)],
 		['2027-07-15T12:00', 'America/New_York', Date.UTC(2027, 6, 15, 16, 0)],
 		// The day Madrid's clocks go forward (2027-03-28 02:00 -> 03:00): 02:30 does not exist.
-		['2027-03-28T02:30', 'Europe/Madrid', Date.UTC(2027, 2, 28, 1, 30)]
+		['2027-03-28T02:30', 'Europe/Madrid', Date.UTC(2027, 2, 28, 1, 30)],
+		// New York: 02:30 on 2027-03-14 is skipped (EST to EDT): the offset from before, EST.
+		['2027-03-14T02:30', 'America/New_York', Date.UTC(2027, 2, 14, 7, 30)],
+		// Repeated times take the earlier instant (the first pass, summer time).
+		['2027-11-07T01:30', 'America/New_York', Date.UTC(2027, 10, 7, 5, 30)],
+		['2027-10-31T02:30', 'Europe/Madrid', Date.UTC(2027, 9, 31, 0, 30)],
+		['2027-11-07T01:30', 'Asia/Tokyo', Date.UTC(2027, 10, 6, 16, 30)]
 	])('%s in %s', (target, zone, want) => {
 		expect(targetInstant(target, zone)).toBe(want);
 	});
