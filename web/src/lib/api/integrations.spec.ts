@@ -199,7 +199,7 @@ describe('getCatalog', () => {
 				]
 			})
 		);
-		expect(got![0].connection).toEqual(connection);
+		expect(got![0].connection).toEqual({ ...connection, actionSwitch: false });
 		expect(got![0].cards.map((c) => c.type)).toEqual(['demo.linked']);
 		expect(got![1].connection).toBeUndefined();
 		expect(got![1].cards.map((c) => c.type)).toEqual(['demo.news']);
@@ -382,5 +382,36 @@ describe('connection secrets (shared with Go: testdata/secret-cases.json)', () =
 			name: ''
 		});
 		expect(got?.[0].connection?.urlField).toBeUndefined();
+	});
+});
+
+describe('connection actionSwitch (ADR 0073)', () => {
+	const m = (actionSwitch: unknown) => ({
+		id: 'demo',
+		version: '1',
+		contract: 1,
+		cards: [card],
+		i18n: {},
+		connection: {
+			labelKey: 'c',
+			fields: [],
+			origin: 'https://a.example',
+			insecureTls: false,
+			testable: false,
+			actionSwitch
+		}
+	});
+
+	it('is true only for the literal true', async () => {
+		for (const [v, want] of [
+			[true, true],
+			[false, false],
+			['true', false],
+			[1, false],
+			[undefined, false]
+		] as const) {
+			const got = await getCatalog(json({ contract: 1, integrations: [m(v)] }));
+			expect(got?.[0].connection?.actionSwitch, String(v)).toBe(want);
+		}
 	});
 });
