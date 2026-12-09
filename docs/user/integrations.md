@@ -26,6 +26,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms`, `unraid.system`, `unraid.load`, `unraid.ups`; `unraid.shares` and `unraid.notifications` need sign-in | Unraid server | see states, no buttons; not shares or notifications |
 | [Proxmox VE](integrations/proxmox.md) | `proxmox.nodes`, `proxmox.guests` | Proxmox VE server | see the guests, nodes need sign-in |
 | [Portainer](integrations/portainer.md) | `portainer.environments`, `portainer.containers` | Portainer server | see them |
+| [Docker](integrations/docker.md) | `docker.containers` | Docker socket proxy you run, no key | see it |
 | [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
 | [Nextcloud](integrations/nextcloud.md) | `nextcloud.stats`, `nextcloud.system` | Nextcloud server | must sign in |
 | [Speedtest Tracker](integrations/speedtest.md) | `speedtest.latest`, `speedtest.history` | Speedtest Tracker server | see them |
@@ -133,6 +134,10 @@ The `proxmox.nodes` and `proxmox.guests` cards, with a "Proxmox VE server" conne
 ## Portainer
 
 The `portainer.environments` and `portainer.containers` cards, with a "Portainer server" connection: see [Portainer](integrations/portainer.md).
+
+## Docker
+
+The `docker.containers` card, with a "Docker socket proxy" connection (an address, no key): see [Docker](integrations/docker.md).
 
 ## YouTube
 

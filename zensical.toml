@@ -48,6 +48,7 @@ nav = [
       { "Unraid" = "user/integrations/unraid.md" },
       { "Proxmox VE" = "user/integrations/proxmox.md" },
       { "Portainer" = "user/integrations/portainer.md" },
+      { "Docker" = "user/integrations/docker.md" },
       { "YouTube" = "user/integrations/youtube.md" },
       { "Nextcloud" = "user/integrations/nextcloud.md" },
       { "Speedtest Tracker" = "user/integrations/speedtest.md" },

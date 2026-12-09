@@ -6,6 +6,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
+	"github.com/juanfranem/navidock/internal/integration/docker"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/immich"
@@ -46,5 +47,6 @@ func All() []integration.Integration {
 		plex.New(),
 		transmission.New(), sabnzbd.New(),
 		pihole.New(),
+		docker.New(),
 	}
 }

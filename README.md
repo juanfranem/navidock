@@ -84,6 +84,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Immich](docs/user/integrations/immich.md), [Paperless-ngx](docs/user/integrations/paperless.md) | library and disk; library and recent documents |
 | [Proxmox VE](docs/user/integrations/proxmox.md), [Portainer](docs/user/integrations/portainer.md) | nodes, virtual machines and containers; Docker environments and containers |
 | [Unraid](docs/user/integrations/unraid.md) | array, Docker containers and VMs (with start and stop), system, shares, UPS, notifications |
+| [Docker](docs/user/integrations/docker.md) | containers of a host, through a socket proxy you run |
 | [Frigate](docs/user/integrations/frigate.md) | events, camera with a live view |
 | [News](docs/user/integrations/news.md), [YouTube](docs/user/integrations/youtube.md) | RSS and Atom feeds, a channel's latest videos |
 | [Nextcloud](docs/user/integrations/nextcloud.md) | usage, system load |

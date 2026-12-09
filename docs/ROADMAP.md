@@ -94,7 +94,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M14d | Media: Plex 🔒 | M12a, M13a1 | done |
 | M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | done |
 | M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | todo |
-| M14f | Server: Docker through a socket proxy 🔒 | M14e1 | todo |
+| M14f | Server: Docker through a socket proxy 🔒 | M14e1 | done |
 | M14g1 | Apps: Immich & Paperless-ngx | M12d | done |
 | M14g2 | Apps: Nextcloud & Speedtest Tracker | M12d | done |
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |
