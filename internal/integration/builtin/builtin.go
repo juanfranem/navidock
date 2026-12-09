@@ -22,6 +22,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/lidarr"
 	"github.com/juanfranem/navidock/internal/integration/news"
 	"github.com/juanfranem/navidock/internal/integration/nextcloud"
+	"github.com/juanfranem/navidock/internal/integration/nowplayingcard"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
 	"github.com/juanfranem/navidock/internal/integration/pihole"
@@ -61,5 +62,6 @@ func All() []integration.Integration {
 		adguard.New(), dnssummary.New(),
 		uptimekuma.New(), glances.New(),
 		calendar.New(), agenda.New(),
+		nowplayingcard.New(),
 	}
 }
