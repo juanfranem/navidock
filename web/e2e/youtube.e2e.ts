@@ -99,8 +99,8 @@ test('a YouTube card saved on the real server shows the videos', async ({ page, 
 	await expect(list).toContainText('Fictional Workshop');
 });
 
-test('a handle is refused with a translated error', async ({ page, request }) => {
-	await addCard(page, '@someone');
+test('a legacy /c/ address is refused with a translated error', async ({ page, request }) => {
+	await addCard(page, 'https://www.youtube.com/c/someone');
 	await expect(page.getByTestId('save-problems')).toContainText('invalid format');
 	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
 	const saved = (await (await request.get('/api/config')).json()) as {
