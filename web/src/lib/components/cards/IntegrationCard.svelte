@@ -21,6 +21,7 @@
 		readForecast,
 		readImage,
 		readList,
+		readPosters,
 		readProgress,
 		type ListItem
 	} from '#lib/integrations/views.js';
@@ -49,6 +50,7 @@
 	import GaugeView from './GaugeView.svelte';
 	import ImageView from './ImageView.svelte';
 	import ListView from './ListView.svelte';
+	import PostersView from './PostersView.svelte';
 	import ProgressView from './ProgressView.svelte';
 	import StatView from './StatView.svelte';
 	import StatusView from './StatusView.svelte';
@@ -82,6 +84,9 @@
 	const statusRow = $derived(status ? (status.summary ?? status.items[0]) : undefined);
 	const progress = $derived(
 		entry?.spec.view === 'progress' && value ? readProgress(value.data) : null
+	);
+	const posters = $derived(
+		entry?.spec.view === 'posters' && value ? readPosters(value.data) : null
 	);
 	const counts = $derived(
 		entry?.spec.view === 'counts' && value
@@ -123,6 +128,7 @@
 		list !== null ||
 			forecast !== null ||
 			progress !== null ||
+			posters !== null ||
 			status !== null ||
 			counts !== null ||
 			gauge !== null ||
@@ -227,6 +233,7 @@
 			(forecast !== null && forecast.days.length === 0) ||
 			(status !== null && !status.summary && status.items.length === 0) ||
 			(progress !== null && progress.length === 0) ||
+			(posters !== null && posters.length === 0) ||
 			(counts !== null && counts.items.length === 0) ||
 			(gauge !== null && gauge.items.length === 0) ||
 			(chart !== null && chart.series.length === 0)
@@ -273,6 +280,8 @@
 							<span class="row-text">
 								{p.title}{#if p.progress !== undefined}&nbsp;· {percent(p.progress, $locale)}{/if}
 							</span>
+						{:else if posters?.[0]}
+							<span class="row-text">{posters[0].title}</span>
 						{:else if counts?.items[0]}
 							{@const c = counts.items[0]}
 							{@const name = countName(c)}
@@ -339,7 +348,16 @@
 					{:else if forecast}
 						<ForecastView {forecast} />
 					{:else if progress}
-						<div class="scroll"><ProgressView items={progress} {now} /></div>
+						<div class="scroll"><ProgressView items={progress} {now} cardId={card.id} /></div>
+					{:else if posters}
+						<div class="scroll">
+							<PostersView
+								items={posters}
+								{now}
+								cardId={card.id}
+								version={result?.fetchedAt ?? ''}
+							/>
+						</div>
 					{:else if counts}
 						<CountsView items={counts.items} labelOf={countName} {title} />
 					{:else if gauge}

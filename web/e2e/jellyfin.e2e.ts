@@ -86,7 +86,7 @@ test('a Jellyfin connection and a recently added card', async ({ page, request }
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	await page
 		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Jellyfin: recently added' })
+		.getByRole('button', { name: 'Jellyfin: recently added', exact: true })
 		.click();
 	const card = page.getByRole('dialog', { name: 'New card: Jellyfin: recently added' });
 	await expect(card.getByLabel('Jellyfin server')).toHaveValue(/.+/);

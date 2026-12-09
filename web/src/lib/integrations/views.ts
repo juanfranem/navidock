@@ -279,6 +279,22 @@ export function readPosters(data: unknown): PosterItem[] | null {
 	return out;
 }
 
+/**
+ * Keys for the tiles of a posters grid (ADR 0064): a tile with a cover is
+ * keyed by its target, so a refetch that reorders items does not reload the
+ * covers that stay; the others by title. Repeats (episodes of one series share
+ * a cover) get an occurrence number, so keys are unique.
+ */
+export function posterKeys(items: PosterItem[]): string[] {
+	const seen = new Map<string, number>();
+	return items.map((item) => {
+		const base = cardImageTarget(item.image) ?? `title:${item.title}`;
+		const n = seen.get(base) ?? 0;
+		seen.set(base, n + 1);
+		return `${base}#${n}`;
+	});
+}
+
 /** "42%" (en) or "42 %" (es) for an integer percentage, in `locale`. */
 export function percent(p: number, locale: string): string {
 	return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(

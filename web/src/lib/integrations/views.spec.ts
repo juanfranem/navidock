@@ -22,6 +22,7 @@ import {
 	pluginId,
 	readForecast,
 	readList,
+	posterKeys,
 	readPosters,
 	readProgress,
 	cardImageTarget,
@@ -243,6 +244,23 @@ describe('readPosters (shared cases)', () => {
 	it('keeps at most 24 items', () => {
 		const items = Array.from({ length: 30 }, (_, i) => ({ title: `T${i}` }));
 		expect(readPosters({ items })).toHaveLength(24);
+	});
+
+	it('keys tiles by cover, then by title, with unique keys', () => {
+		const items = [
+			{ title: 'Harbor Lights', image: 'card-image:aa' },
+			{ title: 'Dune', image: 'card-image:bb' },
+			{ title: 'Harbor Lights', image: 'card-image:aa' },
+			{ title: 'Note' },
+			{ title: 'Note' }
+		];
+		const keys = posterKeys(items);
+		expect(new Set(keys).size).toBe(items.length);
+		// A reorder keeps the key of every cover.
+		const reordered = posterKeys([items[1], items[0], items[2]]);
+		expect(reordered[0]).toBe(keys[1]);
+		expect(reordered[1]).toBe(keys[0]);
+		expect(reordered[2]).toBe(keys[2]);
 	});
 
 	it('reads the target of a card image reference only', () => {
