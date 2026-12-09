@@ -660,7 +660,7 @@ func TestBasicNothingLeaks(t *testing.T) {
 	info := r.fr.TestConnection(t.Context(), r.tester(), r.conn, &r.spec, r.typed(basicPassword))
 	var out strings.Builder
 	for _, v := range []any{res, info, r.fr.peek(r.card(2))} {
-		out.WriteString(fmt.Sprint(v))
+		fmt.Fprint(&out, v)
 		raw, _ := json.Marshal(v)
 		out.Write(raw)
 	}

@@ -18,9 +18,11 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/prowlarr"
 	"github.com/juanfranem/navidock/internal/integration/qbittorrent"
 	"github.com/juanfranem/navidock/internal/integration/radarr"
+	"github.com/juanfranem/navidock/internal/integration/sabnzbd"
 	"github.com/juanfranem/navidock/internal/integration/seerr"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
 	"github.com/juanfranem/navidock/internal/integration/speedtest"
+	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/youtube"
 )
@@ -33,6 +35,6 @@ func All() []integration.Integration {
 		radarr.New(), lidarr.New(),
 		prowlarr.New(), bazarr.New(),
 		frigate.New(), immich.New(), paperless.New(), nextcloud.New(), speedtest.New(), qbittorrent.New(),
-		arrupcoming.New(), seerr.New(),
+		arrupcoming.New(), transmission.New(), sabnzbd.New(), seerr.New(),
 	}
 }

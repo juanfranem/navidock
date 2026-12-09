@@ -6,7 +6,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
@@ -212,6 +212,29 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `connection` | The qBittorrent server | required |
 | `show` | Downloads in progress, or all torrents | downloading |
+| `limit` | How many items to show | 10 |
+
+## `transmission.torrents`
+
+![The Transmission card: three torrents with a progress bar, their speed and when they finish](../images/cards/transmission.torrents.png)
+
+**Transmission: torrents.** The unfinished downloads (downloading first, then error, warning, queued, paused, done; the most complete first within each), with progress, state and the total download speed. Setup: [Transmission](integrations/transmission.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Transmission server | required |
+| `show` | Downloads in progress, or all torrents | downloading |
+| `limit` | How many items to show | 10 |
+
+## `sabnzbd.queue`
+
+![The SABnzbd queue card: three downloads with a progress bar and when they finish](../images/cards/sabnzbd.queue.png)
+
+**SABnzbd: queue.** The downloads in SABnzbd's queue, in its own order, with progress, state, when each ends and the total download speed. Setup: [SABnzbd](integrations/sabnzbd.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The SABnzbd server | required |
 | `limit` | How many items to show | 10 |
 
 ## `sonarr.queue`

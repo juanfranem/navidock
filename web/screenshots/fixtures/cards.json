@@ -1378,5 +1378,57 @@
 				}
 			}
 		}
+	},
+	"transmission.torrents": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "debian-12.5.0-amd64-netinst.iso",
+							"subtitle": "4.2 MiB/s",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "ubuntu-24.04-desktop-amd64.iso",
+							"subtitle": "0.8 MiB/s",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+1h"
+						},
+						{ "title": "fedora-40-workstation-x86.iso", "state": "paused", "progress": 30 }
+					]
+				}
+			}
+		}
+	},
+	"sabnzbd.queue": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Example.Show.S01E01.1080p",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "Another.Release.2160p",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+1h"
+						},
+						{ "title": "Waiting.Release.720p", "state": "queued", "progress": 0 }
+					]
+				}
+			}
+		}
 	}
 }
