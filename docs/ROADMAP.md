@@ -82,7 +82,8 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M13c | AEMET: municipality search, hourly forecast & warnings | M4f | done |
 | M13d1 | News thumbnails 🔒 | M7e | todo |
 | M13d2 | YouTube @handles & Frigate stats | M7e, M6c | todo |
-| M14a | Downloads: qBittorrent, Transmission & SABnzbd 🔒 | M5d | todo |
+| M14a1 | Downloads: host sign-in with a session & qBittorrent 🔒 | M5d | done |
+| M14a2 | Downloads: Basic sign-in, Transmission & SABnzbd 🔒 | M14a1 | todo |
 | M14b | Network: Pi-hole & AdGuard Home 🔒 | M12d | todo |
 | M14c | Media: Jellyseerr/Overseerr & Tautulli | M12a | todo |
 | M14d | Media: Plex 🔒 | M12a | todo |
@@ -222,7 +223,7 @@ Today the only card without an integration is the link card.
 
 ## M14 — New integrations 🏛
 Each one follows the `new-integration` skill: user-URL connection with a host-injected key (ADR 0019), fixtures from the official API docs, read-only unless said. 🔒 marks a way of signing in the host does not have yet (login with user and password, session cookie, token pairs) or a wider reach.
-- **M14a — Downloads 🔒**: qBittorrent, Transmission, SABnzbd (`progress` queue + `stat` speed).
+- **M14a — Downloads 🔒** ([spec](specs/m14a-downloads.md), ADR 0062), split in two: M14a1 session sign-in and qBittorrent (done), M14a2 Basic sign-in, Transmission and SABnzbd: qBittorrent, Transmission, SABnzbd (`progress` queue + `stat` speed).
 - **M14b — Network 🔒**: Pi-hole, AdGuard Home (queries, blocked %, `chart`); no enable/disable action at first.
 - **M14c — Jellyseerr/Overseerr & Tautulli**: pending requests, activity and history.
 - **M14d — Plex 🔒**: latest, now playing, libraries; a Plex token reaches the whole account.
