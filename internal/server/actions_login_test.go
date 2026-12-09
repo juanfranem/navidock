@@ -4,10 +4,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/secrets"
 )
@@ -119,5 +123,35 @@ func TestEnableLoginFailsWhenSwitchesCannotBeCleared(t *testing.T) {
 	st := send(t, e.h, authReq{method: http.MethodGet, path: "/api/auth/settings"})
 	if !strings.Contains(st.Body.String(), `"enabled":false`) {
 		t.Errorf("login is on: %s", st.Body.String())
+	}
+}
+
+// Enable can fail after it saved "login on" (the session write fails): the
+// switches must then stay off, not be restored with login on.
+func TestEnableFailingAfterCommitKeepsSwitchesOff(t *testing.T) {
+	logs := captureLog(t)
+	dir := t.TempDir()
+	svc, err := auth.Load(dir, auth.Options{Sleep: func(time.Duration) {}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A directory where the sessions file goes makes the session write fail.
+	_ = os.Remove(filepath.Join(dir, "sessions.json"))
+	if err := os.Mkdir(filepath.Join(dir, "sessions.json"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	e := newOptInEnv(t, "", Options{Auth: svc}, true)
+	res := send(t, e.h, authReq{method: http.MethodPut, path: "/api/auth/settings", body: enableBody})
+	if res.Code == http.StatusOK {
+		t.Fatal("the enable should fail")
+	}
+	if !svc.Settings().Enabled {
+		t.Fatal("test setup: login should be on after the failed session write")
+	}
+	if body, _ := e.store.Get(); strings.Contains(string(body), `"allowActions": true`) {
+		t.Error("switches were restored with login on")
+	}
+	if n := len(logLines(logs, "connection actions")); n != 1 {
+		t.Errorf("want 1 audit line for the cleared switch, got %d", n)
 	}
 }

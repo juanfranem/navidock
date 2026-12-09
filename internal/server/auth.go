@@ -309,7 +309,11 @@ func (a authHandlers) settings(w http.ResponseWriter, r *http.Request) {
 		ip := a.proxies.clientIP(r)
 		token, err := a.svc.Enable(ip, body.Admin.Username, body.Admin.Password, body.GuestView)
 		if err != nil {
-			if rerr := restore(); rerr != nil {
+			if a.svc.Settings().Enabled {
+				// Enable saved "login on" before it failed (the session write):
+				// login is on, so the old switches must stay off.
+				logClearedSwitches(cleared, "-", "none", ip)
+			} else if rerr := restore(); rerr != nil {
 				slog.Error("restoring action switches after a failed login enable: the switches stay off", "err", rerr)
 			}
 			writeAuthError(w, err, "invalid_settings", "admin.")

@@ -9,101 +9,101 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <div class="grid cards" markdown>
 
--   **[Jellyfin](integrations/jellyfin.md)**
+- **[Jellyfin](integrations/jellyfin.md)**
 
-    ---
+  ***
 
-    What is new, what is playing and how big your libraries are on your Jellyfin server.
+  What is new, what is playing and how big your libraries are on your Jellyfin server.
 
-    ![The jellyfin.latest card](../images/cards/jellyfin.latest.png)
+  ![The jellyfin.latest card](../images/cards/jellyfin.latest.png)
 
-    `jellyfin.latest` · `jellyfin.latest-posters` · `jellyfin.now-playing` · `jellyfin.libraries`
+  `jellyfin.latest` · `jellyfin.latest-posters` · `jellyfin.now-playing` · `jellyfin.libraries`
 
-    Guests: see them
+  Guests: see them
 
--   **[Emby](integrations/emby.md)**
+- **[Emby](integrations/emby.md)**
 
-    ---
+  ***
 
-    What is new, what is playing and how big your libraries are on your Emby server.
+  What is new, what is playing and how big your libraries are on your Emby server.
 
-    ![The emby.latest card](../images/cards/emby.latest.png)
+  ![The emby.latest card](../images/cards/emby.latest.png)
 
-    `emby.latest` · `emby.now-playing` · `emby.libraries`
+  `emby.latest` · `emby.now-playing` · `emby.libraries`
 
-    Guests: see them
+  Guests: see them
 
--   **[Audiobookshelf](integrations/audiobookshelf.md)**
+- **[Audiobookshelf](integrations/audiobookshelf.md)**
 
-    ---
+  ***
 
-    What was added lately, how big your libraries are and what you are listening to on your Audiobookshelf server.
+  What was added lately, how big your libraries are and what you are listening to on your Audiobookshelf server.
 
-    ![The audiobookshelf.latest card](../images/cards/audiobookshelf.latest.png)
+  ![The audiobookshelf.latest card](../images/cards/audiobookshelf.latest.png)
 
-    `audiobookshelf.latest` · `audiobookshelf.libraries` · `audiobookshelf.in-progress`
+  `audiobookshelf.latest` · `audiobookshelf.libraries` · `audiobookshelf.in-progress`
 
-    Guests: see recently added and libraries; must sign in for listening
+  Guests: see recently added and libraries; must sign in for listening
 
--   **[Tdarr](integrations/tdarr.md)**
+- **[Tdarr](integrations/tdarr.md)**
 
-    ---
+  ***
 
-    How long your transcode queue is and how much disk space transcoding has saved.
+  How long your transcode queue is and how much disk space transcoding has saved.
 
-    ![The tdarr.queue card](../images/cards/tdarr.queue.png)
+  ![The tdarr.queue card](../images/cards/tdarr.queue.png)
 
-    `tdarr.queue` · `tdarr.savings`
+  `tdarr.queue` · `tdarr.savings`
 
-    Guests: see them
+  Guests: see them
 
--   **[Plex](integrations/plex.md)**
+- **[Plex](integrations/plex.md)**
 
-    ---
+  ***
 
-    What is playing, what was added lately and how big your libraries are on your own Plex Media Server.
+  What is playing, what was added lately and how big your libraries are on your own Plex Media Server.
 
-    ![The plex.now-playing card](../images/cards/plex.now-playing.png)
+  ![The plex.now-playing card](../images/cards/plex.now-playing.png)
 
-    `plex.now-playing` · `plex.latest` · `plex.libraries`
+  `plex.now-playing` · `plex.latest` · `plex.libraries`
 
-    Guests: see recently added and libraries; must sign in for now playing
+  Guests: see recently added and libraries; must sign in for now playing
 
--   **[Now playing (Jellyfin, Plex, Emby)](integrations/nowplaying.md)**
+- **[Now playing (Jellyfin, Plex, Emby)](integrations/nowplaying.md)**
 
-    ---
+  ***
 
-    What your Jellyfin, Plex and Emby servers are playing right now, in one list that names the server of each stream.
+  What your Jellyfin, Plex and Emby servers are playing right now, in one list that names the server of each stream.
 
-    ![The nowplaying.sessions card](../images/cards/nowplaying.sessions.png)
+  ![The nowplaying.sessions card](../images/cards/nowplaying.sessions.png)
 
-    `nowplaying.sessions`
+  `nowplaying.sessions`
 
-    Guests: must sign in
+  Guests: must sign in
 
--   **[Tautulli](integrations/tautulli.md)**
+- **[Tautulli](integrations/tautulli.md)**
 
-    ---
+  ***
 
-    What your Plex server is playing now, what was watched last and what was added recently, read through Tautulli.
+  What your Plex server is playing now, what was watched last and what was added recently, read through Tautulli.
 
-    ![The tautulli.activity card](../images/cards/tautulli.activity.png)
+  ![The tautulli.activity card](../images/cards/tautulli.activity.png)
 
-    `tautulli.activity` · `tautulli.history` · `tautulli.recently-added`
+  `tautulli.activity` · `tautulli.history` · `tautulli.recently-added`
 
-    Guests: must sign in
+  Guests: must sign in
 
--   **[Seerr (Jellyseerr, Overseerr)](integrations/seerr.md)**
+- **[Seerr (Jellyseerr, Overseerr)](integrations/seerr.md)**
 
-    ---
+  ***
 
-    How many media requests wait for approval in Seerr, Jellyseerr or Overseerr, and which titles were requested last.
+  How many media requests wait for approval in Seerr, Jellyseerr or Overseerr, and which titles were requested last.
 
-    ![The seerr.requests card](../images/cards/seerr.requests.png)
+  ![The seerr.requests card](../images/cards/seerr.requests.png)
 
-    `seerr.requests` · `seerr.recent`
+  `seerr.requests` · `seerr.recent`
 
-    Guests: must sign in
+  Guests: must sign in
 
 </div>
 
@@ -111,89 +111,89 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <div class="grid cards" markdown>
 
--   **[Sonarr](integrations/sonarr.md)**
+- **[Sonarr](integrations/sonarr.md)**
 
-    ---
+  ***
 
-    The download queue, the upcoming episodes, what is wanted, the disk space and the health of your Sonarr.
+  The download queue, the upcoming episodes, what is wanted, the disk space and the health of your Sonarr.
 
-    ![The sonarr.queue card](../images/cards/sonarr.queue.png)
+  ![The sonarr.queue card](../images/cards/sonarr.queue.png)
 
-    `sonarr.queue` · `sonarr.calendar` · `sonarr.health` · `sonarr.wanted` · `sonarr.disk`
+  `sonarr.queue` · `sonarr.calendar` · `sonarr.health` · `sonarr.wanted` · `sonarr.disk`
 
-    Guests: see them
+  Guests: see them
 
--   **[Radarr](integrations/radarr.md)**
+- **[Radarr](integrations/radarr.md)**
 
-    ---
+  ***
 
-    The download queue, the upcoming movies, what is wanted, the disk space and the health of your Radarr.
+  The download queue, the upcoming movies, what is wanted, the disk space and the health of your Radarr.
 
-    ![The radarr.queue card](../images/cards/radarr.queue.png)
+  ![The radarr.queue card](../images/cards/radarr.queue.png)
 
-    `radarr.queue` · `radarr.calendar` · `radarr.health` · `radarr.wanted` · `radarr.disk`
+  `radarr.queue` · `radarr.calendar` · `radarr.health` · `radarr.wanted` · `radarr.disk`
 
-    Guests: see them
+  Guests: see them
 
--   **[Lidarr](integrations/lidarr.md)**
+- **[Lidarr](integrations/lidarr.md)**
 
-    ---
+  ***
 
-    The download queue, the upcoming albums, what is wanted, the disk space and the health of your Lidarr.
+  The download queue, the upcoming albums, what is wanted, the disk space and the health of your Lidarr.
 
-    ![The lidarr.queue card](../images/cards/lidarr.queue.png)
+  ![The lidarr.queue card](../images/cards/lidarr.queue.png)
 
-    `lidarr.queue` · `lidarr.calendar` · `lidarr.health` · `lidarr.wanted` · `lidarr.disk`
+  `lidarr.queue` · `lidarr.calendar` · `lidarr.health` · `lidarr.wanted` · `lidarr.disk`
 
-    Guests: see them
+  Guests: see them
 
--   **[Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md)**
+- **[Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md)**
 
-    ---
+  ***
 
-    One list of what is coming from your Sonarr, Radarr and Lidarr.
+  One list of what is coming from your Sonarr, Radarr and Lidarr.
 
-    ![The arr.upcoming card](../images/cards/arr.upcoming.png)
+  ![The arr.upcoming card](../images/cards/arr.upcoming.png)
 
-    `arr.upcoming`
+  `arr.upcoming`
 
-    Guests: see it
+  Guests: see it
 
--   **[Prowlarr](integrations/prowlarr.md)**
+- **[Prowlarr](integrations/prowlarr.md)**
 
-    ---
+  ***
 
-    The health and the indexers of your Prowlarr.
+  The health and the indexers of your Prowlarr.
 
-    ![The prowlarr.health card](../images/cards/prowlarr.health.png)
+  ![The prowlarr.health card](../images/cards/prowlarr.health.png)
 
-    `prowlarr.health` · `prowlarr.indexers`
+  `prowlarr.health` · `prowlarr.indexers`
 
-    Guests: see them
+  Guests: see them
 
--   **[Jackett](integrations/jackett.md)**
+- **[Jackett](integrations/jackett.md)**
 
-    ---
+  ***
 
-    How many of your Jackett indexers work and which ones fail.
+  How many of your Jackett indexers work and which ones fail.
 
-    ![The jackett.summary card](../images/cards/jackett.summary.png)
+  ![The jackett.summary card](../images/cards/jackett.summary.png)
 
-    `jackett.summary` · `jackett.indexers`
+  `jackett.summary` · `jackett.indexers`
 
-    Guests: see the summary; must sign in for the indexer list
+  Guests: see the summary; must sign in for the indexer list
 
--   **[Bazarr](integrations/bazarr.md)**
+- **[Bazarr](integrations/bazarr.md)**
 
-    ---
+  ***
 
-    The health and the missing subtitles of your Bazarr.
+  The health and the missing subtitles of your Bazarr.
 
-    ![The bazarr.health card](../images/cards/bazarr.health.png)
+  ![The bazarr.health card](../images/cards/bazarr.health.png)
 
-    `bazarr.health` · `bazarr.wanted`
+  `bazarr.health` · `bazarr.wanted`
 
-    Guests: see them
+  Guests: see them
 
 </div>
 
@@ -201,53 +201,53 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <div class="grid cards" markdown>
 
--   **[qBittorrent](integrations/qbittorrent.md)**
+- **[qBittorrent](integrations/qbittorrent.md)**
 
-    ---
+  ***
 
-    The torrents you are downloading, with progress, speed and when they finish.
+  The torrents you are downloading, with progress, speed and when they finish.
 
-    ![The qbittorrent.torrents card](../images/cards/qbittorrent.torrents.png)
+  ![The qbittorrent.torrents card](../images/cards/qbittorrent.torrents.png)
 
-    `qbittorrent.torrents`
+  `qbittorrent.torrents`
 
-    Guests: must sign in
+  Guests: must sign in
 
--   **[Transmission](integrations/transmission.md)**
+- **[Transmission](integrations/transmission.md)**
 
-    ---
+  ***
 
-    The torrents you are downloading, with progress, speed and when they finish.
+  The torrents you are downloading, with progress, speed and when they finish.
 
-    ![The transmission.torrents card](../images/cards/transmission.torrents.png)
+  ![The transmission.torrents card](../images/cards/transmission.torrents.png)
 
-    `transmission.torrents`
+  `transmission.torrents`
 
-    Guests: must sign in
+  Guests: must sign in
 
--   **[SABnzbd](integrations/sabnzbd.md)**
+- **[SABnzbd](integrations/sabnzbd.md)**
 
-    ---
+  ***
 
-    The downloads in SABnzbd's queue, with progress and when they finish.
+  The downloads in SABnzbd's queue, with progress and when they finish.
 
-    ![The sabnzbd.queue card](../images/cards/sabnzbd.queue.png)
+  ![The sabnzbd.queue card](../images/cards/sabnzbd.queue.png)
 
-    `sabnzbd.queue`
+  `sabnzbd.queue`
 
-    Guests: must sign in
+  Guests: must sign in
 
--   **[Downloads (qBittorrent, Transmission, SABnzbd)](integrations/downloads.md)**
+- **[Downloads (qBittorrent, Transmission, SABnzbd)](integrations/downloads.md)**
 
-    ---
+  ***
 
-    Everything you are downloading from your clients, in one list.
+  Everything you are downloading from your clients, in one list.
 
-    ![The downloads.queue card](../images/cards/downloads.queue.png)
+  ![The downloads.queue card](../images/cards/downloads.queue.png)
 
-    `downloads.queue`
+  `downloads.queue`
 
-    Guests: must sign in
+  Guests: must sign in
 
 </div>
 
@@ -255,53 +255,53 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <div class="grid cards" markdown>
 
--   **[Pi-hole](integrations/pihole.md)**
+- **[Pi-hole](integrations/pihole.md)**
 
-    ---
+  ***
 
-    How your Pi-hole is doing: today's DNS queries and how many were blocked, whether blocking is on, and the last 24 hours as a chart.
+  How your Pi-hole is doing: today's DNS queries and how many were blocked, whether blocking is on, and the last 24 hours as a chart.
 
-    ![The pihole.summary card](../images/cards/pihole.summary.png)
+  ![The pihole.summary card](../images/cards/pihole.summary.png)
 
-    `pihole.summary` · `pihole.blocked` · `pihole.activity`
+  `pihole.summary` · `pihole.blocked` · `pihole.activity`
 
-    Guests: see them
+  Guests: see them
 
--   **[AdGuard Home](integrations/adguard.md)**
+- **[AdGuard Home](integrations/adguard.md)**
 
-    ---
+  ***
 
-    How many DNS queries AdGuard Home answered and blocked, whether its protection is on, and the queries over time.
+  How many DNS queries AdGuard Home answered and blocked, whether its protection is on, and the queries over time.
 
-    ![The adguard.summary card](../images/cards/adguard.summary.png)
+  ![The adguard.summary card](../images/cards/adguard.summary.png)
 
-    `adguard.summary` · `adguard.blocked` · `adguard.activity`
+  `adguard.summary` · `adguard.blocked` · `adguard.activity`
 
-    Guests: see them
+  Guests: see them
 
--   **[DNS (Pi-hole, AdGuard Home)](integrations/dns.md)**
+- **[DNS (Pi-hole, AdGuard Home)](integrations/dns.md)**
 
-    ---
+  ***
 
-    The queries and the share blocked of your Pi-hole and AdGuard Home added up, with one row per server.
+  The queries and the share blocked of your Pi-hole and AdGuard Home added up, with one row per server.
 
-    ![The dns.summary card](../images/cards/dns.summary.png)
+  ![The dns.summary card](../images/cards/dns.summary.png)
 
-    `dns.summary`
+  `dns.summary`
 
-    Guests: see it
+  Guests: see it
 
--   **[Speedtest Tracker](integrations/speedtest.md)**
+- **[Speedtest Tracker](integrations/speedtest.md)**
 
-    ---
+  ***
 
-    The speed of your internet line, from your own Speedtest Tracker server.
+  The speed of your internet line, from your own Speedtest Tracker server.
 
-    ![The speedtest.latest card](../images/cards/speedtest.latest.png)
+  ![The speedtest.latest card](../images/cards/speedtest.latest.png)
 
-    `speedtest.latest` · `speedtest.history`
+  `speedtest.latest` · `speedtest.history`
 
-    Guests: see them
+  Guests: see them
 
 </div>
 
@@ -309,53 +309,53 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <div class="grid cards" markdown>
 
--   **[Unraid](integrations/unraid.md)**
+- **[Unraid](integrations/unraid.md)**
 
-    ---
+  ***
 
-    The array, the Docker containers, the virtual machines, the CPU and memory, the shares, the UPS and the notifications of your Unraid server.
+  The array, the Docker containers, the virtual machines, the CPU and memory, the shares, the UPS and the notifications of your Unraid server.
 
-    ![The unraid.array card](../images/cards/unraid.array.png)
+  ![The unraid.array card](../images/cards/unraid.array.png)
 
-    `unraid.array` · `unraid.docker` · `unraid.vms` · `unraid.system` · `unraid.load` · `unraid.ups` · `unraid.shares` · `unraid.notifications`
+  `unraid.array` · `unraid.docker` · `unraid.vms` · `unraid.system` · `unraid.load` · `unraid.ups` · `unraid.shares` · `unraid.notifications`
 
-    Guests: see states, no buttons; not shares or notifications
+  Guests: see states, no buttons; not shares or notifications
 
--   **[Proxmox VE](integrations/proxmox.md)**
+- **[Proxmox VE](integrations/proxmox.md)**
 
-    ---
+  ***
 
-    The nodes, virtual machines and containers of your Proxmox VE server, with their state and memory in use.
+  The nodes, virtual machines and containers of your Proxmox VE server, with their state and memory in use.
 
-    ![The proxmox.nodes card](../images/cards/proxmox.nodes.png)
+  ![The proxmox.nodes card](../images/cards/proxmox.nodes.png)
 
-    `proxmox.nodes` · `proxmox.guests`
+  `proxmox.nodes` · `proxmox.guests`
 
-    Guests: see the guests, nodes need sign-in
+  Guests: see the guests, nodes need sign-in
 
--   **[Portainer](integrations/portainer.md)**
+- **[Portainer](integrations/portainer.md)**
 
-    ---
+  ***
 
-    The Docker environments of your Portainer server and the containers of one of them, with their state.
+  The Docker environments of your Portainer server and the containers of one of them, with their state.
 
-    ![The portainer.environments card](../images/cards/portainer.environments.png)
+  ![The portainer.environments card](../images/cards/portainer.environments.png)
 
-    `portainer.environments` · `portainer.containers`
+  `portainer.environments` · `portainer.containers`
 
-    Guests: see them
+  Guests: see them
 
--   **[Docker](integrations/docker.md)**
+- **[Docker](integrations/docker.md)**
 
-    ---
+  ***
 
-    The Docker containers of a host with their state, for a setup without Portainer or Unraid.
+  The Docker containers of a host with their state, for a setup without Portainer or Unraid.
 
-    ![The docker.containers card](../images/cards/docker.containers.png)
+  ![The docker.containers card](../images/cards/docker.containers.png)
 
-    `docker.containers`
+  `docker.containers`
 
-    Guests: see it
+  Guests: see it
 
 </div>
 
@@ -363,53 +363,53 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <div class="grid cards" markdown>
 
--   **[Uptime Kuma](integrations/uptimekuma.md)**
+- **[Uptime Kuma](integrations/uptimekuma.md)**
 
-    ---
+  ***
 
-    Which of your monitors are up or down, read from one of your Uptime Kuma status pages.
+  Which of your monitors are up or down, read from one of your Uptime Kuma status pages.
 
-    ![The uptimekuma.monitors card](../images/cards/uptimekuma.monitors.png)
+  ![The uptimekuma.monitors card](../images/cards/uptimekuma.monitors.png)
 
-    `uptimekuma.monitors`
+  `uptimekuma.monitors`
 
-    Guests: see it
+  Guests: see it
 
--   **[Glances](integrations/glances.md)**
+- **[Glances](integrations/glances.md)**
 
-    ---
+  ***
 
-    How busy a server is, read from its Glances: CPU, memory, swap and load as gauges, their last hours as a chart, and how full each disk is.
+  How busy a server is, read from its Glances: CPU, memory, swap and load as gauges, their last hours as a chart, and how full each disk is.
 
-    ![The glances.system card](../images/cards/glances.system.png)
+  ![The glances.system card](../images/cards/glances.system.png)
 
-    `glances.system` · `glances.history` · `glances.disks`
+  `glances.system` · `glances.history` · `glances.disks`
 
-    Guests: see system and history; disks need sign-in
+  Guests: see system and history; disks need sign-in
 
--   **[ntfy](integrations/ntfy.md)**
+- **[ntfy](integrations/ntfy.md)**
 
-    ---
+  ***
 
-    The latest notifications of one topic on your own ntfy server.
+  The latest notifications of one topic on your own ntfy server.
 
-    ![The ntfy.messages card](../images/cards/ntfy.messages.png)
+  ![The ntfy.messages card](../images/cards/ntfy.messages.png)
 
-    `ntfy.messages`
+  `ntfy.messages`
 
-    Guests: need sign-in
+  Guests: need sign-in
 
--   **[Gotify](integrations/gotify.md)**
+- **[Gotify](integrations/gotify.md)**
 
-    ---
+  ***
 
-    The latest notifications of your own Gotify server, from every app or from one.
+  The latest notifications of your own Gotify server, from every app or from one.
 
-    ![The gotify.messages card](../images/cards/gotify.messages.png)
+  ![The gotify.messages card](../images/cards/gotify.messages.png)
 
-    `gotify.messages`
+  `gotify.messages`
 
-    Guests: need sign-in
+  Guests: need sign-in
 
 </div>
 
@@ -417,29 +417,29 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <div class="grid cards" markdown>
 
--   **[Home Assistant entities](integrations/homeassistant.md)**
+- **[Home Assistant entities](integrations/homeassistant.md)**
 
-    ---
+  ***
 
-    The state of your Home Assistant entities, with a few controls, and the picture of your cameras.
+  The state of your Home Assistant entities, with a few controls, and the picture of your cameras.
 
-    ![The homeassistant.entities card](../images/cards/homeassistant.entities.png)
+  ![The homeassistant.entities card](../images/cards/homeassistant.entities.png)
 
-    `homeassistant.entities` · `homeassistant.camera` · `homeassistant.history`
+  `homeassistant.entities` · `homeassistant.camera` · `homeassistant.history`
 
-    Guests: see states, no controls
+  Guests: see states, no controls
 
--   **[Frigate](integrations/frigate.md)**
+- **[Frigate](integrations/frigate.md)**
 
-    ---
+  ***
 
-    The latest detections, camera snapshots and camera and detector stats of your Frigate NVR.
+  The latest detections, camera snapshots and camera and detector stats of your Frigate NVR.
 
-    ![The frigate.events card](../images/cards/frigate.events.png)
+  ![The frigate.events card](../images/cards/frigate.events.png)
 
-    `frigate.events` · `frigate.camera` · `frigate.stats`
+  `frigate.events` · `frigate.camera` · `frigate.stats`
 
-    Guests: must sign in
+  Guests: must sign in
 
 </div>
 
@@ -447,41 +447,41 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <div class="grid cards" markdown>
 
--   **[Immich](integrations/immich.md)**
+- **[Immich](integrations/immich.md)**
 
-    ---
+  ***
 
-    How many photos and videos your Immich server holds and how full its disk is.
+  How many photos and videos your Immich server holds and how full its disk is.
 
-    ![The immich.stats card](../images/cards/immich.stats.png)
+  ![The immich.stats card](../images/cards/immich.stats.png)
 
-    `immich.stats` · `immich.storage`
+  `immich.stats` · `immich.storage`
 
-    Guests: see them
+  Guests: see them
 
--   **[Paperless-ngx](integrations/paperless.md)**
+- **[Paperless-ngx](integrations/paperless.md)**
 
-    ---
+  ***
 
-    How many documents your Paperless-ngx server holds and which ones arrived last.
+  How many documents your Paperless-ngx server holds and which ones arrived last.
 
-    ![The paperless.stats card](../images/cards/paperless.stats.png)
+  ![The paperless.stats card](../images/cards/paperless.stats.png)
 
-    `paperless.stats` · `paperless.recent`
+  `paperless.stats` · `paperless.recent`
 
-    Guests: must sign in
+  Guests: must sign in
 
--   **[Nextcloud](integrations/nextcloud.md)**
+- **[Nextcloud](integrations/nextcloud.md)**
 
-    ---
+  ***
 
-    How busy your Nextcloud server is and how loaded it is, from its Server info app.
+  How busy your Nextcloud server is and how loaded it is, from its Server info app.
 
-    ![The nextcloud.stats card](../images/cards/nextcloud.stats.png)
+  ![The nextcloud.stats card](../images/cards/nextcloud.stats.png)
 
-    `nextcloud.stats` · `nextcloud.system`
+  `nextcloud.stats` · `nextcloud.system`
 
-    Guests: must sign in
+  Guests: must sign in
 
 </div>
 
@@ -489,89 +489,89 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <div class="grid cards" markdown>
 
--   **[News](integrations/news.md)**
+- **[News](integrations/news.md)**
 
-    ---
+  ***
 
-    Your RSS and Atom feeds merged into one list.
+  Your RSS and Atom feeds merged into one list.
 
-    ![The news.feed card](../images/cards/news.feed.png)
+  ![The news.feed card](../images/cards/news.feed.png)
 
-    `news.feed`
+  `news.feed`
 
-    Guests: see it
+  Guests: see it
 
--   **[YouTube](integrations/youtube.md)**
+- **[YouTube](integrations/youtube.md)**
 
-    ---
+  ***
 
-    The newest videos of your channels and playlists, from YouTube's public feeds.
+  The newest videos of your channels and playlists, from YouTube's public feeds.
 
-    ![The youtube.videos card](../images/cards/youtube.videos.png)
+  ![The youtube.videos card](../images/cards/youtube.videos.png)
 
-    `youtube.videos`
+  `youtube.videos`
 
-    Guests: see it
+  Guests: see it
 
--   **[AEMET forecast](integrations/aemet.md)**
+- **[AEMET forecast](integrations/aemet.md)**
 
-    ---
+  ***
 
-    The weather of a Spanish town (daily and hourly forecast) and the weather warnings of a region, from the Spanish weather service.
+  The weather of a Spanish town (daily and hourly forecast) and the weather warnings of a region, from the Spanish weather service.
 
-    ![The aemet.forecast card](../images/cards/aemet.forecast.png)
+  ![The aemet.forecast card](../images/cards/aemet.forecast.png)
 
-    `aemet.forecast` · `aemet.hourly` · `aemet.warnings`
+  `aemet.forecast` · `aemet.hourly` · `aemet.warnings`
 
-    Guests: see it
+  Guests: see it
 
--   **[Open-Meteo forecast](integrations/openmeteo.md)**
+- **[Open-Meteo forecast](integrations/openmeteo.md)**
 
-    ---
+  ***
 
-    The weather forecast of any place in the world, with no account or key.
+  The weather forecast of any place in the world, with no account or key.
 
-    ![The openmeteo.forecast card](../images/cards/openmeteo.forecast.png)
+  ![The openmeteo.forecast card](../images/cards/openmeteo.forecast.png)
 
-    `openmeteo.forecast` · `openmeteo.air-quality`
+  `openmeteo.forecast` · `openmeteo.air-quality`
 
-    Guests: see it
+  Guests: see it
 
--   **[GitHub releases](integrations/github.md)**
+- **[GitHub releases](integrations/github.md)**
 
-    ---
+  ***
 
-    The latest release and its date of up to 10 GitHub repositories, to know when your apps have an update.
+  The latest release and its date of up to 10 GitHub repositories, to know when your apps have an update.
 
-    ![The github.releases card](../images/cards/github.releases.png)
+  ![The github.releases card](../images/cards/github.releases.png)
 
-    `github.releases`
+  `github.releases`
 
-    Guests: must sign in
+  Guests: must sign in
 
--   **[Calendar (Upcoming events)](integrations/calendar.md)**
+- **[Calendar (Upcoming events)](integrations/calendar.md)**
 
-    ---
+  ***
 
-    The next events of a calendar you publish as a private iCal (`.ics`) address, as Google Calendar, iCloud, Nextcloud, Outlook and Fastmail offer.
+  The next events of a calendar you publish as a private iCal (`.ics`) address, as Google Calendar, iCloud, Nextcloud, Outlook and Fastmail offer.
 
-    ![The calendar.events card](../images/cards/calendar.events.png)
+  ![The calendar.events card](../images/cards/calendar.events.png)
 
-    `calendar.events`
+  `calendar.events`
 
-    Guests: must sign in
+  Guests: must sign in
 
--   **[Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant)](integrations/agenda.md)**
+- **[Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant)](integrations/agenda.md)**
 
-    ---
+  ***
 
-    What is coming up in one list: your iCal calendar, Sonarr, Radarr and Lidarr releases, and Home Assistant calendars.
+  What is coming up in one list: your iCal calendar, Sonarr, Radarr and Lidarr releases, and Home Assistant calendars.
 
-    ![The agenda.events card](../images/cards/agenda.events.png)
+  ![The agenda.events card](../images/cards/agenda.events.png)
 
-    `agenda.events`
+  `agenda.events`
 
-    Guests: must sign in
+  Guests: must sign in
 
 </div>
 
@@ -612,7 +612,7 @@ A few cards can do something to the service, not only show it: start or stop a c
 
 - **Home Assistant:** anyone who may change the dashboard (everyone while login is off).
 - **Unraid:** signed-in users only, so login has to be on.
-- **Integrations with an "Allow actions" switch:** the connection has an **Allow actions** checkbox (off by default) in **Edit** → **Connections**. Actions then need login turned on, a signed-in user *and* the checkbox. Guests never see the controls, and with the checkbox off nobody gets them: NaviDock's server refuses the request (`actions_disabled`) and sends nothing to the service. While login is off anyone who can open NaviDock could have turned the checkbox on, so **turning login on switches every "Allow actions" checkbox off** (one log line per connection, `connection actions ... reason=login_on`). Turn on again the ones you want, signed in.
+- **Integrations with an "Allow actions" switch:** the connection has an **Allow actions** checkbox (off by default) in **Edit** → **Connections**. Actions then need login turned on, a signed-in user _and_ the checkbox. Guests never see the controls, and with the checkbox off nobody gets them: NaviDock's server refuses the request (`actions_disabled`) and sends nothing to the service. While login is off anyone who can open NaviDock could have turned the checkbox on, so **turning login on switches every "Allow actions" checkbox off** (one log line per connection, `connection actions ... reason=login_on`). Turn on again the ones you want, signed in.
 - **Plugins** never run actions and have no switch.
 
 The download clients ([qBittorrent](integrations/qbittorrent.md), [Transmission](integrations/transmission.md) and [SABnzbd](integrations/sabnzbd.md)) use the switch for **Pause** / **Resume** on each download and **Pause all** / **Resume all** for the queue, on their own cards only (never on the merged [Downloads](integrations/downloads.md) card).
@@ -704,6 +704,7 @@ The `sonarr.queue`, `sonarr.calendar`, `sonarr.health`, `sonarr.wanted` and `son
 The same three cards for movies and music, each with its own connection: see [Radarr](integrations/radarr.md) and [Lidarr](integrations/lidarr.md).
 
 ## Upcoming (Sonarr, Radarr, Lidarr)
+
 The `arr.upcoming` card, which uses the Sonarr, Radarr and Lidarr connections you already made: see [Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md).
 
 ## Prowlarr

@@ -30,7 +30,7 @@ export async function seed(request: APIRequestContext, body: string): Promise<vo
  */
 export async function allowAllActions(request: APIRequestContext): Promise<void> {
 	const current = await request.get('/api/config');
-	const doc = JSON.parse(await current.text());
+	const doc = JSON.parse(await current.text()) as { connections?: { allowActions?: boolean }[] };
 	for (const c of doc.connections ?? []) c.allowActions = true;
 	const res = await request.put('/api/config', {
 		data: JSON.stringify(doc),
