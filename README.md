@@ -91,6 +91,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Tautulli](docs/user/integrations/tautulli.md) | Plex activity, history, recently added with covers |
 | [AEMET](docs/user/integrations/aemet.md) | weather forecast and warnings for Spain |
 | [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |
+| [Calendar](docs/user/integrations/calendar.md) | upcoming events from a private iCal address, kept as a secret |
 
 Something missing? [Write a plugin](docs/plugins/README.md): a JSON file, no code.
 

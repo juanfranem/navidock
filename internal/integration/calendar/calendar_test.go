@@ -123,6 +123,9 @@ func TestManifest(t *testing.T) {
 		m.Connection.Secret.In != integration.SecretInAddress || m.Connection.URLField != "" || m.Connection.Origin != "" {
 		t.Errorf("connection / private: %+v", m)
 	}
+	if b, _ := json.Marshal(m.Connection); !strings.Contains(string(b), `"fields":[]`) {
+		t.Errorf("the catalog must say fields: [] and not null: %s", b)
+	}
 	if _, ok := any(New()).(integration.ConnectionTester); !ok {
 		t.Error("not a ConnectionTester")
 	}

@@ -49,7 +49,10 @@ func (Calendar) Manifest() integration.Manifest {
 		Private: true,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
-			Secret:   &integration.SecretSpec{LabelKey: "secret", HelpKey: "secretHelp", In: integration.SecretInAddress},
+			// No fields: the name is enough. An empty list, not nil, so the
+			// catalog says "fields": [] and not null.
+			Fields: []integration.Field{},
+			Secret: &integration.SecretSpec{LabelKey: "secret", HelpKey: "secretHelp", In: integration.SecretInAddress},
 		},
 		Cards: []integration.CardSpec{{
 			// A calendar changes by the hour at most; the host's address is polled lightly.

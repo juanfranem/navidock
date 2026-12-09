@@ -30,6 +30,7 @@ nav = [
       { "News" = "user/integrations/news.md" },
       { "AEMET forecast" = "user/integrations/aemet.md" },
       { "Open-Meteo forecast" = "user/integrations/openmeteo.md" },
+      { "Calendar" = "user/integrations/calendar.md" },
       { "Home Assistant" = "user/integrations/homeassistant.md" },
       { "Frigate" = "user/integrations/frigate.md" },
       { "Jellyfin" = "user/integrations/jellyfin.md" },
