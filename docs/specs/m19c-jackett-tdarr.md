@@ -14,7 +14,7 @@ Sources: Jackett's README ("Jackett API", the `/api/v2.0/indexers` endpoint the 
 |---|---|---|---|
 | Jackett | Test, summary, indexers | `GET /api/v2.0/indexers?configured=true` | per indexer: `id`, `name`, `configured`, `last_error` (empty or missing = ok) |
 | Tdarr | Test | `GET /api/v2/status` | `status` (string) |
-| Tdarr | Queue, savings | `POST /api/v2/cruddb` with the read query `{"data":{"collection":"StatisticsJSONDB","mode":"getById","docID":"statistics"}}` | `table1Count` (transcode queue), `table2Count` (transcoded), `table3Count` (transcode errors), `table4Count` (health-check queue), `table6Count` (health-check errors), `sizeDiff` (GB saved) |
+| Tdarr | Queue, savings | `POST /api/v2/cruddb` with the read query `{"data":{"collection":"StatisticsJSONDB","mode":"getById","docID":"statistics"}}` | `table1Count` (transcode queue), `table2Count` (transcode success or not required, shown as "processed"), `table3Count` (transcode errors), `table4Count` (health-check queue), `table6Count` (health-check errors), `sizeDiff` (GB saved) |
 
 The `POST` is how Tdarr exposes its read-only statistics; the body is a constant, nothing user-controlled enters it.
 
@@ -35,7 +35,7 @@ Visibility follows ADR 0045/0065 like the other integrations: both integrations 
 - [x] AC4: `jackett.indexers` returns one status row per configured indexer (`ok`, or `error` with a `last_error`), errors first then by name, cut at the view's limit; no link carries the key; guests get `sign_in_required`; passes `CheckValue`.
 - [x] AC5: `tdarr` manifest valid and in `builtin.All()`, category `media`: URL connection with `InsecureTLS`, an optional secret in the header `x-api-key`; en and es texts; Test calls `GET /api/v2/status` (a body without `status` is `invalid_response`); with a secret the header reaches only the connection's origin, without one no header is sent and the fetch still works.
 - [x] AC6: `tdarr.queue` returns the transcode queue, the health-check queue and the error count (transcode + health-check) as counts; passes `CheckValue`.
-- [x] AC7: `tdarr.savings` returns space saved (GB, rounded to a whole number, never negative) and files transcoded as counts; passes `CheckValue`.
+- [x] AC7: `tdarr.savings` returns space saved (GB, rounded to a whole number, never negative) and files processed (transcoded or not required) as counts; passes `CheckValue`.
 - [x] AC8: Errors for both: `401`/`403`, `404`, `5xx` map through `StatusError`; a body that is not JSON, lacks its fields or is over 1 MiB is `invalid_response`; unusable options or address give `not_configured`.
 - [x] AC9: Docs: `docs/user/integrations/jackett.md` and `tdarr.md` with the standard header, catalog tiles, gallery entries with screenshots, nav and README rows; docs tests and the strict docs build pass.
 - [x] AC10: Playwright against local fake Jackett and Tdarr servers: add each connection and its cards, see counts and status rows; the secrets are not in `/api/config`.
@@ -51,4 +51,6 @@ Nothing new is open. Both secrets use the existing host-side modes (query parame
 
 ## Risks / open questions
 - Jackett's `/api/v2.0/indexers` is the web UI's endpoint rather than a documented stable API; other dashboards call it with `apikey` as a query parameter.
+- Known limitation: that endpoint sits behind Jackett's cookie login, so the API key works there only when no admin password is set in Jackett. With a password the answer is the login page and Test and both cards fail with `invalid_response`. Password support is out of scope (it would be a new auth mode).
+- `table2Count` is Tdarr's "Transcode: Success/Not required", so the card calls it "Files processed", not "transcoded".
 - The meaning of Tdarr's `table1Count`..`table6Count` (1-3 transcode queue/success/error, 4-6 the same for health checks) is taken from how other dashboards read the statistics document, not from a formal schema; a missing field is `invalid_response`.

@@ -14,9 +14,9 @@ How long your Tdarr queue is and how much disk space transcoding has saved. Add 
 
 ### Tdarr: space saved
 
-![The Tdarr space saved card: gigabytes saved and files transcoded](../../images/cards/tdarr.savings.png)
+![The Tdarr space saved card: gigabytes saved and files processed](../../images/cards/tdarr.savings.png)
 
-`tdarr.savings`: The disk space transcoding has saved, in GB, and how many files were transcoded. ([in the gallery](../cards.md#tdarrsavings))
+`tdarr.savings`: The disk space transcoding has saved, in GB, and how many files were processed (transcoded or not required). ([in the gallery](../cards.md#tdarrsavings))
 
 ## Connect
 

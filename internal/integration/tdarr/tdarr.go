@@ -68,12 +68,12 @@ func (Tdarr) Manifest() integration.Manifest {
 				"queue":          "Tdarr: queue",
 				"queueHelp":      "Shows how many files wait to be transcoded and health-checked, and how many failed.",
 				"savings":        "Tdarr: space saved",
-				"savingsHelp":    "Shows how much disk space transcoding has saved (in GB) and how many files were transcoded.",
+				"savingsHelp":    "Shows how much disk space transcoding has saved (in GB) and how many files were processed (transcoded or not required).",
 				"transcodeQueue": "Transcode queue",
 				"healthQueue":    "Health-check queue",
 				"errors":         "Errors",
 				"spaceSaved":     "Space saved (GB)",
-				"transcoded":     "Files transcoded",
+				"processed":      "Files processed",
 			},
 			"es": {
 				"connection":     "Servidor Tdarr",
@@ -85,12 +85,12 @@ func (Tdarr) Manifest() integration.Manifest {
 				"queue":          "Tdarr: cola",
 				"queueHelp":      "Muestra cuántos archivos esperan transcodificación y comprobación de salud, y cuántos han fallado.",
 				"savings":        "Tdarr: espacio ahorrado",
-				"savingsHelp":    "Muestra el espacio en disco (en GB) que ha ahorrado la transcodificación y el número de archivos transcodificados.",
+				"savingsHelp":    "Muestra el espacio en disco (en GB) que ha ahorrado la transcodificación y el número de archivos procesados (transcodificados o que no lo necesitaban).",
 				"transcodeQueue": "Cola de transcodificación",
 				"healthQueue":    "Cola de comprobación",
 				"errors":         "Errores",
 				"spaceSaved":     "Espacio ahorrado (GB)",
-				"transcoded":     "Archivos transcodificados",
+				"processed":      "Archivos procesados",
 			},
 		},
 	}
@@ -243,7 +243,7 @@ func savingsItems(s stats) ([]integration.CountItem, error) {
 	saved := int64(math.Round(math.Max(0, math.Min(*s.SizeDiff, 1<<40))))
 	return []integration.CountItem{
 		{LabelKey: "spaceSaved", Value: saved},
-		{LabelKey: "transcoded", Value: done},
+		{LabelKey: "processed", Value: done},
 	}, nil
 }
 

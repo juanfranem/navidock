@@ -22,6 +22,8 @@ How many of your Jackett indexers work and which ones fail. Add its cards in edi
 
 Add a "Jackett server" in **Connections** with the address you open Jackett at (a sub-path behind a reverse proxy works) and its API key. The key is shown at the top right of the Jackett dashboard as "API Key". See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
+**Troubleshooting:** both cards need a Jackett with **no admin password** set (Jackett's dashboard, "Admin password"). With a password, Jackett answers with its login page instead of the indexer list, and **Test** fails with an invalid response. Clear the admin password in Jackett (and keep Jackett off the open internet) to use these cards.
+
 ## Key permissions
 
 NaviDock only reads. Jackett has a single key that also allows searching, so keep it secret and regenerate it in Jackett if it leaks. NaviDock sends it only to the server address of the connection, as the `apikey` parameter of its requests, and never puts it in a link shown on the board.

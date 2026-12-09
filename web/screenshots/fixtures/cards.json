@@ -1789,7 +1789,7 @@
 				"data": {
 					"items": [
 						{ "labelKey": "spaceSaved", "value": 812 },
-						{ "labelKey": "transcoded", "value": 1384 }
+						{ "labelKey": "processed", "value": 1384 }
 					]
 				}
 			}

@@ -278,9 +278,9 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ## `tdarr.savings`
 
-![The Tdarr space saved card: gigabytes saved and files transcoded](../images/cards/tdarr.savings.png)
+![The Tdarr space saved card: gigabytes saved and files processed](../images/cards/tdarr.savings.png)
 
-**Tdarr: space saved.** How much disk space transcoding has saved, in GB, and how many files were transcoded. Setup: [Tdarr](integrations/tdarr.md).
+**Tdarr: space saved.** How much disk space transcoding has saved, in GB, and how many files were processed (transcoded or not required). Setup: [Tdarr](integrations/tdarr.md).
 
 | Option | Meaning | Default |
 |---|---|---|

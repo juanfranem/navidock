@@ -203,7 +203,7 @@ func TestManifestIsValid(t *testing.T) {
 			t.Errorf("card = %+v, want %+v", spec, w)
 		}
 		keys := []string{spec.LabelKey, "connection", "url", "urlHelp", "key", "keyHelp",
-			"transcodeQueue", "healthQueue", "errors", "spaceSaved", "transcoded"}
+			"transcodeQueue", "healthQueue", "errors", "spaceSaved", "processed"}
 		for _, f := range spec.Fields {
 			keys = append(keys, f.LabelKey, f.HelpKey)
 		}
@@ -327,7 +327,7 @@ func TestSavings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"items":[{"labelKey":"spaceSaved","value":812},{"labelKey":"transcoded","value":1384}]}`
+	want := `{"items":[{"labelKey":"spaceSaved","value":812},{"labelKey":"processed","value":1384}]}`
 	if string(v.Data) != want {
 		t.Errorf("data = %s, want %s", v.Data, want)
 	}
@@ -339,7 +339,7 @@ func TestSavings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := `{"items":[{"labelKey":"spaceSaved","value":0},{"labelKey":"transcoded","value":4}]}`; string(v.Data) != want {
+	if want := `{"items":[{"labelKey":"spaceSaved","value":0},{"labelKey":"processed","value":4}]}`; string(v.Data) != want {
 		t.Errorf("negative: data = %s, want %s", v.Data, want)
 	}
 }
