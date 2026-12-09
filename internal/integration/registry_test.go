@@ -209,13 +209,15 @@ func TestCheckManifestLocales(t *testing.T) {
 }
 
 func TestBuiltinViews(t *testing.T) {
-	if got := Views(); !slices.Equal(got, []string{"list", "forecast", "progress", "status", "counts", "entities", "image", "gauge", "chart"}) {
+	if got := Views(); !slices.Equal(got, []string{"list", "forecast", "progress", "status", "counts", "entities", "image", "gauge", "chart", "posters"}) {
 		t.Fatalf("Views() = %v", got)
 	}
-	m := goodManifest()
-	m.Cards[0].View = "status"
-	if _, err := NewRegistry(stub{m}); err != nil {
-		t.Fatalf("status view: %v", err)
+	for _, v := range []string{"status", "posters"} {
+		m := goodManifest()
+		m.Cards[0].View = v
+		if _, err := NewRegistry(stub{m}); err != nil {
+			t.Fatalf("%s view: %v", v, err)
+		}
 	}
 }
 

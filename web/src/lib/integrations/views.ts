@@ -180,6 +180,9 @@ export interface ProgressItem {
 	state?: State;
 	/** RFC 3339: when it ends or finishes. */
 	eta?: string;
+	/** A card image reference: the cover shown beside the row (ADR 0064). */
+	image?: string;
+	shape?: Shape;
 }
 
 const MAX_PROGRESS_ITEMS = 50;
@@ -208,6 +211,69 @@ export function readProgress(data: unknown): ProgressItem[] | null {
 		if ((STATES as readonly unknown[]).includes(raw.state)) item.state = raw.state as State;
 		const eta = str(raw.eta);
 		if (eta && !Number.isNaN(Date.parse(eta))) item.eta = eta;
+		const image = cardImageRef(raw.image);
+		if (image) item.image = image;
+		const shape = shapeOf(raw.shape);
+		if (shape) item.shape = shape;
+		out.push(item);
+	}
+	return out;
+}
+
+/** The `shape` of a cover (ADR 0064): 2:3 or 1:1; Go's integration.Shapes. */
+export const SHAPES = ['poster', 'square'] as const;
+export type Shape = (typeof SHAPES)[number];
+
+const shapeOf = (v: unknown): Shape | undefined =>
+	(SHAPES as readonly unknown[]).includes(v) ? (v as Shape) : undefined;
+
+/** A card image reference, only; anything else is not an image (ADR 0064). */
+const cardImageRef = (v: unknown): string | undefined => {
+	const s = str(v);
+	return s && CARD_IMAGE.test(s) ? s : undefined;
+};
+
+export interface PosterItem {
+	title: string;
+	subtitle?: string;
+	/** RFC 3339, shown relative. */
+	time?: string;
+	url?: string;
+	/** A card image reference (ADR 0047); read with `cardImageTarget`. */
+	image?: string;
+	shape?: Shape;
+}
+
+const MAX_POSTER_ITEMS = 24;
+
+/** The target of a card image reference, or undefined. */
+export function cardImageTarget(image: string | undefined): string | undefined {
+	return image ? CARD_IMAGE.exec(image)?.[1] : undefined;
+}
+
+/**
+ * `posters` data (ADR 0064), or null when it is not one. Mirrors the Go check
+ * (shared cases in internal/integration/testdata/posters-cases.json): items
+ * without a title are skipped, wrong optional fields dropped, and an image is
+ * only a card image reference.
+ */
+export function readPosters(data: unknown): PosterItem[] | null {
+	if (!isObject(data) || !Array.isArray(data.items)) return null;
+	const out: PosterItem[] = [];
+	for (const raw of data.items) {
+		if (out.length === MAX_POSTER_ITEMS) break;
+		if (!isObject(raw) || !str(raw.title)) continue;
+		const item: PosterItem = { title: raw.title as string };
+		const subtitle = str(raw.subtitle);
+		if (subtitle) item.subtitle = subtitle;
+		const time = str(raw.time);
+		if (time && !Number.isNaN(Date.parse(time))) item.time = time;
+		const url = str(raw.url);
+		if (url && WEB_URL.test(url)) item.url = url;
+		const image = cardImageRef(raw.image);
+		if (image) item.image = image;
+		const shape = shapeOf(raw.shape);
+		if (shape) item.shape = shape;
 		out.push(item);
 	}
 	return out;

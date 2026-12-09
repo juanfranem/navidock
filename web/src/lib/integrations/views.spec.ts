@@ -22,7 +22,9 @@ import {
 	pluginId,
 	readForecast,
 	readList,
+	readPosters,
 	readProgress,
+	cardImageTarget,
 	relativeTime,
 	stateKey,
 	weekday
@@ -215,6 +217,38 @@ describe('readProgress (shared cases)', () => {
 			expect(Object.hasOwn(en, stateKey(s))).toBe(true);
 			expect(Object.hasOwn(es, stateKey(s))).toBe(true);
 		}
+	});
+});
+
+// The same file the Go tests run (internal/integration/value_test.go).
+const posterCases = JSON.parse(
+	readFileSync(
+		new URL('../../../../internal/integration/testdata/posters-cases.json', import.meta.url),
+		'utf8'
+	)
+) as ProgressCase[];
+
+describe('readPosters (shared cases)', () => {
+	it('has cases', () => {
+		expect(posterCases.length).toBeGreaterThan(10);
+	});
+
+	for (const c of posterCases) {
+		it(c.name, () => {
+			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
+			expect(readPosters(c.data)).toEqual(want);
+		});
+	}
+
+	it('keeps at most 24 items', () => {
+		const items = Array.from({ length: 30 }, (_, i) => ({ title: `T${i}` }));
+		expect(readPosters({ items })).toHaveLength(24);
+	});
+
+	it('reads the target of a card image reference only', () => {
+		expect(cardImageTarget('card-image:ab12')).toBe('ab12');
+		expect(cardImageTarget('https://x.example/a.jpg')).toBeUndefined();
+		expect(cardImageTarget(undefined)).toBeUndefined();
 	});
 });
 

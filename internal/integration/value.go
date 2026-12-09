@@ -99,6 +99,8 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 		out.Data, err = checkEntities(v.Data)
 	case "image":
 		out.Data, err = checkImage(v.Data)
+	case "posters":
+		out.Data, err = checkPosters(v.Data)
 	default:
 		return Value{}, invalidValue("unknown view %q", view)
 	}
@@ -217,6 +219,63 @@ func checkImage(raw json.RawMessage) (json.RawMessage, error) {
 	return json.Marshal(imageData{Target: *in.Target, Alt: cleanText(in.Alt, 100)})
 }
 
+// Shapes is the vocabulary of the `shape` of `posters` and `progress` items
+// (ADR 0064): the cover's proportions, 2:3 or 1:1. Anything else is dropped
+// and the UI reads an absent shape as "poster".
+var Shapes = []string{"poster", "square"}
+
+// maxPosterItems is the `posters` item limit (ADR 0064).
+const maxPosterItems = 24
+
+type posterItem struct {
+	Title    string `json:"title"`
+	Subtitle string `json:"subtitle,omitempty"`
+	Time     string `json:"time,omitempty"`
+	URL      string `json:"url,omitempty"`
+	Image    string `json:"image,omitempty"`
+	Shape    string `json:"shape,omitempty"`
+}
+
+// checkPosters checks the `posters` view (ADR 0064): items without a title are
+// skipped, wrong optional fields dropped. Its image is only a card image
+// reference, never a remote address.
+func checkPosters(raw json.RawMessage) (json.RawMessage, error) {
+	var in struct {
+		Items *[]posterItem `json:"items"`
+	}
+	if err := decodeData(raw, &in); err != nil {
+		return nil, err
+	}
+	if in.Items == nil {
+		return nil, invalidValue("posters: no items")
+	}
+	items := make([]posterItem, 0, min(len(*in.Items), maxPosterItems))
+	for _, it := range *in.Items {
+		if len(items) == maxPosterItems {
+			break
+		}
+		it.Title = cleanText(it.Title, 300)
+		if it.Title == "" {
+			continue
+		}
+		it.Subtitle = cleanText(it.Subtitle, 300)
+		it.Time = cleanTime(it.Time)
+		if !IsWebURL(it.URL) || len(it.URL) > maxURLLength || hasUserinfo(it.URL) {
+			it.URL = ""
+		}
+		if !CardImagePattern.MatchString(it.Image) {
+			it.Image = ""
+		}
+		if !slices.Contains(Shapes, it.Shape) {
+			it.Shape = ""
+		}
+		items = append(items, it)
+	}
+	return json.Marshal(struct {
+		Items []posterItem `json:"items"`
+	}{items})
+}
+
 type progressItem struct {
 	Title    string `json:"title"`
 	Subtitle string `json:"subtitle,omitempty"`
@@ -225,6 +284,9 @@ type progressItem struct {
 	Progress *int64 `json:"progress,omitempty"`
 	State    string `json:"state,omitempty"`
 	ETA      string `json:"eta,omitempty"`
+	// Image is a card image reference, the cover of the row (ADR 0064).
+	Image string `json:"image,omitempty"`
+	Shape string `json:"shape,omitempty"`
 }
 
 // checkProgress checks the `progress` view (ADR 0024): wrong optional
@@ -265,6 +327,12 @@ func checkProgress(raw json.RawMessage) (json.RawMessage, error) {
 			it.State = ""
 		}
 		it.ETA = cleanTime(it.ETA)
+		if !CardImagePattern.MatchString(it.Image) {
+			it.Image = ""
+		}
+		if !slices.Contains(Shapes, it.Shape) {
+			it.Shape = ""
+		}
 		items = append(items, it)
 	}
 	return json.Marshal(struct {

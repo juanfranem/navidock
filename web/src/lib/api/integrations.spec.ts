@@ -73,11 +73,13 @@ describe('getCatalog', () => {
 						id: 'demo',
 						version: '1',
 						contract: 1,
-						cards: ['list', 'forecast', 'status', 'counts', 'gauge', 'chart'].map((view) => ({
-							...card,
-							type: `demo.${view}`,
-							view
-						})),
+						cards: ['list', 'forecast', 'status', 'counts', 'gauge', 'chart', 'posters'].map(
+							(view) => ({
+								...card,
+								type: `demo.${view}`,
+								view
+							})
+						),
 						i18n: {}
 					}
 				]
@@ -89,7 +91,8 @@ describe('getCatalog', () => {
 			'status',
 			'counts',
 			'gauge',
-			'chart'
+			'chart',
+			'posters'
 		]);
 	});
 
