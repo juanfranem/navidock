@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/nowplaying"
 )
 
 // ticksPerSecond is Emby's time unit: 100 ns.
@@ -68,17 +69,7 @@ func nowPlaying(ctx context.Context, card integration.Card, env integration.Env)
 	if err != nil || berr != nil {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}
 	}
-	u := api(base, "Sessions")
-	u.RawQuery = url.Values{"ActiveWithinSeconds": {"960"}}.Encode()
-	body, err := get(ctx, env, u.String())
-	if err != nil {
-		return integration.Value{}, err
-	}
-	now := time.Now
-	if env.Now != nil {
-		now = env.Now
-	}
-	d, err := parseSessions(body, base, o.ShowUsers, now())
+	d, err := readSessions(ctx, env, base, o.ShowUsers)
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -88,6 +79,40 @@ func nowPlaying(ctx context.Context, card integration.Card, env integration.Env)
 	}
 	// The stat label stays empty: the UI shows the card's name (ADR 0024).
 	return integration.Value{Data: data, Stat: &integration.Stat{Value: strconv.Itoa(len(d.Items))}}, nil
+}
+
+// readSessions asks for the sessions and maps them to progress items.
+func readSessions(ctx context.Context, env integration.Env, base *url.URL, showUsers bool) (progressData, error) {
+	u := api(base, "Sessions")
+	u.RawQuery = url.Values{"ActiveWithinSeconds": {"960"}}.Encode()
+	body, err := get(ctx, env, u.String())
+	if err != nil {
+		return progressData{}, err
+	}
+	now := time.Now
+	if env.Now != nil {
+		now = env.Now
+	}
+	return parseSessions(body, base, showUsers, now())
+}
+
+// Read returns what the server is playing for the merged now-playing card
+// (M18d). It sends the request of the emby.now-playing card on env.HTTP.
+func Read(ctx context.Context, conn *integration.Connection, env integration.Env, showUsers bool) ([]nowplaying.Session, error) {
+	base, err := baseURL(conn)
+	if err != nil {
+		return nil, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	d, err := readSessions(ctx, env, base, showUsers)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]nowplaying.Session, len(d.Items))
+	for i, it := range d.Items {
+		out[i] = nowplaying.Session{Title: it.Title, Subtitle: it.Subtitle, Summary: it.Summary,
+			URL: it.URL, Progress: it.Progress, State: it.State, ETA: it.ETA}
+	}
+	return out, nil
 }
 
 // parseSessions maps the SessionInfo array of GET /Sessions to progress
