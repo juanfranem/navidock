@@ -595,14 +595,19 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 
 ![The Upcoming events card: a dentist visit today, a birthday tomorrow, a stand-up, a meeting, a school trip and a dinner, each with its place and when](../images/cards/calendar.events.png)
 
-**Upcoming events.** The next events of a calendar you share as a private iCal address, soonest first, each with its place and when it starts. Single events only: an event that repeats shows once, at its first date. Only signed-in users see it. Setup: [Calendar](integrations/calendar.md).
+**Upcoming events.** The next events of up to five calendars you share as private iCal addresses, merged and soonest first, each with its place and when it starts. A calendar that cannot be read shows as a warning row while the others stay. Only signed-in users see it. Setup: [Calendar](integrations/calendar.md).
 
 | Option | Meaning | Default |
 |---|---|---|
 | `calendar` | Your Calendar connection | required |
+| `calendar2` | A second Calendar connection (a connection can be chosen once per card) | none |
+| `calendar3` | A third Calendar connection | none |
+| `calendar4` | A fourth Calendar connection | none |
+| `calendar5` | A fifth Calendar connection | none |
 | `days` | How many days ahead to look, 1 to 30 | 7 |
 | `limit` | How many events to show, 1 to 30 | 8 |
 | `timeZone` | A time zone name such as `Europe/Madrid`; empty uses the server's time zone | the server's |
+| `showName` | Put the connection's name before the place of each event | on with more than one calendar, otherwise off |
 
 ## `frigate.events`
 
