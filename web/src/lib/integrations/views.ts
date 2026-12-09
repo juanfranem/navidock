@@ -12,6 +12,8 @@ export interface ListItem {
 	url?: string;
 	source?: string;
 	time?: string;
+	/** How `time` is written: see styledTime; absent means the relative time. */
+	timeStyle?: TimeStyle;
 	summary?: string;
 	level?: Level;
 	/**
@@ -25,6 +27,10 @@ export interface ListItem {
 /** The `level` of `list` items (ADR 0024), in the order the Go side lists them. */
 export const LEVELS = ['info', 'warning', 'error'] as const;
 export type Level = (typeof LEVELS)[number];
+
+/** The `timeStyle` of `list` items, as Go's integration.TimeStyles. */
+export const TIME_STYLES = ['day', 'dayTime'] as const;
+export type TimeStyle = (typeof TIME_STYLES)[number];
 
 export const levelKey = (l: Level): MessageKey => `integration.level.${l}`;
 
@@ -167,6 +173,8 @@ export function readList(
 			if (v) item[k] = v;
 		}
 		if ((LEVELS as readonly unknown[]).includes(raw.level)) item.level = raw.level as Level;
+		if ((TIME_STYLES as readonly unknown[]).includes(raw.timeStyle))
+			item.timeStyle = raw.timeStyle as TimeStyle;
 		const image = str(raw.image);
 		if (
 			image &&
@@ -476,6 +484,53 @@ export function relativeTime(iso: string, now: number, locale: string): string {
 		if (Math.abs(seconds) >= size) return fmt.format(Math.trunc(seconds / size), unit);
 	}
 	return fmt.format(0, 'minute');
+}
+
+/** The calendar day (as a UTC midnight, in ms) that instant `ms` falls on in `timeZone`. */
+function dayIn(ms: number, timeZone?: string): number {
+	const p = new Intl.DateTimeFormat('en-CA', {
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		timeZone
+	}).format(ms);
+	return Date.parse(p + 'T00:00:00Z');
+}
+
+/**
+ * A list item's time written by its `timeStyle` (ADR 0017 additive key), in the
+ * viewer's language: `dayTime` is weekday, day, month and hour in `timeZone`
+ * (default: the viewer's); `day` is weekday, day and month of the UTC date of
+ * `iso`, so an all-day event is the same day for everyone. Today and tomorrow
+ * are written as that word. '' for a bad time.
+ */
+export function styledTime(
+	iso: string,
+	style: TimeStyle,
+	now: number,
+	locale: string,
+	timeZone?: string
+): string {
+	const at = Date.parse(iso);
+	if (Number.isNaN(at)) return '';
+	const day = style === 'day';
+	const itemDay = day ? dayIn(at, 'UTC') : dayIn(at, timeZone);
+	const offset = Math.round((itemDay - dayIn(now, timeZone)) / 86_400_000);
+	const hour: Intl.DateTimeFormatOptions = day
+		? {}
+		: { hour: 'numeric', minute: '2-digit', timeZone };
+	const hourText = day ? '' : new Intl.DateTimeFormat(locale, hour).format(at);
+	if (offset === 0 || offset === 1) {
+		const word = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(offset, 'day');
+		const cap = word.charAt(0).toLocaleUpperCase(locale) + word.slice(1);
+		return day ? cap : `${cap}, ${hourText}`;
+	}
+	return new Intl.DateTimeFormat(locale, {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		...(day ? { timeZone: 'UTC' } : { hour: 'numeric', minute: '2-digit', timeZone })
+	}).format(at);
 }
 
 /** Short weekday for a YYYY-MM-DD date, read as a calendar day (no time zone shift). */

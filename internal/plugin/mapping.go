@@ -42,7 +42,7 @@ type viewShape struct {
 var shapes = map[string]viewShape{
 	"list": {arrays: []arraySpec{{name: "items", max: 50, fields: []outField{
 		{name: "title", required: true}, {name: "url"}, {name: "source"}, {name: "time"}, {name: "summary"},
-		{name: "level"},
+		{name: "level"}, {name: "timeStyle"},
 	}}}},
 	"forecast": {
 		fields: []outField{{name: "place"}, {name: "issuedAt"}},

@@ -2,7 +2,7 @@
 	import { safeHref } from '#lib/config/links.js';
 	import { remoteImagesBlocked } from '#lib/config/remoteImages.js';
 	import { locale } from '#lib/i18n/index.js';
-	import { listImage, relativeTime, type ListItem } from '#lib/integrations/views.js';
+	import { listImage, relativeTime, styledTime, type ListItem } from '#lib/integrations/views.js';
 	import LevelIcon from './LevelIcon.svelte';
 
 	/**
@@ -32,7 +32,11 @@
 <ul class="list">
 	{#each items as item, i (i)}
 		{@const href = item.url ? safeHref(item.url) : undefined}
-		{@const when = item.time ? relativeTime(item.time, now, $locale) : ''}
+		{@const when = !item.time
+			? ''
+			: item.timeStyle
+				? styledTime(item.time, item.timeStyle, now, $locale)
+				: relativeTime(item.time, now, $locale)}
 		{@const title = titleOf(item)}
 		{@const img = listImage(item.image, cardId)}
 		{@const image = img && !(img.remote && blockRemote) && !failed[img.src] ? img.src : undefined}
