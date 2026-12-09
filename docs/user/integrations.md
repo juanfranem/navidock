@@ -612,7 +612,7 @@ A few cards can do something to the service, not only show it: start or stop a c
 
 - **Home Assistant:** anyone who may change the dashboard (everyone while login is off).
 - **Unraid:** signed-in users only, so login has to be on.
-- **Integrations with an "Allow actions" switch:** the connection has an **Allow actions** checkbox (off by default) in **Edit** → **Connections**. Actions then need login turned on, a signed-in user *and* the checkbox. Guests never see the controls, and with the checkbox off nobody gets them: NaviDock's server refuses the request (`actions_disabled`) and sends nothing to the service.
+- **Integrations with an "Allow actions" switch:** the connection has an **Allow actions** checkbox (off by default) in **Edit** → **Connections**. Actions then need login turned on, a signed-in user *and* the checkbox. Guests never see the controls, and with the checkbox off nobody gets them: NaviDock's server refuses the request (`actions_disabled`) and sends nothing to the service. While login is off anyone who can open NaviDock could have turned the checkbox on, so **turning login on switches every "Allow actions" checkbox off** (one log line per connection, `connection actions ... reason=login_on`). Turn on again the ones you want, signed in.
 - **Plugins** never run actions and have no switch.
 
 The download clients ([qBittorrent](integrations/qbittorrent.md), [Transmission](integrations/transmission.md) and [SABnzbd](integrations/sabnzbd.md)) use the switch for **Pause** / **Resume** on each download and **Pause all** / **Resume all** for the queue, on their own cards only (never on the merged [Downloads](integrations/downloads.md) card).
