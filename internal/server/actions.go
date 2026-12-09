@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"log/slog"
@@ -61,7 +62,9 @@ func (a actionAccess) who(r *http.Request) (name, via string) {
 // logActionSwitches logs one "connection actions" line per connection whose
 // allowActions differs between the stored document before and the one just
 // saved: turned on or off, added or removed with it on (ADR 0073 Decision 4).
-// So the log says who opened a switch. Never the secret or the URL.
+// A connection that keeps the switch on but now points elsewhere (another
+// integration or other options) is logged too, so the log never reads as if
+// the switch was opened for the old service. Never the secret or the URL.
 func logActionSwitches(r *http.Request, before []byte, after config.Document, who func(*http.Request) (name, via, ip string)) {
 	var old config.Document
 	_ = json.Unmarshal(before, &old)
@@ -81,7 +84,9 @@ func logActionSwitches(r *http.Request, before []byte, after config.Document, wh
 	}
 	for _, c := range after.Connections {
 		now[c.ID] = true
-		if prev := was[c.ID]; prev.AllowActions != c.AllowActions {
+		prev := was[c.ID]
+		moved := prev.Integration != c.Integration || !bytes.Equal(prev.Options, c.Options)
+		if prev.AllowActions != c.AllowActions || (c.AllowActions && moved) {
 			log(c, c.AllowActions)
 		}
 	}
@@ -94,13 +99,15 @@ func logActionSwitches(r *http.Request, before []byte, after config.Document, wh
 
 // actionsEnabled is the second gate of an ActOptIn card (ADR 0073 Decision 3,
 // step 4b): the "Allow actions" switch of its single connection is on. A card
-// without a single connection has no switch to read and cannot act. The other
+// without a single connection has no switch to read and cannot act, and so
+// does one that also names other connections (ADR 0060): one switch must not
+// gate actions through several services. The other
 // policies never read the switch. Fail closed: absent means off.
 func actionsEnabled(policy integration.ActionPolicy, c indexedCard) bool {
 	if policy != integration.ActOptIn {
 		return true
 	}
-	return c.allowActions && c.card.Connection != nil
+	return c.allowActions && c.card.Connection != nil && len(c.card.Connections) == 0
 }
 
 // connectionID is the id of the card's single connection, "-" without one.

@@ -73,11 +73,6 @@ export async function postCardAction(
 	return { ok: false, code: 'unknown' };
 }
 
-/**
- * The action names that ask first (ADR 0073 Decision 5): a guard against a
- * mis-click, not a security control. One list for every view; "decline" joins
- * it when M17d adds it.
- */
 /** The actions that have an `actions.confirm.<action>` text. */
 export type ConfirmAction = 'stop' | 'restart';
 /** One pending confirmation: the row's target, the action and the row's name. */
@@ -86,6 +81,11 @@ export interface ConfirmRequest {
 	action: ConfirmAction;
 	name: string;
 }
+/**
+ * The action names that ask first (ADR 0073 Decision 5): a guard against a
+ * mis-click, not a security control. One list for every view; "decline" joins
+ * it when M17d adds it.
+ */
 const CONFIRM_ACTIONS: readonly ConfirmAction[] = ['stop', 'restart'];
 
 /** Whether the UI asks the user before sending action. */

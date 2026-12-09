@@ -220,7 +220,6 @@ func TestOptInActionsInValues(t *testing.T) {
 		{name: "login off", sw: true},
 		{name: "guest", login: "guest", sw: true},
 		{name: "login on, switch off", login: "on", cookie: true},
-		{name: "login on, switch on, no session", login: "on", sw: true},
 		{name: "login on, switch on, session", login: "on", sw: true, cookie: true, want: true},
 	}
 	for _, tt := range tests {
@@ -229,10 +228,6 @@ func TestOptInActionsInValues(t *testing.T) {
 			var cookie *http.Cookie
 			if tt.cookie {
 				cookie = e.cookie
-			}
-			// Without a session and with login on, only a guest view serves values.
-			if tt.login == "on" && !tt.cookie {
-				return
 			}
 			got := strings.Contains(string(e.values(t, cookie, "oc")["oc"]), `"actions"`)
 			if got != tt.want {
@@ -383,5 +378,29 @@ func TestConnectionActionsAuditLine(t *testing.T) {
 	// off->on (3rd), on->removed (4th: allowed=false), added with it on (5th).
 	if len(got) != 5 || !strings.Contains(got[3], "allowed=false") || !strings.Contains(got[4], "allowed=true") {
 		t.Fatalf("lines %v", got)
+	}
+
+	// Re-pointed while on: logged again, still without the URL.
+	moved := e.doc(t, true)
+	moved.Connections[0].Options = json.RawMessage(`{"url":"https://other.lan"}`)
+	e.put(t, moved, e.cookie)
+	got = lines()
+	if len(got) != 6 || !strings.Contains(got[5], "allowed=true") || strings.Contains(got[5], "other.lan") {
+		t.Fatalf("lines %v", got)
+	}
+}
+
+func TestActionsEnabledNeedsOneConnection(t *testing.T) {
+	one := indexedCard{allowActions: true, card: integration.Card{Connection: &integration.Connection{ID: "o1"}}}
+	if !actionsEnabled(integration.ActOptIn, one) {
+		t.Fatal("single connection with the switch on is refused")
+	}
+	more := one
+	more.card.Connections = map[string]integration.Connection{"src2": {ID: "o2"}}
+	if actionsEnabled(integration.ActOptIn, more) {
+		t.Fatal("a card with other connections can act through one switch")
+	}
+	if actionsEnabled(integration.ActOptIn, indexedCard{allowActions: true}) {
+		t.Fatal("a card without a connection can act")
 	}
 }

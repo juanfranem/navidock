@@ -45,6 +45,7 @@ func TestConnectionAllowActions(t *testing.T) {
 		{"off, where the integration has the switch", `{"id":"k1","integration":"optin","name":"A","allowActions":false,"options":{}}`, nil},
 		{"on, integration with a read-only connection", `{"id":"k1","integration":"fake","name":"A","allowActions":true,"options":{"url":"https://nas.lan"}}`, bad},
 		{"on, fixed read-only connection", `{"id":"k1","integration":"fixed","name":"A","allowActions":true,"options":{}}`, bad},
+		{"on, plugin connection", `{"id":"k1","integration":"myplugin","name":"A","allowActions":true,"options":{}}`, bad},
 		{"off, read-only connection", `{"id":"k1","integration":"fixed","name":"A","allowActions":false,"options":{}}`, nil},
 	}
 	for _, tt := range tests {
