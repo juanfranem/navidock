@@ -160,12 +160,19 @@ type CardSpec struct {
 	View     string  `json:"view"` // "list" | "forecast" (ADR 0017) | "progress" (ADR 0024) | "status" (ADR 0042) | "counts" (ADR 0024) | "entities" (ADR 0031) | "image" (ADR 0047) | "gauge" | "chart" (ADR 0059)
 	// Stat means values carry a stat summary, so the "stat" variant is allowed.
 	Stat bool `json:"stat"`
+	// Private makes this card type signed-in only inside an integration that
+	// is public (ADR 0065); built-ins only. See PrivateCard.
+	Private bool `json:"private,omitempty"`
 	// TTL is how long a value is cached (ADR 0016), clamped by the registry.
 	TTL time.Duration `json:"-"`
 	// W and H are the default size of a new card, in grid units (1–4).
 	W int `json:"-"`
 	H int `json:"-"`
 }
+
+// PrivateCard reports whether a card type is signed-in only: its integration
+// or its own spec says so (ADR 0065). It is the only place that decides it.
+func PrivateCard(m Manifest, spec CardSpec) bool { return m.Private || spec.Private }
 
 // MarshalJSON serves TTL in seconds and the default size as "w"/"h".
 func (c CardSpec) MarshalJSON() ([]byte, error) {

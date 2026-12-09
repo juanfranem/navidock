@@ -163,6 +163,7 @@
 	"form.variant": "Style",
 	"form.variant.compact": "Compact",
 	"form.variant.tile": "Tile",
+	"form.private": "Only signed-in users see this card",
 	"form.layout": "Layout",
 	"form.layout.grid": "Grid",
 	"form.layout.list": "List",

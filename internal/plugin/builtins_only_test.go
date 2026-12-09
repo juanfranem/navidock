@@ -84,6 +84,7 @@ func TestBuiltinsOnlyKeysIgnoreCase(t *testing.T) {
 		path string
 	}{
 		{"Private", func(m map[string]any) { m["Private"] = true }, "manifest.private"},
+		{"cards[0].Private", func(m map[string]any) { m["cards"].([]any)[0].(map[string]any)["Private"] = true }, "manifest.cards[0].private"},
 		{"TESTABLE", func(m map[string]any) { addConnectionTo(m)["TESTABLE"] = true }, "manifest.connection.testable"},
 		{"import on a connection field", func(m map[string]any) {
 			addConnectionTo(m)["fields"].([]any)[0].(map[string]any)["Import"] = "youtube-takeout"

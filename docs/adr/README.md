@@ -60,3 +60,4 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0066](0066-missing-permission-error.md) | Fetch errors that name a missing permission (`missing_permission`) |
 | [0067](0067-remote-list-images.md) | Remote https images on list items of chosen built-in card types (`CardSpec.RemoteImages`) |
 | [0068](0068-m13-view-additions.md) | Additive fields for the `entities` (target, activity, position) and `gauge` (`upSince`) views |
+| [0069](0069-session-json-header-logout.md) | Session sign-in completed for Pi-hole v6: JSON login, session in a header, best-effort logout |

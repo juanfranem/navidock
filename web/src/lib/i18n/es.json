@@ -163,6 +163,7 @@
 	"form.variant": "Estilo",
 	"form.variant.compact": "Compacta",
 	"form.variant.tile": "Mosaico",
+	"form.private": "Solo los usuarios con sesión iniciada ven esta tarjeta",
 	"form.layout": "Disposición",
 	"form.layout.grid": "Cuadrícula",
 	"form.layout.list": "Lista",
