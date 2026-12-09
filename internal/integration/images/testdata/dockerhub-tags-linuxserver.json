@@ -1,0 +1,11 @@
+{
+  "count": 4,
+  "next": null,
+  "previous": null,
+  "results": [
+    {"name": "latest", "last_updated": "2026-12-06T08:00:00.000000Z", "tag_last_pushed": "2026-12-06T08:00:00.000000Z", "digest": "sha256:aaaa"},
+    {"name": "4.0.11.2680-ls263", "last_updated": "2026-12-06T08:00:00.000000Z", "tag_last_pushed": "2026-12-06T08:00:00.000000Z", "digest": "sha256:bbbb"},
+    {"name": "4.0.11.2680-ls99", "last_updated": "2026-11-20T08:00:00.000000Z", "tag_last_pushed": "2026-11-20T08:00:00.000000Z", "digest": "sha256:cccc"},
+    {"name": "4.0.10.2544-ls300", "last_updated": "2026-11-01T08:00:00.000000Z", "tag_last_pushed": "2026-11-01T08:00:00.000000Z", "digest": "sha256:dddd"}
+  ]
+}
