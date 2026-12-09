@@ -109,8 +109,10 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M18a | Cards across services: one downloads card 🏛 | M12c | done |
 | M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | done |
 | M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | done ([spec](specs/m18c-merged-calendar.md)) |
-| M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a | todo |
-| M19a | New integrations: Emby, Navidrome, Audiobookshelf | M14d | todo |
+| M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a1 | todo |
+| M19a1 | New integrations: Emby | M14d | doing ([spec](specs/m19a1-emby.md)) |
+| M19a2 | New integrations: Navidrome | M14d | todo |
+| M19a3 | New integrations: Audiobookshelf | M14d | todo |
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | todo |
 | M19c | New integrations: Jackett & Tdarr | M5f | todo |
 | M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
@@ -291,7 +293,7 @@ Homarr's widgets read any service of a kind. We already merge several connection
 
 ### M19 — New integrations
 Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows the `new-integration` skill, read-only first.
-- **M19a** Emby (latest, now playing, libraries; Jellyfin-like API), Navidrome (now playing, counts), Audiobookshelf (libraries, listening stats).
+- **M19a1** Emby (latest, now playing, libraries; Jellyfin-like API). **M19a2** Navidrome (now playing, counts). **M19a3** Audiobookshelf (libraries, listening stats). (M19a was split so each PR holds one integration.)
 - **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only).
 - **M19c** Jackett (indexer status) and Tdarr (transcode queue and saved space).
 - **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid).
