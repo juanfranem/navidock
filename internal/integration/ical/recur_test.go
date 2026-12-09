@@ -293,11 +293,11 @@ func TestRecurrenceBounds(t *testing.T) {
 			t.Errorf("took %v", d)
 		}
 	})
-	t.Run("count series far from the window is cut by the step cap", func(t *testing.T) {
+	t.Run("count series far from the window is jumped to it", func(t *testing.T) {
 		body := wrap(vevent("DTSTART:19000101T100000Z", "RRULE:FREQ=DAILY;COUNT=999999999"))
 		start := time.Now()
 		got := expanded(t, body, time.UTC, day(2026, 3, 1), day(2026, 3, 4))
-		if len(got) != 0 {
+		if len(got) != 3 {
 			t.Errorf("got %v", got)
 		}
 		if d := time.Since(start); d > time.Second {
@@ -358,7 +358,7 @@ func TestRecurrenceBounds(t *testing.T) {
 			t.Errorf("took %v", d)
 		}
 	})
-	t.Run("5000 recurring events whose instances are all far away", func(t *testing.T) {
+	t.Run("5000 recurring events that began long ago", func(t *testing.T) {
 		var b strings.Builder
 		b.WriteString("BEGIN:VCALENDAR\n")
 		for range 5000 {
@@ -367,7 +367,7 @@ func TestRecurrenceBounds(t *testing.T) {
 		b.WriteString("END:VCALENDAR\n")
 		start := time.Now()
 		cal, err := Parse([]byte(b.String()), Options{Zone: time.UTC, From: day(2026, 3, 1), To: day(2026, 3, 8)})
-		if err != nil || len(cal.Events) != 0 {
+		if err != nil || len(cal.Events) != MaxInstances {
 			t.Errorf("%d events, err %v", len(cal.Events), err)
 		}
 		if d := time.Since(start); d > time.Second {
@@ -389,5 +389,103 @@ func BenchmarkParseManyRecurring(b *testing.B) {
 		if _, err := Parse(body, o); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+// TestRecurrenceFairness: the cap and the step budget do not favour what comes
+// first in the file; the 500 earliest instances of the window are kept.
+func TestRecurrenceFairness(t *testing.T) {
+	t.Run("500 single events then a daily series", func(t *testing.T) {
+		var b strings.Builder
+		b.WriteString("BEGIN:VCALENDAR\n")
+		for i := range 500 {
+			fmt.Fprintf(&b, "BEGIN:VEVENT\nUID:s%d\nSUMMARY:single\nDTSTART:20260329T100000Z\nEND:VEVENT\n", i)
+		}
+		b.WriteString("BEGIN:VEVENT\nUID:d\nSUMMARY:standup\nDTSTART:20260101T090000Z\nRRULE:FREQ=DAILY\nEND:VEVENT\nEND:VCALENDAR\n")
+		cal, err := Parse([]byte(b.String()), Options{Zone: time.UTC, From: day(2026, 3, 1), To: day(2026, 4, 1)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		standups, singles := 0, 0
+		for _, e := range cal.Events {
+			if e.Summary == "standup" {
+				standups++
+			} else {
+				singles++
+			}
+		}
+		if len(cal.Events) != MaxInstances || standups != 29 || singles != 471 {
+			t.Errorf("%d events: %d standups, %d singles", len(cal.Events), standups, singles)
+		}
+	})
+	t.Run("2000 finished count series then a daily series", func(t *testing.T) {
+		var b strings.Builder
+		b.WriteString("BEGIN:VCALENDAR\n")
+		for i := range 2000 {
+			fmt.Fprintf(&b, "BEGIN:VEVENT\nUID:w%d\nSUMMARY:old\nDTSTART:20150105T100000Z\nRRULE:FREQ=WEEKLY;COUNT=30\nEND:VEVENT\n", i)
+		}
+		b.WriteString("BEGIN:VEVENT\nUID:d\nSUMMARY:standup\nDTSTART:20260101T090000Z\nRRULE:FREQ=DAILY\nEND:VEVENT\nEND:VCALENDAR\n")
+		cal, err := Parse([]byte(b.String()), Options{Zone: time.UTC, From: day(2026, 3, 1), To: day(2026, 3, 8)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(cal.Events) != 7 {
+			t.Errorf("%d events, want 7", len(cal.Events))
+		}
+	})
+	t.Run("old count series are skipped arithmetically", func(t *testing.T) {
+		body := wrap(vevent("DTSTART:20150105T100000Z", "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=999"))
+		// 2 per week: instance 999 is 499 weeks after the start (2024-Aug), so none in 2026
+		if got := expanded(t, body, time.UTC, day(2026, 3, 1), day(2026, 4, 1)); len(got) != 0 {
+			t.Errorf("got %v", got)
+		}
+		body = wrap(vevent("DTSTART:20250105T100000Z", "RRULE:FREQ=DAILY;COUNT=500"))
+		got := expanded(t, body, time.UTC, day(2026, 5, 1), day(2026, 5, 3))
+		// day index 481 on 2026-05-01 counting from 2025-01-05 is 481 -> within 500
+		if want := "2026-05-01T10:00Z 2026-05-02T10:00Z"; strings.Join(got, " ") != want {
+			t.Errorf("got %v, want %s", got, want)
+		}
+	})
+}
+
+// TestRecurrenceLongLists: huge BY* lists cost no more than short ones.
+func TestRecurrenceLongLists(t *testing.T) {
+	list := func(tok string, n int) string { return strings.TrimSuffix(strings.Repeat(tok+",", n), ",") }
+	for name, rule := range map[string]string{
+		"BYDAY":      "FREQ=MONTHLY;COUNT=999999;BYDAY=" + list("5SU", 700),
+		"BYMONTHDAY": "FREQ=MONTHLY;COUNT=999999;BYMONTHDAY=" + list("-31", 1000),
+		"BYMONTH":    "FREQ=YEARLY;COUNT=999999;BYMONTH=" + list("12", 1500) + ";BYMONTHDAY=31",
+	} {
+		t.Run(name, func(t *testing.T) {
+			var b strings.Builder
+			b.WriteString("BEGIN:VCALENDAR\n")
+			for i := 0; b.Len() < 2<<20-3000; i++ {
+				fmt.Fprintf(&b, "BEGIN:VEVENT\nUID:u%d\nDTSTART:00010101T100000Z\nRRULE:%s\nEND:VEVENT\n", i, rule)
+			}
+			b.WriteString("END:VCALENDAR\n")
+			start := time.Now()
+			if _, err := Parse([]byte(b.String()), Options{Zone: time.UTC, From: day(2026, 3, 1), To: day(2026, 4, 1)}); err != nil {
+				t.Fatal(err)
+			}
+			if d := time.Since(start); d > 200*time.Millisecond {
+				t.Errorf("took %v", d)
+			}
+		})
+	}
+	t.Run("too long a list is unsupported", func(t *testing.T) {
+		body := wrap(vevent("DTSTART:20260302T100000Z", "RRULE:FREQ=MONTHLY;BYDAY="+list("1MO", 100)))
+		got := expanded(t, body, time.UTC, day(2026, 3, 1), day(2026, 6, 1))
+		if want := "2026-03-02T10:00Z"; strings.Join(got, " ") != want {
+			t.Errorf("got %v", got)
+		}
+	})
+}
+
+func TestRecurrenceAmbiguousWallClock(t *testing.T) {
+	madrid := mustLoad(t, "Europe/Madrid")
+	body := wrap(vevent("DTSTART;TZID=Europe/Madrid:20261018T023000", "RRULE:FREQ=WEEKLY;COUNT=3"))
+	got := strings.Join(expanded(t, body, madrid, day(2026, 10, 1), day(2026, 11, 30)), " ")
+	if want := "2026-10-18T00:30Z 2026-10-25T00:30Z 2026-11-01T01:30Z"; got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

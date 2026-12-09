@@ -13,6 +13,7 @@ package ical
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"slices"
 	"strings"
@@ -345,39 +346,66 @@ func (p *parser) inWindow(start, end time.Time) bool {
 	return true
 }
 
-// add keeps an event unless the calendar is full. Cancelled events are kept
-// for the caller but do not use up the cap that protects it from a flood of
-// live ones. It reports whether there is room for more live ones.
-func (p *parser) add(ev Event) bool {
+// add keeps an event. Cancelled events are kept for the caller but have a cap
+// of their own, so a flood of them cannot push live ones out. Live events are
+// all kept until the end of the file, when trim picks the earliest
+// MaxInstances; they are bounded by the file size and the step budget.
+func (p *parser) add(ev Event) {
 	if ev.Cancelled {
 		if p.cancelled < MaxInstances {
 			p.cancelled++
 			p.events = append(p.events, ev)
 		}
-		return p.live < MaxInstances
-	}
-	if p.live >= MaxInstances {
-		return false
+		return
 	}
 	p.live++
 	p.events = append(p.events, ev)
-	return p.live < MaxInstances
+}
+
+// trim keeps the MaxInstances earliest live events (ties in the order found),
+// leaving the order of the list as it was.
+func (p *parser) trim() {
+	if p.live <= MaxInstances {
+		return
+	}
+	idx := make([]int, 0, p.live)
+	for i, ev := range p.events {
+		if !ev.Cancelled {
+			idx = append(idx, i)
+		}
+	}
+	slices.SortStableFunc(idx, func(a, b int) int { return p.events[a].Start.Compare(p.events[b].Start) })
+	drop := map[int]struct{}{}
+	for _, i := range idx[MaxInstances:] {
+		drop[i] = struct{}{}
+	}
+	kept := p.events[:0]
+	for i, ev := range p.events {
+		if _, gone := drop[i]; !gone {
+			kept = append(kept, ev)
+		}
+	}
+	p.events, p.live = kept, MaxInstances
 }
 
 // expandAll expands the series collected, now that every override is known.
+// Series without COUNT go first: they can be jumped to the window, while one
+// with COUNT may have to be walked.
 func (p *parser) expandAll() {
+	slices.SortStableFunc(p.masters, func(a, b *series) int { return cmp.Compare(min(a.r.count, 1), min(b.r.count, 1)) })
 	for _, s := range p.masters {
-		if p.live >= MaxInstances || p.steps >= maxFetchSteps {
+		if p.steps >= maxFetchSteps {
 			break
 		}
-		p.expand(s, func(start, end time.Time) bool {
-			return p.add(Event{
+		p.expand(s, func(start, end time.Time) {
+			p.add(Event{
 				UID: s.raw.uid, Summary: s.raw.summary, Location: s.raw.location,
 				Start: start, End: end, AllDay: s.allDay, Recurring: true,
 			})
 		})
 	}
 	p.masters = nil
+	p.trim()
 }
 
 // addExdates records the instants and dates of an EXDATE line, up to

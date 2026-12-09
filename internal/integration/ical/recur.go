@@ -22,6 +22,15 @@ const (
 	freqYearly
 )
 
+// A list longer than the distinct values it can hold (7 weekdays and 70
+// positioned ones, 62 month days counting negatives, 12 months) is not a real
+// schedule: the rule is unsupported. Repeats inside the limit are dropped.
+const (
+	maxByDay      = 77
+	maxByMonthDay = 62
+	maxByMonth    = 12
+)
+
 type byDay struct {
 	pos int // 0 for every such weekday, else 1..5 or -1..-5
 	wd  time.Weekday
@@ -38,6 +47,8 @@ type rrule struct {
 	byMonthDay []int
 	byMonth    []time.Month
 	wkst       time.Weekday
+	months     []time.Month // byMonth, ascending, set by parseRule
+	wdOffsets  []int        // BYDAY weekdays as days after WKST, ascending, distinct
 }
 
 var weekdays = map[string]time.Weekday{
@@ -94,28 +105,34 @@ func parseRule(s string, loc *time.Location) (r rrule, ok bool) {
 			}
 			r.wkst = wd
 		case "BYDAY":
-			for tok := range strings.SplitSeq(v, ",") {
+			for i, tok := range slices.Collect(strings.SplitSeq(v, ",")) {
 				bd, okD := parseByDay(strings.ToUpper(strings.TrimSpace(tok)))
-				if !okD {
+				if !okD || i >= maxByDay {
 					return r, false
 				}
-				r.byDay = append(r.byDay, bd)
+				if !slices.Contains(r.byDay, bd) {
+					r.byDay = append(r.byDay, bd)
+				}
 			}
 		case "BYMONTHDAY":
-			for tok := range strings.SplitSeq(v, ",") {
+			for i, tok := range slices.Collect(strings.SplitSeq(v, ",")) {
 				n, okN := atosigned(strings.TrimSpace(tok), 31)
-				if !okN {
+				if !okN || i >= maxByMonthDay {
 					return r, false
 				}
-				r.byMonthDay = append(r.byMonthDay, n)
+				if !slices.Contains(r.byMonthDay, n) {
+					r.byMonthDay = append(r.byMonthDay, n)
+				}
 			}
 		case "BYMONTH":
-			for tok := range strings.SplitSeq(v, ",") {
+			for i, tok := range slices.Collect(strings.SplitSeq(v, ",")) {
 				n := atoi(strings.TrimSpace(tok), 1, 12)
-				if n == 0 {
+				if n == 0 || i >= maxByMonth {
 					return r, false
 				}
-				r.byMonth = append(r.byMonth, time.Month(n))
+				if !slices.Contains(r.byMonth, time.Month(n)) {
+					r.byMonth = append(r.byMonth, time.Month(n))
+				}
 			}
 		default: // BYSETPOS, BYWEEKNO, BYYEARDAY, BYHOUR, BYMINUTE, BYSECOND, unknown parts
 			return r, false
@@ -143,6 +160,15 @@ func parseRule(s string, loc *time.Location) (r rrule, ok bool) {
 		} else {
 			ok = len(r.byMonthDay) <= 1 && (len(r.byMonthDay) == 0 || len(r.byMonth) > 0)
 		}
+	}
+	if ok {
+		r.months = slices.Clone(r.byMonth)
+		slices.Sort(r.months)
+		for _, b := range r.byDay {
+			r.wdOffsets = append(r.wdOffsets, (int(b.wd)-int(r.wkst)+7)%7)
+		}
+		slices.Sort(r.wdOffsets)
+		r.wdOffsets = slices.Compact(r.wdOffsets)
 	}
 	return r, ok
 }
@@ -284,22 +310,12 @@ func (r *rrule) period(d0 time.Time, k int) (first time.Time, dates []time.Time)
 		return day, dates
 	case freqWeekly:
 		ws := weekStart(d0, r.wkst).AddDate(0, 0, 7*n)
-		wds := []time.Weekday{d0.Weekday()}
-		if len(r.byDay) > 0 {
-			wds = wds[:0]
-			for _, b := range r.byDay {
-				wds = append(wds, b.wd)
-			}
+		offs := r.wdOffsets
+		if len(offs) == 0 {
+			offs = []int{(int(d0.Weekday()) - int(r.wkst) + 7) % 7}
 		}
-		var offs []int
-		for _, wd := range wds {
-			offs = append(offs, (int(wd)-int(r.wkst)+7)%7)
-		}
-		slices.Sort(offs)
-		for i, o := range offs {
-			if i == 0 || o != offs[i-1] {
-				dates = append(dates, ws.AddDate(0, 0, o))
-			}
+		for _, o := range offs {
+			dates = append(dates, ws.AddDate(0, 0, o))
 		}
 		return ws, dates
 	case freqMonthly:
@@ -307,16 +323,12 @@ func (r *rrule) period(d0 time.Time, k int) (first time.Time, dates []time.Time)
 		return first, r.monthDays(first.Year(), first.Month(), d0.Day())
 	default: // yearly
 		y := d0.Year() + n
-		months := r.byMonth
+		months := r.months
 		if len(months) == 0 {
 			months = []time.Month{d0.Month()}
 		}
-		ms := slices.Clone(months)
-		slices.Sort(ms)
-		for i, m := range ms {
-			if i == 0 || m != ms[i-1] {
-				dates = append(dates, r.monthDays(y, m, d0.Day())...)
-			}
+		for _, m := range months {
+			dates = append(dates, r.monthDays(y, m, d0.Day())...)
 		}
 		return utcDate(y, 1, 1), dates
 	}
@@ -342,6 +354,18 @@ func (r *rrule) skipTo(d0, lb time.Time) int {
 	return max(diff/r.interval-1, 0)
 }
 
+// datesPerPeriod is how many dates every period gives (the first may give
+// fewer), or 0 when it varies.
+func (r *rrule) datesPerPeriod() int {
+	switch {
+	case r.freq == freqDaily && len(r.byDay) == 0:
+		return 1
+	case r.freq == freqWeekly:
+		return max(len(r.wdOffsets), 1)
+	}
+	return 0
+}
+
 // step counts one unit of work against the event's and the file's budgets.
 func (p *parser) step(n *int) bool {
 	*n++
@@ -350,18 +374,21 @@ func (p *parser) step(n *int) bool {
 }
 
 // expand walks the instances of a series in order and hands each one that is
-// inside the window and not removed by an EXDATE or an override to emit; emit
-// returns false to stop.
-func (p *parser) expand(s *series, emit func(start, end time.Time) bool) {
+// inside the window and not removed by an EXDATE or an override to emit.
+func (p *parser) expand(s *series, emit func(start, end time.Time)) {
 	r := &s.r
 	ws := s.start.In(s.loc)
 	h, mi, sec := ws.Clock()
 	d0 := utcDate(ws.Year(), ws.Month(), ws.Day())
-	k := 0
-	if r.count == 0 && !p.o.From.IsZero() {
+	k, skip := 0, 0
+	if !p.o.From.IsZero() {
 		lb := p.o.From.Add(-s.dur - 48*time.Hour - time.Duration(s.daySpan)*24*time.Hour).In(s.loc)
-		k = r.skipTo(d0, utcDate(lb.Year(), lb.Month(), lb.Day()))
+		skip = r.skipTo(d0, utcDate(lb.Year(), lb.Month(), lb.Day()))
 	}
+	if r.count == 0 {
+		k = skip
+	}
+	per := r.datesPerPeriod()
 	var last time.Time // first day too late to matter
 	if !p.o.To.IsZero() {
 		y, m, d := p.o.To.In(s.loc).Date()
@@ -370,6 +397,13 @@ func (p *parser) expand(s *series, emit func(start, end time.Time) bool) {
 	overridden := p.overrides[s.raw.uid]
 	steps, n := 0, 0
 	for ; ; k++ {
+		if k == 1 && skip > 1 && per > 0 && r.count > 0 {
+			// every period gives per dates, so whole periods before the window
+			// are counted off without walking them
+			j := min(skip-1, (r.count-n)/per)
+			n += j * per
+			k += j
+		}
 		if !p.step(&steps) {
 			return
 		}
@@ -394,7 +428,7 @@ func (p *parser) expand(s *series, emit func(start, end time.Time) bool) {
 			if n++; r.count > 0 && n > r.count {
 				return
 			}
-			start := time.Date(c.Year(), c.Month(), c.Day(), h, mi, sec, 0, s.loc)
+			start := wallTime(c.Year(), c.Month(), c.Day(), h, mi, sec, s.loc)
 			if r.hasUntil && (r.untilExcl && !start.Before(r.until) || !r.untilExcl && start.After(r.until)) {
 				return
 			}
@@ -417,9 +451,7 @@ func (p *parser) expand(s *series, emit func(start, end time.Time) bool) {
 			if !p.inWindow(start, end) {
 				continue
 			}
-			if !emit(start, end) {
-				return
-			}
+			emit(start, end)
 		}
 	}
 }
