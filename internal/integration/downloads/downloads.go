@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -40,6 +41,23 @@ type Item struct {
 	Progress *int64 `json:"progress,omitempty"`
 	State    string `json:"state,omitempty"`
 	ETA      string `json:"eta,omitempty"`
+}
+
+// Snapshot is what one client reports: its items in its own order, the
+// current download speed and the current upload speed in bytes per second.
+// Up is 0 when the client does not report it (SABnzbd).
+type Snapshot struct {
+	Items    []Item
+	Down, Up float64
+}
+
+// Query is what a caller asks a client's Read for. Show is "downloading" or
+// "all" (SABnzbd ignores it), Limit the most items it asks of the client and
+// Now the clock the ETAs count from.
+type Query struct {
+	Show  string
+	Limit int
+	Now   time.Time
 }
 
 // stateOrder ranks states for display: first to last.

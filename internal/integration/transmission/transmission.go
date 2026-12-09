@@ -108,9 +108,9 @@ func connection() *integration.ConnectionSpec {
 }
 
 // torrentFields are the fields torrent-get asks for.
-var torrentFields = []string{"name", "percentDone", "status", "eta", "rateDownload", "error", "errorString", "leftUntilDone"}
+var torrentFields = []string{"name", "percentDone", "status", "eta", "rateDownload", "rateUpload", "error", "errorString", "leftUntilDone"}
 
-// Fetch implements integration.Integration: one torrent-get.
+// Fetch implements integration.Integration: Read, ranked and cut to limit.
 func (Transmission) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
 	limit, show, err := downloads.LimitOf(card.Options)
 	if err != nil {
@@ -122,23 +122,42 @@ func (Transmission) Fetch(ctx context.Context, card integration.Card, env integr
 	if show != "downloading" && show != "all" || card.Type != "transmission.torrents" {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown option")}
 	}
-	rpc, err := rpcURL(card.Connection)
-	if err != nil {
-		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
-	}
-	args, err := call(ctx, env, rpc, "torrent-get", map[string]any{"fields": torrentFields})
-	if err != nil {
-		return integration.Value{}, err
-	}
 	now := time.Now
 	if env.Now != nil {
 		now = env.Now
 	}
-	items, speed, err := parseTorrents(args, show == "downloading", now())
+	snap, err := Read(ctx, card.Connection, env, downloads.Query{Show: show, Limit: limit, Now: now()})
 	if err != nil {
 		return integration.Value{}, err
 	}
-	return downloads.Value(downloads.Rank(items, limit), speed)
+	return downloads.Value(downloads.Rank(snap.Items, limit), snap.Down)
+}
+
+// Read sends one torrent-get. The items come in the daemon's order; the
+// speeds are the sums of rateDownload and rateUpload over every torrent,
+// shown or not (a negative or missing upload counts as 0). q.Show is
+// "downloading" or "all".
+func Read(ctx context.Context, conn *integration.Connection, env integration.Env, q downloads.Query) (downloads.Snapshot, error) {
+	show := q.Show
+	if show == "" {
+		show = "downloading"
+	}
+	if show != "downloading" && show != "all" {
+		return downloads.Snapshot{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown option")}
+	}
+	rpc, err := rpcURL(conn)
+	if err != nil {
+		return downloads.Snapshot{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	args, err := call(ctx, env, rpc, "torrent-get", map[string]any{"fields": torrentFields})
+	if err != nil {
+		return downloads.Snapshot{}, err
+	}
+	items, down, up, err := parseTorrents(args, show == "downloading", q.Now)
+	if err != nil {
+		return downloads.Snapshot{}, err
+	}
+	return downloads.Snapshot{Items: items, Down: down, Up: up}, nil
 }
 
 // TestConnection implements integration.ConnectionTester: session-get, which
@@ -231,22 +250,24 @@ type torrent struct {
 	Status        int      `json:"status"`
 	ETA           int64    `json:"eta"`
 	RateDownload  float64  `json:"rateDownload"`
+	RateUpload    float64  `json:"rateUpload"`
 	Error         int      `json:"error"`
 	ErrorString   string   `json:"errorString"`
 	LeftUntilDone *int64   `json:"leftUntilDone"`
 }
 
-func parseTorrents(args json.RawMessage, hideDone bool, now time.Time) ([]downloads.Item, float64, error) {
+func parseTorrents(args json.RawMessage, hideDone bool, now time.Time) ([]downloads.Item, float64, float64, error) {
 	var a struct {
 		Torrents *[]torrent `json:"torrents"`
 	}
 	if err := json.Unmarshal(args, &a); err != nil || a.Torrents == nil {
-		return nil, 0, downloads.Invalid(errors.Join(err, errors.New("torrent-get has no torrents")))
+		return nil, 0, 0, downloads.Invalid(errors.Join(err, errors.New("torrent-get has no torrents")))
 	}
-	var speed float64
+	var speed, up float64
 	items := make([]downloads.Item, 0, len(*a.Torrents))
 	for _, t := range *a.Torrents {
 		speed += max(t.RateDownload, 0)
+		up += max(t.RateUpload, 0)
 		if strings.TrimSpace(t.Name) == "" {
 			continue
 		}
@@ -272,7 +293,7 @@ func parseTorrents(args json.RawMessage, hideDone bool, now time.Time) ([]downlo
 		}
 		items = append(items, it)
 	}
-	return items, speed, nil
+	return items, speed, up, nil
 }
 
 // stateOf maps a torrent onto the `progress` states (ADR 0024): first match

@@ -116,8 +116,7 @@ func connection() *integration.ConnectionSpec {
 	}
 }
 
-// Fetch implements integration.Integration: GET torrents/info and
-// transfer/info.
+// Fetch implements integration.Integration: Read, ranked and cut to limit.
 func (QBittorrent) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
 	limit, show, err := downloads.LimitOf(card.Options)
 	if err != nil {
@@ -129,33 +128,51 @@ func (QBittorrent) Fetch(ctx context.Context, card integration.Card, env integra
 	if show != "downloading" && show != "all" || card.Type != "qbittorrent.torrents" {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown option")}
 	}
-	base, err := downloads.BaseURL(card.Connection)
+	now := time.Now
+	if env.Now != nil {
+		now = env.Now
+	}
+	snap, err := Read(ctx, card.Connection, env, downloads.Query{Show: show, Limit: limit, Now: now()})
 	if err != nil {
-		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+		return integration.Value{}, err
+	}
+	return downloads.Value(downloads.Rank(snap.Items, limit), snap.Down)
+}
+
+// Read asks the server for its torrents (GET torrents/info, up to
+// downloads.MaxLimit, fastest first) and its speeds (GET transfer/info). The
+// items come in the server's order; q.Show is "downloading" or "all".
+func Read(ctx context.Context, conn *integration.Connection, env integration.Env, q downloads.Query) (downloads.Snapshot, error) {
+	show := q.Show
+	if show == "" {
+		show = "downloading"
+	}
+	if show != "downloading" && show != "all" {
+		return downloads.Snapshot{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown option")}
+	}
+	base, err := downloads.BaseURL(conn)
+	if err != nil {
+		return downloads.Snapshot{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
 	}
 	body, err := downloads.Get(ctx, env, base, "api/v2/torrents/info", url.Values{
 		"filter": {show}, "sort": {"dlspeed"}, "reverse": {"true"}, "limit": {strconv.Itoa(downloads.MaxLimit)},
 	})
 	if err != nil {
-		return integration.Value{}, err
+		return downloads.Snapshot{}, err
 	}
-	now := time.Now
-	if env.Now != nil {
-		now = env.Now
-	}
-	items, err := parseTorrents(body, show == "downloading", now())
+	items, err := parseTorrents(body, show == "downloading", q.Now)
 	if err != nil {
-		return integration.Value{}, err
+		return downloads.Snapshot{}, err
 	}
 	body, err = downloads.Get(ctx, env, base, "api/v2/transfer/info", nil)
 	if err != nil {
-		return integration.Value{}, err
+		return downloads.Snapshot{}, err
 	}
-	speed, err := parseSpeed(body)
+	down, up, err := parseSpeed(body)
 	if err != nil {
-		return integration.Value{}, err
+		return downloads.Snapshot{}, err
 	}
-	return downloads.Value(downloads.Rank(items, limit), speed)
+	return downloads.Snapshot{Items: items, Down: down, Up: up}, nil
 }
 
 // TestConnection implements integration.ConnectionTester: GET app/version,
@@ -216,14 +233,17 @@ func parseTorrents(body []byte, hideDone bool, now time.Time) ([]downloads.Item,
 	return items, nil
 }
 
-func parseSpeed(body []byte) (float64, error) {
+// parseSpeed reads the download and upload speeds; an upload that is missing
+// or negative counts as 0.
+func parseSpeed(body []byte) (down, up float64, err error) {
 	var info struct {
-		Speed *float64 `json:"dl_info_speed"`
+		Down *float64 `json:"dl_info_speed"`
+		Up   float64  `json:"up_info_speed"`
 	}
-	if err := json.Unmarshal(body, &info); err != nil || info.Speed == nil {
-		return 0, downloads.Invalid(errors.Join(err, errors.New("transfer/info has no dl_info_speed")))
+	if err := json.Unmarshal(body, &info); err != nil || info.Down == nil {
+		return 0, 0, downloads.Invalid(errors.Join(err, errors.New("transfer/info has no dl_info_speed")))
 	}
-	return *info.Speed, nil
+	return *info.Down, max(info.Up, 0), nil
 }
 
 // State maps a qBittorrent torrent state onto the `progress` states (ADR

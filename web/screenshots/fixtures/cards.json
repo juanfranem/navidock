@@ -2331,6 +2331,44 @@
 			}
 		}
 	},
+	"downloads.queue": {
+		"h": 4,
+		"connections": ["qbittorrent", "transmission", "sabnzbd"],
+		"options": {
+			"qbittorrent": "qbittorrent",
+			"transmission": "transmission",
+			"sabnzbd": "sabnzbd"
+		},
+		"result": {
+			"value": {
+				"stat": { "value": "5.2", "unit": "MiB/s", "label": "↑ 512 KiB/s" },
+				"data": {
+					"items": [
+						{
+							"title": "Example.Linux.ISO",
+							"subtitle": "qBittorrent · 3.1 MiB/s",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "Another.Distro.Image",
+							"subtitle": "Transmission · 1.4 MiB/s",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+1h"
+						},
+						{
+							"title": "Example.Show.S01E01.1080p",
+							"subtitle": "SABnzbd",
+							"state": "queued",
+							"progress": 0
+						}
+					]
+				}
+			}
+		}
+	},
 	"uptimekuma.monitors": {
 		"h": 3,
 		"connectionOptions": { "slug": "homelab" },

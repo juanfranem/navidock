@@ -46,6 +46,7 @@ nav = [
         { "qBittorrent" = "user/integrations/qbittorrent.md" },
         { "Transmission" = "user/integrations/transmission.md" },
         { "SABnzbd" = "user/integrations/sabnzbd.md" },
+        { "Downloads (qBittorrent, Transmission, SABnzbd)" = "user/integrations/downloads.md" },
       ] },
       { "Network" = [
         { "Pi-hole" = "user/integrations/pihole.md" },

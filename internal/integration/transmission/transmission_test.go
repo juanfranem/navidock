@@ -345,7 +345,7 @@ func TestHandshake(t *testing.T) {
 	if err := json.Unmarshal([]byte(second.body), &body); err != nil {
 		t.Fatal(err)
 	}
-	wantFields := []string{"name", "percentDone", "status", "eta", "rateDownload", "error", "errorString", "leftUntilDone"}
+	wantFields := []string{"name", "percentDone", "status", "eta", "rateDownload", "rateUpload", "error", "errorString", "leftUntilDone"}
 	if body.Method != "torrent-get" || !slices.Equal(body.Arguments.Fields, wantFields) {
 		t.Errorf("body %s", second.body)
 	}

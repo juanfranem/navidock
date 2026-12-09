@@ -90,7 +90,9 @@
 	// What a one-row status card shows: the summary, else the first item.
 	const statusRow = $derived(status ? (status.summary ?? status.items[0]) : undefined);
 	const progress = $derived(
-		entry?.spec.view === 'progress' && value ? readProgress(value.data) : null
+		entry?.spec.view === 'progress' && value
+			? readProgress(value.data, manifestKeys(entry.manifest))
+			: null
 	);
 	const posters = $derived(
 		entry?.spec.view === 'posters' && value ? readPosters(value.data) : null
@@ -368,7 +370,9 @@
 					{:else if forecast}
 						<ForecastView {forecast} />
 					{:else if progress}
-						<div class="scroll"><ProgressView items={progress} {now} cardId={card.id} /></div>
+						<div class="scroll">
+							<ProgressView items={progress} {now} cardId={card.id} manifest={entry?.manifest} />
+						</div>
 					{:else if posters}
 						<div class="scroll">
 							<PostersView

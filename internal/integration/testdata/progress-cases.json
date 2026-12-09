@@ -88,5 +88,30 @@
     "data": [1],
     "want": null,
     "read": null
+  },
+  {
+    "name": "a titleKey of the manifest texts is kept",
+    "keys": ["qbittorrentDown"],
+    "data": {"items": [{"title": "qBittorrent", "titleKey": "qbittorrentDown", "state": "warning"}]},
+    "want": {"items": [{"title": "qBittorrent", "titleKey": "qbittorrentDown", "state": "warning"}]}
+  },
+  {
+    "name": "an unknown titleKey is dropped, the item kept with its title",
+    "keys": ["qbittorrentDown"],
+    "data": {"items": [{"title": "qBittorrent", "titleKey": "zebra"}]},
+    "want": {"items": [{"title": "qBittorrent"}]}
+  },
+  {
+    "name": "a titleKey without a title: the item is skipped",
+    "keys": ["qbittorrentDown"],
+    "data": {"items": [{"titleKey": "qbittorrentDown"}]},
+    "want": {"items": []}
+  },
+  {
+    "name": "a titleKey that is not text makes the value invalid (the reader drops it)",
+    "keys": ["qbittorrentDown"],
+    "data": {"items": [{"title": "A", "titleKey": 3}]},
+    "want": null,
+    "read": [{"title": "A"}]
   }
 ]

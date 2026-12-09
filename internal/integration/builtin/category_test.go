@@ -11,7 +11,7 @@ func TestBuiltinCategories(t *testing.T) {
 	groups := map[integration.Category][]string{
 		integration.CategoryMedia:      {"jellyfin", "plex", "tautulli", "seerr"},
 		integration.CategoryArr:        {"sonarr", "radarr", "lidarr", "arr", "prowlarr", "bazarr"},
-		integration.CategoryDownloads:  {"qbittorrent", "transmission", "sabnzbd"},
+		integration.CategoryDownloads:  {"qbittorrent", "transmission", "sabnzbd", "downloads"},
 		integration.CategoryNetwork:    {"pihole", "adguard", "speedtest"},
 		integration.CategoryServer:     {"unraid", "proxmox", "portainer", "docker"},
 		integration.CategoryMonitoring: {"uptimekuma", "glances"},

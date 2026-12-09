@@ -230,7 +230,7 @@ type progressCase struct {
 	Name string          `json:"name"`
 	Data json.RawMessage `json:"data"`
 	Want json.RawMessage `json:"want"`
-	// Keys are the manifest's English text keys (list titleKey).
+	// Keys are the manifest's English text keys (list and progress titleKey).
 	Keys []string `json:"keys"`
 	// RemoteImages is the card type's flag (list cases, ADR 0067).
 	RemoteImages bool `json:"remoteImages"`
@@ -247,7 +247,11 @@ func TestCheckValueProgress(t *testing.T) {
 	}
 	for _, tt := range cases {
 		t.Run(tt.Name, func(t *testing.T) {
-			got, err := CheckValue("progress", false, Value{Data: tt.Data})
+			texts := map[string]string{}
+			for _, k := range tt.Keys {
+				texts[k] = "text of " + k
+			}
+			got, err := CheckValueWith("progress", false, Value{Data: tt.Data}, texts)
 			want := ""
 			if string(tt.Want) != "null" {
 				var buf bytes.Buffer

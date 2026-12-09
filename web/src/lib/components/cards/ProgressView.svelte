@@ -4,10 +4,12 @@
 	import {
 		cardImageTarget,
 		cardImageURL,
+		listTitle,
 		percent,
 		relativeTime,
 		type ProgressItem
 	} from '#lib/integrations/views.js';
+	import type { Manifest } from '#lib/api/integrations.js';
 	import StateIcon from './StateIcon.svelte';
 
 	/**
@@ -18,8 +20,9 @@
 	let {
 		items,
 		now,
-		cardId = ''
-	}: { items: ProgressItem[]; now: number; cardId?: string } = $props();
+		cardId = '',
+		manifest
+	}: { items: ProgressItem[]; now: number; cardId?: string; manifest?: Manifest } = $props();
 
 	/** Covers that failed to load, by target. */
 	let failed = $state<Record<string, true>>({});
@@ -27,6 +30,7 @@
 
 <ul class="progress-list">
 	{#each items as item, i (i)}
+		{@const title = listTitle(item, manifest, $locale)}
 		{@const href = item.url ? safeHref(item.url) : undefined}
 		{@const ends = item.eta ? relativeTime(item.eta, now, $locale) : ''}
 		{@const target = cardImageTarget(item.image)}
@@ -50,10 +54,10 @@
 					{#if href}
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link from the service, not an app route -->
 						<a {href} target="_blank" rel="noopener noreferrer" title={item.summary}>
-							{item.title}
+							{title}
 						</a>
 					{:else}
-						<span class="title" title={item.summary}>{item.title}</span>
+						<span class="title" title={item.summary}>{title}</span>
 					{/if}
 				</div>
 				{#if item.subtitle}<span class="sub">{item.subtitle}</span>{/if}
@@ -62,7 +66,7 @@
 						<progress
 							max="100"
 							value={item.progress}
-							aria-label={$t('integration.progressOf', { title: item.title })}
+							aria-label={$t('integration.progressOf', { title })}
 						></progress>
 						<span class="pct" aria-hidden="true">{percent(item.progress, $locale)}</span>
 					</div>

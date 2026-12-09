@@ -83,7 +83,7 @@ func (SABnzbd) Manifest() integration.Manifest {
 	}
 }
 
-// Fetch implements integration.Integration: GET mode=queue.
+// Fetch implements integration.Integration: Read, in the queue's own order.
 func (SABnzbd) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
 	limit, _, err := downloads.LimitOf(card.Options)
 	if err != nil {
@@ -92,28 +92,43 @@ func (SABnzbd) Fetch(ctx context.Context, card integration.Card, env integration
 	if card.Type != "sabnzbd.queue" {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown card")}
 	}
-	q, err := queue(ctx, env, card.Connection, limit)
-	if err != nil {
-		return integration.Value{}, err
-	}
 	now := time.Now
 	if env.Now != nil {
 		now = env.Now
 	}
-	kb, _ := q.KBPerSec.float()
-	items := make([]downloads.Item, 0, len(q.Slots))
-	for _, s := range q.Slots {
+	snap, err := Read(ctx, card.Connection, env, downloads.Query{Limit: limit, Now: now()})
+	if err != nil {
+		return integration.Value{}, err
+	}
+	return downloads.Value(snap.Items, snap.Down)
+}
+
+// Read asks for the queue (GET mode=queue, q.Limit slots) and returns its
+// slots in the queue's order and the download speed. The upload is always 0 and
+// q.Show is ignored: a queue holds unfinished downloads only.
+func Read(ctx context.Context, conn *integration.Connection, env integration.Env, q downloads.Query) (downloads.Snapshot, error) {
+	limit := q.Limit
+	if limit < 1 || limit > downloads.MaxLimit {
+		limit = downloads.DefaultLimit
+	}
+	qd, err := queue(ctx, env, conn, limit)
+	if err != nil {
+		return downloads.Snapshot{}, err
+	}
+	kb, _ := qd.KBPerSec.float()
+	items := make([]downloads.Item, 0, len(qd.Slots))
+	for _, s := range qd.Slots {
 		if strings.TrimSpace(s.Filename) == "" {
 			continue
 		}
-		state := stateOf(q.Paused, s.Status)
+		state := stateOf(qd.Paused, s.Status)
 		it := downloads.Item{Title: s.Filename, State: state}
 		if p, ok := s.Percentage.float(); ok {
 			it.Progress = downloads.Percent(p / 100)
 		}
 		if state == "active" {
 			if d, ok := parseTimeLeft(s.TimeLeft); ok && d > 0 {
-				it.ETA = now().Add(d).UTC().Format(time.RFC3339)
+				it.ETA = q.Now.Add(d).UTC().Format(time.RFC3339)
 			}
 		}
 		items = append(items, it)
@@ -121,7 +136,7 @@ func (SABnzbd) Fetch(ctx context.Context, card integration.Card, env integration
 	if len(items) > limit {
 		items = items[:limit]
 	}
-	return downloads.Value(items, kb*1024)
+	return downloads.Snapshot{Items: items, Down: kb * 1024}, nil
 }
 
 // TestConnection implements integration.ConnectionTester: a queue of one slot,

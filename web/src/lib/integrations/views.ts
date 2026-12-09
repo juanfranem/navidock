@@ -196,8 +196,12 @@ export function readList(
 	return out;
 }
 
-/** What a list item is called: its titleKey's text in `locale`, else its title. */
-export function listTitle(item: ListItem, manifest: Manifest | undefined, locale: string): string {
+/** What a list or progress item is called: its titleKey's text in `locale`, else its title. */
+export function listTitle(
+	item: { title: string; titleKey?: string },
+	manifest: Manifest | undefined,
+	locale: string
+): string {
 	if (!item.titleKey || !manifest) return item.title;
 	return integrationText(manifest, item.titleKey, locale);
 }
@@ -231,6 +235,8 @@ export const stateKey = (s: State): MessageKey => `integration.state.${s}`;
 
 export interface ProgressItem {
 	title: string;
+	/** A key of the card's manifest texts that names the item; `title` is the fallback (ADR 0071). */
+	titleKey?: string;
 	subtitle?: string;
 	summary?: string;
 	url?: string;
@@ -250,15 +256,21 @@ const WEB_URL = /^https?:\/\//i;
 /**
  * `progress` data (ADR 0024), or null when it is not one. Mirrors the Go
  * check (shared cases in internal/integration/testdata/progress-cases.json):
- * items without a title are skipped, wrong optional fields dropped.
+ * items without a title are skipped, wrong optional fields dropped; a
+ * `titleKey` is kept only if `known` (the manifest's English keys) has it.
  */
-export function readProgress(data: unknown): ProgressItem[] | null {
+export function readProgress(
+	data: unknown,
+	known: (key: string) => boolean = () => false
+): ProgressItem[] | null {
 	if (!isObject(data) || !Array.isArray(data.items)) return null;
 	const out: ProgressItem[] = [];
 	for (const raw of data.items) {
 		if (out.length === MAX_PROGRESS_ITEMS) break;
 		if (!isObject(raw) || !str(raw.title)) continue;
 		const item: ProgressItem = { title: raw.title as string };
+		const key = str(raw.titleKey);
+		if (key && known(key)) item.titleKey = key;
 		for (const k of ['subtitle', 'summary'] as const) {
 			const v = str(raw[k]);
 			if (v) item[k] = v;
