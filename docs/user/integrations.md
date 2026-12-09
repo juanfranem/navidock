@@ -8,7 +8,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [AEMET forecast](integrations/aemet.md) | `aemet.forecast`, `aemet.hourly`, `aemet.warnings` | AEMET OpenData account | see it |
 | [Open-Meteo forecast](integrations/openmeteo.md) | `openmeteo.forecast` | none | see it |
 | [Home Assistant entities](integrations/homeassistant.md) | `homeassistant.entities` | Home Assistant | see states, no controls |
-| [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera` | Frigate | must sign in |
+| [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera`, `frigate.stats` | Frigate | must sign in |
 | [Jellyfin](integrations/jellyfin.md) | `jellyfin.latest`, `jellyfin.now-playing`, `jellyfin.libraries` | Jellyfin server | see them |
 | [qBittorrent](integrations/qbittorrent.md) | `qbittorrent.torrents` | qBittorrent server | must sign in |
 | [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health` | Sonarr server | see them |
@@ -17,6 +17,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md) | `arr.upcoming` | the Sonarr, Radarr and Lidarr ones you already have | see it |
 | [Prowlarr](integrations/prowlarr.md) | `prowlarr.health`, `prowlarr.indexers` | Prowlarr server | see them |
 | [Bazarr](integrations/bazarr.md) | `bazarr.health`, `bazarr.wanted` | Bazarr server | see them |
+| [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md) | `seerr.requests`, `seerr.recent` | Seerr server | must sign in |
 | [Immich](integrations/immich.md) | `immich.stats`, `immich.storage` | Immich server | see them |
 | [Paperless-ngx](integrations/paperless.md) | `paperless.stats`, `paperless.recent` | Paperless-ngx server | must sign in |
 | [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms` | Unraid server | see states, no buttons |
@@ -60,7 +61,7 @@ The `homeassistant.entities` card, with a "Home Assistant" connection: see [Home
 
 ## Frigate
 
-The `frigate.events` and `frigate.camera` cards, with a "Frigate" connection: see [Frigate](integrations/frigate.md).
+The `frigate.events`, `frigate.camera` and `frigate.stats` cards, with a "Frigate" connection: see [Frigate](integrations/frigate.md).
 
 ## Jellyfin
 
@@ -88,6 +89,10 @@ The `prowlarr.health` and `prowlarr.indexers` cards, with a "Prowlarr server" co
 ## Bazarr
 
 The `bazarr.health` and `bazarr.wanted` cards, with a "Bazarr server" connection: see [Bazarr](integrations/bazarr.md).
+
+## Seerr (Jellyseerr, Overseerr)
+
+The `seerr.requests` and `seerr.recent` cards, with a "Seerr server" connection: see [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md).
 
 ## Immich
 

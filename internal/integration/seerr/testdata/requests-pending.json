@@ -1,0 +1,22 @@
+{
+  "pageInfo": {"pages": 1, "pageSize": 5, "results": 3, "page": 1},
+  "results": [
+    {
+      "id": 31, "status": 1, "createdAt": "2026-03-03T07:15:00.000Z", "updatedAt": "2026-03-03T07:15:00.000Z",
+      "type": "movie", "is4k": false,
+      "media": {"id": 7, "mediaType": "movie", "tmdbId": 1001, "status": 3},
+      "requestedBy": {"id": 2, "displayName": "Alice Example", "email": "alice@example.invalid"}
+    },
+    {
+      "id": 30, "status": 1, "createdAt": "2026-03-02T21:40:10.000Z", "updatedAt": "2026-03-02T21:40:10.000Z",
+      "type": "tv", "is4k": true,
+      "media": {"id": 6, "mediaType": "tv", "tmdbId": 2001, "status": 3},
+      "requestedBy": {"id": 3, "displayName": "Bob Example"}
+    },
+    {
+      "id": 29, "status": 1, "createdAt": "2026-03-01T09:00:00.000Z",
+      "media": {"id": 5, "mediaType": "movie", "tmdbId": 1002, "status": 3},
+      "requestedBy": {"id": 2, "displayName": "Alice Example"}
+    }
+  ]
+}
