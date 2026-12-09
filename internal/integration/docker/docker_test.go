@@ -530,7 +530,7 @@ func TestUpstreamIDsNeverReachPathsOrLinks(t *testing.T) {
 // renders names as text).
 func TestUpstreamTextIsCleaned(t *testing.T) {
 	p := newProxy(t)
-	p.answer(200, []byte(`[{"Id":"aaaaaaaaaaaa","Names":["/evil\u001b[31m‮\u0000<img src=x onerror=alert(1)>"],"State":"running","Status":"Up"}]`))
+	p.answer(200, []byte(`[{"Id":"aaaaaaaaaaaa","Names":["/evil\u001b[31m\u202e\u0000<img src=x onerror=alert(1)>"],"State":"running","Status":"Up"}]`))
 	r := fetchThroughHost(t, card(t, p.srv.URL+prefix, ""))
 	if r.Error != nil || r.Value == nil {
 		t.Fatalf("result = %+v", r)
@@ -542,7 +542,7 @@ func TestUpstreamTextIsCleaned(t *testing.T) {
 		t.Fatalf("data = %s err %v", r.Value.Data, err)
 	}
 	for _, c := range d.Items[0].Name {
-		if unicode.IsControl(c) || c == '‮' {
+		if unicode.IsControl(c) || c == '\u202e' {
 			t.Errorf("name %q keeps %U", d.Items[0].Name, c)
 		}
 	}
