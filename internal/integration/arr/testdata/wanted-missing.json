@@ -1,0 +1,24 @@
+{
+  "page": 1,
+  "pageSize": 1,
+  "sortKey": "airDateUtc",
+  "sortDirection": "descending",
+  "totalRecords": 1234,
+  "records": [
+    {
+      "id": 900,
+      "seriesId": 1,
+      "seasonNumber": 1,
+      "episodeNumber": 1,
+      "title": "Pilot",
+      "monitored": true,
+      "images": [
+        {
+          "coverType": "poster",
+          "url": "/MediaCover/1/poster.jpg",
+          "remoteUrl": "https://image.tmdb.org/t/p/original/x.jpg"
+        }
+      ]
+    }
+  ]
+}

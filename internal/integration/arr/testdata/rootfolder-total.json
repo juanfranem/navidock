@@ -1,0 +1,41 @@
+[
+  {
+    "id": 1,
+    "name": "Movies",
+    "path": "/data/media",
+    "accessible": true,
+    "freeSpace": 268435456000,
+    "totalSpace": 1073741824000,
+    "unmappedFolders": []
+  },
+  {
+    "id": 2,
+    "path": "/data/tv",
+    "accessible": true,
+    "freeSpace": 53687091200,
+    "totalSpace": 1073741824000,
+    "unmappedFolders": []
+  },
+  {
+    "id": 3,
+    "path": "/data/exact",
+    "accessible": true,
+    "freeSpace": 107374182400,
+    "totalSpace": 1073741824000
+  },
+  {
+    "id": 4,
+    "name": "",
+    "path": "/mnt/gone",
+    "accessible": false,
+    "freeSpace": 536870912000,
+    "totalSpace": 1073741824000
+  },
+  {
+    "id": 5,
+    "path": "/data/full",
+    "accessible": true,
+    "freeSpace": 0,
+    "totalSpace": 1073741824000
+  }
+]
