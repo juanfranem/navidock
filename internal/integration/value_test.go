@@ -71,7 +71,7 @@ func TestCheckValueListShared(t *testing.T) {
 			for _, k := range tt.Keys {
 				texts[k] = "text of " + k
 			}
-			got, err := CheckValueWith("list", false, Value{Data: tt.Data}, texts)
+			got, err := CheckCardValue(CardSpec{View: "list", RemoteImages: tt.RemoteImages}, Value{Data: tt.Data}, texts)
 			want := ""
 			if string(tt.Want) != "null" {
 				var buf bytes.Buffer
@@ -232,6 +232,8 @@ type progressCase struct {
 	Want json.RawMessage `json:"want"`
 	// Keys are the manifest's English text keys (list titleKey).
 	Keys []string `json:"keys"`
+	// RemoteImages is the card type's flag (list cases, ADR 0067).
+	RemoteImages bool `json:"remoteImages"`
 }
 
 func TestCheckValueProgress(t *testing.T) {

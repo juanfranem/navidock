@@ -78,6 +78,17 @@ func CheckValue(view string, stat bool, v Value) (Value, error) {
 // texts texts: a `counts` labelKey must be one of their keys (ADR 0024), a
 // `list` titleKey too (ADR 0045).
 func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (Value, error) {
+	return checkValue(view, stat, v, texts, false)
+}
+
+// CheckCardValue is CheckValueWith for a card of the given type: its view and
+// stat come from the spec, and a `list` keeps an https image URL only if the
+// spec has RemoteImages (ADR 0067). The fetcher uses it.
+func CheckCardValue(spec CardSpec, v Value, texts map[string]string) (Value, error) {
+	return checkValue(spec.View, spec.Stat, v, texts, spec.RemoteImages)
+}
+
+func checkValue(view string, stat bool, v Value, texts map[string]string, remoteImages bool) (Value, error) {
 	var out Value
 	var err error
 	switch view {
@@ -88,7 +99,7 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 	case "chart":
 		out.Data, err = checkChart(v.Data, texts)
 	case "list":
-		out.Data, err = checkList(v.Data, texts)
+		out.Data, err = checkList(v.Data, texts, remoteImages)
 	case "forecast":
 		out.Data, err = checkForecast(v.Data)
 	case "progress":
@@ -137,8 +148,10 @@ type listItem struct {
 	Time     string `json:"time,omitempty"`
 	Summary  string `json:"summary,omitempty"`
 	Level    string `json:"level,omitempty"`
-	// Image is a YouTube thumbnail (M7e, Q1 = B; see ThumbnailPattern) or a
-	// card image reference (ADR 0047; see CardImagePattern).
+	// Image is a YouTube thumbnail (M7e, Q1 = B; see ThumbnailPattern), a
+	// card image reference (ADR 0047; see CardImagePattern) or, for card types
+	// with CardSpec.RemoteImages only, an https image (ADR 0067; see
+	// IsRemoteImageURL).
 	Image string `json:"image,omitempty"`
 }
 
@@ -155,7 +168,7 @@ var ThumbnailPattern = regexp.MustCompile(`^https://i\.ytimg\.com/vi/[A-Za-z0-9_
 // by the UI. Same pattern as the UI's CARD_IMAGE.
 var CardImagePattern = regexp.MustCompile(`^card-image:[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
-func checkList(raw json.RawMessage, texts map[string]string) (json.RawMessage, error) {
+func checkList(raw json.RawMessage, texts map[string]string, remoteImages bool) (json.RawMessage, error) {
 	var in struct {
 		Items *[]listItem `json:"items"`
 	}
@@ -186,7 +199,9 @@ func checkList(raw json.RawMessage, texts map[string]string) (json.RawMessage, e
 		if !slices.Contains(Levels, it.Level) {
 			it.Level = ""
 		}
-		if !ThumbnailPattern.MatchString(it.Image) && !CardImagePattern.MatchString(it.Image) {
+		keep := ThumbnailPattern.MatchString(it.Image) || CardImagePattern.MatchString(it.Image) ||
+			remoteImages && IsRemoteImageURL(it.Image)
+		if !keep {
 			it.Image = ""
 		}
 		items = append(items, it)

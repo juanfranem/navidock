@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <title>Atom pictures</title>
+  <link href="https://blog.example.org/"/>
+  <logo>https://blog.example.org/logo.png</logo>
+  <updated>2026-12-01T00:00:00Z</updated>
+  <id>urn:uuid:atom-pictures</id>
+  <entry>
+    <title>Enclosure link</title>
+    <link href="/posts/1"/>
+    <link rel="enclosure" type="image/jpeg" href="/media/1.jpg"/>
+    <id>urn:uuid:1</id>
+    <updated>2026-12-01T00:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Thumbnail beats the enclosure</title>
+    <link href="/posts/2"/>
+    <link rel="enclosure" type="image/jpeg" href="https://cdn.example.org/enclosure-2.jpg"/>
+    <media:thumbnail url="https://cdn.example.org/thumb-2.jpg"/>
+    <id>urn:uuid:2</id>
+    <updated>2026-12-01T00:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Enclosure that is a video</title>
+    <link href="/posts/3"/>
+    <link rel="enclosure" type="video/mp4" href="https://cdn.example.org/3.mp4"/>
+    <id>urn:uuid:3</id>
+    <updated>2026-12-01T00:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Group in an entry</title>
+    <link href="/posts/4"/>
+    <media:group>
+      <media:content url="https://cdn.example.org/4.jpg" medium="image"/>
+    </media:group>
+    <id>urn:uuid:4</id>
+    <updated>2026-12-01T00:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Plain http enclosure</title>
+    <link href="/posts/5"/>
+    <link rel="enclosure" type="image/png" href="http://cdn.example.org/5.png"/>
+    <id>urn:uuid:5</id>
+    <updated>2026-12-01T00:00:00Z</updated>
+  </entry>
+</feed>

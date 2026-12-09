@@ -148,6 +148,8 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 			await idle(page);
 		} else {
 			await settled(page);
+			// News thumbnails come from the fixtures' image host (M13d1).
+			if (type === 'news.feed') await expect(card.locator('img')).toHaveCount(3);
 		}
 		await shootElement(page, card, `cards/${type}.png`);
 		expect(blocked, 'requests that would leave the server or reach an upstream').toEqual([]);

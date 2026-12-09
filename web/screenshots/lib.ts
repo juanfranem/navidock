@@ -117,6 +117,15 @@ export async function guard(
 			body: readFileSync(existsSync(cover) ? cover : path.join(FIXTURES, 'camera.svg'))
 		});
 	});
+	// News thumbnails (M13d1): the example image host is answered from the
+	// fixtures, so nothing leaves the machine.
+	await context.route(/^https:\/\/images\.example\.com\/news\/[a-z-]+\.svg$/, (route) => {
+		const name = path.basename(new URL(route.request().url()).pathname);
+		return route.fulfill({
+			contentType: 'image/svg+xml',
+			body: readFileSync(path.join(FIXTURES, 'pictures', name))
+		});
+	});
 	await context.route(on(/^\/shots-icons\/[a-z]+\.svg$/), (route) => {
 		const name = path.basename(new URL(route.request().url()).pathname);
 		return route.fulfill({

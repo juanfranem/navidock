@@ -73,7 +73,11 @@
 	);
 	const value = $derived(result?.value ?? null);
 	const list = $derived(
-		entry?.spec.view === 'list' && value ? readList(value.data, manifestKeys(entry.manifest)) : null
+		entry?.spec.view === 'list' && value
+			? readList(value.data, manifestKeys(entry.manifest), {
+					remoteImages: entry.spec.remoteImages === true
+				})
+			: null
 	);
 	const itemTitle = (item: ListItem) => listTitle(item, entry?.manifest, $locale);
 	const forecast = $derived(

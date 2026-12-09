@@ -87,9 +87,9 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ## `news.feed`
 
-![The News card: a list of headlines, each with its source and how long ago it was published](../images/cards/news.feed.png)
+![The News card: a list of headlines, each with its source and how long ago it was published, and a small picture when the feed offers one](../images/cards/news.feed.png)
 
-**News.** The newest items of your RSS or Atom feeds, merged and sorted by date. Setup: [News](integrations/news.md).
+**News.** The newest items of your RSS or Atom feeds, merged and sorted by date, with a small picture next to an item when its feed offers one (see [Icons and privacy](dashboards.md#icons-and-privacy)). Setup: [News](integrations/news.md).
 
 | Option | Meaning | Default |
 |---|---|---|
