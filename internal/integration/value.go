@@ -319,6 +319,9 @@ func checkPosters(raw json.RawMessage) (json.RawMessage, error) {
 }
 
 type progressItem struct {
+	// ID is the item's id for host actions (M17b), kept only in the form of
+	// StatusIDPattern; the row never shows it.
+	ID    string `json:"id,omitempty"`
 	Title string `json:"title"`
 	// TitleKey is a key of the card's manifest texts that names the item in
 	// the reader's language; Title is the fallback (ADR 0045, ADR 0071).
@@ -355,6 +358,9 @@ func checkProgress(raw json.RawMessage, texts map[string]string) (json.RawMessag
 			break
 		}
 		it := raw.progressItem
+		if !StatusIDPattern.MatchString(it.ID) {
+			it.ID = ""
+		}
 		it.Title = cleanText(it.Title, 300)
 		if it.Title == "" {
 			continue

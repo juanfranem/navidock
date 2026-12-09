@@ -35,6 +35,9 @@ const (
 
 // Item is one entry of the `progress` view (ADR 0024).
 type Item struct {
+	// ID is the client's id of the item (torrent hash, nzo_id), the target of
+	// its actions (M17b). The merged downloads.queue card leaves it out.
+	ID       string `json:"id,omitempty"`
 	Title    string `json:"title"`
 	Subtitle string `json:"subtitle,omitempty"`
 	Summary  string `json:"summary,omitempty"`

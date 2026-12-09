@@ -195,6 +195,7 @@ func (QBittorrent) TestConnection(ctx context.Context, conn integration.Connecti
 
 // torrent holds the TorrentInfo fields the card uses; others are ignored.
 type torrent struct {
+	Hash     string   `json:"hash"`
 	Name     string   `json:"name"`
 	Progress *float64 `json:"progress"`
 	State    string   `json:"state"`
@@ -216,7 +217,7 @@ func parseTorrents(body []byte, hideDone bool, now time.Time) ([]downloads.Item,
 		if hideDone && state == "done" {
 			continue
 		}
-		it := downloads.Item{Title: t.Name, State: state}
+		it := downloads.Item{ID: t.Hash, Title: t.Name, State: state}
 		if t.Progress != nil {
 			it.Progress = downloads.Percent(*t.Progress)
 		}
