@@ -236,6 +236,11 @@ func (b *basicAuth) finish(probe *loginCall, status int, err error) {
 			delete(st.gates, b.key)
 		}
 	case loginRefused:
+		// What this fetch or Test saw accepted is refused now: its next request
+		// is a probe again.
+		b.mu.Lock()
+		b.accepted = false
+		b.mu.Unlock()
 		if probe == nil {
 			// The password worked before and is refused now: it counts like any
 			// other refusal.

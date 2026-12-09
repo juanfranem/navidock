@@ -66,6 +66,37 @@ func TestBasicOnlyA2xxProves(t *testing.T) {
 	}
 }
 
+// In a Test whose result is not stored, a password accepted and then refused
+// is not carried on: with the origin's slots full the next request is not sent.
+func TestBasicTestRefusedAfterAcceptedStopsSending(t *testing.T) {
+	b, srv := newBasicSrv(t)
+	r := newBasicRig(t, srv.URL)
+	for range refusalBudget - 1 {
+		r.fr.budget.reserve(r.conn.Origin, "other", r.clk.now())
+	}
+	var errs []error
+	tester := testerFunc(func(ctx context.Context, conn Connection, env Env) error {
+		_, err := r.fetch(ctx, Card{Connection: &conn}, env) // 2xx: accepted
+		errs = append(errs, err)
+		b.set(func() { b.pass = "changed-on-the-service" })
+		_, err = r.fetch(ctx, Card{Connection: &conn}, env) // 401: refused
+		errs = append(errs, err)
+		_, err = r.fetch(ctx, Card{Connection: &conn}, env) // must not be sent
+		errs = append(errs, err)
+		return err
+	})
+	saved := r.src["c1"]
+	if info := r.fr.TestConnection(t.Context(), tester, r.conn, &r.spec, &saved); info == nil {
+		t.Fatal("the Test passed")
+	}
+	if errs[0] != nil || errs[1] == nil || errs[2] == nil {
+		t.Fatalf("results %v", errs)
+	}
+	if b.count() != 2 {
+		t.Fatalf("%d requests, want 2: the password was sent after a refusal", b.count())
+	}
+}
+
 // A Test on a connection no card uses stores nothing, yet its second request
 // is not a second probe: with 3 slots already spent it still passes.
 func TestBasicTestTwoRequestsOneSlot(t *testing.T) {
