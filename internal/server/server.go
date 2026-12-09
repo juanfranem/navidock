@@ -103,7 +103,11 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		sec = secrets.NewMemory()
 	}
 	writes := &sync.Mutex{}
-	t.protected("/api/config", configHandler(opts.Config, opts.Integrations, sec, writes, t.canWrite))
+	access := actionAccess{svc: opts.Auth, proxy: proxy}
+	t.protected("/api/config", configHandler(opts.Config, opts.Integrations, sec, writes, t.canWrite, func(r *http.Request) (string, string, string) {
+		name, via := access.who(r)
+		return name, via, opts.TrustedProxies.clientIP(r)
+	}))
 	checker := opts.Status
 	if checker == nil {
 		checker = status.New("NaviDock/" + opts.Version)
@@ -118,7 +122,6 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: savedsecret.Source{Store: sec}})
 	}
 	cards := &cardIndex{store: opts.Config, cat: opts.Integrations, fetcher: values, secrets: sec}
-	access := actionAccess{svc: opts.Auth, proxy: proxy}
 	t.protected("/api/values", valuesHandler(cards, values, access, t.canWrite))
 	acts := &actionHandler{cards: cards, fetcher: values, access: access, proxies: opts.TrustedProxies, limiter: newActionLimiter(opts.Now), refusals: newActionLimiter(opts.Now)}
 	t.writeOnly("/api/cards/{cardId}/action", acts.serve)

@@ -19,7 +19,8 @@ const spec: ConnectionSpec = {
 	fields: [{ key: 'url', type: 'url', labelKey: 'u', required: true }],
 	urlField: 'url',
 	insecureTls: true,
-	testable: true
+	testable: true,
+	actionSwitch: false
 };
 
 describe('keyWarning', () => {

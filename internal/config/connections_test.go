@@ -192,7 +192,7 @@ func TestStoreConnections(t *testing.T) {
 }
 
 func TestVersionFixturesLoadAndSaveAsCurrentVersion(t *testing.T) {
-	for _, v := range []int{7, 8} {
+	for _, v := range []int{7, 8, 13} {
 		t.Run(fmt.Sprintf("v%d", v), func(t *testing.T) {
 			raw, err := os.ReadFile(fmt.Sprintf("testdata/v%d.json", v))
 			if err != nil {

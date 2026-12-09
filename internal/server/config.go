@@ -17,7 +17,7 @@ import (
 // configHandler serves GET/HEAD/PUT /api/config (ADR 0005). A saved
 // document drops the secrets of the connections it no longer has. Callers
 // without write access get the redacted guestConfig (ADR 0049).
-func configHandler(store *config.Store, cat *integration.Catalog, sec *secrets.Store, writes *sync.Mutex, canWrite func(*http.Request) bool) http.HandlerFunc {
+func configHandler(store *config.Store, cat *integration.Catalog, sec *secrets.Store, writes *sync.Mutex, canWrite func(*http.Request) bool, who func(*http.Request) (name, via, ip string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
@@ -37,7 +37,7 @@ func configHandler(store *config.Store, cat *integration.Catalog, sec *secrets.S
 			}
 			writeConfig(w, body, etag)
 		case http.MethodPut:
-			putConfig(w, r, store, sec, writes)
+			putConfig(w, r, store, sec, writes, who)
 		default:
 			w.Header().Set("Allow", "GET, HEAD, PUT")
 			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
@@ -45,7 +45,7 @@ func configHandler(store *config.Store, cat *integration.Catalog, sec *secrets.S
 	}
 }
 
-func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec *secrets.Store, writes *sync.Mutex) {
+func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec *secrets.Store, writes *sync.Mutex, who func(*http.Request) (name, via, ip string)) {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", nil)
 		return
@@ -84,6 +84,7 @@ func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec 
 	// Held until the secrets are pruned (see connectionHandlers.writes).
 	writes.Lock()
 	defer writes.Unlock()
+	before, _ := store.Get()
 	body, etag, err := store.Replace(ifMatch, doc)
 	var invalid *config.ValidationError
 	switch {
@@ -98,6 +99,7 @@ func putConfig(w http.ResponseWriter, r *http.Request, store *config.Store, sec 
 		slog.Error("saving config", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal", nil)
 	default:
+		logActionSwitches(r, before, doc, who)
 		keep := make(map[string]bool, len(doc.Connections))
 		for _, c := range doc.Connections {
 			keep[c.ID] = true

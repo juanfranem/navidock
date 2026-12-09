@@ -25,7 +25,7 @@ Who may call a route depends on [login](../user/login.md):
 
 Guests get a reduced answer from the read routes: no connection settings, no data of private cards, no controls.
 
-Two kinds of write route are stricter than their class while login is off: the routes that manage users and single sign-on links answer `409` `login_disabled`, and a control that needs a named person (starting or stopping an Unraid container or virtual machine) answers `403` `login_required`.
+Two kinds of write route are stricter than their class while login is off: the routes that manage users and single sign-on links answer `409` `login_disabled`, and a control that needs a named person (starting or stopping an Unraid container or virtual machine) answers `403` `login_required`. Integrations with an **Allow actions** switch (per connection, off by default) answer `403` `actions_disabled` while it is off, after the login checks and before anything is sent to the service.
 
 | Route | Class | Does |
 |---|---|---|

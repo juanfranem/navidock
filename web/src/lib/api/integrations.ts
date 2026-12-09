@@ -120,6 +120,8 @@ export interface ConnectionSpec {
 	insecureTls: boolean;
 	secret?: SecretSpec;
 	testable: boolean;
+	/** Set by the host: the connection has the "Allow actions" switch (ADR 0073). */
+	actionSwitch: boolean;
 }
 
 export interface Manifest {
@@ -197,7 +199,8 @@ function parseConnection(v: unknown): ConnectionSpec | null {
 		labelKey: v.labelKey,
 		fields: fields as Field[],
 		insecureTls: v.insecureTls === true,
-		testable: v.testable === true
+		testable: v.testable === true,
+		actionSwitch: v.actionSwitch === true
 	};
 	if (isString(v.urlField)) c.urlField = v.urlField;
 	if (isString(v.origin)) c.origin = v.origin;

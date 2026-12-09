@@ -378,7 +378,13 @@ describe('conditions and errors', () => {
 	});
 
 	it('has a text for every card action error', () => {
-		for (const c of ['rate_limited', 'action_not_allowed', 'login_required', 'unauthenticated']) {
+		for (const c of [
+			'rate_limited',
+			'action_not_allowed',
+			'actions_disabled',
+			'login_required',
+			'unauthenticated'
+		]) {
 			expect(actionErrorKey(c)).toBe(`actions.error.${c}`);
 			expect(Object.hasOwn(en, actionErrorKey(c)) && Object.hasOwn(es, actionErrorKey(c))).toBe(
 				true

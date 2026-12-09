@@ -82,7 +82,7 @@ func valuesHandler(cards *cardIndex, fetcher *integration.Fetcher, access action
 			c := index[id]
 			e := valueEntry{Result: res}
 			if c.code == "" && (!c.private || writer) {
-				e.Actions = actionsFor(r, reg, c.card, res.Value, access, mayAct)
+				e.Actions = actionsFor(r, reg, c, res.Value, access, mayAct)
 			}
 			if !writer {
 				// ADR 0050: no links to the connection for guests. Actions
@@ -109,6 +109,9 @@ type indexedCard struct {
 	// guests: each connection of the card, whose host guests do not see
 	// (ADR 0050; for a card with several connections, ADR 0060 Decision 6).
 	guests []guestTarget
+	// allowActions is the "Allow actions" switch of the card's single
+	// connection (ADR 0073); only an ActOptIn card reads it.
+	allowActions bool
 }
 
 // guestTarget is a connection's origin and the name that replaces its host
@@ -257,7 +260,11 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 		card.Connection = &conn
 		guests = []guestTarget{{origin: conn.Origin, name: conns[conn.ID].Name}}
 	}
-	return indexedCard{card: card, guests: guests}
+	ic := indexedCard{card: card, guests: guests}
+	if card.Connection != nil {
+		ic.allowActions = conns[card.Connection.ID].AllowActions
+	}
+	return ic
 }
 
 // optionSet reports whether the canonical options have a value for key.

@@ -16,7 +16,7 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 13
+const CurrentVersion = 14
 
 // MaxDocumentBytes caps a document, both as sent (PUT /api/config) and as
 // stored (indented): a document that grows past it once stored could not be
@@ -53,6 +53,9 @@ var migrations = map[int]func(*Document){
 	11: func(*Document) {},
 	// v13 only adds the host card type "search" (M11c, ADR 0058).
 	12: func(*Document) {},
+	// v14 only adds the optional connections[].allowActions (M17a, ADR 0073);
+	// every v13 document is a valid v14 document.
+	13: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
@@ -72,8 +75,11 @@ type Connection struct {
 	Integration string `json:"integration"`
 	Name        string `json:"name"`
 	// InsecureTLS skips certificate checks, only where the spec allows it.
-	InsecureTLS bool            `json:"insecureTls,omitempty"`
-	Options     json.RawMessage `json:"options"`
+	InsecureTLS bool `json:"insecureTls,omitempty"`
+	// AllowActions is the "Allow actions" switch (ADR 0073), off by default;
+	// only valid where the integration offers it.
+	AllowActions bool            `json:"allowActions,omitempty"`
+	Options      json.RawMessage `json:"options"`
 }
 
 // Settings apply to the whole dashboard. The zero value is the default and
