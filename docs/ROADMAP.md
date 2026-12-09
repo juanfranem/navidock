@@ -102,7 +102,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M16b | Docs: one header template for every integration page | M16a | done |
 | M16c | Add-card picker grouped by category, with search (UI) | M16a | done |
 | M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | done |
-| M17b | Actions: pause/resume downloads 🔒 | M17a | todo |
+| M17b | Actions: pause/resume downloads 🔒 | M17a | doing ([spec](specs/m17b-download-actions.md)) |
 | M17c | Actions: pause DNS blocking for a while 🔒 | M17a | todo |
 | M17d | Actions: approve/decline Seerr requests 🔒 | M17a | todo |
 | M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | todo |
