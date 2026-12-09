@@ -67,7 +67,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M10d | Docs: example dashboards to import | M10a | done |
 | M11a | Widgets: clock/date & note cards | M4c | done |
 | M11b | Widgets: bookmarks group card | M11a | done |
-| M11c | Widgets: web search card 🔒 | M11a | todo |
+| M11c | Widgets: web search card 🔒 | M11a | done |
 | M11d | Widgets: Open-Meteo forecast (no key) | M4f | done |
 | M11e | Widgets: calendar from an iCal URL 🔒 | M4e | todo |
 | M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | todo |
