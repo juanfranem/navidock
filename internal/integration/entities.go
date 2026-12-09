@@ -18,8 +18,10 @@ var (
 	}
 	EntityIcons = []string{
 		"generic", "temperature", "humidity", "power", "battery", "door", "window", "motion",
-		"light", "switch", "lock", "person", "fan", "cover", "camera",
+		"light", "switch", "lock", "person", "fan", "cover", "thermostat", "camera",
 	}
+	// EntityActivities is what a thermostat is doing (ADR 0068).
+	EntityActivities = []string{"heating", "cooling", "idle", "drying", "fan", "preheating", "defrosting", "off"}
 )
 
 // Limits of the `entities` view (ADR 0031).
@@ -42,6 +44,20 @@ type Entity struct {
 	Unit      string `json:"unit,omitempty"`
 	Icon      string `json:"icon"`
 	ChangedAt string `json:"changedAt,omitempty"`
+	// Target, Activity and Position (ADR 0068): a thermostat's target
+	// temperature and what it is doing, a cover's opening 0-100.
+	Target   *float64 `json:"target,omitempty"`
+	Activity string   `json:"activity,omitempty"`
+	Position *int64   `json:"position,omitempty"`
+}
+
+// entityIn is a row as it arrives: the new fields stay raw so a bad one is
+// dropped instead of spoiling the value.
+type entityIn struct {
+	Entity
+	Target   json.RawMessage `json:"target"`
+	Activity json.RawMessage `json:"activity"`
+	Position json.RawMessage `json:"position"`
 }
 
 // EntitiesData is the data of the `entities` view.
@@ -53,7 +69,7 @@ type EntitiesData struct {
 // status and kind; optional fields that do not apply are dropped.
 func checkEntities(raw json.RawMessage) (json.RawMessage, error) {
 	var in struct {
-		Items *[]Entity `json:"items"`
+		Items *[]entityIn `json:"items"`
 	}
 	if err := decodeData(raw, &in); err != nil {
 		return nil, err
@@ -62,10 +78,11 @@ func checkEntities(raw json.RawMessage) (json.RawMessage, error) {
 		return nil, invalidValue("entities: no items")
 	}
 	out := EntitiesData{Items: make([]Entity, 0, min(len(*in.Items), maxListItems))}
-	for i, e := range *in.Items {
+	for i, row := range *in.Items {
 		if i == maxListItems {
 			break
 		}
+		e := row.Entity
 		e.ID = cleanText(e.ID, maxEntityID)
 		e.Name = cleanText(e.Name, maxEntityName)
 		if e.ID == "" || e.Name == "" {
@@ -80,6 +97,17 @@ func checkEntities(raw json.RawMessage) (json.RawMessage, error) {
 		e.ChangedAt = cleanTime(e.ChangedAt)
 		if e.Status != "ok" {
 			e.State, e.StateKey, e.Unit, e.On = "", "", "", nil
+		} else {
+			if v, ok := finiteNumber(row.Target); ok {
+				e.Target = &v
+			}
+			var act string
+			if json.Unmarshal(row.Activity, &act) == nil && slices.Contains(EntityActivities, act) {
+				e.Activity = act
+			}
+			if n, ok := boundedInt(row.Position, 0, 100); ok {
+				e.Position = &n
+			}
 		}
 		if e.Kind == "sensor" {
 			e.On = nil

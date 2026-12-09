@@ -26,6 +26,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
 | [Nextcloud](integrations/nextcloud.md) | `nextcloud.stats`, `nextcloud.system` | Nextcloud server | must sign in |
 | [Speedtest Tracker](integrations/speedtest.md) | `speedtest.latest`, `speedtest.history` | Speedtest Tracker server | see them |
+| [Tautulli](integrations/tautulli.md) | `tautulli.activity`, `tautulli.history`, `tautulli.recently-added` | Tautulli server | must sign in |
 
 ## Connections and secrets
 Most integrations talk to a service of yours. You describe that service once as a **connection** (**Edit** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.
@@ -127,3 +128,7 @@ The `nextcloud.stats` and `nextcloud.system` cards, with a "Nextcloud server" co
 ## Speedtest Tracker
 
 The `speedtest.latest` and `speedtest.history` cards, with a "Speedtest Tracker server" connection: see [Speedtest Tracker](integrations/speedtest.md).
+
+## Tautulli
+
+The `tautulli.activity`, `tautulli.history` and `tautulli.recently-added` cards, with a "Tautulli server" connection: see [Tautulli](integrations/tautulli.md).
