@@ -9,6 +9,7 @@
       "id": 301,
       "artistId": 1,
       "albumId": 11,
+      "images": [{"coverType": "cover", "url": "REMOTE_BASE/MediaCover/Albums/11/cover.jpg", "remoteUrl": "REMOTE_BASE/coverart/11.jpg"}, {"coverType": "poster", "url": "REMOTE_BASE/MediaCover/Artists/1/poster.jpg", "remoteUrl": "REMOTE_BASE/artist/1.jpg"}],
       "artist": {"id": 1, "artistName": "The Lanterns", "foreignArtistId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0", "status": "continuing", "ended": false, "monitored": true, "sortName": "lanterns"},
       "album": {"id": 11, "title": "Harbor Songs", "foreignAlbumId": "1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9", "artistId": 1, "albumType": "Album", "monitored": true, "releaseDate": "2026-11-20T00:00:00Z"},
       "quality": {"quality": {"id": 6, "name": "FLAC"}, "revision": {"version": 1, "real": 0, "isRepack": false}},

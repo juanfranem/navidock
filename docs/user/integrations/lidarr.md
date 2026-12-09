@@ -1,6 +1,6 @@
 # Lidarr
 
-The download queue, the upcoming albums and the health of your Lidarr. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+The download queue, the upcoming albums, what is wanted, the disk space and the health of your Lidarr. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
@@ -8,13 +8,25 @@ The download queue, the upcoming albums and the health of your Lidarr. Add its c
 
 ![The Lidarr queue card: albums being downloaded with a progress bar](../../images/cards/lidarr.queue.png)
 
-`lidarr.queue`: The albums being downloaded: progress bar, state and when each ends; the compact style shows how many items are queued. Each links to the artist page in Lidarr. ([in the gallery](../cards.md#lidarrqueue))
+`lidarr.queue`: The albums being downloaded: progress bar, state and when each ends; the compact style shows how many items are queued. Each links to the artist page in Lidarr and shows its album cover beside it (turn off "Show covers" to leave the pictures out). ([in the gallery](../cards.md#lidarrqueue))
 
 ### Lidarr: calendar
 
 ![The Lidarr calendar card: the albums that come out soon, each with its artist](../../images/cards/lidarr.calendar.png)
 
-`lidarr.calendar`: The monitored albums coming out in the next 1–30 days (default 7), soonest first, with their artist. Each links to the artist page in Lidarr. ([in the gallery](../cards.md#lidarrcalendar))
+`lidarr.calendar`: The monitored albums coming out in the next 1–30 days (default 7), soonest first, with their artist. Each links to the artist page in Lidarr and shows its album cover beside it (turn off "Show covers" to leave the pictures out). ([in the gallery](../cards.md#lidarrcalendar))
+
+### Lidarr: wanted
+
+![The Lidarr wanted card: two numbers, how many items are missing and how many are below the quality cutoff](../../images/cards/lidarr.wanted.png)
+
+`lidarr.wanted`: How many monitored albums are missing and how many have a file below the quality cutoff, as two numbers written the way your language writes them; the compact style shows the number missing. Each number links to Lidarr's own Wanted page. ([in the gallery](../cards.md#lidarrwanted))
+
+### Lidarr: disk space
+
+![The Lidarr disk space card: one row per root folder with a bar showing how full it is, one of them nearly full](../../images/cards/lidarr.disk.png)
+
+`lidarr.disk`: One row per root folder (Settings → Media Management → Root Folders) with how much of the disk is used. A folder shows a warning when less than 10 % of its disk is free and an error when Lidarr cannot reach it. Folder paths are shown as Lidarr reports them; guests see them with the server's address hidden. ([in the gallery](../cards.md#lidarrdisk))
 
 ### Lidarr: health
 
@@ -38,6 +50,7 @@ NaviDock only sends read requests (ADR 0027) but does not check what the key all
 |---|---|---|
 | `connection` | The Lidarr server | required |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the album cover beside each item | on |
 
 ### `lidarr.calendar`
 
@@ -46,8 +59,21 @@ NaviDock only sends read requests (ADR 0027) but does not check what the key all
 | `connection` | The Lidarr server | required |
 | `days` | How many days ahead to look | 7 |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the album cover beside each item | on |
 
 ### `lidarr.health`
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Lidarr server | required |
+
+### `lidarr.wanted`
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Lidarr server | required |
+
+### `lidarr.disk`
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -60,7 +86,9 @@ NaviDock only sends read requests (ADR 0027) but does not check what the key all
 | `lidarr.queue` | every 30 seconds |
 | `lidarr.calendar` | every 30 minutes |
 | `lidarr.health` | every 5 minutes |
+| `lidarr.wanted` | every 10 minutes |
+| `lidarr.disk` | every 10 minutes |
 
 ## What guests see
 
-Guests see these cards. Guests never see the connection's address or key, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)).
+Guests see these cards, without covers: pictures are fetched through NaviDock with your key, so only signed-in users get them (everyone, if login is off). Guests never see the connection's address or key, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)).

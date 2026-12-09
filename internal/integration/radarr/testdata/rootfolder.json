@@ -1,0 +1,51 @@
+[
+  {
+    "id": 1,
+    "path": "/data/movies",
+    "accessible": true,
+    "freeSpace": 1503238553600,
+    "unmappedFolders": []
+  },
+  {
+    "id": 2,
+    "path": "/data2/movies",
+    "accessible": true,
+    "freeSpace": 429496729600
+  },
+  {
+    "id": 3,
+    "path": "/database",
+    "accessible": true,
+    "freeSpace": 858993459200
+  },
+  {
+    "id": 4,
+    "path": "D:\\Media\\Films",
+    "accessible": true,
+    "freeSpace": 53687091200
+  },
+  {
+    "id": 5,
+    "path": "d:\\Music",
+    "accessible": true,
+    "freeSpace": 536870912000
+  },
+  {
+    "id": 6,
+    "path": "\\\\nas\\share\\tv",
+    "accessible": true,
+    "freeSpace": 322122547200
+  },
+  {
+    "id": 7,
+    "path": "relative/path",
+    "accessible": true,
+    "freeSpace": 5368709120
+  },
+  {
+    "id": 8,
+    "path": "E:\\Gone",
+    "accessible": false,
+    "freeSpace": 0
+  }
+]

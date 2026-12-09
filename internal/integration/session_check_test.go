@@ -60,12 +60,10 @@ func TestSessionSecretRules(t *testing.T) {
 		{"path with an escape", func(m *Manifest) { ses(m).Login.Path = "/%2e%2e/login" }, Problem{"connection.secret.session.login.path", "invalid_format"}},
 		{"path with a backslash", func(m *Manifest) { ses(m).Login.Path = `/a\b` }, Problem{"connection.secret.session.login.path", "invalid_format"}},
 		{"path too long", func(m *Manifest) { ses(m).Login.Path = "/" + strings.Repeat("a", 128) }, Problem{"connection.secret.session.login.path", "too_long"}},
-		{"json body is for M14b", func(m *Manifest) { ses(m).Login.Body = "json" }, Problem{"connection.secret.session.login.body", "invalid_format"}},
 		{"no body", func(m *Manifest) { ses(m).Login.Body = "" }, Problem{"connection.secret.session.login.body", "invalid_format"}},
 		{"user parameter not a name", func(m *Manifest) { ses(m).Login.User = "user name" }, Problem{"connection.secret.session.login.user", "invalid_format"}},
 		{"password parameter missing", func(m *Manifest) { ses(m).Login.Password = "" }, Problem{"connection.secret.session.login.password", "invalid_format"}},
 		{"same parameter twice", func(m *Manifest) { ses(m).Login.Password = "username" }, Problem{"connection.secret.session.login.password", "duplicate"}},
-		{"json value is for M14b", func(m *Manifest) { ses(m).Value.From = "json" }, Problem{"connection.secret.session.value.from", "invalid_format"}},
 		{"no cookie names", func(m *Manifest) { ses(m).Value.Names = nil }, Problem{"connection.secret.session.value.names", "required"}},
 		{"too many cookie names", func(m *Manifest) {
 			ses(m).Value.Names = []string{"a", "b", "c", "d", "e"}
@@ -73,7 +71,7 @@ func TestSessionSecretRules(t *testing.T) {
 		{"cookie name with a space", func(m *Manifest) { ses(m).Value.Names = []string{"S ID"} }, Problem{"connection.secret.session.value.names[0]", "invalid_format"}},
 		{"cookie name with * inside", func(m *Manifest) { ses(m).Value.Names = []string{"SID*x"} }, Problem{"connection.secret.session.value.names[0]", "invalid_format"}},
 		{"cookie name that is only *", func(m *Manifest) { ses(m).Value.Names = []string{"*"} }, Problem{"connection.secret.session.value.names[0]", "invalid_format"}},
-		{"header send is for M14b", func(m *Manifest) { ses(m).Send.In = "header" }, Problem{"connection.secret.session.send.in", "invalid_format"}},
+		{"send in nothing known", func(m *Manifest) { ses(m).Send.In = "query" }, Problem{"connection.secret.session.send.in", "invalid_format"}},
 		{"no expired status", func(m *Manifest) { ses(m).Expired = nil }, Problem{"connection.secret.session.expired", "required"}},
 		{"expired status 500", func(m *Manifest) { ses(m).Expired = []int{500} }, Problem{"connection.secret.session.expired[0]", "out_of_range"}},
 		{"expired status twice", func(m *Manifest) { ses(m).Expired = []int{403, 403} }, Problem{"connection.secret.session.expired[1]", "duplicate"}},
@@ -100,6 +98,7 @@ func TestSessionSecretRules(t *testing.T) {
 	t.Run("an empty userField is allowed", func(t *testing.T) {
 		m := sessionManifest()
 		sec(&m).UserField = ""
+		ses(&m).Login.User = ""
 		if is := CheckManifest(m, both); len(is) != 0 {
 			t.Fatalf("problems %v", is)
 		}
