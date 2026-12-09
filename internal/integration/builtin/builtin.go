@@ -12,6 +12,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/dnssummary"
 	"github.com/juanfranem/navidock/internal/integration/docker"
 	"github.com/juanfranem/navidock/internal/integration/downloadqueue"
+	"github.com/juanfranem/navidock/internal/integration/emby"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/glances"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
@@ -51,7 +52,7 @@ func All() []integration.Integration {
 		arrupcoming.New(), seerr.New(),
 		tautulli.New(),
 		proxmox.New(), portainer.New(),
-		plex.New(),
+		plex.New(), emby.New(),
 		transmission.New(), sabnzbd.New(), downloadqueue.New(),
 		pihole.New(),
 		docker.New(),
