@@ -10,13 +10,13 @@ import (
 
 // builtinOnlySamples is a value that turns each built-ins-only key on.
 var builtinOnlySamples = map[string]any{
-	"private":  true,
-	"category": "media", // ADR 0070
-	"origin":   "https://api.example.org",
-	"testable": true,
+	"private":      true,
+	"category":     "media", // ADR 0070
+	"origin":       "https://api.example.org",
+	"testable":     true,
 	"actionSwitch": true,
-	"import":   "youtube-takeout",
-	"search":   "aemet-municipality",
+	"import":       "youtube-takeout",
+	"search":       "aemet-municipality",
 	// ADR 0060 Decision 7: a plugin never names another integration.
 	"integration": "sonarr",
 	// M14a1 (ADR 0062 Decision 7): the host-side sign-in of a secret.

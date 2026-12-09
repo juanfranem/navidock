@@ -73,6 +73,9 @@ func (v *validator) connections(conns []Connection, types integrationTypes) {
 			if c.InsecureTLS && !spec.InsecureTLS {
 				v.add(p+".insecureTls", CodeInvalidFormat)
 			}
+			if c.AllowActions && !spec.ActionSwitch {
+				v.add(p+".allowActions", CodeInvalidFormat)
+			}
 		}
 	}
 }
