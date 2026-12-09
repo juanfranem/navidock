@@ -1,0 +1,40 @@
+{
+  "config": {
+    "slug": "homelab",
+    "title": "Home Lab",
+    "description": "Everything at home",
+    "icon": "/icon.svg",
+    "theme": "auto",
+    "published": true,
+    "showTags": false,
+    "domainNameList": [],
+    "customCSS": "",
+    "footerText": null,
+    "showPoweredBy": true
+  },
+  "incident": null,
+  "publicGroupList": [
+    {
+      "id": 1,
+      "name": "Core",
+      "weight": 1,
+      "monitorList": [
+        { "id": 1, "name": "Router", "sendUrl": 0, "type": "ping" },
+        { "id": 2, "name": "NAS", "sendUrl": 0, "type": "ping" },
+        { "id": 3, "name": "DNS", "sendUrl": 0, "type": "dns" }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Apps",
+      "weight": 2,
+      "monitorList": [
+        { "id": 4, "name": "Media server", "sendUrl": 0, "type": "http" },
+        { "id": 2, "name": "NAS", "sendUrl": 0, "type": "ping" },
+        { "id": 5, "name": "Backup job", "sendUrl": 0, "type": "push" },
+        { "id": 6, "name": "New monitor", "sendUrl": 0, "type": "http" }
+      ]
+    }
+  ],
+  "maintenanceList": []
+}

@@ -2291,5 +2291,116 @@
 				}
 			}
 		}
+	},
+	"uptimekuma.monitors": {
+		"h": 3,
+		"connectionOptions": { "slug": "homelab" },
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "3/5" },
+				"data": {
+					"summary": { "name": "Home Lab", "state": "error" },
+					"items": [
+						{ "name": "Router", "state": "ok" },
+						{ "name": "NAS", "state": "ok" },
+						{ "name": "Media server", "state": "ok" },
+						{ "name": "Backup job", "state": "error" },
+						{ "name": "Printer", "state": "paused" }
+					]
+				}
+			}
+		}
+	},
+	"glances.system": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "labelKey": "cpu", "percent": 18 },
+						{
+							"labelKey": "memory",
+							"percent": 78,
+							"value": 12.5,
+							"unit": "GiB",
+							"level": "warning"
+						},
+						{ "labelKey": "swap", "percent": 4 },
+						{ "labelKey": "load", "percent": 27, "value": 1.08 }
+					]
+				}
+			}
+		}
+	},
+	"glances.history": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"series": [
+						{
+							"labelKey": "cpu",
+							"unit": "%",
+							"min": 0,
+							"max": 100,
+							"points": [
+								{ "t": "2026-12-07T09:30:00Z", "v": 12.4 },
+								{ "t": "2026-12-07T09:40:00Z", "v": 18.9 },
+								{ "t": "2026-12-07T09:50:00Z", "v": 41.2 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 22.7 },
+								{ "t": "2026-12-07T10:10:00Z", "v": 15.1 },
+								{ "t": "2026-12-07T10:20:00Z", "v": 17.8 },
+								{ "t": "2026-12-07T10:30:00Z", "v": 18.0 }
+							]
+						},
+						{
+							"labelKey": "memory",
+							"unit": "%",
+							"min": 0,
+							"max": 100,
+							"points": [
+								{ "t": "2026-12-07T09:30:00Z", "v": 61.0 },
+								{ "t": "2026-12-07T09:40:00Z", "v": 62.3 },
+								{ "t": "2026-12-07T09:50:00Z", "v": 66.8 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 70.2 },
+								{ "t": "2026-12-07T10:10:00Z", "v": 74.5 },
+								{ "t": "2026-12-07T10:20:00Z", "v": 77.1 },
+								{ "t": "2026-12-07T10:30:00Z", "v": 78.0 }
+							]
+						}
+					]
+				}
+			}
+		}
+	},
+	"glances.disks": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"name": "/",
+							"state": "ok",
+							"usage": { "used": 125026965504, "total": 500107862016 }
+						},
+						{
+							"name": "/mnt/data",
+							"state": "warning",
+							"usage": { "used": 3400000000000, "total": 4000000000000 }
+						},
+						{
+							"name": "/mnt/media",
+							"state": "error",
+							"usage": { "used": 7700000000000, "total": 8000000000000 }
+						}
+					]
+				}
+			}
+		}
 	}
 }
