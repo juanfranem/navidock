@@ -13,3 +13,14 @@ func TestBuiltinManifestsAreValid(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCalendarIsBuiltin(t *testing.T) {
+	reg, err := integration.NewRegistry(All()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _, ok := reg.Integration("calendar")
+	if !ok || !m.Private || len(m.Cards) != 1 || m.Cards[0].Type != "calendar.events" {
+		t.Errorf("calendar: %+v, %v", m, ok)
+	}
+}
