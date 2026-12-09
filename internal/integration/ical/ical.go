@@ -29,6 +29,8 @@ const (
 	MaxEvents = 2000
 	// maxZones is how many distinct TZID names are looked up in one file.
 	maxZones = 16
+	// maxLookups is how many names are tried, found or not.
+	maxLookups = 64
 	// MaxSummary and MaxLocation cut the text of an event, in characters.
 	MaxSummary  = 300
 	MaxLocation = 100
@@ -130,6 +132,8 @@ type parser struct {
 	events  []Event
 	ev      rawEvent
 	zones   map[string]*time.Location
+	// live and cancelled count the events kept; loaded and lookups the zones.
+	live, cancelled, loaded, lookups int
 }
 
 // rawEvent holds the properties of the VEVENT being read, still as text.
@@ -251,6 +255,9 @@ func (p *parser) finish() {
 	if end.Before(start) {
 		end = start
 	}
+	if allDay && !end.After(start) { // DTEND equal to DTSTART: still the whole day
+		end = start.AddDate(0, 0, 1)
+	}
 	if !p.o.To.IsZero() && !start.Before(p.o.To) {
 		return
 	}
@@ -258,13 +265,24 @@ func (p *parser) finish() {
 	if f := p.o.From; !f.IsZero() && (end.Before(f) || end.Equal(f) && !end.Equal(start)) {
 		return
 	}
-	if len(p.events) >= MaxEvents {
-		return
+	// Cancelled events are kept for the caller but do not use up the cap that
+	// protects it from a flood of live ones.
+	cancelled := e.status == "CANCELLED"
+	if cancelled {
+		if p.cancelled >= MaxEvents {
+			return
+		}
+		p.cancelled++
+	} else {
+		if p.live >= MaxEvents {
+			return
+		}
+		p.live++
 	}
 	p.events = append(p.events, Event{
 		UID: e.uid, Summary: e.summary, Location: e.location,
 		Start: start, End: end, AllDay: allDay,
-		Cancelled: e.status == "CANCELLED", Recurring: e.rrule,
+		Cancelled: cancelled, Recurring: e.rrule,
 	})
 }
 
@@ -280,10 +298,15 @@ func (p *parser) zone(tzid string) *time.Location {
 		}
 		return loc
 	}
+	// Lookups are capped apart from the zones kept, so a run of unknown names
+	// cannot cost many database lookups nor keep a valid zone later in the
+	// file from being found.
 	var loc *time.Location
-	if len(p.zones) < maxZones && len(tzid) <= 64 && tzid != "Local" {
+	if p.loaded < maxZones && p.lookups < maxLookups && len(tzid) <= 64 && tzid != "Local" {
+		p.lookups++
 		if l, err := time.LoadLocation(tzid); err == nil {
 			loc = l
+			p.loaded++
 		}
 	}
 	p.zones[tzid] = loc
@@ -381,7 +404,7 @@ func unescape(v []byte) string {
 }
 
 // cleanText makes text plain: invalid UTF-8 and control characters other than
-// a line break are dropped, a line break stays one, the result is trimmed and
+// a line break, zero-width and bidi format characters are dropped, a line break stays one, the result is trimmed and
 // cut to n characters. HTML is left as the characters it is: the UI shows text.
 func cleanText(s string, n int) string {
 	if !utf8.ValidString(s) {
@@ -395,7 +418,8 @@ func cleanText(s string, n int) string {
 		}
 		if r == '\n' || r == '\r' {
 			r = '\n'
-		} else if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) || r == 0xfeff || r == 0x2028 || r == 0x2029 {
+		} else if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) || r == 0xfeff || r == 0x2028 || r == 0x2029 ||
+			(r >= 0x200b && r <= 0x200f) || (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
 			continue
 		}
 		b.WriteRune(r)

@@ -154,8 +154,9 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
-// TestParseTimes covers AC10 with the zone database that is embedded in the
-// binary: ZONEINFO points nowhere.
+// TestParseTimes covers AC10. ZONEINFO points nowhere so a host zone directory
+// cannot answer; it does not prove the embedded database is the one used, only
+// that these names resolve without any file on disk.
 func TestParseTimes(t *testing.T) {
 	t.Setenv("ZONEINFO", t.TempDir()+"/nowhere")
 	utc := func(y int, m time.Month, d, h, mi int) time.Time { return time.Date(y, m, d, h, mi, 0, 0, time.UTC) }
@@ -348,4 +349,62 @@ func FuzzParse(f *testing.F) {
 			t.Fatal("too many events")
 		}
 	})
+}
+
+func TestParseAllDayWithEqualEndKeepsTheDay(t *testing.T) {
+	zone := mustLoad(t, "Europe/Madrid")
+	body := wrap(vevent("DTSTART;VALUE=DATE:20260301", "DTEND;VALUE=DATE:20260301", "SUMMARY:x"))
+	from := time.Date(2026, 3, 1, 12, 0, 0, 0, zone)
+	cal, err := Parse([]byte(body), Options{Zone: zone, From: from})
+	if err != nil || len(cal.Events) != 1 {
+		t.Fatalf("events %+v, err %v; want the day kept", cal.Events, err)
+	}
+	if e := cal.Events[0]; !e.End.Equal(e.Start.AddDate(0, 0, 1)) {
+		t.Errorf("end = %v, want a day after %v", e.End, e.Start)
+	}
+}
+
+func TestCleanTextDropsFormatCharacters(t *testing.T) {
+	in := "a" + string([]rune{0x202e}) + "b" + string([]rune{0x200b}) + "c" + string([]rune{0x2066}) + "d" + string([]rune{0x2069}) + "e" + string([]rune{0x200f}) + "f" + string([]rune{0x202a}) + "g"
+	if got := cleanText(in, 50); got != "abcdefg" {
+		t.Errorf("cleanText = %q, want abcdefg", got)
+	}
+}
+
+func TestParseCancelledDoNotUseTheCap(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("BEGIN:VCALENDAR\n")
+	for range MaxEvents {
+		b.WriteString("BEGIN:VEVENT\nDTSTART:20260301T100000Z\nSTATUS:CANCELLED\nSUMMARY:c\nEND:VEVENT\n")
+	}
+	b.WriteString("BEGIN:VEVENT\nDTSTART:20260301T100000Z\nSUMMARY:live\nEND:VEVENT\nEND:VCALENDAR\n")
+	cal, err := Parse([]byte(b.String()), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	live := 0
+	for _, e := range cal.Events {
+		if !e.Cancelled {
+			live++
+		}
+	}
+	if live != 1 {
+		t.Errorf("%d live events, want 1", live)
+	}
+}
+
+func TestParseUnknownZonesDoNotUseValidSlots(t *testing.T) {
+	var events []string
+	for i := range maxZones + 5 {
+		events = append(events, vevent("DTSTART;TZID=Nowhere/Z"+strings.Repeat("x", i+1)+":20260301T100000", "SUMMARY:u"))
+	}
+	events = append(events, vevent("DTSTART;TZID=Asia/Tokyo:20260301T090000", "SUMMARY:tokyo"))
+	cal, err := Parse([]byte(wrap(events...)), Options{Zone: time.UTC})
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := cal.Events[len(cal.Events)-1]
+	if want := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC); !last.Start.Equal(want) {
+		t.Errorf("tokyo start = %v, want %v", last.Start, want)
+	}
 }

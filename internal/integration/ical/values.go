@@ -109,9 +109,6 @@ func parseDuration(s string) (duration, bool) {
 	inTime, seen := false, false
 	for s != "" {
 		if s[0] == 'T' || s[0] == 't' {
-			if inTime {
-				return d, false
-			}
 			if inTime || len(s) == 1 { // a second T, or a T with nothing after it
 				return d, false
 			}
