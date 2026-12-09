@@ -270,13 +270,14 @@ func TestLoadPartialAndErrors(t *testing.T) {
 }
 
 func TestSystemAndLoadHTTPErrors(t *testing.T) {
-	for _, typ := range []string{"unraid.system", "unraid.load", "unraid.shares"} {
+	for _, typ := range []string{"unraid.system", "unraid.load", "unraid.shares", "unraid.ups", "unraid.notifications"} {
 		for _, tt := range errorCases {
 			t.Run(typ+"/"+tt.name, func(t *testing.T) {
 				u := newUpstream(t)
 				u.set(func(u *upstream) {
 					u.status, u.body = tt.status, tt.body
 					u.system, u.load, u.shares = tt.fixture, tt.fixture, tt.fixture
+					u.ups, u.notifications, u.warnings = tt.fixture, tt.fixture, tt.fixture
 				})
 				_, err := New().Fetch(context.Background(), cardOf(t, typ, u.srv.URL), env())
 				if c, s := code(err); c != tt.code || s != tt.upCode {
