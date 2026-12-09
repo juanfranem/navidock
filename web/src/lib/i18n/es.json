@@ -389,6 +389,7 @@
 	"connections.usedBy": "Tarjetas que la usan: {n}. Cámbialas antes de eliminarla.",
 	"connections.none": "Aún no hay conexiones",
 	"connections.manage": "Gestionar conexiones",
+	"connections.notUsed": "No usar",
 	"connections.plainHttp": "La clave se enviará sin cifrar: esta dirección usa http.",
 	"connections.test": "Probar",
 	"connections.test.running": "Probando…",

@@ -13,6 +13,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health` | Sonarr server | see them |
 | [Radarr](integrations/radarr.md) | `radarr.queue`, `radarr.calendar`, `radarr.health` | Radarr server | see them |
 | [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health` | Lidarr server | see them |
+| [Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md) | `arr.upcoming` | the Sonarr, Radarr and Lidarr ones you already have | see it |
 | [Prowlarr](integrations/prowlarr.md) | `prowlarr.health`, `prowlarr.indexers` | Prowlarr server | see them |
 | [Bazarr](integrations/bazarr.md) | `bazarr.health`, `bazarr.wanted` | Bazarr server | see them |
 | [Immich](integrations/immich.md) | `immich.stats`, `immich.storage` | Immich server | see them |
@@ -70,6 +71,9 @@ The `sonarr.queue`, `sonarr.calendar` and `sonarr.health` cards, with a "Sonarr 
 ## Radarr and Lidarr
 
 The same three cards for movies and music, each with its own connection: see [Radarr](integrations/radarr.md) and [Lidarr](integrations/lidarr.md).
+
+## Upcoming (Sonarr, Radarr, Lidarr)
+The `arr.upcoming` card, which uses the Sonarr, Radarr and Lidarr connections you already made: see [Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md).
 
 ## Prowlarr
 

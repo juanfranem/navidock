@@ -6,7 +6,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
@@ -275,6 +275,22 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Lidarr server | required |
+
+## `arr.upcoming`
+
+![The Upcoming card: episodes, movies and albums of the next days from Sonarr, Radarr and Lidarr in one list, each row naming its app](../images/cards/arr.upcoming.png)
+
+**Upcoming (Sonarr, Radarr, Lidarr).** The episodes, movies and albums of the next days from the apps you choose, in one list, soonest first; each row starts its second line with the app's name. If one app does not answer, its row at the top says so and the others are still shown. Setup: [Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `sonarr` | The Sonarr server to read, or "Not used" | not used |
+| `radarr` | The Radarr server to read, or "Not used" | not used |
+| `lidarr` | The Lidarr server to read, or "Not used" | not used |
+| `days` | How many days ahead to look | 7 |
+| `limit` | How many items to show | 10 |
+
+At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 
 ## `prowlarr.health`
 

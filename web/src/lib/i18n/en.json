@@ -389,6 +389,7 @@
 	"connections.usedBy": "Cards using it: {n}. Change them before deleting it.",
 	"connections.none": "No connections yet",
 	"connections.manage": "Manage connections",
+	"connections.notUsed": "Not used",
 	"connections.plainHttp": "The key will be sent unencrypted: this address uses http.",
 	"connections.test": "Test",
 	"connections.test.running": "Testing…",

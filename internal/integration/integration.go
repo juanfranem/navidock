@@ -151,11 +151,19 @@ type Card struct {
 	// Connection is the connection the card's "connection" field names; nil
 	// for card specs without one.
 	Connection *Connection
+	// Connections are the connections of a card whose connection fields name
+	// an integration (Field.Integration, ADR 0060), by field key; a field left
+	// empty has no entry. Connection is nil for such a card, and the host
+	// gives each connection its own client (Env.ClientFor).
+	Connections map[string]Connection
 }
 
 // Connection is a stored connection as Fetch receives it.
 type Connection struct {
 	ID string
+	// Integration is the integration the stored connection belongs to, set by
+	// the host; secrets are bound with it (ADR 0060).
+	Integration string
 	// Options are canonical, validated against ConnectionSpec.Fields.
 	Options     json.RawMessage
 	InsecureTLS bool
@@ -200,7 +208,13 @@ type Env struct {
 	// its own, for an integration that fetches several unrelated URLs typed
 	// by the user (news sources): the "no local address after a public one"
 	// rule then follows each URL's redirects alone. Nil means use HTTP.
-	NewHTTP   func() *http.Client
+	NewHTTP func() *http.Client
+	// ClientFor returns the client of the connection a connection field
+	// named key resolved to, holding that connection's secret alone, or an
+	// *Error: missing_secret when it has none usable (no client is built, so
+	// nothing is sent), not_configured for a key the card does not have (ADR
+	// 0060). Nil for cards without Connections.
+	ClientFor func(key string) (*http.Client, error)
 	UserAgent string
 	Now       func() time.Time
 	// Recorder keeps the history Record serves (ADR 0059). The host sets it

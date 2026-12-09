@@ -180,7 +180,8 @@
 		{:else if f.type === 'connection'}
 			<ConnectionField
 				label={text(f.labelKey)}
-				{manifest}
+				integration={f.integration ?? manifest.id}
+				required={f.required === true}
 				bind:value={values[f.key]}
 				{invalid}
 				{describedBy}

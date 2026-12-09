@@ -74,6 +74,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 | `maxItems` | number | yes | for `list` | 1–50. |
 | `import` | text | built-ins only | — | Fills a list from a file (YouTube subscriptions). |
 | `search` | text | built-ins only | — | Lets the user find a value by name in a built-in list (AEMET municipalities). |
+| `integration` | text | built-ins only | — | On a `connection` field: the built-in integration whose connections it accepts (the \*arr upcoming card). Plugins use the connection of their own manifest. |
 | `default` | any | yes | no | Value of a new card; must be valid for the field (`invalid_default`). |
 
 ## Field types

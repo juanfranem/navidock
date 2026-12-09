@@ -243,7 +243,9 @@ func Parse(data []byte, expect Expect) (Package, error) {
 //     for built-ins reviewed with it;
 //   - connection.testable: set by the registry, never declared;
 //   - a field's import: the YouTube subscriptions import of a built-in;
-//   - a field's search: the municipality search of a built-in (M13c).
+//   - a field's search: the municipality search of a built-in (M13c);
+//   - a field's integration: a card using another integration's connection
+//     (ADR 0060 Decision 7).
 func builtinsOnly(m integration.Manifest) []Problem {
 	var ps []Problem
 	add := func(path string) { ps = append(ps, Problem{Path: path, Code: CodeUnsupportedFeature}) }
@@ -273,6 +275,16 @@ func builtinsOnly(m integration.Manifest) []Problem {
 			}
 			if f.Search != "" {
 				add(fmt.Sprintf("manifest.cards[%d].fields[%d].search", i, j))
+			}
+			if f.Integration != "" {
+				add(fmt.Sprintf("manifest.cards[%d].fields[%d].integration", i, j))
+			}
+		}
+	}
+	if c := m.Connection; c != nil {
+		for j, f := range c.Fields {
+			if f.Integration != "" {
+				add(fmt.Sprintf("manifest.connection.fields[%d].integration", j))
 			}
 		}
 	}

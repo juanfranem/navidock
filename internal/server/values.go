@@ -84,10 +84,12 @@ func valuesHandler(cards *cardIndex, fetcher *integration.Fetcher, access action
 			if c.code == "" && (!c.private || writer) {
 				e.Actions = actionsFor(r, reg, c.card, res.Value, access, mayAct)
 			}
-			if !writer && c.card.Connection != nil {
+			if !writer {
 				// ADR 0050: no links to the connection for guests. Actions
 				// target item ids, so they are computed from the full value.
-				e.Value = guestValue(res.Value, c.card.Connection.Origin, c.connName)
+				for _, g := range c.guests {
+					e.Value = guestValue(e.Value, g.origin, g.name)
+				}
 			}
 			entries[id] = e
 		}
@@ -103,10 +105,14 @@ type indexedCard struct {
 	code string
 	// private: the card's integration is private (ADR 0045).
 	private bool
-	// connName: the name of the card's connection, shown to guests in place
-	// of its host (ADR 0050).
-	connName string
+	// guests: each connection of the card, whose host guests do not see
+	// (ADR 0050; for a card with several connections, ADR 0060 Decision 6).
+	guests []guestTarget
 }
+
+// guestTarget is a connection's origin and the name that replaces its host
+// in what guests get.
+type guestTarget struct{ origin, name string }
 
 // cardIndex maps the ids of integration cards to what to fetch, rebuilt
 // only when the stored document (by ETag), the catalog or the secrets (by
@@ -154,7 +160,7 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 						continue // a link card
 					}
 					ic := ci.indexCard(reg, id, c, conns)
-					if m, _, ok := reg.Integration(id); ok && m.Private {
+					if privateCard(reg, c.Type) {
 						ic.private = true
 					}
 					if ic.code == "" {
@@ -193,9 +199,32 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 		return indexedCard{code: integration.CodeInvalidOptions}
 	}
 	card := integration.Card{Type: c.Type, Options: opts}
-	var connName string
+	var guests []guestTarget
 	for _, f := range spec.Fields {
 		if f.Type != integration.FieldConnection {
+			continue
+		}
+		if f.Integration != "" {
+			// ADR 0060: the connection of the integration the field names;
+			// one without a usable secret is passed on with no revision and
+			// fails alone when the card asks for its client.
+			if !optionSet(opts, f.Key) {
+				continue
+			}
+			conn, ok := connectionOf(reg, f.Integration, opts, f.Key, conns)
+			if !ok {
+				return indexedCard{code: integration.CodeInvalidOptions}
+			}
+			if m, _, _ := reg.Integration(f.Integration); m.Connection.Secret != nil {
+				if s, ok := boundSecret(ci.secrets, reg, f.Integration, conn); ok {
+					conn.SecretRev = s.Rev
+				}
+			}
+			if card.Connections == nil {
+				card.Connections = map[string]integration.Connection{}
+			}
+			card.Connections[f.Key] = conn
+			guests = append(guests, guestTarget{origin: conn.Origin, name: conns[conn.ID].Name})
 			continue
 		}
 		conn, ok := connectionOf(reg, id, opts, f.Key, conns)
@@ -212,9 +241,17 @@ func (ci *cardIndex) indexCard(reg *integration.Registry, id string, c config.Ca
 			}
 		}
 		card.Connection = &conn
-		connName = conns[conn.ID].Name
+		guests = []guestTarget{{origin: conn.Origin, name: conns[conn.ID].Name}}
 	}
-	return indexedCard{card: card, connName: connName}
+	return indexedCard{card: card, guests: guests}
+}
+
+// optionSet reports whether the canonical options have a value for key.
+func optionSet(opts json.RawMessage, key string) bool {
+	var values map[string]json.RawMessage
+	_ = json.Unmarshal(opts, &values)
+	_, ok := values[key]
+	return ok
 }
 
 // connectionOf resolves the connection a card of integration id names in
@@ -232,5 +269,6 @@ func connectionOf(reg *integration.Registry, id string, opts json.RawMessage, ke
 		return integration.Connection{}, false
 	}
 	conn, err := integration.ResolveConnection(m.Connection, stored.ID, stored.Options, stored.InsecureTLS)
+	conn.Integration = id
 	return conn, err == nil
 }

@@ -4,6 +4,7 @@ package builtin
 import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/aemet"
+	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
@@ -30,5 +31,6 @@ func All() []integration.Integration {
 		radarr.New(), lidarr.New(),
 		prowlarr.New(), bazarr.New(),
 		frigate.New(), immich.New(), paperless.New(), nextcloud.New(), speedtest.New(),
+		arrupcoming.New(),
 	}
 }

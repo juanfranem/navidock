@@ -93,8 +93,39 @@ func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) 
 		}
 		r.manifests = append(r.manifests, m)
 	}
+	if err := checkNamedConnections(r.manifests, builtins); err != nil {
+		return nil, err
+	}
 	slices.SortFunc(r.manifests, func(a, b Manifest) int { return strings.Compare(a.ID, b.ID) })
 	return r, nil
+}
+
+// checkNamedConnections checks, across manifests, the connection fields that
+// name an integration (ADR 0060): the integration must be a built-in of this
+// registry that declares a connection, and only a built-in may use the
+// attribute at all, so plugin code never drives a request that carries another
+// integration's key. manifests are in the order builtins then plugins.
+func checkNamedConnections(manifests []Manifest, builtins []Integration) error {
+	withConn := map[string]bool{}
+	for _, b := range builtins {
+		if m := b.Manifest(); m.Connection != nil {
+			withConn[m.ID] = true
+		}
+	}
+	for i, m := range manifests {
+		for _, c := range m.Cards {
+			for _, f := range c.Fields {
+				switch {
+				case f.Integration == "":
+				case i >= len(builtins):
+					return fmt.Errorf("integration %q: card %q field %q: only built-in integrations may name an integration", m.ID, c.Type, f.Key)
+				case !withConn[f.Integration]:
+					return fmt.Errorf("integration %q: card %q field %q: %q is not a built-in integration with a connection", m.ID, c.Type, f.Key, f.Integration)
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // secretSource is what a secret of impl is bound to besides its id: "" for

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { CardSpec, ConnectionSpec } from '#lib/api/integrations.js';
+import type { CardSpec, ConnectionSpec, Field } from '#lib/api/integrations.js';
 import type { ConfigDocument, Connection } from '#lib/config/types.js';
 import {
 	connectionOrigin,
+	connectionProblems,
 	keyState,
 	keyWarning,
 	plainHttp,
@@ -150,5 +151,82 @@ describe('usedBy', () => {
 	it('counts the cards naming the connection in a connection field', () => {
 		expect(usedBy(doc, 'k1', lookup)).toBe(1);
 		expect(usedBy(doc, 'k3', lookup)).toBe(0);
+	});
+
+	it('counts a connection named by any of the optional fields of a card', () => {
+		const upcoming: CardSpec = {
+			...card,
+			type: 'arr.upcoming',
+			fields: [
+				{ key: 'sonarr', type: 'connection', labelKey: 's', integration: 'sonarr' },
+				{ key: 'radarr', type: 'connection', labelKey: 'r', integration: 'radarr' }
+			]
+		};
+		const multi: ConfigDocument = {
+			...doc,
+			boards: [
+				{
+					id: 'b',
+					slug: 'b',
+					title: 'B',
+					sections: [
+						{
+							id: 's',
+							title: '',
+							span: 1,
+							cards: [{ id: 'u', type: 'arr.upcoming', w: 2, h: 2, options: { radarr: 'k9' } }]
+						}
+					]
+				}
+			]
+		};
+		const find = (type: string) => (type === upcoming.type ? { spec: upcoming } : undefined);
+		expect(usedBy(multi, 'k9', find)).toBe(1);
+		expect(usedBy(multi, 'k1', find)).toBe(0);
+	});
+});
+
+describe('connectionProblems', () => {
+	const fields: Field[] = [
+		{ key: 'sonarr', type: 'connection', labelKey: 's', integration: 'sonarr' },
+		{ key: 'radarr', type: 'connection', labelKey: 'r', integration: 'radarr' },
+		{ key: 'days', type: 'number', labelKey: 'd', min: 1, max: 30 }
+	];
+	const conns = [
+		{ id: 'k1', integration: 'sonarr' },
+		{ id: 'k2', integration: 'radarr' }
+	];
+
+	it('accepts the connections of the integration each field names', () => {
+		expect(connectionProblems(fields, { sonarr: 'k1', radarr: 'k2' }, conns, 'arr')).toEqual([]);
+		expect(connectionProblems(fields, { radarr: 'k2' }, conns, 'arr')).toEqual([]);
+	});
+
+	it('refuses a connection of another integration, or one that does not exist', () => {
+		expect(connectionProblems(fields, { sonarr: 'k2' }, conns, 'arr')).toEqual([
+			{ path: 'options.sonarr', code: 'unknown_connection' }
+		]);
+		expect(connectionProblems(fields, { sonarr: 'k1', radarr: 'zz' }, conns, 'arr')).toEqual([
+			{ path: 'options.radarr', code: 'unknown_connection' }
+		]);
+	});
+
+	it('needs at least one of the optional fields', () => {
+		const required = [
+			{ path: 'options.sonarr', code: 'required' },
+			{ path: 'options.radarr', code: 'required' }
+		];
+		expect(connectionProblems(fields, {}, conns, 'arr')).toEqual(required);
+		expect(connectionProblems(fields, { sonarr: '' }, conns, 'arr')).toEqual(required);
+	});
+
+	it("keeps the classic rule: the card's own integration", () => {
+		const classic: Field[] = [{ key: 'server', type: 'connection', labelKey: 's', required: true }];
+		const own = [{ id: 'a', integration: 'jellyfin' }];
+		expect(connectionProblems(classic, { server: 'a' }, own, 'jellyfin')).toEqual([]);
+		expect(connectionProblems(classic, { server: 'a' }, own, 'frigate')).toEqual([
+			{ path: 'options.server', code: 'unknown_connection' }
+		]);
+		expect(connectionProblems(classic, {}, own, 'jellyfin')).toEqual([]);
 	});
 });

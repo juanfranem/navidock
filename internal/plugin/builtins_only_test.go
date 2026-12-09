@@ -15,6 +15,8 @@ var builtinOnlySamples = map[string]any{
 	"testable": true,
 	"import":   "youtube-takeout",
 	"search":   "aemet-municipality",
+	// ADR 0060 Decision 7: a plugin never names another integration.
+	"integration": "sonarr",
 }
 
 func TestBuiltinsOnlyKeysAreRefused(t *testing.T) {
