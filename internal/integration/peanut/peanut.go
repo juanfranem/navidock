@@ -8,8 +8,6 @@
 package peanut
 
 import (
-	"context"
-	"errors"
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -92,14 +90,4 @@ func texts() map[string]map[string]string {
 			"upsLoad":      "Carga",
 		},
 	}
-}
-
-// Fetch implements integration.Integration.
-func (PeaNUT) Fetch(context.Context, integration.Card, integration.Env) (integration.Value, error) {
-	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("not implemented")}
-}
-
-// TestConnection implements integration.ConnectionTester.
-func (PeaNUT) TestConnection(context.Context, integration.Connection, integration.Env) error {
-	return nil
 }
