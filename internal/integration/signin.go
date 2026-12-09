@@ -1,0 +1,527 @@
+package integration
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Host-side sign-in with a password (ADR 0062). The host logs in to the
+// connection's own origin, keeps the session in memory and sends it back to
+// that origin only; integrations never see the password or the session.
+// Nothing in this file logs, and no error text carries a header, a body or a
+// cookie.
+
+// Sign-in limits (ADR 0062 Decisions 2, 3 and 5).
+const (
+	// sessionIdle drops a session that was not used for this long.
+	sessionIdle = time.Hour
+	// minLoginInterval is the shortest time between two logins of one session key.
+	minLoginInterval = time.Minute
+	// minRetryAfter and maxRetryAfter clamp a 429's Retry-After.
+	minRetryAfter = 5 * time.Minute
+	maxRetryAfter = time.Hour
+	// maxSessionValue is the longest session value taken from a login answer.
+	maxSessionValue = 512
+	// maxLoginBody is how much of a login answer is read before it is dropped.
+	maxLoginBody = 4096
+	// testFailBudget Test sign-ins may fail per origin within testFailWindow.
+	testFailBudget = 3
+	testFailWindow = 10 * time.Minute
+)
+
+// gateSchedule is how long the gate stays closed after the first, the second
+// and every later refusal of a login.
+var gateSchedule = [...]time.Duration{5 * time.Minute, 30 * time.Minute, 6 * time.Hour}
+
+// errLoginTooSoon is returned when a login would come less than a minute
+// after the last one of the same key.
+var errLoginTooSoon = &Error{Code: CodeUpstreamUnauthorized, Err: errors.New("signing in again too soon")}
+
+// SessionKey identifies one session: the integration, the connection, its
+// origin, whether it skips certificate checks, the revision of its secret and
+// its options (the user name and the address are options). Any change is
+// another key, so a session of the old connection can no longer be reached
+// (ADR 0062 Decision 2). conn.SecretRev is the secret's revision.
+func SessionKey(integrationID string, conn Connection) string {
+	h := sha256.New()
+	_, _ = fmt.Fprintf(h, "%s\x00%s\x00%s\x00%t\x00%s\x00", integrationID, conn.ID, conn.Origin, conn.InsecureTLS, conn.SecretRev)
+	h.Write(compact(conn.Options))
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+type session struct {
+	name, value string
+	lastUsed    time.Time
+}
+
+// gate is the credential gate of one session key (ADR 0062 Decision 3).
+type gate struct {
+	refusals int
+	until    time.Time
+	// err is what a request fails with while the gate is closed.
+	err *Error
+}
+
+type loginCall struct {
+	done chan struct{}
+	sess *session
+	err  error
+}
+
+// signInStore holds the sessions and gates. It lives in memory only: not in
+// secrets.json, not in the cache key, not in any value, log or answer.
+type signInStore struct {
+	mu        sync.Mutex
+	sessions  map[string]*session
+	gates     map[string]*gate
+	flights   map[string]*loginCall
+	lastLogin map[string]time.Time
+}
+
+func newSignInStore() *signInStore {
+	return &signInStore{
+		sessions:  map[string]*session{},
+		gates:     map[string]*gate{},
+		flights:   map[string]*loginCall{},
+		lastLogin: map[string]time.Time{},
+	}
+}
+
+// retain forgets the sessions, gates and login times of keys not in live.
+func (s *signInStore) retain(live map[string]bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k := range s.sessions {
+		if !live[k] {
+			delete(s.sessions, k)
+		}
+	}
+	for k := range s.gates {
+		if !live[k] {
+			delete(s.gates, k)
+		}
+	}
+	for k := range s.lastLogin {
+		if !live[k] {
+			delete(s.lastLogin, k)
+		}
+	}
+}
+
+// sweep drops sessions unused for sessionIdle. s.mu is held.
+func (s *signInStore) sweep(now time.Time) {
+	for k, v := range s.sessions {
+		if now.Sub(v.lastUsed) > sessionIdle {
+			delete(s.sessions, k)
+		}
+	}
+}
+
+// testBudget limits the failed sign-ins of the Test button per origin
+// (ADR 0062 Decision 5), so a row of wrong guesses stays under a default ban.
+type testBudget struct {
+	mu    sync.Mutex
+	fails map[string][]time.Time
+}
+
+func newTestBudget() *testBudget { return &testBudget{fails: map[string][]time.Time{}} }
+
+// recent returns the failures of origin within the window, dropping older ones.
+func (b *testBudget) recent(origin string, now time.Time) []time.Time {
+	kept := slices.DeleteFunc(b.fails[origin], func(t time.Time) bool { return now.Sub(t) >= testFailWindow })
+	if len(kept) == 0 {
+		delete(b.fails, origin)
+	} else {
+		b.fails[origin] = kept
+	}
+	return kept
+}
+
+func (b *testBudget) allow(origin string, now time.Time) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return len(b.recent(origin, now)) < testFailBudget
+}
+
+func (b *testBudget) fail(origin string, now time.Time) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.fails[origin] = append(b.recent(origin, now), now)
+}
+
+// signIn is what one fetch (or test) needs to sign in and keep a session for
+// a bound secret of kind "session".
+type signIn struct {
+	store *signInStore
+	key   string
+	// origin is the origin the secret is bound to; loginURL is on it.
+	origin   string
+	loginURL string
+	user     string
+	password string
+	spec     SessionSpec
+	now      func() time.Time
+	// forced is a Test with the saved secret: it signs in even while the gate
+	// is closed, and its result updates the gate.
+	forced bool
+	// budget is set for Test only.
+	budget *testBudget
+
+	mu sync.Mutex
+	// seen are the session values this fetch sent, for the echo check.
+	seen []string
+}
+
+// newSignIn builds the sign-in of a bound session secret of connection conn:
+// the login address is the connection's typed address plus the manifest's
+// constant path, and must have the bound origin.
+func newSignIn(integrationID string, spec SecretSpec, conn Connection, sec Secret, store *signInStore, now func() time.Time) (*signIn, error) {
+	if spec.Session == nil {
+		return nil, &Error{Code: CodeNotConfigured, Err: errors.New("session secret without a session")}
+	}
+	base := conn.URL
+	if base == "" {
+		base = conn.Origin
+	}
+	u, err := url.Parse(base)
+	if err != nil || u.Host == "" || u.Scheme != "http" && u.Scheme != "https" {
+		return nil, &Error{Code: CodeNotConfigured, Err: errors.New("no address to sign in at")}
+	}
+	u.User, u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = nil, "", false, "", ""
+	u.Path = strings.TrimRight(u.Path, "/") + spec.Session.Login.Path
+	u.RawPath = ""
+	if o, ok := Origin(u); !ok || o != conn.Origin || o != sec.Origin {
+		return nil, &Error{Code: CodeMissingSecret}
+	}
+	var user string
+	if spec.UserField != "" {
+		var values map[string]json.RawMessage
+		if json.Unmarshal(conn.Options, &values) == nil {
+			_ = json.Unmarshal(values[spec.UserField], &user)
+		}
+	}
+	keyed := conn
+	keyed.SecretRev = sec.Rev
+	return &signIn{
+		store: store, key: SessionKey(integrationID, keyed), origin: conn.Origin,
+		loginURL: u.String(), user: user, password: sec.Value, spec: *spec.Session, now: now,
+	}, nil
+}
+
+// values returns the session values sent so far (for the echo check).
+func (s *signIn) values() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.seen)
+}
+
+func (s *signIn) noteSent(value string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !slices.Contains(s.seen, value) {
+		s.seen = append(s.seen, value)
+	}
+}
+
+// signInTransport adds the session to every request, and every redirect hop,
+// whose origin is the one the secret is bound to, signing in first when there
+// is none. Requests to other origins go out as they are, and no answer keeps
+// a Set-Cookie header: the clients have no cookie jar and a session is taken
+// only from the host's own login (ADR 0062 Decisions 2 and 4).
+type signInTransport struct {
+	base http.RoundTripper
+	s    *signIn
+}
+
+func (t signInTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if o, ok := Origin(r.URL); !ok || o != t.s.origin {
+		resp, err := t.base.RoundTrip(r)
+		stripSetCookie(resp)
+		return resp, err
+	}
+	sess, err := t.s.acquire(r.Context(), t.base)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := t.send(r, sess)
+	if err != nil || !slices.Contains(t.s.spec.Expired, resp.StatusCode) {
+		return resp, err
+	}
+	// The session was refused: sign in once more and repeat the request once,
+	// when it can be sent again.
+	body, again := replayBody(r)
+	if !again {
+		return resp, nil
+	}
+	t.s.drop(sess)
+	next, err := t.s.acquire(r.Context(), t.base)
+	switch {
+	case errors.Is(err, errLoginTooSoon):
+		return resp, nil // the answer goes to the integration as it is
+	case err != nil:
+		_ = resp.Body.Close()
+		return nil, err
+	}
+	_ = resp.Body.Close()
+	r2 := r.Clone(r.Context())
+	r2.Body = body
+	return t.send(r2, next)
+}
+
+// send sends r with the session; the response points at r, the integration's
+// own request, which never carried the session.
+func (t signInTransport) send(r *http.Request, sess session) (*http.Response, error) {
+	sent := r.Clone(r.Context())
+	sent.Header.Set("Cookie", sess.name+"="+sess.value)
+	if t.s.spec.Referer {
+		sent.Header.Set("Referer", t.s.origin+"/")
+		sent.Header.Set("Origin", t.s.origin)
+	}
+	t.s.noteSent(sess.value)
+	resp, err := t.base.RoundTrip(sent)
+	if resp != nil {
+		resp.Request = r
+		stripSetCookie(resp)
+	}
+	return resp, err
+}
+
+// CloseIdleConnections passes http.Client.CloseIdleConnections through.
+func (t signInTransport) CloseIdleConnections() {
+	if c, ok := t.base.(interface{ CloseIdleConnections() }); ok {
+		c.CloseIdleConnections()
+	}
+}
+
+func stripSetCookie(resp *http.Response) {
+	if resp != nil {
+		resp.Header.Del("Set-Cookie")
+	}
+}
+
+// replayBody returns a fresh body for sending r again, and false when r
+// cannot be sent again.
+func replayBody(r *http.Request) (io.ReadCloser, bool) {
+	if r.Body == nil || r.Body == http.NoBody {
+		return nil, true
+	}
+	if r.GetBody == nil {
+		return nil, false
+	}
+	b, err := r.GetBody()
+	return b, err == nil
+}
+
+// drop forgets sess if it is still the session of the key.
+func (s *signIn) drop(sess session) {
+	s.store.mu.Lock()
+	defer s.store.mu.Unlock()
+	if cur := s.store.sessions[s.key]; cur != nil && cur.name == sess.name && cur.value == sess.value {
+		delete(s.store.sessions, s.key)
+	}
+}
+
+// acquire returns the session of the key: the stored one, the result of the
+// login another request already started, or the result of one it starts. At
+// most one login per key is in flight; the others wait for it, each inside
+// its own deadline.
+func (s *signIn) acquire(ctx context.Context, base http.RoundTripper) (session, error) {
+	st := s.store
+	st.mu.Lock()
+	now := s.now()
+	st.sweep(now)
+	if cur := st.sessions[s.key]; cur != nil {
+		cur.lastUsed = now
+		out := *cur
+		st.mu.Unlock()
+		return out, nil
+	}
+	call := st.flights[s.key]
+	if call == nil {
+		if err := s.mayLogin(now); err != nil {
+			st.mu.Unlock()
+			return session{}, err
+		}
+		call = &loginCall{done: make(chan struct{})}
+		st.flights[s.key] = call
+		st.lastLogin[s.key] = now
+		go s.runLogin(base, call)
+	}
+	st.mu.Unlock()
+	select {
+	case <-call.done:
+	case <-ctx.Done():
+		return session{}, ctx.Err()
+	}
+	if call.err != nil {
+		return session{}, call.err
+	}
+	return *call.sess, nil
+}
+
+// mayLogin says whether a login may be sent now: the gate is open and the
+// last one was over a minute ago, unless this is a Test with the saved secret
+// (which still obeys its budget). st.mu is held.
+func (s *signIn) mayLogin(now time.Time) error {
+	if s.budget != nil && !s.budget.allow(s.origin, now) {
+		return &Error{Code: CodeUpstreamRateLimited, Err: errors.New("too many failed test sign-ins")}
+	}
+	if s.forced {
+		return nil
+	}
+	if g := s.store.gates[s.key]; g != nil && now.Before(g.until) {
+		return g.err
+	}
+	if last, ok := s.store.lastLogin[s.key]; ok && now.Before(last.Add(minLoginInterval)) {
+		return errLoginTooSoon
+	}
+	return nil
+}
+
+// loginKind is how a login ended.
+type loginKind int
+
+const (
+	loginOK loginKind = iota
+	loginRefused
+	loginRateLimited
+	loginOther
+)
+
+// runLogin signs in, stores the session or closes the gate, and wakes the
+// requests waiting for it. It runs on its own deadline, not the caller's, so
+// one request giving up does not fail the others.
+func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
+	ctx, cancel := context.WithTimeout(context.Background(), phaseTimeout)
+	defer cancel()
+	sess, kind, wait, err := s.login(ctx, base)
+
+	st := s.store
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	now := s.now()
+	switch kind {
+	case loginOK:
+		sess.lastUsed = now
+		st.sessions[s.key] = sess
+		delete(st.gates, s.key)
+		call.sess = sess
+	case loginRefused:
+		g := st.gates[s.key]
+		if g == nil {
+			g = &gate{}
+			st.gates[s.key] = g
+		}
+		g.refusals++
+		g.until = now.Add(gateSchedule[min(g.refusals, len(gateSchedule))-1])
+		g.err = &Error{Code: CodeUpstreamUnauthorized}
+		if s.budget != nil {
+			s.budget.fail(s.origin, now)
+		}
+	case loginRateLimited:
+		g := st.gates[s.key]
+		if g == nil {
+			g = &gate{}
+			st.gates[s.key] = g
+		}
+		g.until = now.Add(min(max(wait, minRetryAfter), maxRetryAfter))
+		g.err = &Error{Code: CodeUpstreamRateLimited, Status: http.StatusTooManyRequests}
+	}
+	call.err = err
+	delete(st.flights, s.key)
+	close(call.done)
+}
+
+// login sends the login request below the redirect logic: a 3xx answer is a
+// failed login, never followed. The password is only in the body.
+func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *session, kind loginKind, wait time.Duration, err error) {
+	l := s.spec.Login
+	form := url.Values{l.User: {s.user}, l.Password: {s.password}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.loginURL, strings.NewReader(form.Encode()))
+	if err != nil {
+		return nil, loginOther, 0, &Error{Code: CodeNotConfigured}
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if s.spec.Referer {
+		req.Header.Set("Referer", s.origin+"/")
+		req.Header.Set("Origin", s.origin)
+	}
+	resp, err := base.RoundTrip(req)
+	if err != nil {
+		// A transport error: not a refusal, and not counted.
+		return nil, loginOther, 0, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxLoginBody))
+	switch st := resp.StatusCode; {
+	case st == http.StatusOK || st == http.StatusNoContent:
+		name, value, found, ok := sessionCookie(resp.Header.Values("Set-Cookie"), s.spec.Value.Names)
+		switch {
+		case !found:
+			// qBittorrent before 5.2 answers 200 to a wrong password, without a cookie.
+			return nil, loginRefused, 0, &Error{Code: CodeUpstreamUnauthorized}
+		case !ok:
+			return nil, loginOther, 0, &Error{Code: CodeInvalidResponse, Err: errors.New("malformed session value")}
+		}
+		return &session{name: name, value: value}, loginOK, 0, nil
+	case st >= 300 && st < 400:
+		return nil, loginOther, 0, &Error{Code: CodeInvalidResponse, Err: errors.New("login answered with a redirect")}
+	case st == http.StatusUnauthorized || st == http.StatusForbidden:
+		return nil, loginRefused, 0, &Error{Code: CodeUpstreamUnauthorized, Status: st}
+	case st == http.StatusTooManyRequests:
+		return nil, loginRateLimited, retryAfter(resp.Header.Get("Retry-After"), s.now()),
+			&Error{Code: CodeUpstreamRateLimited, Status: st}
+	}
+	return nil, loginOther, 0, &Error{Code: CodeUpstreamStatus, Status: resp.StatusCode}
+}
+
+// retryAfter reads a Retry-After header (seconds or an HTTP date); 0 when it
+// is neither. The caller clamps it.
+func retryAfter(h string, now time.Time) time.Duration {
+	h = strings.TrimSpace(h)
+	if n, err := strconv.ParseInt(h, 10, 32); err == nil && n > 0 {
+		return time.Duration(n) * time.Second
+	}
+	if t, err := http.ParseTime(h); err == nil {
+		return max(t.Sub(now), 0)
+	}
+	return 0
+}
+
+// sessionCookie finds the first Set-Cookie whose name is in names (exact, or a
+// prefix ending in "*"). found is false when none matches; ok is false when
+// the one found is malformed: a name or a value of 1–512 characters made of
+// visible ASCII without spaces, ';' or ','.
+func sessionCookie(lines []string, names []string) (name, value string, found, ok bool) {
+	for _, line := range lines {
+		pair, _, _ := strings.Cut(line, ";")
+		n, v, hasValue := strings.Cut(pair, "=")
+		n, v = strings.TrimSpace(n), strings.TrimSpace(v)
+		if !hasValue || !slices.ContainsFunc(names, func(want string) bool {
+			if prefix, isPrefix := strings.CutSuffix(want, "*"); isPrefix {
+				return strings.HasPrefix(n, prefix)
+			}
+			return n == want
+		}) {
+			continue
+		}
+		if !queryName.MatchString(n) || len(v) < 1 || len(v) > maxSessionValue ||
+			strings.ContainsFunc(v, func(r rune) bool { return r <= ' ' || r > '~' || r == ';' || r == ',' }) {
+			return "", "", true, false
+		}
+		return n, v, true, true
+	}
+	return "", "", false, false
+}
