@@ -90,6 +90,10 @@ type ConnectionSpec struct {
 	// Testable is set by the registry when the integration implements
 	// ConnectionTester; a manifest does not declare it.
 	Testable bool `json:"testable"`
+	// ActionSwitch is set by the registry when a built-in integration's
+	// actor has the ActOptIn policy: the connection then has the "Allow
+	// actions" switch (ADR 0073). A manifest does not declare it.
+	ActionSwitch bool `json:"actionSwitch"`
 }
 
 // SecretSpec says where the host puts a connection's secret (ADR 0023).

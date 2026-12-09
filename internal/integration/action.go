@@ -42,6 +42,9 @@ const (
 	// ActSignedIn needs login on and a signed-in user; with login off the
 	// card offers no actions (Unraid, M7 Q4 = B).
 	ActSignedIn
+	// ActOptIn needs login on, a signed-in user and the "Allow actions"
+	// switch of the card's connection (ADR 0073, #157 Q1 = A, Q2 = A).
+	ActOptIn
 )
 
 // ActionTarget is one thing on a card an action may change and the host

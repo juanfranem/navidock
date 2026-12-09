@@ -14,6 +14,7 @@ var builtinOnlySamples = map[string]any{
 	"category": "media", // ADR 0070
 	"origin":   "https://api.example.org",
 	"testable": true,
+	"actionSwitch": true,
 	"import":   "youtube-takeout",
 	"search":   "aemet-municipality",
 	// ADR 0060 Decision 7: a plugin never names another integration.

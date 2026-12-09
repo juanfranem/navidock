@@ -82,9 +82,17 @@ func NewRegistryWithPlugins(builtins, plugins []Integration) (*Registry, error) 
 			r.byType[c.Type] = entry{spec: c, impl: impl, version: m.Version, builtin: builtin}
 		}
 		m.Cards = cards
+		optIn := false
+		if a, ok := impl.(Actor); ok && builtin {
+			optIn = a.ActionPolicy() == ActOptIn
+		}
+		if optIn && m.Connection == nil {
+			return nil, fmt.Errorf("integration %q: an ActOptIn actor needs a connection for its switch", m.ID)
+		}
 		if m.Connection != nil {
 			conn := *m.Connection
 			_, conn.Testable = impl.(ConnectionTester)
+			conn.ActionSwitch = optIn // host-set, never declared
 			m.Connection = &conn
 		}
 		r.byID[m.ID] = impl

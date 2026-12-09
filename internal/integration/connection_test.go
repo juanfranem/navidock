@@ -261,7 +261,7 @@ func TestConnectionSpecJSON(t *testing.T) {
 	}
 	want := `{"labelKey":"conn","fields":[{"key":"url","type":"url","labelKey":"f.label","required":true},` +
 		`{"key":"user","type":"text","labelKey":"f.label"}],"urlField":"url","insecureTls":true,` +
-		`"secret":{"labelKey":"s.label","helpKey":"s.help","in":"header","name":"X-Api-Key"},"testable":false}`
+		`"secret":{"labelKey":"s.label","helpKey":"s.help","in":"header","name":"X-Api-Key"},"testable":false,"actionSwitch":false}`
 	if string(b) != want {
 		t.Fatalf("got  %s\nwant %s", b, want)
 	}
