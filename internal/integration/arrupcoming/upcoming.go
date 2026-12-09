@@ -276,6 +276,27 @@ func readApp(ctx context.Context, a application, conn integration.Connection, en
 	return outcome{items: out}
 }
 
+// Row is one upcoming release as the merged Agenda card (M18c) reads it.
+type Row struct{ Title, URL, Source, Time string }
+
+// Read reads the calendar of the app named key ("sonarr", "radarr" or
+// "lidarr") through env.ClientFor, exactly as the Upcoming card does.
+func Read(ctx context.Context, key string, conn integration.Connection, env integration.Env, now time.Time, days int) ([]Row, error) {
+	i := slices.IndexFunc(apps, func(a application) bool { return a.key == key })
+	if i < 0 || env.ClientFor == nil {
+		return nil, &integration.Error{Code: integration.CodeNotConfigured}
+	}
+	r := readApp(ctx, apps[i], conn, env, now, days)
+	if r.err != nil {
+		return nil, r.err
+	}
+	out := make([]Row, len(r.items))
+	for j, it := range r.items {
+		out[j] = Row{Title: it.Title, URL: it.URL, Source: it.Source, Time: it.Time}
+	}
+	return out, nil
+}
+
 // warning is the row of an app that failed: fixed texts, never an upstream
 // message. A key problem points at the key; anything else says it is down.
 func warning(a application, err error) item {

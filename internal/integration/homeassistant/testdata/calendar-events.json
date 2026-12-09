@@ -1,0 +1,18 @@
+[
+  {
+    "summary": "Dentist",
+    "start": {"dateTime": "2026-12-10T10:00:00+01:00"},
+    "end": {"dateTime": "2026-12-10T11:00:00+01:00"},
+    "description": "Bring the insurance card",
+    "location": "Clinic Norte",
+    "uid": "0a1b2c3d@example.invalid",
+    "recurrence_id": null,
+    "rrule": null
+  },
+  {
+    "summary": "Bin day",
+    "start": {"date": "2026-12-12"},
+    "end": {"date": "2026-12-13"},
+    "uid": "4e5f6a7b@example.invalid"
+  }
+]
