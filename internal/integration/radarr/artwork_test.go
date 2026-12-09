@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
-	"github.com/juanfranem/navidock/internal/integration/arr"
 )
 
 // coverKeys matches the image and shape keys of an item in a marshalled value.
@@ -342,5 +341,4 @@ func TestNoSeriesIDNoCover(t *testing.T) {
 	if err != nil || len(items) != 1 || items[0].Image != "" || items[0].Shape != "" {
 		t.Errorf("items = %+v, %v", items, err)
 	}
-	var _ arr.ListItem = items[0]
 }

@@ -71,7 +71,7 @@ var routes = map[string]string{
 var testJPEG = []byte("\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9")
 
 // coverPath is a cover path of the app: /api/v1/mediacover/album/<id>/cover-500.jpg.
-var coverPath =regexp.MustCompile(`^/api/v1/mediacover/album/[1-9][0-9]*/cover-500\.jpg$`)
+var coverPath = regexp.MustCompile(`^/api/v1/mediacover/album/[1-9][0-9]*/cover-500\.jpg$`)
 
 func newUpstream(t *testing.T) *upstream {
 	u := &upstream{body: map[string][]byte{}}
