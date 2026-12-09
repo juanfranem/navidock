@@ -10,7 +10,7 @@
 		onclose
 	}: {
 		entries: CardEntry[];
-		/** A host card type ('link', 'clock', 'note', 'bookmarks') or an integration card type. */
+		/** A host card type ('link', 'clock', 'note', 'bookmarks', 'search') or an integration card type. */
 		onpick: (type: string) => void;
 		onclose: () => void;
 	} = $props();
@@ -56,6 +56,12 @@
 			<button type="button" onclick={() => onpick('bookmarks')}>
 				<strong>{$t('edit.typeBookmarks')}</strong>
 				<span>{$t('edit.typeBookmarksHint')}</span>
+			</button>
+		</li>
+		<li>
+			<button type="button" onclick={() => onpick('search')}>
+				<strong>{$t('edit.typeSearch')}</strong>
+				<span>{$t('edit.typeSearchHint')}</span>
 			</button>
 		</li>
 		{#each entries as e (e.spec.type)}

@@ -44,7 +44,7 @@ describe('catalogState', () => {
 		expect(catalogState.missing('demo.news')).toBe(false);
 		expect(catalogState.missing('link')).toBe(false);
 		// Host card types (ADR 0058) are never missing and never polled.
-		for (const type of ['clock', 'note', 'bookmarks']) {
+		for (const type of ['clock', 'note', 'bookmarks', 'search']) {
 			expect(catalogState.missing(type)).toBe(false);
 			expect(catalogState.polls(type)).toBe(false);
 		}

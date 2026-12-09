@@ -33,6 +33,10 @@
 			]
 		}
 	},
+	"search": {
+		"h": 1,
+		"options": { "engine": "brave", "placeholder": "Search with Brave" }
+	},
 	"news.feed": {
 		"h": 4,
 		"options": { "sources": ["https://news.example.com/feed.xml"] },

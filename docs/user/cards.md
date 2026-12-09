@@ -4,7 +4,7 @@ Every card type NaviDock can show, with a picture of it, what it is for and its 
 
 Options marked "required" must be filled in. A card's **Style**, **Width** and **Height** work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
 
-- Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks)
+- Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
@@ -71,6 +71,19 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `title` | A heading above the list, up to 60 characters | empty |
 | `links` | The links, 1 to 20. Each has a `label` (up to 60 characters), a `url` (`http://` or `https://`) and an optional `icon` (an emoji or short text, or the address of an image; empty shows the first letter of the label) | required |
+
+## `search`
+
+![A web search card: a search box with the hint "Search with Brave" and a search button](../images/cards/search.png)
+
+**Web search.** A search box: type, press Enter, and the search engine you chose opens with your text. It needs no connection. What you type goes straight from your browser to the search engine: it is never sent to NaviDock and is not saved. The card does not suggest anything while you type. See [Web search cards](dashboards.md#web-search-cards).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `engine` | One of `duckduckgo`, `google`, `bing`, `brave`, `startpage`, `kagi`, `qwant`, `ecosia`, or `custom` for your own address | `duckduckgo` |
+| `url` | Only with `engine` `custom`: the search address, `http://` or `https://`, with `%s` exactly once in the path or the query where the text goes (for example `https://search.example.com/?q=%s`), up to 500 characters | required with `custom` |
+| `newTab` | Open the results in a new browser tab; off opens them in this tab | on |
+| `placeholder` | The hint shown in the empty box, up to 60 characters | "Search the web" |
 
 ## `news.feed`
 
