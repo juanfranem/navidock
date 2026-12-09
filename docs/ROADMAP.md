@@ -111,7 +111,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | done ([spec](specs/m18c-merged-calendar.md)) |
 | M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a1 | done ([spec](specs/m18d-merged-now-playing.md)) |
 | M19a1 | New integrations: Emby | M14d | done ([spec](specs/m19a1-emby.md)) |
-| M19a2 | New integrations: Navidrome | M14d | todo |
+| M19a2 | New integrations: Navidrome | M14d | done ([spec](specs/m19a2-navidrome.md)) |
 | M19a3 | New integrations: Audiobookshelf | M14d | done ([spec](specs/m19a3-audiobookshelf.md)) |
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet); Deluge waits on #180 |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |

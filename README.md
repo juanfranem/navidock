@@ -79,6 +79,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Jellyfin](docs/user/integrations/jellyfin.md) | recently added, now playing, libraries |
 | [Emby](docs/user/integrations/emby.md) | recently added, now playing, libraries |
 | [Audiobookshelf](docs/user/integrations/audiobookshelf.md) | recently added, libraries, listening |
+| [Navidrome](docs/user/integrations/navidrome.md) | now playing, library, recently added |
 | [Tdarr](docs/user/integrations/tdarr.md), [Jackett](docs/user/integrations/jackett.md) | transcode queue and space saved; indexer status |
 | [Plex](docs/user/integrations/plex.md) | now playing, recently added, libraries |
 | [Sonarr](docs/user/integrations/sonarr.md), [Radarr](docs/user/integrations/radarr.md), [Lidarr](docs/user/integrations/lidarr.md) | queue, calendar, health, wanted, disk space, posters |

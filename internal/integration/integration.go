@@ -137,6 +137,10 @@ const (
 	// link): the host fetches it with Env.ReadAddress and integration code never
 	// holds it (ADR 0063): built-ins only.
 	SecretInAddress = "address"
+	// SecretInSubsonic is Subsonic token auth (ADR 0062 addendum, issue #167):
+	// the host adds u, a fresh salt s and t=md5(password+s) to requests to the
+	// connection's origin; built-ins only.
+	SecretInSubsonic = "subsonic"
 )
 
 // SessionSpec describes a login-then-session sign-in as data, so one host

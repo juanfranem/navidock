@@ -95,7 +95,7 @@ export interface SecretSpec {
 	 * `basic` are a password the host signs in with (ADR 0062); the login itself
 	 * is not part of what the UI needs.
 	 */
-	in: 'header' | 'query' | 'session' | 'basic' | 'address';
+	in: 'header' | 'query' | 'session' | 'basic' | 'subsonic' | 'address';
 	/** The header or query name; empty for a password or an address. */
 	name: string;
 	/** The key of the connection's text field holding the user name. */
@@ -170,12 +170,20 @@ function parseField(v: unknown): Field | null {
 	return f;
 }
 
-const SECRET_PLACES: readonly string[] = ['header', 'query', 'session', 'basic', 'address'];
+const SECRET_PLACES: readonly string[] = [
+	'header',
+	'query',
+	'session',
+	'basic',
+	'subsonic',
+	'address'
+];
 
 function parseSecret(v: unknown): SecretSpec | null {
 	if (!isObject(v) || !isString(v.labelKey)) return null;
 	if (!SECRET_PLACES.includes(v.in as string)) return null;
-	const nameless = v.in === 'session' || v.in === 'basic' || v.in === 'address';
+	const nameless =
+		v.in === 'session' || v.in === 'basic' || v.in === 'subsonic' || v.in === 'address';
 	// A header or query secret has a name; a password or an address has none.
 	if (!nameless && !isString(v.name)) return null;
 	const s: SecretSpec = {

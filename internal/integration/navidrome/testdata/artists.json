@@ -1,0 +1,4 @@
+{"subsonic-response":{"status":"ok","version":"1.16.1","artists":{"ignoredArticles":"The El La","index":[
+{"name":"A","artist":[{"id":"ar-2","name":"Aphex Twin","albumCount":4},{"id":"ar-3","name":"Autechre","albumCount":2}]},
+{"name":"B","artist":[{"id":"ar-1","name":"Boards of Canada","albumCount":3}]}
+]}}}
