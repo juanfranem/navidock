@@ -623,6 +623,24 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `timeZone` | A time zone name such as `Europe/Madrid`; empty uses the server's time zone | the server's |
 | `hideName` | Leave the connection's name out of the place of each event (it is shown when more than one calendar is chosen) | off |
 
+## `agenda.events`
+
+![The Agenda card: a dentist visit, a new episode, a film release and a bin day from four sources in one list, each row saying where it comes from](../images/cards/agenda.events.png)
+
+**Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant).** What is coming up in the next days from the sources you choose, merged and soonest first; each row starts its second line with where it comes from. If one source does not answer, its row at the top says so and the others are still shown. Only signed-in users see it. Setup: [Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant)](integrations/agenda.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `calendar` | Your Calendar (iCal address) connection, or "Not used" | not used |
+| `sonarr` | The Sonarr server, or "Not used" | not used |
+| `radarr` | The Radarr server, or "Not used" | not used |
+| `lidarr` | The Lidarr server, or "Not used" | not used |
+| `homeassistant` | The Home Assistant, or "Not used" | not used |
+| `haCalendars` | The Home Assistant calendar entity ids, up to 10 (needed with `homeassistant`) | none |
+| `days` | How many days ahead to look, 1 to 30 | 7 |
+| `limit` | How many items to show, 1 to 50 | 10 |
+| `timeZone` | A time zone name such as `Europe/Madrid`; empty uses the server's time zone | the server's |
+
 ## `frigate.events`
 
 ![The Frigate events card: the latest detections, each with a small picture, what was seen, the camera and when](../images/cards/frigate.events.png)

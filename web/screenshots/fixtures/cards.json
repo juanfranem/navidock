@@ -1892,6 +1892,51 @@
 			}
 		}
 	},
+	"agenda.events": {
+		"h": 4,
+		"connections": ["calendar", "sonarr", "radarr", "homeassistant"],
+		"options": {
+			"calendar": "calendar",
+			"sonarr": "sonarr",
+			"radarr": "radarr",
+			"homeassistant": "homeassistant",
+			"haCalendars": ["calendar.family"],
+			"timeZone": "Europe/Madrid"
+		},
+		"result": {
+			"value": {
+				"stat": { "value": "5" },
+				"data": {
+					"items": [
+						{
+							"title": "Dentist",
+							"source": "Family · Calle Mayor 4",
+							"time": "@now+3h",
+							"timeStyle": "dayTime"
+						},
+						{
+							"title": "Harbor Lights",
+							"source": "Sonarr · S02E06 · Low Tide",
+							"time": "@now+27h"
+						},
+						{
+							"title": "Bin day",
+							"source": "Home Assistant",
+							"time": "2026-12-10T00:00:00Z",
+							"timeStyle": "day"
+						},
+						{ "title": "Paper Harbor (2026)", "source": "Radarr", "time": "@now+75h" },
+						{
+							"title": "Dinner with Marta",
+							"source": "Family · La Taberna",
+							"time": "@now+99h",
+							"timeStyle": "dayTime"
+						}
+					]
+				}
+			}
+		}
+	},
 	"frigate.events": {
 		"h": 4,
 		"options": { "connection": "conn" },
