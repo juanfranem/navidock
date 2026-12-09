@@ -2,7 +2,7 @@
 
 **Category:** [Media](../integrations.md#media)
 
-One list of everything being played right now, from your Jellyfin, Plex and Emby servers together. Add its card in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+One list of everything being played right now, from your Jellyfin, Plex and Emby servers together. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
