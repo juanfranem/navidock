@@ -46,7 +46,7 @@ test('every card type has a fixture', async ({ request }) => {
 	// (internal/docscheck) keeps this list honest through config.HostCardTypes.
 	const types = integrations
 		.flatMap((m) => m.cards.map((c) => c.type))
-		.concat('link', 'clock', 'note', 'bookmarks');
+		.concat('link', 'clock', 'note', 'bookmarks', 'search');
 	expect(types.filter((t) => !Object.hasOwn(fixtures, t))).toEqual([]);
 	expect(Object.keys(fixtures).filter((t) => !types.includes(t))).toEqual([]);
 });
@@ -134,6 +134,9 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 		} else if (type === 'bookmarks') {
 			await expect(page.getByTestId('bookmarks').getByRole('link')).toHaveCount(5);
 			await expect(card.locator('img')).toHaveCount(3);
+			await idle(page);
+		} else if (type === 'search') {
+			await expect(page.getByTestId('search-input')).toBeVisible();
 			await idle(page);
 		} else {
 			await settled(page);
