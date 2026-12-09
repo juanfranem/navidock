@@ -1,0 +1,10 @@
+[
+  {"name": "Web", "group": "core", "key": "core_web", "results": [
+    {"status": 200, "hostname": "example.org", "duration": 100000000, "success": false, "timestamp": "2026-01-01T09:58:00Z"},
+    {"status": 200, "hostname": "example.org", "duration": 90000000, "success": true, "timestamp": "2026-01-01T10:00:00Z"}]},
+  {"name": "DNS", "group": "core", "key": "core_dns", "results": [
+    {"status": 0, "success": false, "timestamp": "2026-01-01T10:00:00Z"}]},
+  {"name": "<b>Blog</b>", "key": "_blog", "results": [
+    {"status": 200, "success": true, "timestamp": "2026-01-01T10:00:00Z"}]},
+  {"name": "Fresh", "group": "lab", "key": "lab_fresh", "results": []}
+]

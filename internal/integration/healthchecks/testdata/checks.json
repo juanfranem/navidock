@@ -1,0 +1,8 @@
+{"checks": [
+  {"name": "Backup", "slug": "backup", "tags": "prod", "status": "up", "grace": 3600, "last_ping": "2026-01-01T09:00:00+00:00", "n_pings": 12},
+  {"name": "Nightly <i>sync</i>", "slug": "sync", "tags": "", "status": "grace", "grace": 3600, "last_ping": "2026-01-01T03:00:00+00:00", "n_pings": 3},
+  {"name": "Cert renewal", "slug": "cert", "tags": "", "status": "down", "grace": 86400, "last_ping": null, "n_pings": 0},
+  {"name": "Old job", "slug": "old", "tags": "", "status": "paused", "grace": 3600, "last_ping": null, "n_pings": 1},
+  {"name": "Just created", "slug": "new", "tags": "", "status": "new", "grace": 3600, "last_ping": null, "n_pings": 0},
+  {"name": "", "slug": "noname", "status": "up"}
+]}
