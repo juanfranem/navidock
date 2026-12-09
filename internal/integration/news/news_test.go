@@ -71,9 +71,24 @@ func fetch(t *testing.T, c integration.Card) (integration.Value, []listItem) {
 	if err != nil {
 		t.Fatalf("fetch: %v", err)
 	}
-	// What the host serves is what CheckValue keeps.
-	if _, err := integration.CheckValue("list", true, v); err != nil {
-		t.Fatalf("CheckValue: %v", err)
+	// What the host serves is what the card's checker keeps: nothing the
+	// integration sent is dropped, images included.
+	spec := New().Manifest().Cards[0]
+	checked, err := integration.CheckCardValue(spec, v, nil)
+	if err != nil {
+		t.Fatalf("CheckCardValue: %v", err)
+	}
+	var sent, kept struct{ Items []listItem }
+	if err := json.Unmarshal(v.Data, &sent); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(checked.Data, &kept); err != nil {
+		t.Fatal(err)
+	}
+	for i := range sent.Items {
+		if sent.Items[i].Image != kept.Items[i].Image {
+			t.Fatalf("item %d: image %q sent, %q kept by the checker", i, sent.Items[i].Image, kept.Items[i].Image)
+		}
 	}
 	var data struct{ Items []listItem }
 	if err := json.Unmarshal(v.Data, &data); err != nil {
@@ -90,6 +105,10 @@ func TestManifestIsValid(t *testing.T) {
 	spec, _, ok := reg.Lookup("news.feed")
 	if !ok || spec.View != "list" || !spec.Stat || spec.TTL != 15*time.Minute || spec.W != 2 || spec.H != 3 {
 		t.Fatalf("spec = %+v", spec)
+	}
+	// The only built-in card type that may carry remote images (ADR 0067).
+	if !spec.RemoteImages || New().Manifest().Version != "1.1.0" {
+		t.Fatalf("remoteImages = %v, version %s", spec.RemoteImages, New().Manifest().Version)
 	}
 	cases := []struct {
 		name, opts string
@@ -315,6 +334,126 @@ func TestValueStaysUnderTheCap(t *testing.T) {
 	if len(v.Data) > valueBudget || len(items) == 0 || items[0].Summary != "" && len(items) == 50 {
 		t.Fatalf("value is %d bytes with %d items", len(v.Data), len(items))
 	}
+}
+
+// M13d1 AC3: items carry the feed's picture when the remote image rule accepts
+// it; IP addresses, localhost, other ports, http and user info are not sent.
+func TestImages(t *testing.T) {
+	srv := serve(t)
+	_, items := fetch(t, card(t, []string{srv.URL + "/rss2-images.xml"}, 50))
+	want := map[string]string{
+		"Good thumbnail":           "https://cdn.example.org/images/1.jpg?w=96",
+		"Image enclosure":          "https://cdn.example.org:443/2.png",
+		"IPv4 address host":        "",
+		"IPv6 address host":        "",
+		"Localhost":                "",
+		"Other port":               "",
+		"Plain http":               "",
+		"User info":                "",
+		"Relative to an http feed": "",
+		"No picture":               "",
+	}
+	if len(items) != len(want) {
+		t.Fatalf("%d items, want %d", len(items), len(want))
+	}
+	for _, it := range items {
+		if w, ok := want[it.Title]; !ok || it.Image != w {
+			t.Errorf("%q: image %q, want %q", it.Title, it.Image, w)
+		}
+	}
+}
+
+// Over the value budget summaries go first, then images from the last item,
+// then items (M13d1 AC3).
+func TestValueBudgetDropsSummariesThenImagesThenItems(t *testing.T) {
+	build := func(n, summaryLen int) []item {
+		var items []item
+		for i := range n {
+			items = append(items, item{
+				title: fmt.Sprintf("Item %d", i), url: fmt.Sprintf("https://news.example.org/%d", i),
+				summary: strings.Repeat("s", summaryLen),
+				image:   "https://cdn.example.org/" + strings.Repeat("a", 1900) + fmt.Sprint(i),
+			})
+		}
+		return items
+	}
+	type out struct{ Items []listItem }
+	decode := func(raw json.RawMessage) out {
+		var o out
+		if err := json.Unmarshal(raw, &o); err != nil {
+			t.Fatal(err)
+		}
+		return o
+	}
+
+	t.Run("fits: everything is kept", func(t *testing.T) {
+		raw, err := listData(build(10, 500))
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := decode(raw)
+		if len(o.Items) != 10 || o.Items[9].Summary == "" || o.Items[9].Image == "" {
+			t.Fatalf("items = %+v", o.Items)
+		}
+	})
+	t.Run("summaries go first", func(t *testing.T) {
+		// 25 items of ~2.4 KB: only the summaries put it over the budget.
+		raw, err := listData(build(25, 500))
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := decode(raw)
+		if len(raw) > valueBudget || len(o.Items) != 25 {
+			t.Fatalf("%d bytes, %d items", len(raw), len(o.Items))
+		}
+		for i, it := range o.Items {
+			if it.Image == "" {
+				t.Errorf("item %d lost its image before every summary was gone", i)
+			}
+		}
+		if o.Items[24].Summary != "" {
+			t.Error("the last summary was kept")
+		}
+	})
+	t.Run("then images from the last item", func(t *testing.T) {
+		raw, err := listData(build(50, 500))
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := decode(raw)
+		if len(raw) > valueBudget || len(o.Items) != 50 {
+			t.Fatalf("%d bytes, %d items; want all 50 items", len(raw), len(o.Items))
+		}
+		if o.Items[0].Image == "" || o.Items[49].Image != "" {
+			t.Errorf("first image %q, last image %q", o.Items[0].Image, o.Items[49].Image)
+		}
+		seenGap := false
+		for i, it := range o.Items {
+			if it.Summary != "" {
+				t.Errorf("item %d kept its summary", i)
+			}
+			if it.Image == "" {
+				seenGap = true
+			} else if seenGap {
+				t.Errorf("item %d has an image after one without", i)
+			}
+		}
+	})
+	t.Run("then items", func(t *testing.T) {
+		long := build(50, 500)
+		for i := range long {
+			long[i].title = strings.Repeat("界", 300)
+			long[i].url = "https://news.example.org/" + strings.Repeat("u", 1900)
+		}
+		raw, err := listData(long)
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := decode(raw)
+		if len(raw) > valueBudget || len(o.Items) == 0 || len(o.Items) >= 50 {
+			t.Fatalf("%d bytes, %d items", len(raw), len(o.Items))
+		}
+	})
 }
 
 // An empty link is no link: it would resolve to the feed's own address, and

@@ -7,9 +7,10 @@
 
 	/**
 	 * The `list` view (ADR 0017); everything is rendered as text, plus an
-	 * image per item: a YouTube thumbnail (M7e) only while remote images are
-	 * allowed (otherwise no <img> exists, so nothing is requested), or an
-	 * image of the card from its same-origin route (ADR 0047).
+	 * image per item: a YouTube thumbnail (M7e) or a news picture (ADR 0067)
+	 * only while remote images are allowed (otherwise no <img> exists, so
+	 * nothing is requested), or an image of the card from its same-origin
+	 * route (ADR 0047).
 	 */
 	let {
 		items,
@@ -42,6 +43,7 @@
 					src={image}
 					alt=""
 					loading="lazy"
+					referrerpolicy="no-referrer"
 					width="96"
 					height="54"
 					onerror={() => (failed[image] = true)}

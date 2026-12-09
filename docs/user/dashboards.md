@@ -68,7 +68,7 @@ Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** 
 ## Icons and privacy
 A card icon given as a web address (`https://…`) is downloaded by each visitor's browser straight from that site, so that site sees the visitor's IP address. To avoid this, turn off **Edit → Dashboard settings → Load icons from other sites**: those cards then show the first letter of their label instead, and no request is made. Every page is also served with a strict Content-Security-Policy (only NaviDock's own scripts run; images may come from any `http`/`https` site so icons keep working).
 
-The same setting covers YouTube thumbnails (downloaded by the browser from `i.ytimg.com`): with it off, YouTube cards show no thumbnails and the browser never contacts YouTube. Camera snapshots and Frigate thumbnails are different: NaviDock fetches them and serves them from its own address.
+The same setting covers YouTube thumbnails (downloaded by the browser from `i.ytimg.com`): with it off, YouTube cards show no thumbnails and the browser never contacts YouTube. It covers the pictures of [News](integrations/news.md#pictures) cards too, which the browser downloads from whatever site each feed names (`https` only, never an IP address): with it off, News cards show text only. Camera snapshots and Frigate thumbnails are different: NaviDock fetches them and serves them from its own address.
 
 ## Import and export
 In the dashboard menu of the header:

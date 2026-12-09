@@ -460,7 +460,7 @@ func (f *Fetcher) fetch(key string, spec CardSpec, impl Integration, card Card, 
 			return Value{}, invalidValue("value carries the connection's secret")
 		}
 	}
-	if v, err = CheckValueWith(spec.View, spec.Stat, v, impl.Manifest().I18n["en"]); err != nil {
+	if v, err = CheckCardValue(spec, v, impl.Manifest().I18n["en"]); err != nil {
 		return Value{}, err
 	}
 	b, err := json.Marshal(v)

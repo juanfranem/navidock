@@ -48,7 +48,8 @@
 							"title": "Community garden opens a second greenhouse",
 							"url": "https://news.example.com/articles/greenhouse",
 							"source": "Example News",
-							"time": "@now-25m"
+							"time": "@now-25m",
+							"image": "https://images.example.com/news/greenhouse.svg"
 						},
 						{
 							"title": "Library extends weekend hours through the winter",
@@ -60,13 +61,15 @@
 							"title": "Night trains return on the coastal line",
 							"url": "https://news.example.com/articles/night-trains",
 							"source": "Example News",
-							"time": "@now-5h"
+							"time": "@now-5h",
+							"image": "https://images.example.com/news/night-train.svg"
 						},
 						{
 							"title": "Local makers fair breaks attendance record",
 							"url": "https://news.example.com/articles/makers-fair",
 							"source": "Example News",
-							"time": "@now-9h"
+							"time": "@now-9h",
+							"image": "https://images.example.com/news/makers-fair.svg"
 						}
 					]
 				}

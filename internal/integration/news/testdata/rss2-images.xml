@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Picture News</title>
+    <link>https://news.example.org/</link>
+    <item>
+      <title>Good thumbnail</title>
+      <link>https://news.example.org/1</link>
+      <pubDate>Sun, 14 Dec 2003 10:00:00 GMT</pubDate>
+      <media:thumbnail url="https://cdn.example.org/images/1.jpg?w=96"/>
+    </item>
+    <item>
+      <title>Image enclosure</title>
+      <link>https://news.example.org/2</link>
+      <pubDate>Sun, 14 Dec 2003 09:00:00 GMT</pubDate>
+      <enclosure url="https://cdn.example.org:443/2.png" length="10" type="image/png"/>
+    </item>
+    <item>
+      <title>IPv4 address host</title>
+      <link>https://news.example.org/3</link>
+      <pubDate>Sun, 14 Dec 2003 08:00:00 GMT</pubDate>
+      <media:thumbnail url="https://192.168.1.10/3.jpg"/>
+    </item>
+    <item>
+      <title>IPv6 address host</title>
+      <link>https://news.example.org/4</link>
+      <pubDate>Sun, 14 Dec 2003 07:00:00 GMT</pubDate>
+      <media:thumbnail url="https://[::1]/4.jpg"/>
+    </item>
+    <item>
+      <title>Localhost</title>
+      <link>https://news.example.org/5</link>
+      <pubDate>Sun, 14 Dec 2003 06:00:00 GMT</pubDate>
+      <media:thumbnail url="https://localhost/5.jpg"/>
+    </item>
+    <item>
+      <title>Other port</title>
+      <link>https://news.example.org/6</link>
+      <pubDate>Sun, 14 Dec 2003 05:00:00 GMT</pubDate>
+      <media:thumbnail url="https://cdn.example.org:8443/6.jpg"/>
+    </item>
+    <item>
+      <title>Plain http</title>
+      <link>https://news.example.org/7</link>
+      <pubDate>Sun, 14 Dec 2003 04:00:00 GMT</pubDate>
+      <media:thumbnail url="http://cdn.example.org/7.jpg"/>
+    </item>
+    <item>
+      <title>User info</title>
+      <link>https://news.example.org/8</link>
+      <pubDate>Sun, 14 Dec 2003 03:00:00 GMT</pubDate>
+      <media:thumbnail url="https://user:secret@cdn.example.org/8.jpg"/>
+    </item>
+    <item>
+      <title>Relative to an http feed</title>
+      <link>https://news.example.org/9</link>
+      <pubDate>Sun, 14 Dec 2003 02:00:00 GMT</pubDate>
+      <media:thumbnail url="/9.jpg"/>
+    </item>
+    <item>
+      <title>No picture</title>
+      <link>https://news.example.org/10</link>
+      <pubDate>Sun, 14 Dec 2003 01:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

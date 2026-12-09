@@ -17,6 +17,8 @@ var builtinOnlySamples = map[string]any{
 	"search":   "aemet-municipality",
 	// ADR 0060 Decision 7: a plugin never names another integration.
 	"integration": "sonarr",
+	// ADR 0067: a plugin cannot make viewers' browsers load images.
+	"remoteImages": true,
 }
 
 func TestBuiltinsOnlyKeysAreRefused(t *testing.T) {
