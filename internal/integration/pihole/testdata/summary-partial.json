@@ -1,0 +1,13 @@
+{
+  "queries": {
+    "total": 120,
+    "blocked": -3,
+    "percent_blocked": 0,
+    "unique_domains": null,
+    "cached": 40
+  },
+  "clients": {
+    "active": 2
+  },
+  "took": 0.0005
+}

@@ -1,0 +1,12 @@
+{
+  "history": [
+    {"timestamp": 1765181400, "total": 30, "cached": 5, "blocked": 6, "forwarded": 19},
+    {"timestamp": 1765180800, "total": 20, "cached": 4, "blocked": 2, "forwarded": 14},
+    {"timestamp": null, "total": 25, "cached": 4, "blocked": 3, "forwarded": 18},
+    {"timestamp": -5, "total": 25, "cached": 4, "blocked": 3, "forwarded": 18},
+    {"timestamp": 1765182000, "total": -1, "cached": 0, "blocked": 0, "forwarded": 0},
+    {"timestamp": 1765182600, "total": 40, "cached": 8, "blocked": -2, "forwarded": 34},
+    {"timestamp": 1765183200, "total": 50, "cached": 9, "blocked": 10, "forwarded": 31}
+  ],
+  "took": 0.002
+}
