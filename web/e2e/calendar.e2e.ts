@@ -18,6 +18,11 @@ let base: string;
 let address: string;
 /** What the fake calendar answers with; "gone" is a 404. */
 let mode: 'ok' | 'gone' = 'ok';
+/** A second calendar (M11e4), with its own token, path and mode. */
+const TOKEN2 = 'private-E2ESECONDCALENDARTOKEN987654';
+const PATH2 = `/cal/${TOKEN2}/work.ics`;
+let address2: string;
+let mode2: 'ok' | 'gone' = 'ok';
 
 const DAY = 86_400_000;
 /** YYYYMMDD of today + n days, in UTC. */
@@ -51,18 +56,38 @@ function calendar(): string {
 	].join('\r\n');
 }
 
+/** The second calendar: two events, one at a place. */
+function workCalendar(): string {
+	const ev = (...lines: string[]) => ['BEGIN:VEVENT', ...lines, 'END:VEVENT'].join('\r\n');
+	return [
+		'BEGIN:VCALENDAR',
+		'VERSION:2.0',
+		'PRODID:-//Fictional Co//Calendar 1.0//EN',
+		ev('UID:w1', `DTSTART:${at(2, 8)}`, 'SUMMARY:Quarterly review', 'LOCATION:Room 4'),
+		ev('UID:w2', `DTSTART:${at(3, 16)}`, 'SUMMARY:Release party'),
+		'END:VCALENDAR',
+		''
+	].join('\r\n');
+}
+
 test.beforeAll(async () => {
 	server = http.createServer((req, res) => {
-		if (req.method !== 'GET' || req.url !== PATH || mode === 'gone') {
+		const second = req.url === PATH2;
+		if (
+			req.method !== 'GET' ||
+			(req.url !== PATH && !second) ||
+			(second ? mode2 : mode) === 'gone'
+		) {
 			res.writeHead(404).end('not found');
 			return;
 		}
 		res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8' });
-		res.end(calendar());
+		res.end(second ? workCalendar() : calendar());
 	});
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 	base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 	address = base + PATH;
+	address2 = base + PATH2;
 });
 
 test.afterAll(async () => {
@@ -176,7 +201,7 @@ test('a Calendar connection with a secret address and an events card', async ({
 		.getByRole('button', { name: 'Upcoming events' })
 		.click();
 	const card = page.getByRole('dialog', { name: 'New card: Upcoming events' });
-	await expect(card.getByRole('combobox', { name: 'Calendar' })).toHaveValue(/.+/);
+	await expect(card.getByRole('combobox', { name: 'Calendar', exact: true })).toHaveValue(/.+/);
 	await expect(card.getByLabel('Days ahead')).toHaveValue('7');
 	await expect(card.getByLabel('Events shown')).toHaveValue('8');
 	await card.getByLabel('Time zone').fill('UTC');
@@ -252,6 +277,89 @@ test('a Calendar connection with a secret address and an events card', async ({
 	const html = await page.content();
 	expect(html).not.toContain(TOKEN);
 	expect(html).not.toContain(base);
+});
+
+/** Two Calendar connections and a card that names both (M11e4, AC21). */
+async function seedTwoCalendars(request: APIRequestContext) {
+	await seed(
+		request,
+		JSON.stringify({
+			version: SCHEMA_VERSION,
+			connections: [
+				{ id: 'cFam', integration: 'calendar', name: 'Family', options: {} },
+				{ id: 'cWork', integration: 'calendar', name: 'Work', options: {} }
+			],
+			boards: [
+				{
+					id: 'bHome',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 'sHome',
+							title: 'Agenda',
+							span: 2,
+							cards: [
+								{
+									id: 'cEvents',
+									type: 'calendar.events',
+									w: 2,
+									h: 3,
+									options: { calendar: 'cFam', calendar2: 'cWork', timeZone: 'UTC' }
+								}
+							]
+						}
+					]
+				}
+			]
+		})
+	);
+	for (const [id, value] of [
+		['cFam', address],
+		['cWork', address2]
+	]) {
+		const put = await request.put(`/api/connections/${id}/secret`, { data: { value } });
+		expect(put.ok()).toBe(true);
+	}
+}
+
+test('two calendars on one card: merged with their names, one down gives one warning row', async ({
+	page,
+	request
+}) => {
+	mode = 'ok';
+	mode2 = 'ok';
+	await seedTwoCalendars(request);
+	await page.goto('/');
+	const view = page.locator('[data-view="list"]');
+	const items = view.locator('li');
+	// Family: birthday, dentist, stand-up, weekly sync, dinner; Work: review, party.
+	await expect(items).toHaveCount(7);
+	await expect(items.nth(0)).toContainText("Ana's birthday");
+	await expect(items.nth(0)).toContainText('Family');
+	await expect(items.filter({ hasText: 'Quarterly review' })).toContainText('Work · Room 4');
+	await expect(items.filter({ hasText: 'Release party' })).toContainText('Work');
+	await expect(items.filter({ hasText: 'Dentist' })).toContainText('Family · Main St, 4');
+	// Sorted by time across both: stand-up and review are on the same day, 08:00 first.
+	await expect(items.nth(2)).toContainText('Quarterly review');
+	await expect(items.nth(3)).toContainText('Team stand-up');
+	await expect(view).not.toContainText('did not answer');
+	await expect(view).not.toContainText('Check the calendar address');
+
+	// Work starts answering 404; saving its address again makes the card fetch again.
+	mode2 = 'gone';
+	const put = await request.put('/api/connections/cWork/secret', { data: { value: address2 } });
+	expect(put.ok()).toBe(true);
+	await page.reload();
+	// Family's five events and one warning row, named after the failing connection.
+	await expect(items).toHaveCount(6);
+	await expect(items.nth(0)).toContainText('Check the calendar address');
+	await expect(items.nth(0)).toContainText('Work');
+	await expect(items.nth(0).getByRole('img', { name: 'Warning' })).toBeVisible();
+	await expect(items.filter({ hasText: 'Dentist' })).toHaveCount(1);
+	await expect(view).not.toContainText('Quarterly review');
+	expect(await (await request.get('/api/config')).text()).not.toContain(TOKEN2);
+	expect(await page.content()).not.toContain(TOKEN2);
 });
 
 test.describe('in Spanish', () => {
