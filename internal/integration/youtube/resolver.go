@@ -116,6 +116,14 @@ func (c *handleCache) put(h, id string, err error, ttl time.Duration, now time.T
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if _, ok := c.m[h]; !ok && len(c.m) >= maxCacheEntries {
+		// Expired entries go first, then the oldest live one.
+		for k, e := range c.m {
+			if !now.Before(e.until) {
+				delete(c.m, k)
+			}
+		}
+	}
+	if _, ok := c.m[h]; !ok && len(c.m) >= maxCacheEntries {
 		oldest, first := "", true
 		for k, e := range c.m {
 			if first || e.added < c.m[oldest].added {
@@ -189,7 +197,7 @@ func findChannelID(r io.Reader, chunk int) (string, error) {
 	var window []byte
 	external := ""
 	for read := 0; read < maxPageBytes; {
-		n, err := io.ReadFull(r, buf[:min(chunk, maxPageBytes-read)])
+		n, err := r.Read(buf[:min(chunk, maxPageBytes-read)])
 		read += n
 		window = append(window, buf[:n]...)
 		if m := canonicalPattern.FindSubmatch(window); m != nil {
@@ -202,7 +210,10 @@ func findChannelID(r io.Reader, chunk int) (string, error) {
 			window = bytes.Clone(window[len(window)-overlap:])
 		}
 		if err != nil {
-			if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			// Only a real end of the page counts as the end; a cut-off
+			// download (io.ErrUnexpectedEOF included) is an error, never
+			// cached as "no channel".
+			if err == io.EOF {
 				break
 			}
 			return "", err

@@ -160,6 +160,9 @@ func TestParseHandle(t *testing.T) {
 		"@日本語チャンネル":                           h("日本語チャンネル"),
 		"@한":                                  h("한"),
 		"@नमस्त":                              h("नमस्त"),
+		"@नमस्ते":                             h("नमस्ते"), // ends with a vowel sign (a mark)
+		"@á":                                 h("á"),
+		"@ไทย๊":                               h("ไทย๊"),
 		"@Éric":                               h("éric"),
 		"https://www.youtube.com/@Foo":        h("foo"),
 		"https://youtube.com/@foo":            h("foo"),
@@ -181,9 +184,10 @@ func TestParseHandle(t *testing.T) {
 		"@" + strings.Repeat("a", 31),
 		"@" + strings.Repeat("日", 31),
 		"@́a",
-		"@á",
 		"@a$",
-		"@नमस्ते", // ends with a vowel sign (a mark)
+		"@́", "@́a", "@a.́.", "@á.", "@a-", // marks may end a handle, not start it; separators may not end it
+		"@́",   // a mark may not start a handle
+		"@á.", // a separator may not end one
 		"https://www.youtube.com/@",
 		"https://www.youtube.com/@-x",
 		"https://www.youtube.com/@a%20b",

@@ -301,6 +301,47 @@ func TestFindChannelIDPropagatesReadError(t *testing.T) {
 	}
 }
 
+// A cut-off download is an error and is not cached as "no channel"; only a
+// real io.EOF ends the page.
+func TestFindChannelIDCutOffDownload(t *testing.T) {
+	r := io.MultiReader(strings.NewReader("<html>no channel here"), iotest.ErrReader(io.ErrUnexpectedEOF))
+	_, err := findChannelID(r, readChunk)
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("err = %v", err)
+	}
+	if cacheableFailure(err) {
+		t.Fatal("a cut-off download would be cached")
+	}
+	// Whole page then a clean EOF: no match, cacheable.
+	_, err = findChannelID(strings.NewReader("<html>no channel here"), readChunk)
+	if !cacheableFailure(err) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// At the cap, expired entries make room before a live one is dropped.
+func TestCacheCapEvictsExpiredFirst(t *testing.T) {
+	c := newHandleCache()
+	for i := range maxCacheEntries {
+		ttl := time.Hour
+		if i == 500 {
+			ttl = time.Minute // the only one that expires, and not the oldest
+		}
+		c.put(fmt.Sprintf("h%d", i), chanA, nil, ttl, now)
+	}
+	later := now.Add(2 * time.Minute)
+	c.put("new", chanA, nil, time.Hour, later)
+	if _, ok := c.get("h0", later); !ok {
+		t.Fatal("the oldest live entry was dropped before the expired one")
+	}
+	if _, ok := c.get("h500", later); ok {
+		t.Fatal("expired entry kept")
+	}
+	if c.len() != maxCacheEntries {
+		t.Fatalf("len = %d", c.len())
+	}
+}
+
 // envAt is env() with a clock the test moves.
 func envAt(clock *time.Time) integration.Env {
 	e := env()

@@ -23,9 +23,11 @@ var (
 	playlistIDPattern = regexp.MustCompile(`^(PL|UU|OL)[A-Za-z0-9_-]{10,64}$`)
 	videoIDPattern    = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 	youtubeHosts      = map[string]bool{"youtube.com": true, "www.youtube.com": true, "m.youtube.com": true}
-	// handlePattern: a letter or digit at both ends; those plus marks and
-	// "_", "-", ".", "·" between. The length (1-30 runes) is checked apart.
-	handlePattern = regexp.MustCompile(`^[\p{L}\p{N}](?:[\p{L}\p{N}\p{M}_.\x{B7}-]*[\p{L}\p{N}])?$`)
+	// handlePattern: starts with a letter or digit; ends with a letter, digit
+	// or combining mark (Hindi, Thai and Tamil words end in vowel signs);
+	// letters, digits, marks and "_", "-", ".", "·" between. The length (1-30
+	// runes) is checked apart.
+	handlePattern = regexp.MustCompile(`^[\p{L}\p{N}](?:[\p{L}\p{N}\p{M}_.\x{B7}-]*[\p{L}\p{N}\p{M}])?$`)
 )
 
 // entry is one feed of a card: a channel or a playlist id, or a handle still

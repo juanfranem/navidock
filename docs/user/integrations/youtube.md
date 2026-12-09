@@ -18,6 +18,8 @@ No connection needed, no account or key. Add a **YouTube** card and list the cha
 
 YouTube's public feeds take a channel ID, not a handle. For a `@handle` NaviDock reads that channel's page on `https://www.youtube.com`, takes the channel ID from it, and keeps the answer in memory for a week, so it reads the page of each handle once a week at most (a handle that does not exist or has no channel for an hour). It sends no cookie, account or key, never shows or stores the page, and reads at most 3 MiB of it. Handles are not case-sensitive, and a handle and its channel ID on the same card count as one channel. The memory is emptied when NaviDock restarts, so each handle is read once after a restart too.
 
+A card with many new handles may need a couple of refreshes the first time, because only four pages are read at once.
+
 In some regions YouTube answers with a consent page on another address instead of the channel page. NaviDock never follows that, so the handle then shows an error; the channel ID always works. Use it if a handle stops working.
 
 ## Key permissions
