@@ -100,7 +100,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |
 | M16a | Docs: integration catalog page (categories, card pictures, filter) | M10c | done |
 | M16b | Docs: one header template for every integration page | M16a | done |
-| M16c | Add-card picker grouped by category, with search (UI) | M16a | doing |
+| M16c | Add-card picker grouped by category, with search (UI) | M16a | done |
 | M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | blocked (needs maintainer) #157 |
 | M17b | Actions: pause/resume downloads 🔒 | M17a | blocked (needs maintainer) #157 |
 | M17c | Actions: pause DNS blocking for a while 🔒 | M17a | blocked (needs maintainer) #157 |
