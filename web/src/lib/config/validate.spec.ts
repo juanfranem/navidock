@@ -11,7 +11,7 @@ import {
 	validateSearch,
 	validateSection
 } from './validate.js';
-import type { BookmarksOptions, LinkOptions, NoteOptions, SearchOptions } from './types.js';
+import type { BookmarksOptions, LinkOptions, NoteOptions } from './types.js';
 
 /** "LONG<n>" in a URL expands to n extra "a"s, to keep the fixture readable. */
 function expand(o: LinkOptions): LinkOptions {
@@ -54,7 +54,7 @@ describe('validateClock / validateNote / validateBookmarks / validateSearch (sha
 				: c.type === 'bookmarks'
 					? validateBookmarks(options as unknown as BookmarksOptions)
 					: c.type === 'search'
-						? validateSearch(options as unknown as SearchOptions)
+						? validateSearch(options)
 						: validateNote(options as unknown as NoteOptions);
 		expect(got).toEqual(c.problems);
 	});

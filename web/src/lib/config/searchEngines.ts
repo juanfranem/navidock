@@ -17,6 +17,18 @@ export const SEARCH_ENGINES = {
 
 export type SearchEngineId = keyof typeof SEARCH_ENGINES;
 
+/** Proper nouns, so they are not translated. */
+export const SEARCH_ENGINE_NAMES: Record<SearchEngineId, string> = {
+	duckduckgo: 'DuckDuckGo',
+	google: 'Google',
+	bing: 'Bing',
+	brave: 'Brave Search',
+	startpage: 'Startpage',
+	kagi: 'Kagi',
+	qwant: 'Qwant',
+	ecosia: 'Ecosia'
+};
+
 /** The engine a card uses when none is set. */
 export const DEFAULT_SEARCH_ENGINE: SearchEngineId = 'duckduckgo';
 

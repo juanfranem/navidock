@@ -425,3 +425,237 @@ test('the form refuses a 21st link (M11b AC4)', async ({ page, request }) => {
 	await expect(add).toBeDisabled();
 	await expect(dlg.getByText('A card holds at most 20 links.')).toBeVisible();
 });
+
+// --- M11c: web search card ---
+
+/** Answers every request that leaves NaviDock's own server, and records it. */
+async function fakeWeb(page: Page) {
+	const seen: { url: string; referer?: string }[] = [];
+	await page.context().route(
+		(u) => u.hostname !== '127.0.0.1' && u.hostname !== 'localhost',
+		(route) => {
+			seen.push({ url: route.request().url(), referer: route.request().headers()['referer'] });
+			return route.fulfill({ contentType: 'text/html', body: '<title>engine</title>' });
+		}
+	);
+	return seen;
+}
+
+test('search opens the engine in a new tab with the encoded text, and nothing reaches NaviDock (M11c AC4, AC5, AC6)', async ({
+	page,
+	request,
+	baseURL
+}) => {
+	await seed(request, doc([{ id: 'q', type: 'search', options: {} }]));
+	const seen = await fakeWeb(page);
+	const own: string[] = [];
+	page.on('request', (r) => {
+		if (r.url().startsWith(baseURL!)) own.push(`${r.method()} ${r.url()} ${r.postData() ?? ''}`);
+	});
+	const res = await page.goto('/');
+	// The policy is the board's usual one (the console guard fails on any violation).
+	expect(res?.headers()['content-security-policy']).toContain("form-action 'self'");
+	expect(res?.headers()['content-security-policy']).toContain("connect-src 'self'");
+
+	const input = page.getByRole('searchbox', { name: 'Search the web' });
+	await input.fill('a&b c#d%e ñ');
+	own.length = 0;
+	const popup = page.waitForEvent('popup');
+	await page.getByRole('button', { name: 'Search', exact: true }).click();
+	const tab = await popup;
+	await tab.waitForLoadState();
+	expect(tab.url()).toBe('https://duckduckgo.com/?q=a%26b%20c%23d%25e%20%C3%B1');
+	expect(await tab.evaluate(() => window.opener === null)).toBe(true);
+	expect(seen).toEqual([{ url: tab.url(), referer: undefined }]);
+	await expect(input).toHaveValue('');
+	await expect(page).toHaveURL('/');
+
+	// The text went straight to the engine: no request to the server carries it,
+	// and nothing is kept in the browser's storage.
+	expect(own.filter((r) => /a%26b|a&b|%C3%B1|ñ/.test(r))).toEqual([]);
+	const stored = await page.evaluate(() =>
+		JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])
+	);
+	expect(stored).not.toMatch(/a&b|ñ/);
+});
+
+test('search: Enter opens it, blank text does nothing, the same tab can be used (M11c AC5)', async ({
+	page,
+	request
+}) => {
+	await seed(
+		request,
+		doc([
+			{
+				id: 'q',
+				type: 'search',
+				options: {
+					engine: 'custom',
+					url: 'http://search.test/find/%s?x=1',
+					newTab: false,
+					placeholder: 'Find it'
+				}
+			}
+		])
+	);
+	const seen = await fakeWeb(page);
+	let popups = 0;
+	page.on('popup', () => popups++);
+	await page.goto('/');
+	const input = page.getByRole('searchbox', { name: 'Find it' });
+	await expect(input).toHaveAttribute('placeholder', 'Find it');
+	await input.fill('   ');
+	await input.press('Enter');
+	await page.getByRole('button', { name: 'Search', exact: true }).click();
+	await page.waitForTimeout(300);
+	expect(seen).toEqual([]);
+	expect(popups).toBe(0);
+	await expect(page).toHaveURL('/');
+
+	await input.fill('hello world');
+	await input.press('Enter');
+	await page.waitForURL('http://search.test/find/hello%20world?x=1');
+	expect(popups).toBe(0);
+});
+
+test('search fits a 1-column card and a phone screen without clipping (M11c)', async ({
+	page,
+	request
+}) => {
+	await seed(
+		request,
+		doc([
+			{
+				id: 'q',
+				type: 'search',
+				w: 1,
+				options: { placeholder: 'A rather long hint that does not fit in the box at all' }
+			}
+		])
+	);
+	for (const size of [
+		{ width: 1440, height: 900 },
+		{ width: 375, height: 812 },
+		{ width: 320, height: 640 }
+	]) {
+		await page.setViewportSize(size);
+		await page.goto('/');
+		const card = page.getByTestId('search');
+		const input = page.getByTestId('search-input');
+		const go = page.getByTestId('search-submit');
+		await expect(go).toBeInViewport({ ratio: 1 });
+		await expect(input).toBeInViewport({ ratio: 1 });
+		const m = await card.evaluate((el) => {
+			const box = (e: Element) => {
+				const r = e.getBoundingClientRect();
+				return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
+			};
+			return {
+				overflowX: el.scrollWidth > el.clientWidth,
+				overflowY: el.scrollHeight > el.clientHeight,
+				card: box(el),
+				input: box(el.querySelector('input')!),
+				go: box(el.querySelector('button')!)
+			};
+		});
+		expect(m.overflowX).toBe(false);
+		expect(m.overflowY).toBe(false);
+		expect(m.input.width).toBeGreaterThan(40);
+		expect(m.go.right).toBeLessThanOrEqual(m.card.right);
+		// Side by side, or the button under the box in the narrowest card: never overlapping.
+		expect(m.input.right <= m.go.left || m.input.bottom <= m.go.top).toBe(true);
+		expect(m.go.bottom).toBeLessThanOrEqual(m.card.bottom);
+	}
+});
+
+test('search is added, edited and removed in edit mode, and does not search there (M11c AC7)', async ({
+	page,
+	request
+}) => {
+	await seed(request, doc([]));
+	const seen = await fakeWeb(page);
+	const valueRequests: string[] = [];
+	page.on('request', (r) => {
+		if (r.url().includes('/api/values')) valueRequests.push(r.url());
+	});
+	await startEditing(page);
+	await pickType(page, /Web search/);
+	let dlg = page.getByRole('dialog', { name: 'New card' });
+
+	// The address field is only for a custom engine.
+	await expect(dlg.getByLabel('Search engine')).toHaveValue('duckduckgo');
+	await expect(dlg.getByLabel('Search address')).toHaveCount(0);
+	await dlg.getByLabel('Search engine').selectOption('custom');
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(dlg.getByText('required', { exact: true })).toBeVisible();
+	await expect(dlg.getByText(/Write %s where the search text goes/)).toBeVisible();
+	for (const bad of [
+		'javascript:alert(%s)',
+		'http://example.com/',
+		'http://%s.example.com/',
+		'http://u:p@example.com/?q=%s'
+	]) {
+		await dlg.getByLabel('Search address').fill(bad);
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		await expect(dlg.getByText(/exactly once after the host/)).toBeVisible();
+	}
+	await dlg.getByLabel('Search address').fill('https://search.test/?q=%s');
+	await dlg.getByLabel('Placeholder text').fill('Find it');
+	await dlg.getByLabel('Open in a new tab').uncheck();
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	expect(await serverCards(request)).toMatchObject([
+		{
+			type: 'search',
+			options: {
+				engine: 'custom',
+				url: 'https://search.test/?q=%s',
+				newTab: false,
+				placeholder: 'Find it'
+			}
+		}
+	]);
+	await expect(page.getByRole('searchbox', { name: 'Find it' })).toBeVisible();
+
+	// Edit: in edit mode the card is a button that opens its form, not a search box.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(page.getByTestId('search-input')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Web search', exact: true }).last().click();
+	dlg = page.getByRole('dialog', { name: 'Edit card' });
+	await expect(dlg.getByLabel('Search address')).toHaveValue('https://search.test/?q=%s');
+	await expect(dlg.getByLabel('Open in a new tab')).not.toBeChecked();
+	await dlg.getByLabel('Search engine').selectOption('kagi');
+	await expect(dlg.getByLabel('Search address')).toHaveCount(0);
+	await dlg.getByLabel('Open in a new tab').check();
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	const [card] = await serverCards(request);
+	// Only the engine is kept: the old address and the defaults are not stored.
+	expect(card.options).toEqual({ engine: 'kagi', placeholder: 'Find it' });
+
+	// Remove.
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('button', { name: 'Web search', exact: true }).last().click();
+	page.once('dialog', (d) => void d.accept());
+	await page
+		.getByRole('dialog', { name: 'Edit card' })
+		.getByRole('button', { name: 'Delete card' })
+		.click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	expect(await serverCards(request)).toEqual([]);
+	expect(valueRequests).toEqual([]);
+	expect(seen).toEqual([]);
+});
+
+test.describe('search in Spanish', () => {
+	test.use({ locale: 'es-ES' });
+	test('has Spanish labels', async ({ page, request }) => {
+		await seed(request, doc([{ id: 'q', type: 'search', options: {} }]));
+		await page.goto('/');
+		await expect(page.getByRole('searchbox', { name: 'Buscar en la web' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Buscar', exact: true })).toBeVisible();
+	});
+});

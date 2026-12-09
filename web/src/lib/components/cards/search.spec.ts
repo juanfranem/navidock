@@ -55,7 +55,7 @@ describe('buildSearchUrl', () => {
 			const template = new URL(
 				SEARCH_ENGINES[id as keyof typeof SEARCH_ENGINES].replace('%s', 'x')
 			);
-			const got = new URL(url);
+			const got = new URL(url ?? '');
 			expect(got.protocol).toBe('https:');
 			expect(got.host).toBe(template.host);
 			expect(got.hash).toBe('');
@@ -67,8 +67,8 @@ describe('buildSearchUrl', () => {
 		'custom %s: %j keeps the host of the template',
 		(template, text) => {
 			const url = buildSearchUrl({ engine: 'custom', url: template }, text);
-			expect(new URL(url).host).toBe(new URL(template.replace('%s', 'x')).host);
-			expect(new URL(url).protocol).toBe(new URL(template.replace('%s', 'x')).protocol);
+			expect(new URL(url ?? '').host).toBe(new URL(template.replace('%s', 'x')).host);
+			expect(new URL(url ?? '').protocol).toBe(new URL(template.replace('%s', 'x')).protocol);
 			expect(url).toBe(template.replace('%s', encodeURIComponent(text)));
 		}
 	);

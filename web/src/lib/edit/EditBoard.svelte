@@ -25,6 +25,7 @@
 	import BoardDialog from './BoardDialog.svelte';
 	import CardDialog from './CardDialog.svelte';
 	import BookmarksDialog from './BookmarksDialog.svelte';
+	import SearchDialog from './SearchDialog.svelte';
 	import ClockDialog from './ClockDialog.svelte';
 	import NoteDialog from './NoteDialog.svelte';
 	import { locate } from './paths.js';
@@ -38,6 +39,7 @@
 		BoardValue,
 		CardValue,
 		BookmarksValue,
+		SearchValue,
 		ClockValue,
 		IntegrationValue,
 		NoteValue,
@@ -313,6 +315,7 @@
 		const host: Record<string, CardValue> = {
 			clock: { type: 'clock', options: {}, w: 2, h: 1, variant: 'compact' },
 			note: { type: 'note', options: { text: '' }, w: 2, h: 2, variant: 'compact' },
+			search: { type: 'search', options: {}, w: 2, h: 1, variant: 'compact' },
 			bookmarks: {
 				type: 'bookmarks',
 				options: { links: [{ label: '', url: '' }] },
@@ -343,6 +346,7 @@
 		if (type === 'clock') return $t('edit.typeClock');
 		if (type === 'note') return $t('edit.typeNote');
 		if (type === 'bookmarks') return $t('edit.typeBookmarks');
+		if (type === 'search') return $t('edit.typeSearch');
 		const e = catalogState.lookup(type);
 		return e ? integrationText(e.manifest, e.spec.labelKey, $locale) : type;
 	}
@@ -361,6 +365,7 @@
 		const o = c.options as { label?: string; title?: string };
 		if (c.type === 'link') return o.label || c.id;
 		if (c.type === 'clock') return o.label || typeLabel(c.type);
+		if (c.type === 'search') return typeLabel(c.type);
 		if (c.type === 'note' || c.type === 'bookmarks') return o.title || typeLabel(c.type);
 		return catalogState.lookup(c.type) ? typeLabel(c.type) : c.id;
 	}
@@ -716,7 +721,7 @@
 							>
 								{#if card.type === 'link'}
 									<LinkFace options={card.options as LinkOptions} />
-								{:else if card.type === 'clock' || card.type === 'note' || card.type === 'bookmarks'}
+								{:else if card.type === 'clock' || card.type === 'note' || card.type === 'bookmarks' || card.type === 'search'}
 									<span class="type-face" title={label} data-testid="host-face">{label}</span>
 								{:else}
 									<span
@@ -791,6 +796,17 @@
 	{:else if f.value.type === 'bookmarks'}
 		<BookmarksDialog
 			value={f.value as BookmarksValue}
+			isNew={!f.id}
+			{inList}
+			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
+			onclose={() => (form = null)}
+			ondelete={f.id
+				? () => deleteCard(f.id!, cardLabel({ ...f.value, id: f.id!, options: f.value.options }))
+				: undefined}
+		/>
+	{:else if f.value.type === 'search'}
+		<SearchDialog
+			value={f.value as SearchValue}
 			isNew={!f.id}
 			{inList}
 			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
