@@ -1,0 +1,11 @@
+{
+  "Items": [
+    {"Name": "Movies", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "4", "CollectionType": "movies", "Type": "CollectionFolder", "IsFolder": true},
+    {"Name": "Shows", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "5", "CollectionType": "tvshows", "Type": "CollectionFolder", "IsFolder": true},
+    {"Name": "Music", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "6", "CollectionType": "music", "Type": "CollectionFolder", "IsFolder": true},
+    {"Name": "Home videos", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "7", "CollectionType": "homevideos", "Type": "CollectionFolder", "IsFolder": true},
+    {"Name": "Bad id", "Id": "x1", "CollectionType": "movies"},
+    {"Id": "8", "CollectionType": "movies"}
+  ],
+  "TotalRecordCount": 6
+}

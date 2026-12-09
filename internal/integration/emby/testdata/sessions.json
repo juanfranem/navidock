@@ -1,0 +1,21 @@
+[
+  {
+    "PlayState": {"PositionTicks": 36000000000, "CanSeek": true, "IsPaused": false, "IsMuted": false},
+    "UserName": "alice", "UserId": "1", "Client": "Emby Web", "DeviceName": "Living room browser", "Id": "s1",
+    "NowPlayingItem": {"Name": "The Lantern Keeper", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "1201", "RunTimeTicks": 72000000000, "ProductionYear": 2025, "Type": "Movie"}
+  },
+  {
+    "PlayState": {"PositionTicks": 9000000000, "IsPaused": true},
+    "UserName": "bob", "UserId": "2", "Client": "Emby for Android TV", "DeviceName": "Bedroom TV", "Id": "s2",
+    "NowPlayingItem": {"Name": "The Fog Bell", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "1202", "RunTimeTicks": 27000000000, "SeriesName": "Harbor Lights", "ParentIndexNumber": 2, "IndexNumber": 5, "Type": "Episode"}
+  },
+  {
+    "PlayState": {"PositionTicks": 600000000, "IsPaused": false},
+    "UserName": "alice", "UserId": "1", "Client": "Emby for iOS", "DeviceName": "Phone", "Id": "s3",
+    "NowPlayingItem": {"Name": "Slow Harbor", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "1210", "RunTimeTicks": 2400000000, "Artists": ["Quiet Tides"], "AlbumArtist": "Quiet Tides", "Type": "Audio"}
+  },
+  {
+    "PlayState": {"IsPaused": false},
+    "UserName": "carol", "Client": "Emby Web", "DeviceName": "Laptop", "Id": "s4"
+  }
+]
