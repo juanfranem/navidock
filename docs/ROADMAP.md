@@ -115,7 +115,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19a3 | New integrations: Audiobookshelf | M14d | done ([spec](specs/m19a3-audiobookshelf.md)) |
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet); Deluge waits on #180 |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
-| M19d1 | New integrations: NUT (PeaNUT) and TrueNAS 🔒 | M14e1 | doing (PeaNUT); TrueNAS blocked (needs maintainer) #187 ([spec](specs/m19d1-truenas-nut.md)) |
+| M19d1 | New integrations: NUT (PeaNUT) and TrueNAS 🔒 | M14e1 | PeaNUT done; TrueNAS blocked (needs maintainer) #187 ([spec](specs/m19d1-truenas-nut.md)) |
 | M19d2 | New integrations: Synology DSM and OpenMediaVault 🔒 | M19d1 | blocked (needs maintainer) #187 ([spec](specs/m19d2-synology-openmediavault.md)) |
 | M19e1 | New integrations: Beszel, Gatus, Healthchecks | M14e2 | done (Gatus, Healthchecks; [spec](specs/m19e1-beszel-gatus-healthchecks.md)); Beszel blocked (needs maintainer) #183 |
 | M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | done ([spec](specs/m19e2-scrutiny-wud.md)) |
