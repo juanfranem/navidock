@@ -72,7 +72,8 @@ type SecretSpec struct {
 	LabelKey string `json:"labelKey"`
 	HelpKey  string `json:"helpKey,omitempty"`
 	// In is "header" or "query", or, for built-ins only, "session" (ADR 0062;
-	// "basic" is named but not built yet).
+	// "basic" is named but not built yet) or "address" (ADR 0063: the secret is
+	// the whole URL, so the connection has neither URLField nor Origin).
 	In string `json:"in"`
 	// Name is the header name or the query parameter; empty for "session".
 	Name string `json:"name"`
@@ -97,11 +98,16 @@ type SecretSpec struct {
 const (
 	SecretInHeader = "header"
 	SecretInQuery  = "query"
-	// SecretInBasic is HTTP Basic (ADR 0062, built in M14a2): not accepted yet.
+	// SecretInBasic is HTTP Basic (ADR 0062): the host builds the header from
+	// the user name field and the secret; built-ins only.
 	SecretInBasic = "basic"
 	// SecretInSession is a login that answers a session the host sends back
 	// (ADR 0062): built-ins only.
 	SecretInSession = "session"
+	// SecretInAddress means the secret is the whole address (a private iCal
+	// link): the host fetches it with Env.ReadAddress and integration code never
+	// holds it (ADR 0063): built-ins only.
+	SecretInAddress = "address"
 )
 
 // SessionSpec describes a login-then-session sign-in as data, so one host
@@ -264,7 +270,16 @@ type Secret struct {
 	Value  string
 	// Rev changes on every save; it takes part in the cache key.
 	Rev string
+	// In is the placement the secret was saved under (ADR 0063 Decision 3):
+	// SecretInAddress for an address, "" for any other, SecretInAmbiguous when
+	// it cannot be told. The store does not return it: the lookup the host
+	// builds from the store fills it (internal/savedsecret).
+	In string
 }
+
+// SecretInAmbiguous is Secret.In of an entry whose placement could not be
+// told from what the store records: it is neither an address nor a key.
+const SecretInAmbiguous = "ambiguous"
 
 // SecretSource looks up the secret saved for a connection id.
 type SecretSource interface {
@@ -286,12 +301,29 @@ type Env struct {
 	// nothing is sent), not_configured for a key the card does not have (ADR
 	// 0060). Nil for cards without Connections.
 	ClientFor func(key string) (*http.Client, error)
-	UserAgent string
-	Now       func() time.Time
+	// ReadAddress fetches the address secret of connection connID with one GET
+	// and returns the body alone: the integration never holds the address, a
+	// response, a header or a URL, and every error is an *Error with a code and
+	// no cause (ADR 0063 Decision 4). Nil for cards whose connections hold no
+	// address secret.
+	ReadAddress func(ctx context.Context, connID string, req AddressRequest) ([]byte, error)
+	UserAgent   string
+	Now         func() time.Time
 	// Recorder keeps the history Record serves (ADR 0059). The host sets it
 	// for card fetches only; nil elsewhere. Integrations call Record.
 	Recorder func(series string, v float64) []ChartPoint
 }
+
+// AddressRequest is what an integration may choose of an address fetch: the
+// Accept media-type list (printable ASCII, at most 200 bytes) and how many
+// body bytes it accepts (at most MaxAddressBody).
+type AddressRequest struct {
+	Accept   string
+	MaxBytes int64
+}
+
+// MaxAddressBody caps the body of an address fetch, the news limit (ADR 0063).
+const MaxAddressBody = 2 << 20
 
 // Value is what a card shows; Data has the shape of the card's view.
 type Value struct {
@@ -339,6 +371,18 @@ type Problem struct {
 // for a connection that now skips them (ADR 0023).
 func (s Secret) BoundTo(id, source string, conn Connection) bool {
 	return s.Integration == id && s.Source == source && s.Origin == conn.Origin && (s.InsecureTLS || !conn.InsecureTLS)
+}
+
+// BoundToSpec is BoundTo for the placement the integration's secret spec asks
+// for (ADR 0063 Decision 3). An address secret is used only if it was saved as
+// an address, for this integration and source; it has no origin to compare, so
+// the connection's origin must be empty too. Any other secret must not have
+// been saved as an address (or be ambiguous).
+func (s Secret) BoundToSpec(id, source string, conn Connection, spec *SecretSpec) bool {
+	if spec != nil && spec.In == SecretInAddress {
+		return s.In == SecretInAddress && s.Integration == id && s.Source == source && conn.Origin == "" && !conn.InsecureTLS
+	}
+	return s.In == "" && s.BoundTo(id, source, conn)
 }
 
 // Sourced is implemented by integrations installed from somewhere (plugins):

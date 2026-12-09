@@ -925,6 +925,60 @@
 			}
 		}
 	},
+	"unraid.ups": {
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "58", "unit": "min", "label": "Online" },
+				"data": {
+					"items": [
+						{ "labelKey": "battery", "percent": 100 },
+						{ "labelKey": "upsLoad", "percent": 31, "value": 186, "unit": "W" }
+					]
+				}
+			}
+		}
+	},
+	"unraid.notifications": {
+		"h": 4,
+		"options": { "connection": "conn", "show": "all", "limit": 10 },
+		"result": {
+			"value": {
+				"stat": { "value": "4" },
+				"data": {
+					"items": [
+						{
+							"title": "Disk 3 is in an error state",
+							"source": "Disk 3 error",
+							"summary": "Disk 3 (sdc) reports read errors. Check its SMART data.",
+							"time": "@now-25m",
+							"level": "error"
+						},
+						{
+							"title": "Flash drive usage is high",
+							"source": "Flash drive",
+							"summary": "The flash drive is 87% full.",
+							"time": "@now-3h",
+							"level": "warning"
+						},
+						{
+							"title": "Docker update available",
+							"summary": "The container plex has an update.",
+							"time": "@now-9h",
+							"level": "warning"
+						},
+						{
+							"title": "Parity check finished",
+							"source": "Array",
+							"summary": "Duration 9 hours, 0 errors.",
+							"time": "@now-26h",
+							"level": "info"
+						}
+					]
+				}
+			}
+		}
+	},
 	"sonarr.queue": {
 		"h": 3,
 		"options": { "connection": "conn" },
@@ -1727,6 +1781,156 @@
 							"state": "paused",
 							"progress": 30
 						}
+					]
+				}
+			}
+		}
+	},
+	"plex.now-playing": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "Plex for Android",
+							"state": "active",
+							"progress": 25,
+							"eta": "@now+90m",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Harbor Lights",
+							"subtitle": "S02E05 · The Fog Bell · Plex Web",
+							"state": "paused",
+							"progress": 40,
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Low Tide",
+							"subtitle": "Sand Choir · Plexamp",
+							"state": "active",
+							"progress": 25,
+							"eta": "@now+2m",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						}
+					]
+				}
+			}
+		}
+	},
+	"plex.latest": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Harbor Lights",
+							"subtitle": "S02E05",
+							"time": "@now-2h",
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Tide Tables",
+							"subtitle": "Sand Choir",
+							"time": "@now-5h",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						},
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "2025",
+							"time": "@now-1d",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Night Ferry",
+							"subtitle": "2019",
+							"time": "@now-2d",
+							"image": "card-image:poster-ferry",
+							"shape": "poster"
+						},
+						{
+							"title": "Lantern Collection",
+							"time": "@now-3d",
+							"shape": "poster"
+						}
+					]
+				}
+			}
+		}
+	},
+	"plex.libraries": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "label": "Movies", "value": 1284 },
+						{ "label": "TV Shows", "value": 96 },
+						{ "label": "Music", "value": 412 }
+					]
+				}
+			}
+		}
+	},
+	"transmission.torrents": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "debian-12.5.0-amd64-netinst.iso",
+							"subtitle": "4.2 MiB/s",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "ubuntu-24.04-desktop-amd64.iso",
+							"subtitle": "0.8 MiB/s",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+1h"
+						},
+						{ "title": "fedora-40-workstation-x86.iso", "state": "paused", "progress": 30 }
+					]
+				}
+			}
+		}
+	},
+	"sabnzbd.queue": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Example.Show.S01E01.1080p",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "Another.Release.2160p",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+1h"
+						},
+						{ "title": "Waiting.Release.720p", "state": "queued", "progress": 0 }
 					]
 				}
 			}

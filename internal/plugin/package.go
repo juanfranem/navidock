@@ -251,7 +251,9 @@ func Parse(data []byte, expect Expect) (Package, error) {
 //   - a card's remoteImages: pictures loaded from other sites by viewers'
 //     browsers are for the built-in card types reviewed with them (ADR 0067);
 //   - connection.secret in "basic" or "session", userField and session: the
-//     host-side sign-in with a password (ADR 0062 Decision 7).
+//     host-side sign-in with a password (ADR 0062 Decision 7);
+//   - connection.secret in "address": the whole address is the secret and the
+//     host fetches it (ADR 0063 Decision 7).
 func builtinsOnly(m integration.Manifest) []Problem {
 	var ps []Problem
 	add := func(path string) { ps = append(ps, Problem{Path: path, Code: CodeUnsupportedFeature}) }
@@ -266,7 +268,7 @@ func builtinsOnly(m integration.Manifest) []Problem {
 			add("manifest.connection.testable")
 		}
 		if sec := c.Secret; sec != nil {
-			if sec.In == integration.SecretInBasic || sec.In == integration.SecretInSession {
+			if sec.In == integration.SecretInBasic || sec.In == integration.SecretInSession || sec.In == integration.SecretInAddress {
 				add("manifest.connection.secret.in")
 			}
 			if sec.UserField != "" {

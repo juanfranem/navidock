@@ -24,6 +24,12 @@ const system = readFileSync(path.join(testdata, 'system.json'));
 const load = readFileSync(path.join(testdata, 'load.json'));
 const shares = readFileSync(path.join(testdata, 'shares.json'));
 const sharesForbidden = readFileSync(path.join(testdata, 'shares-forbidden.json'));
+// The M13b2 cards; /denied/graphql is also a key without CONFIG and NOTIFICATIONS.
+const ups = readFileSync(path.join(testdata, 'ups.json'));
+const upsForbidden = readFileSync(path.join(testdata, 'ups-forbidden.json'));
+const notifications = readFileSync(path.join(testdata, 'notifications.json'));
+const notificationsWarnings = readFileSync(path.join(testdata, 'notifications-warnings.json'));
+const notificationsForbidden = readFileSync(path.join(testdata, 'notifications-forbidden.json'));
 
 let unraid: http.Server;
 let base: string;
@@ -51,7 +57,12 @@ test.beforeAll(async () => {
 			}
 			const { query } = JSON.parse(body) as { query: string };
 			res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-			if (query.includes('shares')) res.end(denied ? sharesForbidden : shares);
+			if (query.includes('upsDevices')) res.end(denied ? upsForbidden : ups);
+			else if (query.includes('warningsAndAlerts'))
+				res.end(denied ? notificationsForbidden : notificationsWarnings);
+			else if (query.includes('notifications'))
+				res.end(denied ? notificationsForbidden : notifications);
+			else if (query.includes('shares')) res.end(denied ? sharesForbidden : shares);
 			else if (query.includes('uptime')) res.end(system);
 			else if (query.includes('metrics')) res.end(load);
 			else if (query.includes('array')) res.end(array);
@@ -413,6 +424,102 @@ test('system, load and shares cards, and a missing permission (M13b1)', async ({
 	}
 });
 
+test('UPS and notifications cards, and missing permissions (M13b2)', async ({ page, request }) => {
+	const card = (
+		id: string,
+		type: string,
+		h: number,
+		connection = 'cTower',
+		extra: Record<string, unknown> = {}
+	) => ({ id, type, w: 2, h, options: { connection, ...extra } });
+	await seed(
+		request,
+		JSON.stringify({
+			version: SCHEMA_VERSION,
+			connections: [
+				{ id: 'cTower', integration: 'unraid', name: 'Tower', options: { url: base } },
+				{ id: 'cDenied', integration: 'unraid', name: 'Denied', options: { url: `${base}/denied` } }
+			],
+			boards: [
+				{
+					id: 'bHome',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 'sServer',
+							title: 'Server',
+							span: 2,
+							cards: [
+								card('uUps', 'unraid.ups', 2),
+								card('uNotAll', 'unraid.notifications', 3, 'cTower', { show: 'all', limit: 10 }),
+								card('uNotWarn', 'unraid.notifications', 3, 'cTower', {
+									show: 'warnings',
+									limit: 2
+								}),
+								card('uUpsDenied', 'unraid.ups', 2, 'cDenied'),
+								card('uNotDenied', 'unraid.notifications', 3, 'cDenied')
+							]
+						}
+					]
+				}
+			]
+		})
+	);
+	for (const id of ['cTower', 'cDenied']) {
+		const put = await request.put(`/api/connections/${id}/secret`, { data: { value: KEY } });
+		expect(put.ok()).toBe(true);
+	}
+
+	await page.goto('/');
+
+	// Battery 100 %, load 25 % with 151 W in the middle, the runtime as the stat.
+	const gauges = page.locator('[data-view="gauge"]').first().getByTestId('gauge');
+	await expect(gauges).toHaveCount(2);
+	await expect(gauges.nth(0)).toHaveAttribute('aria-label', 'Battery');
+	await expect(gauges.nth(0)).toHaveAttribute('aria-valuenow', '100');
+	await expect(gauges.nth(1)).toHaveAttribute('aria-label', 'Load');
+	await expect(gauges.nth(1)).toHaveAttribute('aria-valuenow', '25');
+	await expect(gauges.nth(1)).toContainText('151');
+
+	// Notifications, newest first, with the subject as the title and a level.
+	const lists = page.locator('[data-view="list"]');
+	// The third is the card whose key lacks the permission (it shows its error).
+	await expect(lists).toHaveCount(3);
+	const all = lists.nth(0).getByRole('listitem');
+	await expect(all).toHaveCount(5);
+	await expect(all.nth(0)).toContainText('Disk 3 in error state');
+	// The description is the hover text of the title.
+	await expect(all.nth(0).locator('.title')).toHaveAttribute(
+		'title',
+		'Disk 3 (sdc) reports read errors'
+	);
+	await expect(all.nth(0).getByRole('img', { name: 'Error' })).toBeVisible();
+	await expect(all.nth(1).getByRole('img', { name: 'Warning' })).toBeVisible();
+	await expect(all.nth(3)).toContainText('Array started');
+	await expect(all.nth(3).getByRole('img', { name: 'Notice' })).toBeVisible();
+	await expect(all.nth(4)).toContainText('Parity check finished');
+
+	// Warnings and alerts only, cut to two.
+	const warnings = lists.nth(1).getByRole('listitem');
+	await expect(warnings).toHaveCount(2);
+	await expect(warnings.nth(0)).toContainText('Disk 3 in error state');
+	await expect(warnings.nth(1)).toContainText('Flash drive usage high');
+
+	// Keys without CONFIG:READ_ANY and NOTIFICATIONS:READ_ANY name them.
+	const denied = page.getByTestId('integration-error');
+	await expect(denied).toHaveCount(2);
+	await expect(denied.nth(0).locator('code')).toHaveText('CONFIG:READ_ANY');
+	await expect(denied.nth(1).locator('code')).toHaveText('NOTIFICATIONS:READ_ANY');
+
+	expect(seen.length).toBeGreaterThanOrEqual(4);
+	for (const r of seen) {
+		expect(r).toMatchObject({ method: 'POST', key: KEY });
+		expect((JSON.parse(r.body) as { query: string }).query).toMatch(/^query \{/);
+		expect(r.body.toLowerCase()).not.toContain('mutation');
+	}
+});
+
 test.describe('with login on', () => {
 	const USER = 'admin';
 	const PASSWORD = 'password1';
@@ -488,5 +595,89 @@ test.describe('with login on', () => {
 		expect(values).toContain('sign_in_required');
 		expect(values).not.toContain('Appdata');
 		expect(seen.filter((r) => r.body.includes('shares'))).toEqual([]);
+	});
+
+	// M13b2 AC6: notification texts and their count are for signed-in users.
+	test('guests get no notifications and Unraid sees no notifications request', async ({
+		page,
+		request
+	}) => {
+		const card = (id: string, type: string, h: number, extra: Record<string, unknown> = {}) => ({
+			id,
+			type,
+			w: 2,
+			h,
+			options: { connection: 'cTower', ...extra }
+		});
+		await seed(
+			request,
+			JSON.stringify({
+				version: SCHEMA_VERSION,
+				connections: [
+					{ id: 'cTower', integration: 'unraid', name: 'Tower', options: { url: base } }
+				],
+				boards: [
+					{
+						id: 'bHome',
+						slug: 'home',
+						title: 'Home',
+						sections: [
+							{
+								id: 'sServer',
+								title: 'Server',
+								span: 2,
+								cards: [
+									card('uNot', 'unraid.notifications', 3, { show: 'all', limit: 10 }),
+									card('uUps', 'unraid.ups', 2),
+									card('uArray', 'unraid.array', 3)
+								]
+							}
+						]
+					}
+				]
+			})
+		);
+		const put = await request.put('/api/connections/cTower/secret', { data: { value: KEY } });
+		expect(put.ok()).toBe(true);
+		const res = await page.request.put('/api/auth/settings', {
+			data: { enabled: true, guestView: true, admin: { username: USER, password: PASSWORD } }
+		});
+		expect(res.ok()).toBe(true);
+
+		// A guest first, so that no cached answer can hide a request: no list, no
+		// texts, no request to Unraid for them; the UPS and array cards still show.
+		await page.context().clearCookies();
+		seen = [];
+		await page.goto('/');
+		await expect(page.getByText('Sign in to see this card')).toBeVisible();
+		await expect(page.getByTestId('gauge').first()).toBeVisible();
+		await expect(page.locator('[data-view="status"]')).toBeVisible();
+		await expect(page.getByText('Disk 3')).toHaveCount(0);
+
+		const values = await (await page.request.get('/api/values?cards=uNot,uUps,uArray')).text();
+		expect(values).toContain('sign_in_required');
+		expect(values).toContain('"battery"');
+		expect(values).not.toContain('Disk 3');
+		expect(values).not.toContain('Array started');
+		const cfg = (await (await page.request.get('/api/config')).json()) as {
+			boards: { sections: { cards: { id: string; options: unknown }[] }[] }[];
+		};
+		const notCard = cfg.boards[0].sections[0].cards.find((c) => c.id === 'uNot');
+		expect(notCard?.options).toEqual({});
+		expect(seen.filter((r) => r.body.includes('notifications'))).toEqual([]);
+		expect(seen.some((r) => r.body.includes('upsDevices'))).toBe(true);
+
+		// Signed in: the texts show with their level badges.
+		const login = await page.request.post('/api/auth/login', {
+			data: { username: USER, password: PASSWORD }
+		});
+		expect(login.ok()).toBe(true);
+		await page.reload();
+		const items = page.locator('[data-view="list"]').getByRole('listitem');
+		await expect(items).toHaveCount(5);
+		await expect(items.nth(0)).toContainText('Disk 3 in error state');
+		await expect(items.nth(0).getByRole('img', { name: 'Error' })).toBeVisible();
+		await expect(items.nth(1).getByRole('img', { name: 'Warning' })).toBeVisible();
+		expect(seen.filter((r) => r.body.includes('notifications'))).toHaveLength(1);
 	});
 });

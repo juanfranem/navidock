@@ -1,0 +1,33 @@
+{
+  "data": {
+    "notifications": {
+      "overview": { "unread": { "warning": 2, "alert": 1 } },
+      "warningsAndAlerts": [
+        {
+          "id": "n-new",
+          "title": "Disk 3 error",
+          "subject": "Disk 3 in error state",
+          "description": "Disk 3 (sdc) reports read errors",
+          "importance": "ALERT",
+          "timestamp": "2026-12-09T09:30:00.000Z"
+        },
+        {
+          "id": "n-warn",
+          "title": "Flash drive",
+          "subject": "Flash drive usage high",
+          "description": "Flash is 87% full",
+          "importance": "WARNING",
+          "timestamp": "2026-12-08T20:00:00Z"
+        },
+        {
+          "id": "n-nosubject",
+          "title": "Docker update",
+          "subject": "",
+          "description": "Container plex has an update",
+          "importance": "WARNING",
+          "timestamp": "2026-12-08T10:15:00Z"
+        }
+      ]
+    }
+  }
+}

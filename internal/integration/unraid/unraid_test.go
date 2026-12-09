@@ -48,14 +48,17 @@ type upstream struct {
 	array, docker, vms, info string
 	// system, load and shares answer the M13b1 cards' queries.
 	system, load, shares string
-	status               int
+	// ups and notifications answer the M13b2 cards' queries; the warnings
+	// variant of the notifications query has its own fixture.
+	ups, notifications, warnings string
+	status                       int
 	// body, when set, replaces the fixture.
 	body []byte
 	seen []request
 }
 
 func newUpstream(t *testing.T) *upstream {
-	u := &upstream{t: t, array: "array.json", docker: "docker.json", vms: "vms.json", info: "info.json", system: "system.json", load: "load.json", shares: "shares.json", status: http.StatusOK}
+	u := &upstream{t: t, array: "array.json", docker: "docker.json", vms: "vms.json", info: "info.json", system: "system.json", load: "load.json", shares: "shares.json", ups: "ups.json", notifications: "notifications.json", warnings: "notifications-warnings.json", status: http.StatusOK}
 	u.srv = httptest.NewServer(http.HandlerFunc(u.serve))
 	t.Cleanup(u.srv.Close)
 	return u
@@ -73,6 +76,7 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	u.seen = append(u.seen, request{r.Method, r.URL.Path, r.Header.Get("x-api-key"), r.Header.Get("Content-Type"), r.Header.Get("Accept"), in.Query})
 	array, docker, vms, info, status, body := u.array, u.docker, u.vms, u.info, u.status, u.body
 	system, load, shares := u.system, u.load, u.shares
+	ups, notifications, warnings := u.ups, u.notifications, u.warnings
 	u.mu.Unlock()
 	if r.Method != http.MethodPost {
 		u.t.Errorf("%s %s: only POST is allowed", r.Method, r.URL.Path)
@@ -89,6 +93,12 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	name := info
 	switch {
+	case strings.Contains(in.Query, "upsDevices"):
+		name = ups
+	case strings.Contains(in.Query, "warningsAndAlerts"):
+		name = warnings
+	case strings.Contains(in.Query, "notifications"):
+		name = notifications
 	case strings.Contains(in.Query, "shares"):
 		name = shares
 	case strings.Contains(in.Query, "uptime"):
@@ -208,7 +218,7 @@ func TestManifestIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := New().Manifest()
-	if m.ID != "unraid" || m.Version != "1.1.0" {
+	if m.ID != "unraid" || m.Version != "1.2.0" {
 		t.Errorf("manifest = %s %s", m.ID, m.Version)
 	}
 	c := m.Connection
@@ -219,7 +229,7 @@ func TestManifestIsValid(t *testing.T) {
 	if want := (integration.SecretSpec{LabelKey: "key", HelpKey: "keyHelp", In: integration.SecretInHeader, Name: "x-api-key"}); c.Secret == nil || *c.Secret != want {
 		t.Errorf("secret = %+v", c.Secret)
 	}
-	if len(m.Cards) != 6 {
+	if len(m.Cards) != 8 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
 	// type, view, stat, TTL, size (W x H).
@@ -235,12 +245,14 @@ func TestManifestIsValid(t *testing.T) {
 		{"unraid.system", "gauge", false, 15 * time.Second, 2, 3},
 		{"unraid.load", "chart", true, time.Minute, 2, 2},
 		{"unraid.shares", "status", true, 5 * time.Minute, 2, 3},
+		{"unraid.ups", "gauge", true, 30 * time.Second, 2, 2},
+		{"unraid.notifications", "list", true, time.Minute, 2, 3},
 	} {
 		typ, spec := want.typ, m.Cards[i]
 		if spec.Type != typ || spec.View != want.view || spec.Stat != want.stat || spec.TTL != want.ttl || spec.W != want.w || spec.H != want.h {
 			t.Errorf("card = %+v, want %+v", spec, want)
 		}
-		if len(spec.Fields) != 1 || spec.Fields[0].Type != integration.FieldConnection || !spec.Fields[0].Required {
+		if len(spec.Fields) < 1 || spec.Fields[0].Type != integration.FieldConnection || !spec.Fields[0].Required {
 			t.Errorf("%s fields = %+v", typ, spec.Fields)
 		}
 		for _, loc := range []string{"en", "es"} {
@@ -252,14 +264,14 @@ func TestManifestIsValid(t *testing.T) {
 		}
 	}
 	for _, loc := range []string{"en", "es"} {
-		for _, k := range []string{"system", "systemHelp", "load", "loadHelp", "shares", "sharesHelp", "cpu", "memory"} {
+		for _, k := range []string{"system", "systemHelp", "load", "loadHelp", "shares", "sharesHelp", "cpu", "memory", "ups", "upsHelp", "notifications", "notificationsHelp", "battery", "upsLoad", "show", "showAll", "showWarnings", "limit"} {
 			if m.I18n[loc][k] == "" {
 				t.Errorf("%s: no text for %q", loc, k)
 			}
 		}
 		// The key help ties each card to its permission (ADR 0061 Q7).
 		help := m.I18n[loc]["keyHelp"]
-		for _, p := range []string{"INFO:READ_ANY", "SHARE:READ_ANY"} {
+		for _, p := range []string{"INFO:READ_ANY", "SHARE:READ_ANY", "CONFIG:READ_ANY", "NOTIFICATIONS:READ_ANY"} {
 			if !strings.Contains(help, p) {
 				t.Errorf("%s keyHelp lacks %s", loc, p)
 			}
@@ -280,7 +292,7 @@ func TestManifestIsValid(t *testing.T) {
 			}
 		}
 	}
-	for _, q := range []string{arrayQuery, dockerQuery, vmsQuery, testQuery, systemQuery, loadQuery, sharesQuery} {
+	for _, q := range []string{arrayQuery, dockerQuery, vmsQuery, testQuery, systemQuery, loadQuery, sharesQuery, upsQuery, notificationsQuery, warningsQuery} {
 		if !strings.HasPrefix(q, "query {") || strings.Contains(strings.ToLower(q), "mutation") {
 			t.Errorf("query %q is not a read query", q)
 		}
