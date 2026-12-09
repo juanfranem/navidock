@@ -369,6 +369,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see it
 
+-   **[What's Up Docker](integrations/wud.md)**
+
+    ---
+
+    Which of your containers have a newer image, with the version they run and the one available.
+
+    ![The wud.updates card](../images/cards/wud.updates.png)
+
+    `wud.updates`
+
+    Guests: need sign-in
+
 </div>
 
 ## Monitoring
@@ -420,6 +432,18 @@ Integration cards show live data from your services; add them in edit mode with 
     ![The gotify.messages card](../images/cards/gotify.messages.png)
 
     `gotify.messages`
+
+    Guests: need sign-in
+
+-   **[Scrutiny](integrations/scrutiny.md)**
+
+    ---
+
+    The SMART health and temperature of your disks, read from your Scrutiny server.
+
+    ![The scrutiny.disks card](../images/cards/scrutiny.disks.png)
+
+    `scrutiny.disks`
 
     Guests: need sign-in
 
@@ -809,3 +833,11 @@ The `ntfy.messages` card, with an "ntfy server" connection and an optional acces
 ## Gotify
 
 The `gotify.messages` card, with a "Gotify server" connection and a client token: see [Gotify](integrations/gotify.md).
+
+## Scrutiny
+
+The `scrutiny.disks` card, with a "Scrutiny server" connection (the address, no key): see [Scrutiny](integrations/scrutiny.md).
+
+## What's Up Docker
+
+The `wud.updates` card, with a "What's Up Docker server" connection that sends a user name and password as HTTP Basic when WUD has Basic authentication on: see [What's Up Docker](integrations/wud.md).

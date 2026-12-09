@@ -38,6 +38,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/qbittorrent"
 	"github.com/juanfranem/navidock/internal/integration/radarr"
 	"github.com/juanfranem/navidock/internal/integration/sabnzbd"
+	"github.com/juanfranem/navidock/internal/integration/scrutiny"
 	"github.com/juanfranem/navidock/internal/integration/seerr"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
 	"github.com/juanfranem/navidock/internal/integration/speedtest"
@@ -46,6 +47,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/uptimekuma"
+	"github.com/juanfranem/navidock/internal/integration/wud"
 	"github.com/juanfranem/navidock/internal/integration/youtube"
 )
 
@@ -70,5 +72,7 @@ func All() []integration.Integration {
 		uptimekuma.New(), glances.New(),
 		calendar.New(), agenda.New(),
 		nowplayingcard.New(),
+		scrutiny.New(),
+		wud.New(),
 	}
 }

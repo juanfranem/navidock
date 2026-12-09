@@ -1,0 +1,7 @@
+{"success":true,"data":{"summary":{
+"0x5000c500a1b2c3d4":{"device":{"wwn":"0x5000c500a1b2c3d4","device_name":"sda","manufacturer":"Fictional","model_name":"Fictional Disk 8TB","label":"Parity","interface_type":"SATA","device_protocol":"ATA","device_status":0,"capacity":8001563222016},"smart":{"collector_date":"2026-12-09T10:00:00Z","temp":34,"power_on_hours":12345},"temp_history":[{"date":"2026-12-09T09:00:00Z","temp":33}]},
+"0x5000c500a1b2c3d5":{"device":{"wwn":"0x5000c500a1b2c3d5","device_name":"sdb","model_name":"ExampleDrive 4TB","interface_type":"SATA","device_protocol":"ATA","device_status":1},"smart":{"collector_date":"2026-12-09T10:00:00Z","temp":41,"power_on_hours":40000}},
+"0x5000c500a1b2c3d6":{"device":{"wwn":"0x5000c500a1b2c3d6","device_name":"nvme0n1","model_name":"Sample SSD 500GB","interface_type":"NVMe","device_protocol":"NVMe","device_status":2},"smart":{"collector_date":"2026-12-09T10:00:00Z","temp":52,"power_on_hours":900}},
+"0x5000c500a1b2c3d7":{"device":{"wwn":"0x5000c500a1b2c3d7","device_name":"sdc","model_name":"Test Disk 2TB","device_status":3}},
+"0x5000c500a1b2c3d8":{"device":{"wwn":"0x5000c500a1b2c3d8","device_name":"sdd","model_name":"Zed","device_status":0},"smart":{"temp":0,"power_on_hours":1}}
+}}}

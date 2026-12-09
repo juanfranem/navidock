@@ -65,12 +65,14 @@ nav = [
         { "Proxmox VE" = "user/integrations/proxmox.md" },
         { "Portainer" = "user/integrations/portainer.md" },
         { "Docker" = "user/integrations/docker.md" },
+        { "What's Up Docker" = "user/integrations/wud.md" },
       ] },
       { "Monitoring" = [
         { "Uptime Kuma" = "user/integrations/uptimekuma.md" },
         { "Glances" = "user/integrations/glances.md" },
         { "ntfy" = "user/integrations/ntfy.md" },
         { "Gotify" = "user/integrations/gotify.md" },
+        { "Scrutiny" = "user/integrations/scrutiny.md" },
       ] },
       { "Smart home and cameras" = [
         { "Home Assistant" = "user/integrations/homeassistant.md" },

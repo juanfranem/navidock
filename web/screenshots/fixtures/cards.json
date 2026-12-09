@@ -2933,5 +2933,41 @@
 				}
 			}
 		}
+	},
+	"scrutiny.disks": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "name": "ExampleDrive 4TB (sdb)", "state": "error", "temp": 41 },
+						{ "name": "Sample SSD 500GB (nvme0n1)", "state": "warning", "temp": 52 },
+						{ "name": "Parity (sda)", "state": "ok", "temp": 34 },
+						{ "name": "Data 1 (sdc)", "state": "ok", "temp": 36 }
+					]
+				}
+			}
+		}
+	},
+	"wud.updates": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Home Assistant",
+							"source": "2024.1.0 → 2024.2.1",
+							"summary": "home-assistant/home-assistant"
+						},
+						{ "title": "mariadb", "source": "latest", "summary": "library/mariadb" },
+						{ "title": "nginx", "source": "1.24.0 → 1.25.3", "summary": "library/nginx" }
+					]
+				},
+				"stat": { "value": "3" }
+			}
+		}
 	}
 }

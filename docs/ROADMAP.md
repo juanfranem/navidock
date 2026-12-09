@@ -116,7 +116,8 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet); Deluge waits on #180 |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
 | M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
-| M19e | New integrations: Beszel, Gatus, Healthchecks, Scrutiny, What's Up Docker | M14e2 | todo |
+| M19e1 | New integrations: Beszel, Gatus, Healthchecks | M14e2 | todo |
+| M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | done ([spec](specs/m19e2-scrutiny-wud.md)) |
 | M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
 | M19g | New integrations: ntfy & Gotify notifications | M4d3 | done |
 | M20a | Widgets: releases of GitHub repos | M11a | done |
@@ -302,7 +303,8 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 - **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only). NZBGet shipped (also in the merged downloads card, [spec](specs/m19b-nzbget-deluge.md)); Deluge waits for the maintainer's answer on issue #180.
 - **M19c** Jackett (indexer status) and Tdarr (transcode queue and saved space).
 - **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid).
-- **M19e** Beszel (systems grid), Gatus and Healthchecks (check status), Scrutiny (disk SMART health), What's Up Docker (containers with an update).
+- **M19e1** Beszel (systems grid), Gatus and Healthchecks (check status).
+- **M19e2** Scrutiny (disk SMART health), What's Up Docker (containers with an update).
 - **M19f 🔒** Technitium DNS (as Pi-hole), UniFi controller (clients, devices, WAN), OPNsense/pfSense (gateways, traffic; key + secret), Traefik (routers and services status).
 - **M19g** ntfy and Gotify: the latest notifications of chosen topics/apps (`list` view) ✅ (M19g, `ntfy.messages` and `gotify.messages`, both private cards).
 
