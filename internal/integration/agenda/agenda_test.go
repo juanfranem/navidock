@@ -371,7 +371,7 @@ func TestLimitCutsEventsNotWarnings(t *testing.T) {
 func TestSourceDown(t *testing.T) {
 	tests := []struct {
 		name       string
-		break_     func(r *rig)
+		breakIt    func(r *rig)
 		wantTitle  string
 		wantKey    string
 		wantSource string
@@ -388,7 +388,7 @@ func TestSourceDown(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig(t)
-			tc.break_(r)
+			tc.breakIt(r)
 			rs := rowsOf(t, r.fetch(t, r.card(all, allSources...)))
 			if len(rs) < 2 || rs[0].Level != "warning" || rs[0].Title != tc.wantTitle || rs[0].TitleKey != tc.wantKey {
 				t.Fatalf("first row %+v in %v", rs[0], brief(rs))
