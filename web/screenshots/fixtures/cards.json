@@ -1095,6 +1095,75 @@
 			}
 		}
 	},
+	"seerr.requests": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "4" },
+				"data": {
+					"items": [
+						{
+							"labelKey": "count.pending",
+							"value": 4,
+							"url": "http://server.home.lan:8080/requests?filter=pending"
+						},
+						{
+							"labelKey": "count.approved",
+							"value": 31,
+							"url": "http://server.home.lan:8080/requests?filter=approved"
+						},
+						{
+							"labelKey": "count.processing",
+							"value": 6,
+							"url": "http://server.home.lan:8080/requests?filter=processing"
+						},
+						{
+							"labelKey": "count.available",
+							"value": 13,
+							"url": "http://server.home.lan:8080/requests?filter=available"
+						},
+						{
+							"labelKey": "count.declined",
+							"value": 3,
+							"url": "http://server.home.lan:8080/requests"
+						}
+					]
+				}
+			}
+		}
+	},
+	"seerr.recent": {
+		"h": 3,
+		"options": { "connection": "conn", "filter": "all", "limit": 5, "showUsers": false },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Paper Cities",
+							"source": "2023 · 4K",
+							"time": "@now-2h",
+							"url": "http://server.home.lan:8080/tv/2002"
+						},
+						{
+							"title": "Salt and Static",
+							"source": "2017",
+							"time": "@now-1d",
+							"level": "warning",
+							"url": "http://server.home.lan:8080/movie/1003"
+						},
+						{
+							"title": "Harbor Lights",
+							"source": "2021",
+							"time": "@now-3d",
+							"url": "http://server.home.lan:8080/tv/2001"
+						}
+					]
+				}
+			}
+		}
+	},
 	"paperless.stats": {
 		"h": 3,
 		"options": { "connection": "conn" },
