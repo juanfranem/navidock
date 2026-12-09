@@ -61,15 +61,15 @@ Both allow `InsecureTLS`. `slug` must match `^[A-Za-z0-9_-]{1,64}$`; anything el
 - **disks**: one row per file system with `size` > 0, name `mnt_point`, usage `{used, total: size}`, state `ok`, `warning` from 85 %, `error` from 95 %; sorted by mount point; at most 50.
 
 ## Acceptance criteria
-- [ ] AC1: `uptimekuma` manifest valid and in `builtin.All()`: public, connection with `url`, `slug`, `InsecureTLS`, no secret; texts in en and es; a bad slug (`../x`, empty, 65 characters, `a b`) is `invalid_options` with no request, from Fetch and Test.
-- [ ] AC2: `uptimekuma.monitors` maps groups, duplicates, the newest heartbeat per monitor, all four states and no heartbeat, `show: problems`, summary and stat as specified; passes `CheckValueWith`.
-- [ ] AC3: Uptime Kuma errors: `404` (unknown slug) and `5xx` → `upstream_status`; body over 2 MiB, non-JSON, or no `publicGroupList` → `invalid_response`; every request is a `GET` to the two paths with the slug path-escaped.
-- [ ] AC4: `glances` manifest valid and in `builtin.All()`: public, connection with `url`, `apiVersion`, `username` (default `glances`), `InsecureTLS`, secret `in: basic` with `userField: username`, optional; texts in en and es. Through `integration.NewFetcher` with a password: `Authorization: Basic base64("glances:<pw>")` reaches only the bound origin; with none, no header; requests use `/api/4/` or `/api/5/` per the field.
-- [ ] AC5: `glances.system` returns the four gauges with values, units and levels as specified (swap left out at zero total, load left out without `cpucore`, one failed request leaves one gauge out); passes `CheckValueWith`.
-- [ ] AC6: `glances.history` records `cpu` and `mem` through `Env.Record`: with a test recorder, three fetches give three points per series oldest first with `min`/`max` 0–100; without a recorder each series holds the single new point; passes `CheckValueWith`.
-- [ ] AC7: `glances.disks` maps file systems to rows, usage, levels, sorting and the 50 cap; passes `CheckValueWith`. Glances errors: `401` → `upstream_unauthorized` (and the gate of ADR 0062 applies); `404` (wrong API version) and `5xx` → `upstream_status`; body over 1 MiB or non-JSON → `invalid_response`; every request is a `GET`.
-- [ ] AC8: Docs: `docs/user/integrations/uptime-kuma.md` (status page and slug, only monitors on that page, public data) and `glances.md` (API version, optional password and user, chart kept in memory and empty after a restart), overview rows, gallery entries with screenshots, nav; docs tests and the strict build pass.
-- [ ] AC9: Playwright against local fakes (Glances fake requires Basic): add both connections (Test works, password not in `/api/config`), add `uptimekuma.monitors`, `glances.system` and `glances.disks`, see rows and gauges in en and es.
+- [x] AC1: `uptimekuma` manifest valid and in `builtin.All()`: public, connection with `url`, `slug`, `InsecureTLS`, no secret; texts in en and es; a bad slug (`../x`, empty, 65 characters, `a b`) is `invalid_options` with no request, from Fetch and Test.
+- [x] AC2: `uptimekuma.monitors` maps groups, duplicates, the newest heartbeat per monitor, all four states and no heartbeat, `show: problems`, summary and stat as specified; passes `CheckValueWith`.
+- [x] AC3: Uptime Kuma errors: `404` (unknown slug) and `5xx` → `upstream_status`; body over 2 MiB, non-JSON, or no `publicGroupList` → `invalid_response`; every request is a `GET` to the two paths with the slug path-escaped.
+- [x] AC4: `glances` manifest valid and in `builtin.All()`: public, connection with `url`, `apiVersion`, `username` (default `glances`), `InsecureTLS`, secret `in: basic` with `userField: username`, optional; texts in en and es. Through `integration.NewFetcher` with a password: `Authorization: Basic base64("glances:<pw>")` reaches only the bound origin; with none, no header; requests use `/api/4/` or `/api/5/` per the field.
+- [x] AC5: `glances.system` returns the four gauges with values, units and levels as specified (swap left out at zero total, load left out without `cpucore`, one failed request leaves one gauge out); passes `CheckValueWith`.
+- [x] AC6: `glances.history` records `cpu` and `mem` through `Env.Record`: with a test recorder, three fetches give three points per series oldest first with `min`/`max` 0–100; without a recorder each series holds the single new point; passes `CheckValueWith`.
+- [x] AC7: `glances.disks` maps file systems to rows, usage, levels, sorting and the 50 cap; passes `CheckValueWith`. Glances errors: `401` → `upstream_unauthorized` (and the gate of ADR 0062 applies); `404` (wrong API version) and `5xx` → `upstream_status`; body over 1 MiB or non-JSON → `invalid_response`; every request is a `GET`.
+- [x] AC8: Docs: `docs/user/integrations/uptimekuma.md` (named after the integration id, which the docs test requires; status page and slug, only monitors on that page, public data) and `glances.md` (API version, optional password and user, chart kept in memory and empty after a restart), overview rows, gallery entries with screenshots, nav; docs tests and the strict build pass.
+- [x] AC9: Playwright against local fakes (Glances fake requires Basic): add both connections (Test works, password not in `/api/config`), add `uptimekuma.monitors`, `glances.system` and `glances.disks`, see rows and gauges in en and es.
 
 ## Design notes
 - Packages `internal/integration/uptimekuma` and `internal/integration/glances`, URL connections like `immich`. Glances' four requests run at most 2 at a time.
@@ -85,3 +85,9 @@ Both allow `InsecureTLS`. `slug` must match `^[A-Za-z0-9_-]{1,64}$`; anything el
 ## Risks / open questions
 - Not confirmed: the fields of `monitorList` entries beyond `id` and `name` (built by `toPublicJSON`, not read here); the HTTP status of an unknown slug on `/api/status-page/{slug}` (the router calls `sendHttpError` with "Status Page Not Found"; mapped as any non-200); Glances v4 field names (taken from the v5 page, which documents the same plugins).
 - Uptime Kuma caches status page answers for 1–5 minutes, so the card can lag a monitor change by that much; the docs say so.
+
+## Implementation notes
+- The Uptime Kuma page is `uptimekuma.md`, not `uptime-kuma.md`: the docs test names each page after the integration id.
+- A status page without a title shows its slug in the summary row.
+- A Glances card whose requests all failed returns the first error in request order; a missing number leaves its gauge or series out, and with none left the card is `invalid_response`.
+- Screenshot fixtures take an optional `connectionOptions` for connections with a required field besides the address (the slug).

@@ -88,6 +88,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [News](docs/user/integrations/news.md), [YouTube](docs/user/integrations/youtube.md) | RSS and Atom feeds, a channel's latest videos |
 | [Nextcloud](docs/user/integrations/nextcloud.md) | usage, system load |
 | [Speedtest Tracker](docs/user/integrations/speedtest.md) | last test, history |
+| [Uptime Kuma](docs/user/integrations/uptimekuma.md), [Glances](docs/user/integrations/glances.md) | monitors of a status page; CPU, memory, swap, load, history and disks |
 | [Tautulli](docs/user/integrations/tautulli.md) | Plex activity, history, recently added with covers |
 | [AEMET](docs/user/integrations/aemet.md) | weather forecast and warnings for Spain |
 | [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |
