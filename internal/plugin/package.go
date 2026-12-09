@@ -260,6 +260,9 @@ func builtinsOnly(m integration.Manifest) []Problem {
 	if m.Private {
 		add("manifest.private")
 	}
+	if m.Category != "" {
+		add("manifest.category")
+	}
 	if c := m.Connection; c != nil {
 		if c.Origin != "" {
 			add("manifest.connection.origin")
