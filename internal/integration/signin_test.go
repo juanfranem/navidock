@@ -833,14 +833,6 @@ func TestSessionRefusedForPlugins(t *testing.T) {
 			t.Fatal("a plugin's session secret sent something")
 		}
 	})
-	t.Run("basic is not built: nothing is bound", func(t *testing.T) {
-		_, m, conn, src := setup(t, SecretInBasic, "")
-		fr := &Fetcher{secrets: src, now: time.Now}
-		rule := secretRule{spec: m.Connection.Secret, bindable: true}
-		if sec, err := fr.bind("demo", rule, &conn); sec != nil || err == nil {
-			t.Fatalf("bound %v, %v", sec, err)
-		}
-	})
 }
 
 // M14a1 AC6: the Test button.

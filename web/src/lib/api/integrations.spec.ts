@@ -354,6 +354,9 @@ describe('connection secrets (shared with Go: testdata/secret-cases.json)', () =
 		const pw = cases.find((c) => c.secret.in === 'session' && c.secret.userField)!;
 		const got = await getCatalog(json({ contract: 1, integrations: [conn(pw.secret)] }));
 		expect(got?.[0].connection?.secret?.userField).toBe('user');
+		const basic = cases.find((c) => c.secret.in === 'basic' && c.secret.userField)!;
+		const gotBasic = await getCatalog(json({ contract: 1, integrations: [conn(basic.secret)] }));
+		expect(gotBasic?.[0].connection?.secret?.userField).toBe('user');
 		const bad = await getCatalog(
 			json({ contract: 1, integrations: [conn({ labelKey: 'k', in: 'cookie', name: 'x' })] })
 		);

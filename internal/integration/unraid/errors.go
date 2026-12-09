@@ -29,6 +29,10 @@ const (
 	permDocker = "DOCKER:READ_ANY"
 	permVMs    = "VMS:READ_ANY"
 	permShares = "SHARE:READ_ANY"
+	// permConfig guards upsDevices; CONFIG read also covers other server
+	// settings, so the docs say to give it only for the UPS card.
+	permConfig        = "CONFIG:READ_ANY"
+	permNotifications = "NOTIFICATIONS:READ_ANY"
 )
 
 type gqlError struct {

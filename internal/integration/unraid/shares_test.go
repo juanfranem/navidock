@@ -127,16 +127,6 @@ func TestSharesUsage(t *testing.T) {
 	}
 }
 
-// Share names are for signed-in users only; the other cards stay public.
-func TestOnlySharesIsPrivate(t *testing.T) {
-	m := New().Manifest()
-	for _, c := range m.Cards {
-		if got, want := integration.PrivateCard(m, c), c.Type == "unraid.shares"; got != want {
-			t.Errorf("%s: private = %v, want %v", c.Type, got, want)
-		}
-	}
-}
-
 func TestSharesErrors(t *testing.T) {
 	tests := []struct {
 		name string

@@ -112,10 +112,10 @@ func (h *camHA) set(f func(h *camHA)) {
 func TestCameraCardManifest(t *testing.T) {
 	ha := New()
 	m := ha.Manifest()
-	if m.Version != "1.1.0" || m.Private {
-		t.Errorf("manifest = %s private=%v, want 1.1.0 and public", m.Version, m.Private)
+	if m.Version != "1.2.0" || m.Private {
+		t.Errorf("manifest = %s private=%v, want 1.2.0 and public", m.Version, m.Private)
 	}
-	if len(m.Cards) != 2 || m.Cards[0].Private {
+	if len(m.Cards) != 3 || m.Cards[0].Private || m.Cards[2].Private {
 		t.Fatalf("cards = %+v: the entities card must stay public", m.Cards)
 	}
 	spec := m.Cards[1]

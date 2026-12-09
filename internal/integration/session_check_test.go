@@ -81,8 +81,8 @@ func TestSessionSecretRules(t *testing.T) {
 		{"userField on a header secret", func(m *Manifest) {
 			sec(m).In, sec(m).Name, sec(m).Session = SecretInHeader, "X-Api-Key", nil
 		}, Problem{"connection.secret.userField", "invalid_format"}},
-		{"basic is built in M14a2", func(m *Manifest) {
-			sec(m).In, sec(m).Session = SecretInBasic, nil
+		{"an unknown kind", func(m *Manifest) {
+			sec(m).In, sec(m).Session = "digest", nil
 		}, Problem{"connection.secret.in", "invalid_format"}},
 	}
 	for _, tt := range tests {

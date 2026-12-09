@@ -1,0 +1,5 @@
+{"data":[
+  {"node":"pve2","status":"offline","id":"node/pve2","type":"node"},
+  {"node":"pve1","status":"online","id":"node/pve1","type":"node","cpu":0.0412,"maxcpu":8,"mem":17179869184,"maxmem":34359738368,"disk":9663676416,"maxdisk":104857600000,"uptime":1234567,"level":""},
+  {"node":"Pve3","status":"unknown","id":"node/pve3","type":"node","mem":0,"maxmem":8589934592,"uptime":0}
+]}
