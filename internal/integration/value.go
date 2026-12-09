@@ -197,8 +197,9 @@ func checkList(raw json.RawMessage, texts map[string]string, remoteImages bool) 
 		if !slices.Contains(Levels, it.Level) {
 			it.Level = ""
 		}
-		if !ThumbnailPattern.MatchString(it.Image) && !CardImagePattern.MatchString(it.Image) &&
-			!(remoteImages && IsRemoteImageURL(it.Image)) {
+		keep := ThumbnailPattern.MatchString(it.Image) || CardImagePattern.MatchString(it.Image) ||
+			remoteImages && IsRemoteImageURL(it.Image)
+		if !keep {
 			it.Image = ""
 		}
 		items = append(items, it)
