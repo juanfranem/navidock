@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { getCatalog, getValues } from './integrations.js';
 
@@ -116,11 +117,13 @@ describe('getCatalog', () => {
 						id: 'demo',
 						version: '1',
 						contract: 1,
-						cards: ['list', 'forecast', 'status', 'counts', 'gauge', 'chart'].map((view) => ({
-							...card,
-							type: `demo.${view}`,
-							view
-						})),
+						cards: ['list', 'forecast', 'status', 'counts', 'gauge', 'chart', 'posters'].map(
+							(view) => ({
+								...card,
+								type: `demo.${view}`,
+								view
+							})
+						),
 						i18n: {}
 					}
 				]
@@ -132,7 +135,8 @@ describe('getCatalog', () => {
 			'status',
 			'counts',
 			'gauge',
-			'chart'
+			'chart',
+			'posters'
 		]);
 	});
 
@@ -267,6 +271,22 @@ describe('getValues', () => {
 		});
 	});
 
+	it('keeps the permission name of a missing_permission error', async () => {
+		const err = (permission: unknown) => ({
+			value: null,
+			fetchedAt: null,
+			stale: false,
+			error: { code: 'missing_permission', permission, at: 'x' }
+		});
+		const got = await getValues(['a', 'b'], json({ a: err('SHARE:READ_ANY'), b: err(5) }));
+		expect(got!.a.error).toEqual({
+			code: 'missing_permission',
+			permission: 'SHARE:READ_ANY',
+			at: 'x'
+		});
+		expect(got!.b.error).toEqual({ code: 'missing_permission', at: 'x' });
+	});
+
 	it('sends nothing for no ids', async () => {
 		const fetcher = vi.fn();
 		expect(await getValues([], fetcher)).toEqual({});
@@ -296,5 +316,47 @@ describe('getValues with reserved ids', () => {
 		expect(Object.hasOwn(got!, '__proto__')).toBe(true);
 		expect(Object.getPrototypeOf(got)).toBe(Object.prototype);
 		expect(got!.constructor).toEqual(r);
+	});
+});
+
+describe('connection secrets (shared with Go: testdata/secret-cases.json)', () => {
+	const cases = JSON.parse(
+		readFileSync(
+			new URL('../../../../internal/integration/testdata/secret-cases.json', import.meta.url),
+			'utf8'
+		)
+	) as { name: string; secret: Record<string, unknown>; valid: boolean }[];
+	const conn = (secret: unknown) => ({
+		id: 'demo',
+		version: '1',
+		contract: 1,
+		cards: [card],
+		i18n: {},
+		connection: {
+			labelKey: 'c',
+			fields: [{ key: 'url', type: 'url', labelKey: 'u', required: true }],
+			urlField: 'url',
+			insecureTls: true,
+			testable: true,
+			secret
+		}
+	});
+
+	it('keeps a connection for every secret the host accepts', async () => {
+		for (const c of cases.filter((c) => c.valid)) {
+			const got = await getCatalog(json({ contract: 1, integrations: [conn(c.secret)] }));
+			expect(got?.[0].connection?.secret?.in, c.name).toBe(c.secret.in);
+			expect(got?.[0].connection?.secret?.name, c.name).toBe(c.secret.name ?? '');
+		}
+	});
+
+	it('reads the user field of a password and drops a secret of an unknown kind', async () => {
+		const pw = cases.find((c) => c.secret.in === 'session' && c.secret.userField)!;
+		const got = await getCatalog(json({ contract: 1, integrations: [conn(pw.secret)] }));
+		expect(got?.[0].connection?.secret?.userField).toBe('user');
+		const bad = await getCatalog(
+			json({ contract: 1, integrations: [conn({ labelKey: 'k', in: 'cookie', name: 'x' })] })
+		);
+		expect(bad?.[0].connection).toBeUndefined();
 	});
 });

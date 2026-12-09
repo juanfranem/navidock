@@ -19,7 +19,8 @@ export type ConnectionError =
 export type Result<T> = { ok: true; value: T } | { ok: false; error: ConnectionError };
 
 /** The answer of a connection test: works, or the stable error code. */
-export type TestResult = { ok: true } | { ok: false; code: string; status?: number };
+export type TestResult =
+	{ ok: true } | { ok: false; code: string; status?: number; permission?: string };
 
 function isObject(v: unknown): v is Record<string, unknown> {
 	return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -135,6 +136,7 @@ export async function testConnection(
 		if (isObject(b) && b.ok === false && isObject(b.error) && typeof b.error.code === 'string') {
 			const value: TestResult = { ok: false, code: b.error.code };
 			if (typeof b.error.status === 'number') value.status = b.error.status;
+			if (typeof b.error.permission === 'string') value.permission = b.error.permission;
 			return { ok: true, value };
 		}
 	} catch {

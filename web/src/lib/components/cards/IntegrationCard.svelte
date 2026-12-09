@@ -13,7 +13,10 @@
 	import { valuesState } from '#lib/integrations/values.svelte.js';
 	import {
 		actionErrorKey,
-		errorKey,
+		errorMessageKey,
+		PERMISSION_MARK,
+		permissionName,
+		splitPermission,
 		failureCurrent,
 		errorParams,
 		listTitle,
@@ -21,6 +24,7 @@
 		readForecast,
 		readImage,
 		readList,
+		readPosters,
 		readProgress,
 		type ListItem
 	} from '#lib/integrations/views.js';
@@ -49,6 +53,7 @@
 	import GaugeView from './GaugeView.svelte';
 	import ImageView from './ImageView.svelte';
 	import ListView from './ListView.svelte';
+	import PostersView from './PostersView.svelte';
 	import ProgressView from './ProgressView.svelte';
 	import StatView from './StatView.svelte';
 	import StatusView from './StatusView.svelte';
@@ -86,6 +91,9 @@
 	const statusRow = $derived(status ? (status.summary ?? status.items[0]) : undefined);
 	const progress = $derived(
 		entry?.spec.view === 'progress' && value ? readProgress(value.data) : null
+	);
+	const posters = $derived(
+		entry?.spec.view === 'posters' && value ? readPosters(value.data) : null
 	);
 	const counts = $derived(
 		entry?.spec.view === 'counts' && value
@@ -127,6 +135,7 @@
 		list !== null ||
 			forecast !== null ||
 			progress !== null ||
+			posters !== null ||
 			status !== null ||
 			counts !== null ||
 			gauge !== null ||
@@ -154,10 +163,23 @@
 			: missingKey
 				? $t('connections.keyMissing')
 				: result?.error
-					? $t(errorKey(result.error.code), errorParams(result.error, card.type))
+					? $t(errorMessageKey(result.error), errorParams(result.error, card.type))
 					: value && !readable
 						? $t('integration.error.invalid_value')
 						: ''
+	);
+	// A missing permission is shown as code inside its sentence (ADR 0066): the
+	// text is cut around the name, which is never put in as HTML.
+	const permission = $derived(result?.error ? permissionName(result.error) : '');
+	const permissionParts = $derived(
+		result?.error && permission
+			? splitPermission(
+					$t(errorMessageKey(result.error), {
+						...errorParams(result.error, card.type),
+						permission: PERMISSION_MARK
+					})
+				)
+			: null
 	);
 	// One row: in list sections, and in grid cells one row tall, where the full
 	// view has no room (the stat variant fits on its own).
@@ -231,6 +253,7 @@
 			(forecast !== null && forecast.days.length === 0) ||
 			(status !== null && !status.summary && status.items.length === 0) ||
 			(progress !== null && progress.length === 0) ||
+			(posters !== null && posters.length === 0) ||
 			(counts !== null && counts.items.length === 0) ||
 			(gauge !== null && gauge.items.length === 0) ||
 			(chart !== null && chart.series.length === 0)
@@ -277,6 +300,8 @@
 							<span class="row-text">
 								{p.title}{#if p.progress !== undefined}&nbsp;· {percent(p.progress, $locale)}{/if}
 							</span>
+						{:else if posters?.[0]}
+							<span class="row-text">{posters[0].title}</span>
 						{:else if counts?.items[0]}
 							{@const c = counts.items[0]}
 							{@const name = countName(c)}
@@ -343,11 +368,26 @@
 					{:else if forecast}
 						<ForecastView {forecast} />
 					{:else if progress}
-						<div class="scroll"><ProgressView items={progress} {now} /></div>
+						<div class="scroll"><ProgressView items={progress} {now} cardId={card.id} /></div>
+					{:else if posters}
+						<div class="scroll">
+							<PostersView
+								items={posters}
+								{now}
+								cardId={card.id}
+								version={result?.fetchedAt ?? ''}
+							/>
+						</div>
 					{:else if counts}
 						<CountsView items={counts.items} labelOf={countName} {title} />
 					{:else if gauge}
-						<GaugeView items={gauge.items} labelOf={gaugeName} {title} />
+						<GaugeView
+							items={gauge.items}
+							labelOf={gaugeName}
+							{title}
+							upSince={gauge.upSince}
+							{now}
+						/>
 					{:else if chart}
 						<ChartView series={chart.series} labelOf={seriesName} {title} {now} />
 					{/if}
@@ -360,7 +400,9 @@
 		{/if}
 		{#if errorText}
 			<p class="error" role="status" title={errorText} data-testid="integration-error">
-				{errorText}
+				{#if permissionParts}{permissionParts[0]}<code>
+						{permission}
+					</code>{permissionParts[1]}{:else}{errorText}{/if}
 			</p>
 			{#if missingKey && !oneRow && canEdit(sessionState.current) && !configState.redacted}
 				<button

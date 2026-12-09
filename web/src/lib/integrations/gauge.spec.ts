@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Manifest } from '#lib/api/integrations.js';
-import { formatGaugeValue, gaugeLabel, gaugeText, readGauge } from './gauge.js';
+import {
+	formatGaugeValue,
+	gaugeLabel,
+	gaugeText,
+	readGauge,
+	uptime,
+	uptimeParts
+} from './gauge.js';
 
 interface Case {
 	name: string;
@@ -80,5 +87,41 @@ describe('gaugeLabel', () => {
 		expect(gaugeLabel({ label: 'CPU', percent: 1 }, manifest, 'es')).toBe('CPU');
 		expect(gaugeLabel({ labelKey: 'memory', percent: 1 }, manifest, 'es')).toBe('Memoria');
 		expect(gaugeLabel({ labelKey: 'memory', percent: 1 }, manifest, 'fr')).toBe('Memory');
+	});
+});
+
+describe('upSince and the clock', () => {
+	afterEach(() => vi.useRealTimers());
+	const read = (upSince: string) =>
+		readGauge({ items: [{ label: 'CPU', percent: 1 }], upSince }, () => false)?.upSince;
+
+	it('keeps a time up to 5 minutes ahead of the clock, drops one further ahead', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
+		expect(read('2026-12-09T12:05:00Z')).toBe('2026-12-09T12:05:00Z');
+		expect(read('2026-12-09T12:05:01Z')).toBeUndefined();
+		expect(read('2026-12-09T14:05:00+02:00')).toBe('2026-12-09T12:05:00Z');
+		expect(read('2026-12-09T11:59:59.999Z')).toBe('2026-12-09T11:59:59Z');
+	});
+});
+
+describe('uptime', () => {
+	const at = (s: string) => new Date(s).getTime();
+	it.each([
+		['2026-11-27T08:00:00Z', '2026-12-09T09:00:00Z', 12, 'day'],
+		['2026-12-09T05:00:00Z', '2026-12-09T09:00:00Z', 4, 'hour'],
+		['2026-12-09T08:20:00Z', '2026-12-09T09:00:00Z', 40, 'minute'],
+		['2026-12-08T09:00:00Z', '2026-12-09T08:59:59Z', 23, 'hour'],
+		['2026-12-09T08:59:30Z', '2026-12-09T09:00:00Z', 0, 'minute'],
+		['2026-12-09T09:03:00Z', '2026-12-09T09:00:00Z', 0, 'minute']
+	])('%s until %s is %d %s', (since, now, n, unit) => {
+		expect(uptimeParts(since, at(now))).toEqual({ n, unit });
+	});
+
+	it('formats the largest whole unit in the locale', () => {
+		expect(uptime('2026-11-27T08:00:00Z', at('2026-12-09T09:00:00Z'), 'en')).toBe('12 days');
+		expect(uptime('2026-11-27T08:00:00Z', at('2026-12-09T09:00:00Z'), 'es')).toBe('12 días');
+		expect(uptime('2026-12-09T08:00:00Z', at('2026-12-09T09:00:00Z'), 'en')).toBe('1 hour');
+		expect(uptime('2026-12-09T08:59:00Z', at('2026-12-09T09:00:00Z'), 'es')).toBe('1 minuto');
 	});
 });

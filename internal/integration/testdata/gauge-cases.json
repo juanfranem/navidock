@@ -229,5 +229,55 @@
 		"data": { "items": [], "total": 3 },
 		"want": null,
 		"ts": { "items": [] }
+	},
+	{
+		"name": "upSince is kept in UTC",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T08:00:00Z" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T08:00:00Z" }
+	},
+	{
+		"name": "upSince with an offset is normalised to UTC",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T10:00:00+02:00" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T08:00:00Z" }
+	},
+	{
+		"name": "upSince keeps whole seconds (Unraid sends milliseconds)",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T08:00:00.987Z" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T08:00:00Z" }
+	},
+	{
+		"name": "upSince in the future is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "9999-01-01T00:00:00Z" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "upSince that is not a time is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "yesterday" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "upSince that is a date only is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "upSince that is a number is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": 1764230400 },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "upSince null is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": null },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "upSince with a comma fraction is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T08:00:00,5Z" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "upSince with an offset of 24 hours is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T08:00:00+24:00" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
 	}
 ]

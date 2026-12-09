@@ -44,7 +44,16 @@ export interface Field {
 }
 
 export type View =
-	'list' | 'forecast' | 'progress' | 'status' | 'counts' | 'entities' | 'image' | 'gauge' | 'chart';
+	| 'list'
+	| 'forecast'
+	| 'progress'
+	| 'status'
+	| 'counts'
+	| 'entities'
+	| 'image'
+	| 'gauge'
+	| 'chart'
+	| 'posters';
 
 const VIEWS: readonly string[] = [
 	'list',
@@ -55,7 +64,8 @@ const VIEWS: readonly string[] = [
 	'entities',
 	'image',
 	'gauge',
-	'chart'
+	'chart',
+	'posters'
 ] satisfies View[];
 
 export interface CardSpec {
@@ -80,9 +90,16 @@ export interface CardSpec {
 export interface SecretSpec {
 	labelKey: string;
 	helpKey?: string;
-	/** Where the server puts the secret: never sent back to this UI. */
-	in: 'header' | 'query';
+	/**
+	 * Where the server puts the secret: never sent back to this UI. `session` and
+	 * `basic` are a password the host signs in with (ADR 0062); the login itself
+	 * is not part of what the UI needs.
+	 */
+	in: 'header' | 'query' | 'session' | 'basic';
+	/** The header or query name; empty for a password. */
 	name: string;
+	/** The key of the connection's text field holding the user name. */
+	userField?: string;
 	prefix?: string;
 	/** Goes after the value, header only. */
 	suffix?: string;
@@ -150,9 +167,13 @@ function parseField(v: unknown): Field | null {
 }
 
 function parseSecret(v: unknown): SecretSpec | null {
-	if (!isObject(v) || !isString(v.labelKey) || !isString(v.name)) return null;
-	if (v.in !== 'header' && v.in !== 'query') return null;
-	const s: SecretSpec = { labelKey: v.labelKey, in: v.in, name: v.name };
+	if (!isObject(v) || !isString(v.labelKey)) return null;
+	if (v.in !== 'header' && v.in !== 'query' && v.in !== 'session' && v.in !== 'basic') return null;
+	const password = v.in === 'session' || v.in === 'basic';
+	// A header or query secret has a name; a password has none.
+	if (!password && !isString(v.name)) return null;
+	const s: SecretSpec = { labelKey: v.labelKey, in: v.in, name: isString(v.name) ? v.name : '' };
+	if (isString(v.userField) && v.userField !== '') s.userField = v.userField;
 	if (isString(v.helpKey)) s.helpKey = v.helpKey;
 	if (isString(v.prefix)) s.prefix = v.prefix;
 	if (isString(v.suffix)) s.suffix = v.suffix;
@@ -254,6 +275,8 @@ export interface Stat {
 export interface FetchError {
 	code: string;
 	status?: number;
+	/** The missing permission of a missing_permission error (ADR 0066). */
+	permission?: string;
 	at: string;
 }
 
@@ -337,6 +360,7 @@ export function parseResult(v: unknown): ValueResult | null {
 	if (isObject(v.error) && isString(v.error.code)) {
 		error = { code: v.error.code, at: isString(v.error.at) ? v.error.at : '' };
 		if (typeof v.error.status === 'number') error.status = v.error.status;
+		if (isString(v.error.permission)) error.permission = v.error.permission;
 	}
 	if (!value && !error) return null;
 	const r: ValueResult = {

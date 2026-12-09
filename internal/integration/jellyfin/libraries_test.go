@@ -127,10 +127,10 @@ func countsOf(t *testing.T, v integration.Value) []integration.CountItem {
 
 func TestLibrariesManifest(t *testing.T) {
 	m := New().Manifest()
-	if m.Version != "1.2.0" || len(m.Cards) != 3 {
+	if m.Version != "1.3.0" || len(m.Cards) != 4 {
 		t.Fatalf("manifest %s, cards = %+v", m.Version, m.Cards)
 	}
-	spec := m.Cards[2]
+	spec := m.Cards[3]
 	if spec.Type != "jellyfin.libraries" || spec.LabelKey != "libraries" || spec.View != "counts" || spec.Stat ||
 		spec.TTL != 30*time.Minute || spec.W != 2 || spec.H != 2 {
 		t.Errorf("card = %+v", spec)

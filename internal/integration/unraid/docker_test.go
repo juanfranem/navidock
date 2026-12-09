@@ -161,10 +161,10 @@ func TestDockerAndVMsPartial(t *testing.T) {
 		{"VMs disabled", "unraid.vms", "vms-disabled.json", nil, "", `{"summary":{"name":"tower","state":"stopped"},"items":[]}`},
 		{"vms null", "unraid.vms", "", []byte(`{"data":{"vms":null,"info":{"os":{"hostname":"tower"}}}}`), "", `{"summary":{"name":"tower","state":"stopped"},"items":[]}`},
 		{"Docker off", "unraid.docker", "", []byte(`{"errors":[{"message":"Docker is not running"}],"data":{"docker":null,"info":{"os":{"hostname":""}}}}`), "", `{"summary":{"name":"127.0.0.1","state":"stopped"},"items":[]}`},
-		{"Docker refused", "unraid.docker", "docker-forbidden.json", nil, integration.CodeUpstreamUnauthorized, ""},
+		{"Docker refused", "unraid.docker", "docker-forbidden.json", nil, integration.CodeMissingPermission, ""},
 		// info is non-null in the schema: refusing it nulls the whole data.
-		{"info refused (docker)", "unraid.docker", "", []byte(infoRefused), integration.CodeUpstreamUnauthorized, ""},
-		{"info refused (vms)", "unraid.vms", "", []byte(infoRefused), integration.CodeUpstreamUnauthorized, ""},
+		{"info refused (docker)", "unraid.docker", "", []byte(infoRefused), integration.CodeMissingPermission, ""},
+		{"info refused (vms)", "unraid.vms", "", []byte(infoRefused), integration.CodeMissingPermission, ""},
 		{"nothing usable", "unraid.vms", "", []byte(`{"errors":[{"message":"boom"}],"data":{"vms":null,"info":null}}`), integration.CodeInvalidResponse, ""},
 	}
 	for _, tt := range tests {

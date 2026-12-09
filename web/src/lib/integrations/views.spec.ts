@@ -15,7 +15,10 @@ import {
 	condition,
 	conditionKey,
 	errorKey,
+	errorMessageKey,
 	errorParams,
+	permissionName,
+	splitPermission,
 	failureCurrent,
 	levelKey,
 	listTitle,
@@ -23,7 +26,10 @@ import {
 	pluginId,
 	readForecast,
 	readList,
+	posterKeys,
+	readPosters,
 	readProgress,
+	cardImageTarget,
 	relativeTime,
 	stateKey,
 	weekday
@@ -300,6 +306,55 @@ describe('readProgress (shared cases)', () => {
 	});
 });
 
+// The same file the Go tests run (internal/integration/value_test.go).
+const posterCases = JSON.parse(
+	readFileSync(
+		new URL('../../../../internal/integration/testdata/posters-cases.json', import.meta.url),
+		'utf8'
+	)
+) as ProgressCase[];
+
+describe('readPosters (shared cases)', () => {
+	it('has cases', () => {
+		expect(posterCases.length).toBeGreaterThan(10);
+	});
+
+	for (const c of posterCases) {
+		it(c.name, () => {
+			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
+			expect(readPosters(c.data)).toEqual(want);
+		});
+	}
+
+	it('keeps at most 24 items', () => {
+		const items = Array.from({ length: 30 }, (_, i) => ({ title: `T${i}` }));
+		expect(readPosters({ items })).toHaveLength(24);
+	});
+
+	it('keys tiles by cover, then by title, with unique keys', () => {
+		const items = [
+			{ title: 'Harbor Lights', image: 'card-image:aa' },
+			{ title: 'Dune', image: 'card-image:bb' },
+			{ title: 'Harbor Lights', image: 'card-image:aa' },
+			{ title: 'Note' },
+			{ title: 'Note' }
+		];
+		const keys = posterKeys(items);
+		expect(new Set(keys).size).toBe(items.length);
+		// A reorder keeps the key of every cover.
+		const reordered = posterKeys([items[1], items[0], items[2]]);
+		expect(reordered[0]).toBe(keys[1]);
+		expect(reordered[1]).toBe(keys[0]);
+		expect(reordered[2]).toBe(keys[2]);
+	});
+
+	it('reads the target of a card image reference only', () => {
+		expect(cardImageTarget('card-image:ab12')).toBe('ab12');
+		expect(cardImageTarget('https://x.example/a.jpg')).toBeUndefined();
+		expect(cardImageTarget(undefined)).toBeUndefined();
+	});
+});
+
 describe('conditions and errors', () => {
 	it('has a text for every condition and error code', () => {
 		for (const c of CONDITIONS) expect(Object.hasOwn(en, conditionKey(c))).toBe(true);
@@ -325,6 +380,44 @@ describe('conditions and errors', () => {
 		expect(actionErrorKey('nope')).toBe('integration.error.unknown');
 	});
 
+	it('names the missing permission (ADR 0066)', () => {
+		expect(errorKey('missing_permission')).toBe('integration.error.missing_permission');
+		for (const d of [en, es]) {
+			expect(d['integration.error.missing_permission']).toContain('{permission}');
+			expect(d['integration.error.missing_permission_unnamed']).toBeTruthy();
+			expect(d['integration.error.missing_permission_unnamed']).not.toContain('{permission}');
+		}
+		const err = (permission?: string) => ({ code: 'missing_permission', at: '', permission });
+		expect(permissionName(err('SHARE:READ_ANY'))).toBe('SHARE:READ_ANY');
+		expect(permissionName(err('Sys.Audit'))).toBe('Sys.Audit');
+		expect(permissionName(err('<b>x</b>'))).toBe('');
+		expect(permissionName(err('1A'))).toBe('');
+		expect(permissionName(err('A' + 'B'.repeat(64)))).toBe('');
+		expect(permissionName(err('A' + 'B'.repeat(63)))).toHaveLength(64);
+		expect(permissionName(err())).toBe('');
+		expect(permissionName({ code: 'upstream_unauthorized', at: '', permission: 'A:B' })).toBe('');
+		expect(errorMessageKey(err('A:B'))).toBe('integration.error.missing_permission');
+		expect(errorMessageKey(err('<b>'))).toBe('integration.error.missing_permission_unnamed');
+		expect(errorMessageKey(err())).toBe('integration.error.missing_permission_unnamed');
+		expect(errorMessageKey({ code: 'upstream_status', at: '' })).toBe(
+			'integration.error.upstream_status'
+		);
+		expect(errorParams(err('A:B'), 'unraid.shares')).toEqual({
+			status: '',
+			id: 'unraid',
+			permission: 'A:B'
+		});
+	});
+
+	it('splits a message around the permission name', () => {
+		expect(splitPermission('The key is missing the permission ')).toEqual([
+			'The key is missing the permission ',
+			''
+		]);
+		expect(splitPermission('Falta  aquí')).toEqual(['Falta ', ' aquí']);
+		expect(splitPermission('no mark')).toEqual(['no mark', '']);
+	});
+
 	it('translates the states of plugin cards', () => {
 		expect(errorKey('not_installed')).toBe('integration.error.not_installed');
 		expect(errorKey('plugin_error')).toBe('integration.error.plugin_error');
@@ -333,11 +426,13 @@ describe('conditions and errors', () => {
 		expect(en['integration.error.invalid_options']).toContain('Edit this card');
 		expect(errorParams({ code: 'not_installed', at: '' }, 'news.feed')).toEqual({
 			status: '',
-			id: 'news'
+			id: 'news',
+			permission: ''
 		});
 		expect(errorParams({ code: 'upstream_status', status: 502, at: '' }, 'x')).toEqual({
 			status: 502,
-			id: 'x'
+			id: 'x',
+			permission: ''
 		});
 	});
 });

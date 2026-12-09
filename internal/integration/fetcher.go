@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -48,10 +49,14 @@ type Result struct {
 
 // ErrorInfo is the last failed fetch of a card.
 type ErrorInfo struct {
-	Code   string    `json:"code"`
-	Status int       `json:"status,omitempty"`
-	At     time.Time `json:"at"`
+	Code   string `json:"code"`
+	Status int    `json:"status,omitempty"`
+	// Permission is the missing permission of "missing_permission" (ADR 0066).
+	Permission string    `json:"permission,omitempty"`
+	At         time.Time `json:"at"`
 }
+
+var permissionName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.:-]{0,63}$`)
 
 // FetcherOptions configures NewFetcher.
 type FetcherOptions struct {
@@ -83,6 +88,9 @@ type Fetcher struct {
 	// imageSem bounds upstream image requests (ADR 0047), apart from sem so
 	// images never hold up card values.
 	imageSem chan struct{}
+	// artworkSem keeps one imageSem slot free for other images: artwork takes
+	// a slot here first, so at most maxConcurrentImages-1 artwork requests run.
+	artworkSem chan struct{}
 
 	mu       sync.Mutex
 	images   map[string]*imageCall  // by Key + target
@@ -96,6 +104,10 @@ type Fetcher struct {
 	keep map[string]bool
 	// hist is the chart history of Env.Record (ADR 0059), memory only.
 	hist *history
+	// signIns holds the sessions and credential gates of host-side sign-in
+	// (ADR 0062), memory only; logins share one budget per origin.
+	signIns *signInStore
+	budget  *loginBudget
 }
 
 type cacheEntry struct {
@@ -136,11 +148,14 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 		actDeadline:   act,
 		sem:           make(chan struct{}, maxConcurrentFetches),
 		imageSem:      make(chan struct{}, maxConcurrentImages),
+		artworkSem:    make(chan struct{}, maxConcurrentImages-1),
 		images:        map[string]*imageCall{},
 		cache:         map[string]*cacheEntry{},
 		inflight:      map[string]*call{},
 		queued:        map[string]*call{},
 		hist:          newHistory(),
+		signIns:       newSignInStore(),
+		budget:        newLoginBudget(),
 	}
 }
 
@@ -169,7 +184,10 @@ func (f *Fetcher) clientFor(conn *Connection, sec *boundSecret, wait time.Durati
 	}
 	client := outbound.NewClient(opts)
 	base := client.Transport
-	if sec != nil {
+	switch {
+	case sec != nil && sec.signin != nil:
+		base = signInTransport{base: userAgent{base: base, ua: f.userAgent}, s: sec.signin}
+	case sec != nil:
 		base = secretTransport{base: base, secret: *sec}
 	}
 	client.Transport = userAgent{base: base, ua: f.userAgent}
@@ -366,6 +384,13 @@ func (f *Fetcher) Retain(keep map[string]bool) {
 	f.hist.retain(keep)
 }
 
+// RetainSessions forgets the sessions and credential gates of sign-ins whose
+// SessionKey is not in live: connections removed or edited, and secrets
+// replaced (ADR 0062 Decision 2). The server calls it where it calls Retain.
+func (f *Fetcher) RetainSessions(live map[string]bool) {
+	f.signIns.retain(live)
+}
+
 func (e *cacheEntry) result(now time.Time) Result {
 	r := Result{Value: e.value, Error: e.err}
 	if e.value != nil {
@@ -453,7 +478,7 @@ func (f *Fetcher) fetch(key string, spec CardSpec, impl Integration, card Card, 
 	// too, because cleaning cuts texts and could keep only part of it.
 	secrets := conns.secrets()
 	if sec != nil {
-		secrets = append(secrets, sec.secret.Value)
+		secrets = append(secrets, sec)
 	}
 	if len(secrets) > 0 {
 		if raw, err := json.Marshal(v); err != nil || carriesAny(raw, secrets) {
@@ -473,10 +498,11 @@ func (f *Fetcher) fetch(key string, spec CardSpec, impl Integration, card Card, 
 	return v, nil
 }
 
-// carriesAny reports whether a marshalled value contains any of secrets.
-func carriesAny(value []byte, secrets []string) bool {
+// carriesAny reports whether a marshalled value echoes any of the secrets or
+// the session values signed in with them.
+func carriesAny(value []byte, secrets []*boundSecret) bool {
 	for _, s := range secrets {
-		if carriesSecret(value, s) {
+		if s.carriedBy(value) {
 			return true
 		}
 	}
@@ -493,12 +519,12 @@ type boundConn struct {
 
 type boundConns map[string]boundConn
 
-// secrets returns the values of every bound secret.
-func (b boundConns) secrets() []string {
-	var out []string
+// secrets returns every bound secret.
+func (b boundConns) secrets() []*boundSecret {
+	var out []*boundSecret
 	for _, c := range b {
 		if c.sec != nil {
-			out = append(out, c.sec.secret.Value)
+			out = append(out, c.sec)
 		}
 	}
 	return out
@@ -667,6 +693,25 @@ func secretRuleOf(reg *Registry, cardType string) secretRule {
 type boundSecret struct {
 	spec   SecretSpec
 	secret Secret
+	// signin is set for a secret of kind "session": the host signs in with it
+	// and sends the session instead of the secret.
+	signin *signIn
+}
+
+// carriedBy reports whether a marshalled value echoes the secret or a session
+// sent with it.
+func (b *boundSecret) carriedBy(value []byte) bool {
+	if carriesSecret(value, b.secret.Value) {
+		return true
+	}
+	if b.signin != nil {
+		for _, v := range b.signin.values() {
+			if carriesSecret(value, v) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // bind returns the secret conn's requests carry: nil when the integration
@@ -685,10 +730,42 @@ func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) 
 		return nil, missing
 	}
 	s, ok := f.secrets.Secret(conn.ID)
+	if ok && !s.BoundTo(integrationID, rule.source, *conn) && rule.spec.In == SecretInSession {
+		// A password saved for another address, integration or TLS choice is
+		// never dropped silently into bare requests: the user types it again
+		// (ADR 0062 threat table).
+		return nil, &Error{Code: CodeMissingSecret}
+	}
 	if !ok || !s.BoundTo(integrationID, rule.source, *conn) {
 		return nil, missing
 	}
-	return &boundSecret{spec: *rule.spec, secret: s}, nil
+	b := &boundSecret{spec: *rule.spec, secret: s}
+	if err := f.attachSignIn(b, integrationID, rule.source, *conn, f.signIns, false, false); err != nil {
+		return nil, err
+	}
+	return b, nil
+}
+
+// attachSignIn gives b its sign-in when its spec is a session. Sign-in with a
+// password is for built-ins only (ADR 0062 Decision 7): a secret of an
+// integration that has a source (every plugin has one) is never bound, and
+// "basic" is not built yet; both fail with missing_secret and send nothing.
+func (f *Fetcher) attachSignIn(b *boundSecret, integrationID, source string, conn Connection, store *signInStore, forced, test bool) error {
+	switch b.spec.In {
+	case SecretInSession:
+		if source != "" {
+			return &Error{Code: CodeMissingSecret}
+		}
+		si, err := newSignIn(integrationID, b.spec, conn, b.secret, store, f.now)
+		if err != nil {
+			return err
+		}
+		si.forced, si.test, si.budget = forced, test, f.budget
+		b.signin = si
+	case SecretInBasic:
+		return &Error{Code: CodeMissingSecret}
+	}
+	return nil
 }
 
 // secretTransport adds a secret to every request, and every redirect hop,
@@ -750,6 +827,9 @@ func errorInfo(err error, at time.Time) *ErrorInfo {
 	switch {
 	case errors.As(err, &e):
 		info.Code, info.Status = e.Code, e.Status
+		if e.Code == CodeMissingPermission && permissionName.MatchString(e.Permission) {
+			info.Permission = e.Permission
+		}
 	case errors.Is(err, outbound.ErrBlocked):
 		info.Code = CodeBlockedAddress
 	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout():
@@ -794,6 +874,16 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 	case sspec == nil:
 	case secret != nil:
 		bound = &boundSecret{spec: *sspec, secret: *secret}
+		// A typed secret signs in with a store of its own, thrown away after
+		// the test; a saved one (it has a revision) uses the stored session
+		// and may force one try when its gate is closed (ADR 0062 Decision 5).
+		store, saved := newSignInStore(), secret.Rev != ""
+		if saved {
+			store = f.signIns
+		}
+		if err := f.attachSignIn(bound, secret.Integration, secret.Source, conn, store, saved, true); err != nil {
+			return errorInfo(err, f.now())
+		}
 	case !sspec.Optional:
 		return errorInfo(&Error{Code: CodeMissingSecret}, f.now())
 	}
@@ -806,6 +896,9 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 	defer closeAll()
 	if err := tester.TestConnection(ctx, conn, env); err != nil {
 		return errorInfo(err, f.now())
+	}
+	if bound != nil && bound.signin != nil {
+		bound.signin.testPassed()
 	}
 	return nil
 }
