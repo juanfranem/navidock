@@ -427,5 +427,411 @@
 			"links[0].label": "required",
 			"links[1].url": "invalid_url"
 		}
+	},
+	{
+		"name": "search empty",
+		"type": "search",
+		"options": {},
+		"problems": {}
+	},
+	{
+		"name": "search engine duckduckgo",
+		"type": "search",
+		"options": {
+			"engine": "duckduckgo"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search engine google",
+		"type": "search",
+		"options": {
+			"engine": "google"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search engine bing",
+		"type": "search",
+		"options": {
+			"engine": "bing"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search engine brave",
+		"type": "search",
+		"options": {
+			"engine": "brave"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search engine startpage",
+		"type": "search",
+		"options": {
+			"engine": "startpage"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search engine kagi",
+		"type": "search",
+		"options": {
+			"engine": "kagi"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search engine qwant",
+		"type": "search",
+		"options": {
+			"engine": "qwant"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search engine ecosia",
+		"type": "search",
+		"options": {
+			"engine": "ecosia"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search custom address ok",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "https://example.com/search?q=%s"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search custom address path slot",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://s.lan/find/%s"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search custom address port and more query",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://s.lan:8080/?q=%s&lang=en"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search custom address upper-case scheme",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "HTTPS://s.lan/?q=%s"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search custom address other escape kept",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://s.lan/?q=%s&l=%25"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search custom address at sign after host",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://s.lan/?q=%s&mail=a@b"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search engine unknown",
+		"type": "search",
+		"options": {
+			"engine": "yahoo"
+		},
+		"problems": {
+			"engine": "invalid_format"
+		}
+	},
+	{
+		"name": "search engine wrong case",
+		"type": "search",
+		"options": {
+			"engine": "Google"
+		},
+		"problems": {
+			"engine": "invalid_format"
+		}
+	},
+	{
+		"name": "search url without custom",
+		"type": "search",
+		"options": {
+			"engine": "google",
+			"url": "https://x.lan/?q=%s"
+		},
+		"problems": {
+			"url": "invalid_format"
+		}
+	},
+	{
+		"name": "search url without engine",
+		"type": "search",
+		"options": {
+			"url": "https://x.lan/?q=%s"
+		},
+		"problems": {
+			"url": "invalid_format"
+		}
+	},
+	{
+		"name": "search custom without url",
+		"type": "search",
+		"options": {
+			"engine": "custom"
+		},
+		"problems": {
+			"url": "required"
+		}
+	},
+	{
+		"name": "search custom blank url",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": ""
+		},
+		"problems": {
+			"url": "required"
+		}
+	},
+	{
+		"name": "search custom no placeholder",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "https://x.lan/?q="
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom two placeholders",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "https://x.lan/%s?q=%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom placeholder in host",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://%s.x.lan/"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom placeholder ends host",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://x.lan%s/"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom placeholder in scheme",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "%sttp://x.lan/"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom placeholder in fragment",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://x.lan/#%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom user info",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://u:p@x.lan/?q=%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom user only",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://u@x.lan/?q=%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom javascript",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "javascript:alert(%s)"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom data",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "data:text/html,%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom ftp",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "ftp://x.lan/%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom relative",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "/search?q=%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom scheme relative",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "//x.lan/?q=%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom no host",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http:///?q=%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
+		"name": "search custom 500 characters",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://a.lan/?q=%sLONG482"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search custom 501 characters",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "http://a.lan/?q=%sLONG483"
+		},
+		"problems": {
+			"url": "too_long"
+		}
+	},
+	{
+		"name": "search placeholder 60 runes",
+		"type": "search",
+		"options": {
+			"placeholder": "RUNE60"
+		},
+		"problems": {}
+	},
+	{
+		"name": "search placeholder 61 runes",
+		"type": "search",
+		"options": {
+			"placeholder": "RUNE61"
+		},
+		"problems": {
+			"placeholder": "too_long"
+		}
+	},
+	{
+		"name": "search newTab false",
+		"type": "search",
+		"options": {
+			"newTab": false
+		},
+		"problems": {}
+	},
+	{
+		"name": "search newTab not a boolean",
+		"type": "search",
+		"options": {
+			"newTab": "yes"
+		},
+		"problems": {
+			"": "invalid_format"
+		}
+	},
+	{
+		"name": "search unknown field",
+		"type": "search",
+		"options": {
+			"query": "x"
+		},
+		"problems": {
+			"": "unknown_field"
+		}
 	}
 ]

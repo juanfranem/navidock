@@ -8,7 +8,7 @@ A board has a search box: type, press Enter, and the chosen search engine opens 
 - Out (explicitly deferred): search suggestions (would send every keystroke to the engine), searching the board's own cards, several engines in one card, bang shortcuts.
 
 ## Acceptance criteria
-- [ ] AC1: schema version +1 with a no-op migration; `SCHEMA_VERSION` in `web/e2e/helpers.ts` follows.
+- [x] AC1: schema version +1 with a no-op migration; `SCHEMA_VERSION` in `web/e2e/helpers.ts` follows.
 - [ ] AC2: options: `engine` (one of `duckduckgo`, `google`, `bing`, `brave`, `startpage`, `kagi`, `qwant`, `ecosia`, `custom`; default `duckduckgo`), `url` (only with `custom`, required then), `newTab` (default true), `placeholder` (≤ 60 runes, optional). Unknown fields and values refused (Go table tests + shared cases with the TS validator).
 - [ ] AC3: a custom `url` must be an absolute `http` or `https` address with a host, at most 500 characters, no user info, containing the placeholder `%s` exactly once, in the path or the query (not in the scheme or the host). Anything else, including `javascript:` and `data:`, is refused with `invalid_url` on the server and in the form (shared cases).
 - [ ] AC4: the address opened is built in one pure function: the engine's fixed template (a table in the code, each `https`) or the custom one, with `%s` replaced by `encodeURIComponent(text)`. Unit tests cover every engine, text with `&`, `#`, `%`, spaces, quotes and non-ASCII, and prove the host of the result always equals the host of the template.

@@ -164,6 +164,107 @@ func canonicalBookmarks(raw json.RawMessage) (json.RawMessage, error) {
 	return json.Marshal(o)
 }
 
+// Limits of the search card (M11c).
+const (
+	MaxSearchURL         = 500
+	MaxSearchPlaceholder = 60
+	// SearchPlaceholder is the slot of a custom search address that the typed
+	// text fills.
+	SearchPlaceholder = "%s"
+)
+
+// SearchEngines are the ids of the fixed engines of the search card; the
+// addresses live in the web UI (web/src/lib/components/cards/search.ts), and
+// a shared test table keeps both lists equal. "custom" is not one of them.
+var SearchEngines = []string{
+	"duckduckgo", "google", "bing", "brave", "startpage", "kagi", "qwant", "ecosia",
+}
+
+// SearchCustom is the engine id that uses the card's own address.
+const SearchCustom = "custom"
+
+// SearchOptions are the options of a "search" card. The browser opens the
+// engine with the typed text; the server never sees it (ADR 0061 Q1).
+type SearchOptions struct {
+	// Engine is one of SearchEngines or "custom"; empty is "duckduckgo".
+	Engine string `json:"engine,omitempty"`
+	// URL is the address of a custom engine, with one %s slot.
+	URL string `json:"url,omitempty"`
+	// NewTab defaults to true when absent.
+	NewTab      *bool  `json:"newTab,omitempty"`
+	Placeholder string `json:"placeholder,omitempty"`
+}
+
+func validateSearch(raw json.RawMessage, path string) []Problem {
+	var o SearchOptions
+	if p := decodeOptions(raw, path, &o); p != nil {
+		return p
+	}
+	v := validator{}
+	v.oneOf(path+".engine", o.Engine, append([]string{SearchCustom}, SearchEngines...)...)
+	switch {
+	case o.Engine == SearchCustom:
+		v.searchURL(path+".url", o.URL)
+	case o.URL != "":
+		v.add(path+".url", CodeInvalidFormat)
+	}
+	v.text(path+".placeholder", o.Placeholder, false, MaxSearchPlaceholder)
+	return v.problems
+}
+
+// searchURL checks a custom search address: an absolute http(s) address
+// without user info, at most MaxSearchURL bytes, with the %s slot exactly
+// once, in the path or the query, so that typed text can never reach the
+// scheme or the host.
+func (v *validator) searchURL(path, s string) {
+	switch {
+	case s == "":
+		v.add(path, CodeRequired)
+		return
+	case len(s) > MaxSearchURL:
+		v.add(path, CodeTooLong)
+		return
+	}
+	lower := strings.ToLower(s)
+	rest, ok := strings.CutPrefix(lower, "http://")
+	if !ok {
+		rest, ok = strings.CutPrefix(lower, "https://")
+	}
+	if !ok || strings.Count(s, SearchPlaceholder) != 1 {
+		v.add(path, CodeInvalidURL)
+		return
+	}
+	// The slot must come after the authority (host, port, user info) and
+	// before any fragment.
+	slot := strings.Index(lower, SearchPlaceholder)
+	authority := rest
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		authority = rest[:i]
+	}
+	end := len(lower) - len(rest) + len(authority)
+	if slot < end || strings.Contains(authority, "@") ||
+		(strings.Contains(lower, "#") && slot > strings.Index(lower, "#")) ||
+		!isWebURL(strings.Replace(s, SearchPlaceholder, "x", 1)) {
+		v.add(path, CodeInvalidURL)
+	}
+}
+
+func canonicalSearch(raw json.RawMessage) (json.RawMessage, error) {
+	var o SearchOptions
+	if len(raw) > 0 && string(raw) != "null" {
+		if err := json.Unmarshal(raw, &o); err != nil {
+			return nil, err
+		}
+	}
+	if o.Engine == "duckduckgo" {
+		o.Engine = ""
+	}
+	if o.NewTab != nil && *o.NewTab {
+		o.NewTab = nil
+	}
+	return json.Marshal(o)
+}
+
 // HostCardType describes one host card type for documentation checks.
 type HostCardType struct {
 	// Type is the card type, e.g. "link".

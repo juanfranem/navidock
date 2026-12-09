@@ -5,6 +5,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,18 +28,23 @@ func TestSharedHostCases(t *testing.T) {
 	if err := json.Unmarshal(raw, &cases); err != nil {
 		t.Fatal(err)
 	}
-	token := regexp.MustCompile(`^(LONG|RUNE)(\d+)$`)
+	token := regexp.MustCompile(`(LONG|RUNE)(\d+)`)
+	searchEngines := map[string]bool{}
 	for _, c := range cases {
+		if id, ok := strings.CutPrefix(c.Name, "search engine "); ok && c.Type == "search" && len(c.Problems) == 0 {
+			searchEngines[id] = true
+		}
 		t.Run(c.Name, func(t *testing.T) {
 			// Strings expand at any depth; {"REPEAT": n, "of": x} is n copies of x.
 			var expand func(v any) any
 			expand = func(v any) any {
 				switch x := v.(type) {
 				case string:
-					if m := token.FindStringSubmatch(x); m != nil {
+					return token.ReplaceAllStringFunc(x, func(s string) string {
+						m := token.FindStringSubmatch(s)
 						n, _ := strconv.Atoi(m[2])
 						return strings.Repeat(map[string]string{"LONG": "a", "RUNE": "é"}[m[1]], n)
-					}
+					})
 				case []any:
 					for i := range x {
 						x[i] = expand(x[i])
@@ -69,12 +75,22 @@ func TestSharedHostCases(t *testing.T) {
 			}
 			got := map[string]string{}
 			for _, p := range cardTypes[c.Type].validate(opts, "o") {
-				got[strings.TrimPrefix(p.Path, "o.")] = p.Code
+				got[strings.TrimPrefix(strings.TrimPrefix(p.Path, "o."), "o")] = p.Code
 			}
 			if !reflect.DeepEqual(got, c.Problems) {
 				t.Errorf("got %v, want %v", got, c.Problems)
 			}
 		})
+	}
+	// The table has one valid case per engine, so the web's engine table and
+	// this list cannot drift apart unnoticed (the TS spec checks its side).
+	var ids []string
+	for id := range searchEngines {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	if want := slices.Sorted(slices.Values(SearchEngines)); !slices.Equal(ids, want) {
+		t.Errorf("shared cases cover engines %v, Go knows %v", ids, want)
 	}
 }
 
