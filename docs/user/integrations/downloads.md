@@ -1,6 +1,8 @@
 # Downloads (qBittorrent, Transmission, SABnzbd)
 
-One list of everything you are downloading, from your qBittorrent, Transmission and SABnzbd together. Add its card in edit mode with **+ Add card**; its options are also in the [card gallery](../cards.md#downloadsqueue).
+**Category:** [Downloads](../integrations.md#downloads)
+
+One list of everything you are downloading, from your qBittorrent, Transmission and SABnzbd together. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
