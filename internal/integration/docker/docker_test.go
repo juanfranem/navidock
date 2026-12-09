@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -19,6 +20,8 @@ import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/outbound"
 )
+
+var hexID = regexp.MustCompile(`^[0-9A-Fa-f]{12,64}$`)
 
 func fixture(t *testing.T, name string) []byte {
 	t.Helper()
@@ -257,8 +260,8 @@ func TestContainers(t *testing.T) {
 	var names []string
 	for _, r := range got.Items {
 		names = append(names, r.Name+":"+r.State)
-		if r.ID != "" || r.URL != "" {
-			t.Errorf("%s: id %q url %q: a proxy has no web UI and ids are not exposed", r.Name, r.ID, r.URL)
+		if !hexID.MatchString(r.ID) || r.URL != "" {
+			t.Errorf("%s: id %q url %q: a proxy has no web UI; the id is the action target", r.Name, r.ID, r.URL)
 		}
 	}
 	want := "authelia:running bookstack:warning cadvisor:paused db-1:warning gitea:stopped going-away:stopped mystery:unknown " +
@@ -537,8 +540,8 @@ func TestUpstreamIDsNeverReachPathsOrLinks(t *testing.T) {
 		if r.Name == "bad-id" {
 			t.Error("an entry with a non-hex id was listed")
 		}
-		if r.ID != "" || r.URL != "" {
-			t.Errorf("%s keeps id %q or link %q", r.Name, r.ID, r.URL)
+		if !hexID.MatchString(r.ID) || r.URL != "" {
+			t.Errorf("%s has id %q (want 12-64 hex) or link %q", r.Name, r.ID, r.URL)
 		}
 	}
 	for _, r := range p.requests() {

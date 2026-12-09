@@ -311,8 +311,8 @@ func TestContainers(t *testing.T) {
 		t.Errorf("link = %q, want %q", got.Items[0].URL, wantURL)
 	}
 	for _, r := range got.Items {
-		if r.ID != "" {
-			t.Errorf("%s: id %q leaks the container id as an action target", r.Name, r.ID)
+		if r.ID == "" {
+			t.Errorf("%s: no container id: it is the action target", r.Name)
 		}
 	}
 	reqs := u.requests()
