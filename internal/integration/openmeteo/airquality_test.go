@@ -19,7 +19,7 @@ func airCard(opts string) integration.Card {
 type airRow struct {
 	Title    string `json:"title"`
 	TitleKey string `json:"titleKey"`
-	Summary  string `json:"summary"`
+	Source   string `json:"source"`
 	Level    string `json:"level"`
 }
 
@@ -145,10 +145,10 @@ func TestAirQualityValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []airRow{
-		{TitleKey: "aqiFair", Title: "Air quality", Summary: "AQI 34"},
-		{Title: "PM2.5", Summary: "9.7 µg/m³"},
-		{Title: "PM10", Summary: "18.4 µg/m³"},
-		{TitleKey: "uvLow", Title: "UV index", Summary: "2.4"},
+		{TitleKey: "aqiFair", Title: "Air quality", Source: "AQI 34"},
+		{Title: "PM2.5", Source: "9.7 µg/m³"},
+		{Title: "PM10", Source: "18.4 µg/m³"},
+		{TitleKey: "uvLow", Title: "UV index", Source: "2.4"},
 	}
 	if got := airRows(t, v); !reflect.DeepEqual(got, want) {
 		t.Errorf("rows = %+v\nwant %+v", got, want)
@@ -173,8 +173,8 @@ func TestAirQualityGaps(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []airRow{
-		{Title: "PM10", Summary: "55 µg/m³"},
-		{TitleKey: "uvExtreme", Title: "UV index", Summary: "11.4", Level: "error"},
+		{Title: "PM10", Source: "55 µg/m³"},
+		{TitleKey: "uvExtreme", Title: "UV index", Source: "11.4", Level: "error"},
 	}
 	if got := airRows(t, v); !reflect.DeepEqual(got, want) {
 		t.Errorf("rows = %+v", got)

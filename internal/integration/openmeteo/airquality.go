@@ -78,7 +78,7 @@ func formatNumber(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64)
 type airItem struct {
 	Title    string `json:"title"`
 	TitleKey string `json:"titleKey,omitempty"`
-	Summary  string `json:"summary,omitempty"`
+	Source   string `json:"source,omitempty"`
 	Level    string `json:"level,omitempty"`
 }
 
@@ -100,20 +100,20 @@ func parseAir(body []byte) ([]airItem, *float64, error) {
 		n := math.Round(v)
 		aqi = &n
 		b := bandOf(aqiBands, n)
-		items = append(items, airItem{Title: "Air quality", TitleKey: b.key, Summary: "AQI " + formatNumber(n), Level: b.level})
+		items = append(items, airItem{Title: "Air quality", TitleKey: b.key, Source: "AQI " + formatNumber(n), Level: b.level})
 	}
 	for _, p := range []struct {
 		name string
 		v    *float64
 	}{{"PM2.5", a.Current.PM25}, {"PM10", a.Current.PM10}} {
 		if v, ok := finite(p.v); ok {
-			items = append(items, airItem{Title: p.name, Summary: formatNumber(oneDecimal(v)) + " µg/m³"})
+			items = append(items, airItem{Title: p.name, Source: formatNumber(oneDecimal(v)) + " µg/m³"})
 		}
 	}
 	if v, ok := finite(a.Current.UV); ok {
 		v = oneDecimal(v)
 		b := bandOf(uvBands, v)
-		items = append(items, airItem{Title: "UV index", TitleKey: b.key, Summary: formatNumber(v), Level: b.level})
+		items = append(items, airItem{Title: "UV index", TitleKey: b.key, Source: formatNumber(v), Level: b.level})
 	}
 	if len(items) == 0 {
 		return nil, nil, invalid(errNoAir)
