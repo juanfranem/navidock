@@ -84,7 +84,6 @@ func newUpstream(t *testing.T) *upstream {
 	files := map[string]string{chanA: "channel.xml", chanB: "channel-b.xml", playlist: "playlist.xml", idHTML: "not-a-feed.html", idNotAtom: "not-atom.xml"}
 	u.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		n := u.running.Add(1)
-		defer u.running.Add(-1)
 		for {
 			p := u.peak.Load()
 			if n <= p || u.peak.CompareAndSwap(p, n) {
@@ -95,6 +94,9 @@ func newUpstream(t *testing.T) *upstream {
 		u.requests = append(u.requests, r)
 		u.mu.Unlock()
 		time.Sleep(u.delay)
+		// Counted out before the answer is written: the client may start its
+		// next request as soon as it has the body, before this handler returns.
+		u.running.Add(-1)
 		if strings.HasPrefix(r.URL.Path, "/@") {
 			u.servePage(t, w, r)
 			return
