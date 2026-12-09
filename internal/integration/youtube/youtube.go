@@ -42,6 +42,9 @@ const (
 // YouTube implements integration.Integration and OptionsValidator.
 type YouTube struct {
 	base string
+	// cache holds the channel ids of resolved @handles (M13d2); copies of the
+	// value share it.
+	cache *handleCache
 }
 
 // New returns the YouTube integration for the real service.
@@ -49,13 +52,13 @@ func New() YouTube { return newWithBase(defaultBase) }
 
 // newWithBase points the integration at another server (tests only); user
 // text never chooses the host.
-func newWithBase(base string) YouTube { return YouTube{base: base} }
+func newWithBase(base string) YouTube { return YouTube{base: base, cache: newHandleCache()} }
 
 // Manifest implements integration.Integration.
 func (YouTube) Manifest() integration.Manifest {
 	one, fifty := 1, 50
 	return integration.Manifest{
-		ID: "youtube", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "youtube", Version: "1.1.0", Contract: integration.ContractVersion,
 		Cards: []integration.CardSpec{{
 			Type: "youtube.videos", LabelKey: "card", View: "list", Stat: true,
 			TTL: 30 * time.Minute, W: 2, H: 4,
@@ -72,14 +75,14 @@ func (YouTube) Manifest() integration.Manifest {
 			"en": {
 				"card":         "YouTube",
 				"channels":     "Channels",
-				"channelsHelp": "One per line, up to 50: a channel ID (it starts with UC), a channel address (youtube.com/channel/…) or a playlist. To copy a channel ID, open the channel page, click its description, then \"Share channel\" → \"Copy channel ID\". @handles are not accepted.",
+				"channelsHelp": "One per line, up to 50: a channel @handle (@name), a channel ID (it starts with UC), a channel address (youtube.com/@name or youtube.com/channel/…) or a playlist. NaviDock looks up a @handle on the channel's YouTube page once a week; if that fails, use the channel ID: open the channel page, click its description, then \"Share channel\" → \"Copy channel ID\".",
 				"limit":        "Videos shown",
 				"hideShorts":   "Hide Shorts",
 			},
 			"es": {
 				"card":         "YouTube",
 				"channels":     "Canales",
-				"channelsHelp": "Uno por línea, hasta 50: el ID de un canal (empieza por UC), la dirección del canal (youtube.com/channel/…) o una lista de reproducción. Para copiar el ID, abre la página del canal, pulsa en su descripción y luego en «Compartir canal» → «Copiar ID del canal». No se admiten los @nombres.",
+				"channelsHelp": "Uno por línea, hasta 50: el @nombre de un canal (@nombre), su ID (empieza por UC), la dirección del canal (youtube.com/@nombre o youtube.com/channel/…) o una lista de reproducción. NaviDock busca el @nombre en la página del canal en YouTube una vez por semana; si falla, usa el ID del canal: abre la página del canal, pulsa en su descripción y luego en «Compartir canal» → «Copiar ID del canal».",
 				"limit":        "Vídeos mostrados",
 				"hideShorts":   "Ocultar Shorts",
 			},
@@ -124,44 +127,64 @@ func (y YouTube) Fetch(ctx context.Context, card integration.Card, env integrati
 	hideShorts := o.HideShorts == nil || *o.HideShorts
 
 	// The valid entries, without duplicates, in card order.
-	var feeds []entry
+	var entries []entry
 	for _, s := range o.Channels {
-		if e, ok := parseEntry(s); ok && !slices.Contains(feeds, e) {
-			feeds = append(feeds, e)
+		if e, ok := parseEntry(s); ok && !slices.Contains(entries, e) {
+			entries = append(entries, e)
 		}
 	}
-	results := make([]feed.Feed, len(feeds))
-	errs := make([]error, len(feeds))
-	sem := make(chan struct{}, parallelFeeds)
-	var wg sync.WaitGroup
-	for i, e := range feeds {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			select {
-			case sem <- struct{}{}:
-			case <-ctx.Done():
-				errs[i] = ctx.Err()
-				return
-			}
-			defer func() { <-sem }()
-			results[i], errs[i] = y.fetchFeed(ctx, env, e)
-		}()
+	// Handles become channel entries first (the cache answers most of them),
+	// then the feeds are fetched; both take turns at the same four slots.
+	resolved := slices.Clone(entries)
+	errs := make([]error, len(entries))
+	var handles []int
+	for i, e := range entries {
+		if e.kind == kindHandle {
+			handles = append(handles, i)
+		}
 	}
-	wg.Wait()
+	parallel(ctx, len(handles), func(n int) error {
+		i := handles[n]
+		id, err := y.resolve(ctx, env, entries[i].id)
+		resolved[i] = entry{kindChannel, id}
+		return err
+	}, func(n int, err error) { errs[handles[n]] = err })
+
+	// A handle and the channel it names are one feed.
+	var feeds []entry
+	feedOf := make([]int, len(entries))
+	for i, e := range resolved {
+		if errs[i] != nil {
+			continue
+		}
+		j := slices.Index(feeds, e)
+		if j < 0 {
+			j, feeds = len(feeds), append(feeds, e)
+		}
+		feedOf[i] = j
+	}
+	results := make([]feed.Feed, len(feeds))
+	feedErrs := make([]error, len(feeds))
+	parallel(ctx, len(feeds), func(j int) (err error) {
+		results[j], err = y.fetchFeed(ctx, env, feeds[j])
+		return err
+	}, func(j int, err error) { feedErrs[j] = err })
 
 	var ok []feed.Feed
-	for i := range feeds {
-		if errs[i] == nil {
-			ok = append(ok, results[i])
+	for j := range feeds {
+		if feedErrs[j] == nil {
+			ok = append(ok, results[j])
 		}
 	}
 	if len(ok) == 0 {
-		if len(feeds) == 0 {
+		if len(entries) == 0 {
 			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("not a channel or playlist")}
 		}
-		// Every feed failed: show the first valid entry's real error.
-		return integration.Value{}, errs[0]
+		// Every entry failed: show the first valid entry's real error.
+		if errs[0] != nil {
+			return integration.Value{}, errs[0]
+		}
+		return integration.Value{}, feedErrs[feedOf[0]]
 	}
 	items := merge(ok, hideShorts)
 	stat := &integration.Stat{Value: strconv.Itoa(countRecent(items, env.Now()))}
@@ -175,6 +198,29 @@ func (y YouTube) Fetch(ctx context.Context, card integration.Card, env integrati
 		return integration.Value{}, err
 	}
 	return integration.Value{Stat: stat, Data: data}, nil
+}
+
+// parallel runs do for 0..n-1, at most parallelFeeds at a time, and hands each
+// error (nil included) to done; a cancelled ctx fails the ones not started.
+// done is called from the worker, once per index, each index apart.
+func parallel(ctx context.Context, n int, do func(i int) error, done func(i int, err error)) {
+	sem := make(chan struct{}, parallelFeeds)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+			case <-ctx.Done():
+				done(i, ctx.Err())
+				return
+			}
+			defer func() { <-sem }()
+			done(i, do(i))
+		}()
+	}
+	wg.Wait()
 }
 
 // fetchFeed downloads and parses one feed. The address is built here from a

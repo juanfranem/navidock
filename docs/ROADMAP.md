@@ -81,14 +81,15 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M13b2 | Unraid: UPS & notifications 🔒 | M13a1, M13b1 | todo |
 | M13c | AEMET: municipality search, hourly forecast & warnings | M4f | done |
 | M13d1 | News thumbnails 🔒 | M7e | done |
-| M13d2 | YouTube @handles & Frigate stats | M7e, M6c | todo |
-| M14a | Downloads: qBittorrent, Transmission & SABnzbd 🔒 | M5d | todo |
+| M13d2 | YouTube @handles & Frigate stats | M7e, M6c | done |
+| M14a1 | Downloads: host sign-in with a session & qBittorrent 🔒 | M5d | done |
+| M14a2 | Downloads: Basic sign-in, Transmission & SABnzbd 🔒 | M14a1 | todo |
 | M14b1 | Network: Pi-hole v6 🔒 | M12d, M14a1 | todo |
 | M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | todo |
-| M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | todo |
+| M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | done |
 | M14c2 | Media: Tautulli | M12a | todo |
 | M14d | Media: Plex 🔒 | M12a, M13a1 | todo |
-| M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | todo |
+| M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | done |
 | M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | todo |
 | M14f | Server: Docker through a socket proxy 🔒 | M14e1 | todo |
 | M14g1 | Apps: Immich & Paperless-ngx | M12d | done |
@@ -225,7 +226,7 @@ Today the only card without an integration is the link card.
 
 ## M14 — New integrations 🏛
 Each one follows the `new-integration` skill: user-URL connection with a host-injected key (ADR 0019), fixtures from the official API docs, read-only unless said. 🔒 marks a way of signing in the host does not have yet (login with user and password, session cookie, token pairs) or a wider reach.
-- **M14a — Downloads 🔒**: qBittorrent, Transmission, SABnzbd (`progress` queue + `stat` speed).
+- **M14a — Downloads 🔒** ([spec](specs/m14a-downloads.md), ADR 0062), split in two: M14a1 session sign-in and qBittorrent (done), M14a2 Basic sign-in, Transmission and SABnzbd (`progress` queue + `stat` speed).
 - **M14b — Network 🔒**, split in two ([M14b1 spec](specs/m14b1-pihole.md), [M14b2 spec](specs/m14b2-adguard-home.md)): Pi-hole, AdGuard Home (queries, blocked %, `chart`); no enable/disable action at first.
 - **M14c — Jellyseerr/Overseerr & Tautulli**, split in two ([M14c1 spec](specs/m14c1-seerr.md), [M14c2 spec](specs/m14c2-tautulli.md)): pending requests, activity and history.
 - **M14d — Plex 🔒** ([spec](specs/m14d-plex.md)): latest, now playing, libraries; a Plex token reaches the whole account.

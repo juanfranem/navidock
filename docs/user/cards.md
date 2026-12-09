@@ -6,9 +6,9 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
 ## Card styles
 
@@ -104,7 +104,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 | Option | Meaning | Default |
 |---|---|---|
-| `channels` | Channel IDs (start with `UC`), channel addresses or playlists, one per line, up to 50 | required |
+| `channels` | `@handles`, channel IDs (start with `UC`), channel addresses or playlists, one per line, up to 50 | required |
 | `limit` | How many videos to show | 15 |
 | `hideShorts` | Leave YouTube Shorts out | on |
 
@@ -201,6 +201,18 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Jellyfin server | required |
+
+## `qbittorrent.torrents`
+
+![The qBittorrent card: three torrents with a progress bar, their speed and when they finish](../images/cards/qbittorrent.torrents.png)
+
+**qBittorrent: torrents.** The unfinished downloads (downloading first, then error, queued, paused, done; the most complete first within each), with progress, state and the total download speed. Setup: [qBittorrent](integrations/qbittorrent.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The qBittorrent server | required |
+| `show` | Downloads in progress, or all torrents | downloading |
+| `limit` | How many items to show | 10 |
 
 ## `sonarr.queue`
 
@@ -358,6 +370,29 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | The Bazarr server | required |
 
+## `seerr.requests`
+
+![The Seerr requests card: the number of pending requests, with approved, processing, available and declined counts](../images/cards/seerr.requests.png)
+
+**Seerr: requests.** How many requests wait for approval in Seerr, Jellyseerr or Overseerr, and how many are approved, being processed, available or declined. At its default size, one row tall, it shows just the pending requests; make it taller to see every count. Only signed-in users see it. Setup: [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Seerr server | required |
+
+## `seerr.recent`
+
+![The Seerr recent requests card: the titles requested last, with year, 4K mark and when each was requested](../images/cards/seerr.recent.png)
+
+**Seerr: recent requests.** The titles requested last, newest first, each with its year, a 4K mark and when it was requested, linking to the title in Seerr. Only signed-in users see it. Setup: [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Seerr server | required |
+| `filter` | Which requests: waiting for approval, or all | waiting for approval |
+| `limit` | How many requests to show, 1 to 10 | 5 |
+| `showUsers` | Show the name of the user who asked, when you hover the title | off |
+
 ## `immich.stats`
 
 ![The Immich library card: three big numbers, photos, videos and the library size in GiB](../images/cards/immich.stats.png)
@@ -444,6 +479,16 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | Your Frigate | required |
 | `camera` | The camera name as in Frigate's config, for example `front_door` | required |
+
+## `frigate.stats`
+
+![The Frigate stats card: each camera's frame rate in fps, one camera marked unavailable, and each detector's inference speed in ms](../images/cards/frigate.stats.png)
+
+**Frigate stats.** The frame rate of each camera and the inference speed of each detector, so you can see at a glance when a camera has stopped delivering frames. Only signed-in users see it. Setup: [Frigate](integrations/frigate.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your Frigate | required |
 
 ## `unraid.array`
 

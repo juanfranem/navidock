@@ -1,0 +1,6 @@
+{
+  "cameras": {},
+  "detectors": {},
+  "detection_fps": 0.0,
+  "service": { "uptime": 12, "version": "0.16.0-abc1234" }
+}
