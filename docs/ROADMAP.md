@@ -83,7 +83,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M13d1 | News thumbnails 🔒 | M7e | done |
 | M13d2 | YouTube @handles & Frigate stats | M7e, M6c | done |
 | M14a1 | Downloads: host sign-in with a session & qBittorrent 🔒 | M5d | done |
-| M14a2 | Downloads: Basic sign-in, Transmission & SABnzbd 🔒 | M14a1 | todo |
+| M14a2 | Downloads: Basic sign-in, Transmission & SABnzbd 🔒 | M14a1 | done |
 | M14b1 | Network: Pi-hole v6 🔒 | M12d, M14a1 | todo |
 | M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | todo |
 | M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | done |
