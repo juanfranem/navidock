@@ -113,7 +113,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19a1 | New integrations: Emby | M14d | done ([spec](specs/m19a1-emby.md)) |
 | M19a2 | New integrations: Navidrome | M14d | todo |
 | M19a3 | New integrations: Audiobookshelf | M14d | done ([spec](specs/m19a3-audiobookshelf.md)) |
-| M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | todo |
+| M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | doing (NZBGet; Deluge waits on #180) |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
 | M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
 | M19e | New integrations: Beszel, Gatus, Healthchecks, Scrutiny, What's Up Docker | M14e2 | todo |
