@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/nowplaying"
 )
 
 const (
@@ -231,23 +232,50 @@ func (Plex) Fetch(ctx context.Context, card integration.Card, env integration.En
 
 // nowPlaying is the server's sessions: GET /status/sessions.
 func nowPlaying(ctx context.Context, env integration.Env, base *url.URL, showUsers, covers bool) (integration.Value, error) {
-	var mc struct {
-		Metadata []metadata `json:"Metadata"`
-	}
-	if err := get(ctx, env, base.JoinPath("status", "sessions"), nil, &mc); err != nil {
+	d, err := readSessions(ctx, env, base, showUsers, covers)
+	if err != nil {
 		return integration.Value{}, err
 	}
-	now := time.Now
-	if env.Now != nil {
-		now = env.Now
-	}
-	d := parseSessions(mc.Metadata, showUsers, covers, now())
 	data, err := json.Marshal(d)
 	if err != nil {
 		return integration.Value{}, err
 	}
 	// The stat label stays empty: the UI shows the card's name (ADR 0024).
 	return integration.Value{Data: data, Stat: &integration.Stat{Value: strconv.Itoa(len(d.Items))}}, nil
+}
+
+// readSessions asks for the sessions and maps them to progress items.
+func readSessions(ctx context.Context, env integration.Env, base *url.URL, showUsers, covers bool) (progressData, error) {
+	var mc struct {
+		Metadata []metadata `json:"Metadata"`
+	}
+	if err := get(ctx, env, base.JoinPath("status", "sessions"), nil, &mc); err != nil {
+		return progressData{}, err
+	}
+	now := time.Now
+	if env.Now != nil {
+		now = env.Now
+	}
+	return parseSessions(mc.Metadata, showUsers, covers, now()), nil
+}
+
+// Read returns what the server is playing, without covers, for the merged
+// now-playing card (M18d). It sends the request of the plex.now-playing card
+// on env.HTTP.
+func Read(ctx context.Context, conn *integration.Connection, env integration.Env, showUsers bool) ([]nowplaying.Session, error) {
+	base, err := baseURL(conn)
+	if err != nil {
+		return nil, err
+	}
+	d, err := readSessions(ctx, env, base, showUsers, false)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]nowplaying.Session, len(d.Items))
+	for i, it := range d.Items {
+		out[i] = nowplaying.Session{Title: it.Title, Subtitle: it.Subtitle, Progress: it.Progress, State: it.State, ETA: it.ETA}
+	}
+	return out, nil
 }
 
 // TestConnection implements integration.ConnectionTester: GET

@@ -2087,6 +2087,40 @@
 			}
 		}
 	},
+	"nowplaying.sessions": {
+		"h": 4,
+		"connections": ["jellyfin", "plex", "emby"],
+		"options": { "jellyfin": "jellyfin", "plex": "plex", "emby": "emby" },
+		"result": {
+			"value": {
+				"stat": { "value": "3" },
+				"data": {
+					"items": [
+						{
+							"title": "Harbor Lights · S02E05",
+							"subtitle": "Jellyfin · Jellyfin Web",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+26m"
+						},
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "Plex · Plex for Android",
+							"state": "paused",
+							"progress": 25
+						},
+						{
+							"title": "Slow Harbor",
+							"subtitle": "Emby · Emby for iOS",
+							"state": "active",
+							"progress": 60,
+							"eta": "@now+9m"
+						}
+					]
+				}
+			}
+		}
+	},
 	"agenda.events": {
 		"h": 4,
 		"connections": ["calendar", "sonarr", "radarr", "homeassistant"],
