@@ -6,9 +6,10 @@
 // AdGuard Home signs in with HTTP Basic on every request. The user name is an
 // ordinary connection field and the password the secret the host builds the
 // header from, for the connection's own origin only (ADR 0062): this package
-// never sees either and never builds an Authorization header. It only sends
-// GET requests and reads aggregate numbers, never clients, domains or the
-// query log.
+// never sees either and never builds an Authorization header. It sends GET
+// requests for aggregate numbers (never clients, domains or the query log)
+// and, for the "blocked" card's actions (M17c, ADR 0073), POST
+// /control/protection.
 package adguard
 
 import (
@@ -80,7 +81,7 @@ func (AdGuard) Manifest() integration.Manifest {
 				"username":      "User name",
 				"usernameHelp":  "The user of the AdGuard Home web interface. Leave it empty if no users are set up in AdGuard Home.",
 				"password":      "Password",
-				"passwordHelp":  "The password of that user. NaviDock sends it as HTTP Basic to this address only, and only reads. AdGuard Home blocks an address for a while after several wrong passwords, so after a refusal NaviDock sends nothing more until you fix the password and press Test. Leave it empty if no users are set up.",
+				"passwordHelp":  "The password of that user. NaviDock sends it as HTTP Basic to this address only. It reads, and pauses or resumes protection when actions are allowed. AdGuard Home blocks an address for a while after several wrong passwords, so after a refusal NaviDock sends nothing more until you fix the password and press Test. Leave it empty if no users are set up.",
 				"summary":       "AdGuard Home: summary",
 				"summaryHelp":   "Shows the DNS queries AdGuard Home answered and how many it blocked; the big number is the share of blocked queries.",
 				"blockedCard":   "AdGuard Home: blocked",
@@ -108,7 +109,7 @@ func (AdGuard) Manifest() integration.Manifest {
 				"username":      "Usuario",
 				"usernameHelp":  "El usuario de la interfaz web de AdGuard Home. Déjalo vacío si en AdGuard Home no hay usuarios.",
 				"password":      "Contraseña",
-				"passwordHelp":  "La contraseña de ese usuario. NaviDock la envía como HTTP Basic solo a esta dirección, y solo lee. AdGuard Home bloquea una dirección un tiempo tras varias contraseñas erróneas, así que tras un rechazo NaviDock no envía nada más hasta que corrijas la contraseña y pulses Probar. Déjala vacía si no hay usuarios.",
+				"passwordHelp":  "La contraseña de ese usuario. NaviDock la envía como HTTP Basic solo a esta dirección. Lee y, si se permiten acciones, pausa o reanuda la protección. AdGuard Home bloquea una dirección un tiempo tras varias contraseñas erróneas, así que tras un rechazo NaviDock no envía nada más hasta que corrijas la contraseña y pulses Probar. Déjala vacía si no hay usuarios.",
 				"summary":       "AdGuard Home: resumen",
 				"summaryHelp":   "Muestra las consultas DNS que AdGuard Home ha respondido y cuántas ha bloqueado; el número grande es el porcentaje de consultas bloqueadas.",
 				"blockedCard":   "AdGuard Home: bloqueadas",
