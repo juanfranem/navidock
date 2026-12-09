@@ -29,6 +29,9 @@ const (
 	ActionPause30m       = "pause30m"
 	ActionPauseIndef     = "pauseIndef"
 	ActionResumeBlocking = "resumeBlocking"
+	// M17d: media requests (Seerr).
+	ActionApprove = "approve"
+	ActionDecline = "decline"
 )
 
 var actionNames = []string{
@@ -36,6 +39,7 @@ var actionNames = []string{
 	ActionStart, ActionStop, ActionRestart,
 	ActionPause, ActionResume, ActionPauseAll, ActionResumeAll,
 	ActionPause5m, ActionPause30m, ActionPauseIndef, ActionResumeBlocking,
+	ActionApprove, ActionDecline,
 }
 
 // ActionNames returns the host action vocabulary.
