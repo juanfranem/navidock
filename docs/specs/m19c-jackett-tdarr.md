@@ -37,8 +37,8 @@ Visibility follows ADR 0045/0065 like the other integrations: both integrations 
 - [x] AC6: `tdarr.queue` returns the transcode queue, the health-check queue and the error count (transcode + health-check) as counts; passes `CheckValue`.
 - [x] AC7: `tdarr.savings` returns space saved (GB, rounded to a whole number, never negative) and files transcoded as counts; passes `CheckValue`.
 - [x] AC8: Errors for both: `401`/`403`, `404`, `5xx` map through `StatusError`; a body that is not JSON, lacks its fields or is over 1 MiB is `invalid_response`; unusable options or address give `not_configured`.
-- [ ] AC9: Docs: `docs/user/integrations/jackett.md` and `tdarr.md` with the standard header, catalog tiles, gallery entries with screenshots, nav and README rows; docs tests and the strict docs build pass.
-- [ ] AC10: Playwright against local fake Jackett and Tdarr servers: add each connection and its cards, see counts and status rows; the secrets are not in `/api/config`.
+- [x] AC9: Docs: `docs/user/integrations/jackett.md` and `tdarr.md` with the standard header, catalog tiles, gallery entries with screenshots, nav and README rows; docs tests and the strict docs build pass.
+- [x] AC10: Playwright against local fake Jackett and Tdarr servers: add each connection and its cards, see counts and status rows; the secrets are not in `/api/config`.
 
 ## Design notes
 - Own packages `internal/integration/jackett` and `internal/integration/tdarr`, copying the small helpers of audiobookshelf (base URL, `get`) to keep packages independent.

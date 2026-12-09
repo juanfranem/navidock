@@ -6,7 +6,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`emby.latest`](#embylatest) · [`emby.now-playing`](#embynow-playing) · [`emby.libraries`](#embylibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`audiobookshelf.latest`](#audiobookshelflatest) · [`audiobookshelf.libraries`](#audiobookshelflibraries) · [`audiobookshelf.in-progress`](#audiobookshelfin-progress) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`emby.latest`](#embylatest) · [`emby.now-playing`](#embynow-playing) · [`emby.libraries`](#embylibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`audiobookshelf.latest`](#audiobookshelflatest) · [`audiobookshelf.libraries`](#audiobookshelflibraries) · [`audiobookshelf.in-progress`](#audiobookshelfin-progress) · [`tdarr.queue`](#tdarrqueue) · [`tdarr.savings`](#tdarrsavings) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`jackett.summary`](#jackettsummary) · [`jackett.indexers`](#jackettindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
 - Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
 
@@ -265,6 +265,26 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Audiobookshelf server | required |
+
+## `tdarr.queue`
+
+![The Tdarr queue card: files waiting for transcoding, waiting for a health check and failed](../images/cards/tdarr.queue.png)
+
+**Tdarr: queue.** How many files wait to be transcoded, how many wait for a health check and how many failed. Setup: [Tdarr](integrations/tdarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tdarr server | required |
+
+## `tdarr.savings`
+
+![The Tdarr space saved card: gigabytes saved and files transcoded](../images/cards/tdarr.savings.png)
+
+**Tdarr: space saved.** How much disk space transcoding has saved, in GB, and how many files were transcoded. Setup: [Tdarr](integrations/tdarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tdarr server | required |
 
 ## `qbittorrent.torrents`
 
@@ -550,6 +570,26 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Prowlarr server | required |
+
+## `jackett.summary`
+
+![The Jackett indexers card: how many indexers are set up and how many report an error](../images/cards/jackett.summary.png)
+
+**Jackett: indexers.** How many indexers are set up in Jackett and how many currently report an error. Setup: [Jackett](integrations/jackett.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Jackett server | required |
+
+## `jackett.indexers`
+
+![The Jackett indexer status card: one row per indexer with OK or error](../images/cards/jackett.indexers.png)
+
+**Jackett: indexer status.** Every configured indexer with its state, failing ones first. Signed-in users only. Setup: [Jackett](integrations/jackett.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Jackett server | required |
 
 ## `bazarr.health`
 

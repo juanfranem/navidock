@@ -1736,6 +1736,65 @@
 			}
 		}
 	},
+	"jackett.summary": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "labelKey": "configured", "value": 12 },
+						{ "labelKey": "withErrors", "value": 2 }
+					]
+				}
+			}
+		}
+	},
+	"jackett.indexers": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "name": "Example Tracker", "state": "error" },
+						{ "name": "Sample Index", "state": "error" },
+						{ "name": "Demo Torrents", "state": "ok" },
+						{ "name": "Test Hub", "state": "ok" }
+					]
+				}
+			}
+		}
+	},
+	"tdarr.queue": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "labelKey": "transcodeQueue", "value": 37 },
+						{ "labelKey": "healthQueue", "value": 12 },
+						{ "labelKey": "errors", "value": 7 }
+					]
+				}
+			}
+		}
+	},
+	"tdarr.savings": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "labelKey": "spaceSaved", "value": 812 },
+						{ "labelKey": "transcoded", "value": 1384 }
+					]
+				}
+			}
+		}
+	},
 	"bazarr.health": {
 		"h": 2,
 		"options": { "connection": "conn" },

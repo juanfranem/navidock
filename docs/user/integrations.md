@@ -45,6 +45,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see recently added and libraries; must sign in for listening
 
+-   **[Tdarr](integrations/tdarr.md)**
+
+    ---
+
+    How long your transcode queue is and how much disk space transcoding has saved.
+
+    ![The tdarr.queue card](../images/cards/tdarr.queue.png)
+
+    `tdarr.queue` · `tdarr.savings`
+
+    Guests: see them
+
 -   **[Plex](integrations/plex.md)**
 
     ---
@@ -146,6 +158,18 @@ Integration cards show live data from your services; add them in edit mode with 
     `prowlarr.health` · `prowlarr.indexers`
 
     Guests: see them
+
+-   **[Jackett](integrations/jackett.md)**
+
+    ---
+
+    How many of your Jackett indexers work and which ones fail.
+
+    ![The jackett.summary card](../images/cards/jackett.summary.png)
+
+    `jackett.summary` · `jackett.indexers`
+
+    Guests: see the summary; must sign in for the indexer list
 
 -   **[Bazarr](integrations/bazarr.md)**
 
@@ -623,6 +647,14 @@ The `arr.upcoming` card, which uses the Sonarr, Radarr and Lidarr connections yo
 ## Prowlarr
 
 The `prowlarr.health` and `prowlarr.indexers` cards, with a "Prowlarr server" connection: see [Prowlarr](integrations/prowlarr.md).
+
+## Jackett
+
+The `jackett.summary` and `jackett.indexers` cards, with a "Jackett server" connection and its API key: see [Jackett](integrations/jackett.md).
+
+## Tdarr
+
+The `tdarr.queue` and `tdarr.savings` cards, with a "Tdarr server" connection and an optional API key: see [Tdarr](integrations/tdarr.md).
 
 ## Bazarr
 
