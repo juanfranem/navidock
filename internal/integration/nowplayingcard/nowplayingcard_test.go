@@ -16,6 +16,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/emby"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
+	"github.com/juanfranem/navidock/internal/integration/nowplaying"
 	"github.com/juanfranem/navidock/internal/integration/plex"
 )
 
@@ -396,10 +397,78 @@ func TestWarningRowsDoNotCountAgainstTheLimit(t *testing.T) {
 func TestEveryServerDownIsAnError(t *testing.T) {
 	r := newRig(t)
 	r.jf.set(http.StatusInternalServerError, "")
-	r.plex.set(http.StatusInternalServerError, "")
-	r.emby.set(http.StatusInternalServerError, "")
+	r.plex.set(http.StatusUnauthorized, "")
+	r.emby.set(http.StatusBadGateway, "")
 	res := r.fetch(t, r.all(t, ``))
-	if res.Error == nil {
-		t.Fatalf("no error: %+v", res.Value)
+	// The first server's error in field order: Jellyfin's 500 (not Plex's 401).
+	if res.Error == nil || res.Error.Code != integration.CodeUpstreamStatus || res.Error.Status != 500 || res.Value != nil {
+		t.Fatalf("result %+v", res)
+	}
+}
+
+// headerAdder adds a server's credential to every request, as the host does.
+type headerAdder struct{ name, value string }
+
+func (h headerAdder) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set(h.name, h.value)
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+func TestTimeoutIsAWarningRow(t *testing.T) {
+	r := newRig(t)
+	block := make(chan struct{})
+	hung := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) { <-block }))
+	t.Cleanup(hung.Close)
+	t.Cleanup(func() { close(block) })
+	card := r.all(t, ``)
+	conn := card.Connections["plex"]
+	conn.Options = json.RawMessage(`{"url":"` + hung.URL + `"}`)
+	card.Connections["plex"] = conn
+	env := integration.Env{Now: func() time.Time { return now }, ClientFor: func(key string) (*http.Client, error) {
+		switch key {
+		case "plex":
+			return &http.Client{Timeout: 50 * time.Millisecond}, nil
+		case "jellyfin":
+			return &http.Client{Transport: headerAdder{"Authorization", jfHeader}}, nil
+		}
+		return &http.Client{Transport: headerAdder{"X-Emby-Token", embyKey}}, nil
+	}}
+	v, err := New().Fetch(t.Context(), card, env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := rows(t, &v)
+	down := 0
+	for _, it := range got {
+		if it.TitleKey == "plexDown" && it.State == "warning" {
+			down++
+		}
+	}
+	// One warning row first, then the 4 Jellyfin and 3 Emby streams.
+	if down != 1 || len(got) != 8 || got[0].TitleKey != "plexDown" {
+		t.Fatalf("rows %+v", got)
+	}
+}
+
+func TestAPanickingSourceIsAWarningRow(t *testing.T) {
+	r := newRig(t)
+	for i := range servers {
+		if servers[i].key == "emby" {
+			old := servers[i].read
+			t.Cleanup(func() { servers[i].read = old })
+			servers[i].read = func(context.Context, *integration.Connection, integration.Env, bool) ([]nowplaying.Session, error) {
+				panic("boom")
+			}
+		}
+	}
+	res := r.fetch(t, r.all(t, `,"limit":50`))
+	if res.Error != nil {
+		t.Fatalf("error %+v", res.Error)
+	}
+	got := rows(t, res.Value)
+	// One warning row first, then 4 Jellyfin and 3 Plex streams.
+	if len(got) != 8 || got[0].TitleKey != "embyDown" || got[0].State != "warning" {
+		t.Fatalf("rows %+v", got)
 	}
 }
