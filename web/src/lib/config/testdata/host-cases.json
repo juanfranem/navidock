@@ -573,6 +573,17 @@
 		}
 	},
 	{
+		"name": "search custom url with an uppercase look-alike before a slot in the fragment",
+		"type": "search",
+		"options": {
+			"engine": "custom",
+			"url": "https://x.lan/?a=%S#%s"
+		},
+		"problems": {
+			"url": "invalid_url"
+		}
+	},
+	{
 		"name": "search url without custom",
 		"type": "search",
 		"options": {

@@ -174,7 +174,7 @@ const (
 )
 
 // SearchEngines are the ids of the fixed engines of the search card; the
-// addresses live in the web UI (web/src/lib/components/cards/search.ts), and
+// addresses live in the web UI (web/src/lib/config/searchEngines.ts), and
 // a shared test table keeps both lists equal. "custom" is not one of them.
 var SearchEngines = []string{
 	"duckduckgo", "google", "bing", "brave", "startpage", "kagi", "qwant", "ecosia",
@@ -225,10 +225,13 @@ func (v *validator) searchURL(path, s string) {
 		v.add(path, CodeTooLong)
 		return
 	}
-	lower := strings.ToLower(s)
-	rest, ok := strings.CutPrefix(lower, "http://")
-	if !ok {
-		rest, ok = strings.CutPrefix(lower, "https://")
+	// Only the scheme is compared without case: the slot is "%s" as written,
+	// so positions are taken from the address itself.
+	rest, ok := "", false
+	for _, scheme := range []string{"http://", "https://"} {
+		if len(s) >= len(scheme) && strings.EqualFold(s[:len(scheme)], scheme) {
+			rest, ok = s[len(scheme):], true
+		}
 	}
 	if !ok || strings.Count(s, SearchPlaceholder) != 1 {
 		v.add(path, CodeInvalidURL)
@@ -236,14 +239,14 @@ func (v *validator) searchURL(path, s string) {
 	}
 	// The slot must come after the authority (host, port, user info) and
 	// before any fragment.
-	slot := strings.Index(lower, SearchPlaceholder)
+	slot := strings.Index(s, SearchPlaceholder)
 	authority := rest
 	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
 		authority = rest[:i]
 	}
-	end := len(lower) - len(rest) + len(authority)
+	end := len(s) - len(rest) + len(authority)
 	if slot < end || strings.Contains(authority, "@") ||
-		(strings.Contains(lower, "#") && slot > strings.Index(lower, "#")) ||
+		(strings.Contains(s, "#") && slot > strings.Index(s, "#")) ||
 		!isWebURL(strings.Replace(s, SearchPlaceholder, "x", 1)) {
 		v.add(path, CodeInvalidURL)
 	}
