@@ -56,6 +56,7 @@ type upstream struct {
 
 	inFlight, maxInFlight atomic.Int32
 	delay                 time.Duration
+	noTotal               bool
 }
 
 func newUpstream(t *testing.T) *upstream {
@@ -143,6 +144,9 @@ func (u *upstream) clients(w http.ResponseWriter, r *http.Request) {
 		u.t.Fatal(err)
 	}
 	page["totalCount"] = n
+	if u.noTotal {
+		delete(page, "totalCount")
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(page)
 }
