@@ -196,6 +196,22 @@ describe('getValues', () => {
 		});
 	});
 
+	it('keeps the permission name of a missing_permission error', async () => {
+		const err = (permission: unknown) => ({
+			value: null,
+			fetchedAt: null,
+			stale: false,
+			error: { code: 'missing_permission', permission, at: 'x' }
+		});
+		const got = await getValues(['a', 'b'], json({ a: err('SHARE:READ_ANY'), b: err(5) }));
+		expect(got!.a.error).toEqual({
+			code: 'missing_permission',
+			permission: 'SHARE:READ_ANY',
+			at: 'x'
+		});
+		expect(got!.b.error).toEqual({ code: 'missing_permission', at: 'x' });
+	});
+
 	it('sends nothing for no ids', async () => {
 		const fetcher = vi.fn();
 		expect(await getValues([], fetcher)).toEqual({});

@@ -24,8 +24,11 @@ const (
 	CodeUpstreamUnauthorized = "upstream_unauthorized"
 	CodeUpstreamRateLimited  = "upstream_rate_limited"
 	CodeInvalidResponse      = "invalid_response"
-	CodeBlockedAddress       = "blocked_address"
-	CodeInvalidValue         = "invalid_value"
+	// CodeMissingPermission: the key is good but lacks a permission the card
+	// needs; Error.Permission may name it (ADR 0066).
+	CodeMissingPermission = "missing_permission"
+	CodeBlockedAddress    = "blocked_address"
+	CodeInvalidValue      = "invalid_value"
 	// CodeMissingSecret: the card's connection needs a secret and none is
 	// saved, or it was saved for another integration or address (ADR 0023).
 	CodeMissingSecret = "missing_secret"

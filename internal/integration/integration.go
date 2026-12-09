@@ -226,7 +226,10 @@ type Stat struct {
 type Error struct {
 	Code   string
 	Status int // upstream HTTP status, for "upstream_status"
-	Err    error
+	// Permission names the missing permission of "missing_permission": a
+	// fixed string from built-in code, never upstream text (ADR 0066).
+	Permission string
+	Err        error
 }
 
 func (e *Error) Error() string {

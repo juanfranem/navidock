@@ -273,6 +273,8 @@
 	"integration.error.upstream_unauthorized": "El servicio rechazó las credenciales",
 	"integration.error.upstream_rate_limited": "Demasiadas peticiones al servicio; se reintentará más tarde",
 	"integration.error.invalid_response": "El servicio envió una respuesta que NaviDock no sabe leer",
+	"integration.error.missing_permission": "A la clave le falta el permiso {permission}",
+	"integration.error.missing_permission_unnamed": "A la clave le falta un permiso que necesita esta tarjeta",
 	"integration.error.blocked_address": "Esa dirección no está permitida",
 	"integration.error.invalid_value": "Los datos no se pudieron mostrar",
 	"integration.error.missing_secret": "Falta una clave o contraseña para este servicio",
