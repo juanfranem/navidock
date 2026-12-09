@@ -46,6 +46,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/uptimekuma"
+	"github.com/juanfranem/navidock/internal/integration/wud"
 	"github.com/juanfranem/navidock/internal/integration/youtube"
 )
 
@@ -71,5 +72,6 @@ func All() []integration.Integration {
 		calendar.New(), agenda.New(),
 		nowplayingcard.New(),
 		scrutiny.New(),
+		wud.New(),
 	}
 }
