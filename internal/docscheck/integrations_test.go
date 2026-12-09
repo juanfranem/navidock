@@ -404,3 +404,97 @@ func TestTileProblems(t *testing.T) {
 		}
 	}
 }
+
+var (
+	navGroupLine = regexp.MustCompile(`^\s*\{ "([^"]+)" = \[\s*$`)
+	navPageLine  = regexp.MustCompile(`^\s*\{ "([^"]+)" = "user/integrations(?:/([a-z0-9-]+))?\.md" \},?\s*$`)
+)
+
+// navIntegrationGroups reads the "Integrations" menu of zensical.toml: the
+// pages listed directly under it, and the page ids under each group.
+func navIntegrationGroups(toml string) (direct []string, groupOrder []string, groups map[string][]string, err error) {
+	groups = map[string][]string{}
+	lines := strings.Split(strings.ReplaceAll(toml, "\r\n", "\n"), "\n")
+	start := slices.IndexFunc(lines, func(l string) bool {
+		m := navGroupLine.FindStringSubmatch(l)
+		return m != nil && m[1] == "Integrations"
+	})
+	if start < 0 {
+		return nil, nil, nil, fmt.Errorf("no Integrations menu in zensical.toml")
+	}
+	cur := ""
+	for _, l := range lines[start+1:] {
+		trimmed := strings.TrimSpace(l)
+		if m := navGroupLine.FindStringSubmatch(l); m != nil {
+			cur = m[1]
+			groupOrder = append(groupOrder, cur)
+			continue
+		}
+		if strings.HasPrefix(trimmed, "] }") {
+			if cur == "" {
+				return direct, groupOrder, groups, nil
+			}
+			cur = ""
+			continue
+		}
+		m := navPageLine.FindStringSubmatch(l)
+		if m == nil {
+			return nil, nil, nil, fmt.Errorf("unexpected line in the Integrations menu: %q", l)
+		}
+		id := m[2]
+		if id == "" {
+			id = "overview"
+		}
+		if cur == "" {
+			direct = append(direct, id)
+		} else {
+			groups[cur] = append(groups[cur], id)
+		}
+	}
+	return nil, nil, nil, fmt.Errorf("the Integrations menu is not closed")
+}
+
+// TestIntegrationsMenu: the docs menu lists Overview, then one group per
+// category with the catalog's titles and order, each holding exactly the pages
+// of its integrations (M16a AC6).
+func TestIntegrationsMenu(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(repoRoot(t), "zensical.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	direct, order, groups, err := navIntegrationGroups(string(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(direct, []string{"overview"}) {
+		t.Errorf("pages directly under Integrations = %q, want only the overview", direct)
+	}
+	var want []string
+	for _, c := range integration.Categories {
+		want = append(want, categoryTitles[c])
+	}
+	for i, g := range order {
+		order[i] = strings.ReplaceAll(g, `\*`, "*")
+	}
+	for i, w := range want {
+		want[i] = strings.ReplaceAll(w, `\*`, "*")
+	}
+	if !slices.Equal(order, want) {
+		t.Fatalf("menu groups = %q, want %q", order, want)
+	}
+	for i, c := range integration.Categories {
+		var ids []string
+		for _, in := range builtin.All() {
+			if m := in.Manifest(); m.Category == c {
+				ids = append(ids, m.ID)
+			}
+		}
+		got := slices.Clone(groups[[]string(order)[i]])
+		// The group titles in groups are the raw ones; look them up unescaped.
+		slices.Sort(got)
+		slices.Sort(ids)
+		if !slices.Equal(got, ids) {
+			t.Errorf("menu group %q lists %q, want %q", want[i], got, ids)
+		}
+	}
+}
