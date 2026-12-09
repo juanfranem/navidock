@@ -1,0 +1,9 @@
+{"version": "1.1", "result": [
+  {"NZBID": 11, "NZBName": "Example.Show.S01E01.1080p", "Status": "DOWNLOADING", "FileSizeMB": 1000, "RemainingSizeMB": 580, "PausedSizeMB": 0, "Category": "tv"},
+  {"NZBID": 12, "NZBName": "Another.Release.2160p", "Status": "UNPACKING", "FileSizeMB": 2000, "RemainingSizeMB": 0, "PausedSizeMB": 0, "Category": "movies"},
+  {"NZBID": 13, "NZBName": "Waiting.Release", "Status": "QUEUED", "FileSizeMB": 500, "RemainingSizeMB": 500, "PausedSizeMB": 0, "Category": ""},
+  {"NZBID": 14, "NZBName": "Post.Queue.Release", "Status": "PP_QUEUED", "FileSizeMB": 300, "RemainingSizeMB": 0, "PausedSizeMB": 0, "Category": ""},
+  {"NZBID": 15, "NZBName": "Paused.Release", "Status": "PAUSED", "FileSizeMB": 400, "RemainingSizeMB": 300, "PausedSizeMB": 300, "Category": ""},
+  {"NZBID": 16, "NZBName": "Finished.Release", "Status": "PP_FINISHED", "FileSizeMB": 100, "RemainingSizeMB": 0, "PausedSizeMB": 0, "Category": ""},
+  {"NZBID": 17, "NZBName": "Future.State.Release", "Status": "SOMETHING_NEW", "FileSizeMB": 0, "RemainingSizeMB": 0, "PausedSizeMB": 0, "Category": ""}
+]}
