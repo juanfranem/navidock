@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/dnsstats"
 )
 
 // maxBodyBytes caps every response: the 24-hour history is about 20 KiB.
@@ -143,6 +144,34 @@ func (Pihole) TestConnection(ctx context.Context, conn integration.Connection, e
 		return invalid(errors.New("stats/summary has no queries object"))
 	}
 	return nil
+}
+
+// Read is today's totals of the server of conn, read with the same request as
+// pihole.summary, through env.HTTP (the host's client with its sign-in). The
+// merged DNS card calls it (M18b, ADR 0072). A missing or unusable number of
+// queries or blocked is invalid_response.
+func Read(ctx context.Context, conn *integration.Connection, env integration.Env) (dnsstats.Snapshot, error) {
+	base, err := baseURL(conn)
+	if err != nil {
+		return dnsstats.Snapshot{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	var s summary
+	if err := get(ctx, env, base, "stats/summary", &s); err != nil {
+		return dnsstats.Snapshot{}, err
+	}
+	if s.Queries == nil {
+		return dnsstats.Snapshot{}, invalid(errors.New("stats/summary has no queries object"))
+	}
+	q, okQ := count(s.Queries.Total)
+	b, okB := count(s.Queries.Blocked)
+	if !okQ || !okB {
+		return dnsstats.Snapshot{}, invalid(errors.New("stats/summary has no usable total or blocked"))
+	}
+	share := dnsstats.ShareOf(q, b)
+	if p, ok := percent(s); ok {
+		share = round1(p)
+	}
+	return dnsstats.Snapshot{Queries: q, Blocked: b, Share: share}, nil
 }
 
 type connOptions struct {
