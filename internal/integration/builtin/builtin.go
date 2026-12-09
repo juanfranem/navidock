@@ -3,6 +3,7 @@ package builtin
 
 import (
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/adguard"
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
@@ -48,5 +49,6 @@ func All() []integration.Integration {
 		transmission.New(), sabnzbd.New(),
 		pihole.New(),
 		docker.New(),
+		adguard.New(),
 	}
 }

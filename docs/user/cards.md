@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity)
 
 ## Card styles
 
@@ -869,3 +869,34 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | The Pi-hole server | required |
 | `series` | Queries and blocked, only queries or only blocked | both |
+
+## `adguard.summary`
+
+![The AdGuard Home summary card: the share of blocked queries and the counts of queries, blocked, safe browsing, parental control, safe search and the average time](../images/cards/adguard.summary.png)
+
+**AdGuard Home: summary.** The DNS queries AdGuard Home answered and how many it blocked, replaced by safe browsing, parental control and safe search, and the average time to answer in milliseconds; the compact style shows the share of blocked queries. Setup: [AdGuard Home](integrations/adguard.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The AdGuard Home server | required |
+
+## `adguard.blocked`
+
+![The AdGuard Home blocked card: a ring showing the percentage of blocked queries](../images/cards/adguard.blocked.png)
+
+**AdGuard Home: blocked.** The share of blocked queries as a ring; a warning when protection is off or paused, an error when AdGuard Home is not running. Setup: [AdGuard Home](integrations/adguard.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The AdGuard Home server | required |
+
+## `adguard.activity`
+
+![The AdGuard Home activity card: a chart of the queries and the blocked queries over time](../images/cards/adguard.activity.png)
+
+**AdGuard Home: activity.** The queries and the blocked queries over time as a chart, one point per hour or day depending on AdGuard Home's statistics setting. Setup: [AdGuard Home](integrations/adguard.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The AdGuard Home server | required |
+| `series` | Which lines: queries and blocked, queries only, or blocked only | both |
