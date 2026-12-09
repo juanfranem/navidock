@@ -5,13 +5,15 @@
 // fetched, and only a few properties of a VEVENT are read; everything else is
 // skipped unread. Text comes out cleaned and cut.
 //
-// Not read in this part: recurrence (an event with RRULE appears once, at its
-// DTSTART), VTIMEZONE blocks (a TZID is an IANA name or the card's zone) and
+// Recurring events are expanded inside the window for a subset of RRULE (see
+// recur.go); EXDATE and RECURRENCE-ID overrides apply. Not read: VTIMEZONE
+// blocks (a TZID is an IANA name, a Windows name or the card's zone) and
 // anything that is not a VEVENT directly inside the VCALENDAR.
 package ical
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"slices"
 	"strings"
@@ -25,8 +27,18 @@ const (
 	MaxLine = 8 << 10
 	// MaxDepth is the deepest nesting of BEGIN/END blocks accepted.
 	MaxDepth = 4
-	// MaxEvents is how many events one calendar keeps.
-	MaxEvents = 2000
+	// MaxInstances is how many events one calendar keeps, counting the
+	// instances of recurring ones; cancelled events have a cap of their own.
+	MaxInstances = 500
+	// maxEventSteps and maxFetchSteps bound the work of expanding recurrence,
+	// per event and per file.
+	maxEventSteps = 20_000
+	maxFetchSteps = 100_000
+	// MaxExdates is how many EXDATE values of one event are read.
+	MaxExdates = 1000
+	// maxMasters and maxOverrides bound what is kept until the end of the file.
+	maxMasters   = 5000
+	maxOverrides = 5000
 	// maxZones is how many distinct TZID names are looked up in one file.
 	maxZones = 16
 	// maxLookups is how many names are tried, found or not.
@@ -64,12 +76,13 @@ type Event struct {
 	Start, End time.Time
 	AllDay     bool
 	Cancelled  bool
-	// Recurring is set when the event has an RRULE: only its first occurrence
-	// is given.
+	// Recurring is set for an instance of a repeating event. For a rule that is
+	// not supported only the first occurrence is given, also flagged.
 	Recurring bool
 }
 
-// Calendar is what Parse read: the events inside the window, in file order.
+// Calendar is what Parse read: the events inside the window, single ones in
+// file order, then the instances of each recurring one.
 type Calendar struct {
 	Events []Event
 }
@@ -81,7 +94,7 @@ func Parse(body []byte, o Options) (Calendar, error) {
 		o.Zone = time.UTC
 	}
 	body = bytes.TrimPrefix(body, []byte("\xef\xbb\xbf"))
-	p := &parser{o: o, zones: map[string]*time.Location{}}
+	p := &parser{o: o, zones: map[string]*time.Location{}, overrides: map[string]map[int64]struct{}{}}
 	var line []byte
 	var skipping, have bool
 	for len(body) > 0 {
@@ -122,6 +135,7 @@ func Parse(body []byte, o Options) (Calendar, error) {
 	if !p.started {
 		return Calendar{}, ErrNotCalendar
 	}
+	p.expandAll()
 	return Calendar{Events: p.events}, nil
 }
 
@@ -134,14 +148,28 @@ type parser struct {
 	zones   map[string]*time.Location
 	// live and cancelled count the events kept; loaded and lookups the zones.
 	live, cancelled, loaded, lookups int
+	// masters wait for the end of the file, when every override is known;
+	// overrides maps a UID to the instants (Unix seconds) its RECURRENCE-IDs
+	// name; steps is the recurrence work done so far.
+	masters   []*series
+	overrides map[string]map[int64]struct{}
+	overrideN int
+	steps     int
 }
 
 // rawEvent holds the properties of the VEVENT being read, still as text.
 type rawEvent struct {
 	uid, summary, location, status string
-	start, end                     timeProp
+	start, end, recurID            timeProp
 	duration                       string
-	rrule                          bool
+	// rrules counts RRULE lines (rule is the first), rdate is set by any RDATE.
+	rrules int
+	rule   string
+	rdate  bool
+	// EXDATE: instants (Unix seconds) and dates (yyyymmdd) left out.
+	exTimes map[int64]struct{}
+	exDays  map[int]struct{}
+	exCount int
 }
 
 // timeProp is a DTSTART or DTEND: the value and the parameters that matter.
@@ -222,7 +250,17 @@ func (p *parser) line(line []byte) error {
 			e.duration = strings.TrimSpace(string(value))
 		}
 	case "RRULE":
-		e.rrule = true
+		if e.rrules++; e.rrules == 1 {
+			e.rule = string(value)
+		}
+	case "RDATE":
+		e.rdate = true
+	case "RECURRENCE-ID":
+		if !e.recurID.set {
+			e.recurID = readTimeProp(params, value)
+		}
+	case "EXDATE":
+		p.addExdates(params, value)
 	}
 	return nil
 }
@@ -231,6 +269,15 @@ func (p *parser) line(line []byte) error {
 // and can fall inside the window.
 func (p *parser) finish() {
 	e := p.ev
+	if e.recurID.set && e.uid != "" && p.overrideN < maxOverrides {
+		if id, _, ok := p.instant(e.recurID); ok {
+			p.overrideN++
+			if p.overrides[e.uid] == nil {
+				p.overrides[e.uid] = map[int64]struct{}{}
+			}
+			p.overrides[e.uid][id.Unix()] = struct{}{}
+		}
+	}
 	start, allDay, ok := p.instant(e.start)
 	if !ok {
 		return
@@ -258,32 +305,138 @@ func (p *parser) finish() {
 	if allDay && !end.After(start) { // DTEND equal to DTSTART: still the whole day
 		end = start.AddDate(0, 0, 1)
 	}
-	if !p.o.To.IsZero() && !start.Before(p.o.To) {
-		return
-	}
-	// Ended: its end is before From, or at From unless it is a point in time.
-	if f := p.o.From; !f.IsZero() && (end.Before(f) || end.Equal(f) && !end.Equal(start)) {
-		return
-	}
-	// Cancelled events are kept for the caller but do not use up the cap that
-	// protects it from a flood of live ones.
 	cancelled := e.status == "CANCELLED"
-	if cancelled {
-		if p.cancelled >= MaxEvents {
+	overrideOf := e.recurID.set && e.uid != ""
+	// A series (not cancelled, one supported rule, no RDATE) waits for the end
+	// of the file, when every override is known. An override never repeats.
+	repeats := !overrideOf && (e.rrules > 0 || e.rdate)
+	if repeats && !cancelled && e.rrules == 1 && !e.rdate && len(p.masters) < maxMasters {
+		loc := p.locOf(e.start)
+		if r, ok := parseRule(e.rule, loc); ok {
+			s := &series{raw: e, r: r, start: start, allDay: allDay, loc: loc}
+			if allDay {
+				s.daySpan = max(int((end.Sub(start)+12*time.Hour)/(24*time.Hour)), 1)
+			} else {
+				s.dur = end.Sub(start)
+			}
+			p.masters = append(p.masters, s)
 			return
 		}
-		p.cancelled++
-	} else {
-		if p.live >= MaxEvents {
-			return
-		}
-		p.live++
 	}
-	p.events = append(p.events, Event{
+	if !p.inWindow(start, end) {
+		return
+	}
+	p.add(Event{
 		UID: e.uid, Summary: e.summary, Location: e.location,
 		Start: start, End: end, AllDay: allDay,
-		Cancelled: cancelled, Recurring: e.rrule,
+		Cancelled: cancelled, Recurring: repeats,
 	})
+}
+
+// inWindow tells whether an event can be listed: it starts before To and has
+// not ended by From (an event ending at From is over, unless it is a point in
+// time).
+func (p *parser) inWindow(start, end time.Time) bool {
+	if !p.o.To.IsZero() && !start.Before(p.o.To) {
+		return false
+	}
+	if f := p.o.From; !f.IsZero() && (end.Before(f) || end.Equal(f) && !end.Equal(start)) {
+		return false
+	}
+	return true
+}
+
+// add keeps an event. Cancelled events are kept for the caller but have a cap
+// of their own, so a flood of them cannot push live ones out. Live events are
+// all kept until the end of the file, when trim picks the earliest
+// MaxInstances; they are bounded by the file size and the step budget.
+func (p *parser) add(ev Event) {
+	if ev.Cancelled {
+		if p.cancelled < MaxInstances {
+			p.cancelled++
+			p.events = append(p.events, ev)
+		}
+		return
+	}
+	p.live++
+	p.events = append(p.events, ev)
+}
+
+// trim keeps the MaxInstances earliest live events (ties in the order found),
+// leaving the order of the list as it was.
+func (p *parser) trim() {
+	if p.live <= MaxInstances {
+		return
+	}
+	idx := make([]int, 0, p.live)
+	for i, ev := range p.events {
+		if !ev.Cancelled {
+			idx = append(idx, i)
+		}
+	}
+	slices.SortStableFunc(idx, func(a, b int) int { return p.events[a].Start.Compare(p.events[b].Start) })
+	drop := map[int]struct{}{}
+	for _, i := range idx[MaxInstances:] {
+		drop[i] = struct{}{}
+	}
+	kept := p.events[:0]
+	for i, ev := range p.events {
+		if _, gone := drop[i]; !gone {
+			kept = append(kept, ev)
+		}
+	}
+	p.events, p.live = kept, MaxInstances
+}
+
+// expandAll expands the series collected, now that every override is known.
+// Series without COUNT go first: they can be jumped to the window, while one
+// with COUNT may have to be walked.
+func (p *parser) expandAll() {
+	slices.SortStableFunc(p.masters, func(a, b *series) int { return cmp.Compare(min(a.r.count, 1), min(b.r.count, 1)) })
+	for _, s := range p.masters {
+		if p.steps >= maxFetchSteps {
+			break
+		}
+		p.expand(s, func(start, end time.Time) {
+			p.add(Event{
+				UID: s.raw.uid, Summary: s.raw.summary, Location: s.raw.location,
+				Start: start, End: end, AllDay: s.allDay, Recurring: true,
+			})
+		})
+	}
+	p.masters = nil
+	p.trim()
+}
+
+// addExdates records the instants and dates of an EXDATE line, up to
+// MaxExdates per event.
+func (p *parser) addExdates(params string, value []byte) {
+	e := &p.ev
+	tp := readTimeProp(params, value)
+	for v := range strings.SplitSeq(tp.value, ",") {
+		if e.exCount >= MaxExdates {
+			return
+		}
+		e.exCount++
+		one := tp
+		one.value = strings.TrimSpace(v)
+		t, allDay, ok := p.instant(one)
+		if !ok {
+			continue
+		}
+		if allDay {
+			y, m, d := t.Date()
+			if e.exDays == nil {
+				e.exDays = map[int]struct{}{}
+			}
+			e.exDays[(y*100+int(m))*100+d] = struct{}{}
+			continue
+		}
+		if e.exTimes == nil {
+			e.exTimes = map[int64]struct{}{}
+		}
+		e.exTimes[t.Unix()] = struct{}{}
+	}
 }
 
 // zone returns the location of a TZID, or the options' zone for one that is
@@ -304,7 +457,14 @@ func (p *parser) zone(tzid string) *time.Location {
 	var loc *time.Location
 	if p.loaded < maxZones && p.lookups < maxLookups && len(tzid) <= 64 && tzid != "Local" {
 		p.lookups++
-		if l, err := time.LoadLocation(tzid); err == nil {
+		l, err := time.LoadLocation(tzid)
+		if err != nil {
+			// Not an IANA name: Outlook writes Windows names.
+			if iana, ok := windowsZones[tzid]; ok {
+				l, err = time.LoadLocation(iana)
+			}
+		}
+		if err == nil {
 			loc = l
 			p.loaded++
 		}

@@ -40,11 +40,24 @@ func (p *parser) instant(tp timeProp) (t time.Time, allDay, ok bool) {
 	} else if tp.tzid != "" {
 		loc = p.zone(tp.tzid)
 	}
-	t = time.Date(y, time.Month(mo), d, h, mi, s, 0, loc)
+	t = wallTime(y, time.Month(mo), d, h, mi, s, loc)
 	if utc {
 		t = t.In(p.o.Zone)
 	}
 	return t, false, true
+}
+
+// locOf is the zone a DTSTART is written in: UTC for a "…Z" time, its TZID
+// when it has one, else the options' zone (also for dates).
+func (p *parser) locOf(tp timeProp) *time.Location {
+	v := tp.value
+	if n := len(v); n > 0 && len(v) != 8 && (v[n-1] == 'Z' || v[n-1] == 'z') {
+		return time.UTC
+	}
+	if tp.tzid != "" && len(v) != 8 && !tp.dateOnly {
+		return p.zone(tp.tzid)
+	}
+	return p.o.Zone
 }
 
 func allDigits(s string) bool {
@@ -145,4 +158,18 @@ func parseDuration(s string) (duration, bool) {
 		}
 	}
 	return d, seen
+}
+
+// wallTime is the instant of a wall-clock time in loc. When the clock shows it
+// twice (the hour that goes back in autumn) it is the first time, as RFC 5545
+// §3.3.5 says.
+func wallTime(y int, mo time.Month, d, h, mi, s int, loc *time.Location) time.Time {
+	t := time.Date(y, mo, d, h, mi, s, 0, loc)
+	e := t.Add(-time.Hour)
+	if ey, em, ed := e.Date(); ey == y && em == mo && ed == d {
+		if eh, emi, es := e.Clock(); eh == h && emi == mi && es == s {
+			return e
+		}
+	}
+	return t
 }
