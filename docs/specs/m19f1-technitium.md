@@ -52,7 +52,7 @@ Fixtures handcrafted from APIDOCS.md "Get Stats" (fictional numbers, no client n
 - The PR gets the `security-reviewer` (new integration with a secret).
 
 ## Open security questions
-One section for all of M19f (four sub-milestones). To be asked in **one** `needs-maintainer` issue. Answer each with a letter; **A is the recommendation and a complete answer**.
+One section for all of M19f (four sub-milestones). Asked in issue [#190](https://github.com/juanfranem/navidock/issues/190) (`needs-maintainer`). Answer each with a letter; **A is the recommendation and a complete answer**.
 
 **Q1 — UniFi: password sign-in for controllers without an API key (blocks nothing; A ships M19f2 as designed).** M19f2 uses the official Network Integration API with an `X-API-KEY` header (ADR 0078), already allowed by ADR 0019/0023. Controllers older than Network 9.0 only have the classic API: user + password login (`/api/auth/login` on UniFi OS, `/api/login` otherwise), a session cookie, and on UniFi OS an `X-CSRF-Token` read from a **response header** and sent back on every request.
 - **A (recommended).** API key only. Older controllers are not supported; no password is stored; no host change. The connection form warns that the key carries the creating admin's rights.

@@ -1,6 +1,6 @@
 # M19f4 — New integrations: Traefik 🔒
 
-Fourth part of M19f (network; [M19f1](m19f1-technitium.md) holds the [open security questions](m19f1-technitium.md#open-security-questions)). Builds on [ADR 0062](../adr/0062-basic-and-session-sign-in.md) (host-side Basic, optional secret, credential gate) and [ADR 0024](../adr/0024-media-views.md) (`counts`, `list` with `level`).
+Fourth part of M19f (network; [M19f1](m19f1-technitium.md) holds the [open security questions](m19f1-technitium.md#open-security-questions), asked in [#190](https://github.com/juanfranem/navidock/issues/190)). Builds on [ADR 0062](../adr/0062-basic-and-session-sign-in.md) (host-side Basic, optional secret, credential gate) and [ADR 0024](../adr/0024-media-views.md) (`counts`, `list` with `level`).
 
 **Blocked on Q4** (reading Traefik's API and how it is exposed). The criteria below assume Q4 = A.
 
