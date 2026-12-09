@@ -108,7 +108,7 @@ func connection() *integration.ConnectionSpec {
 }
 
 // torrentFields are the fields torrent-get asks for.
-var torrentFields = []string{"name", "percentDone", "status", "eta", "rateDownload", "rateUpload", "error", "errorString", "leftUntilDone"}
+var torrentFields = []string{"hashString", "name", "percentDone", "status", "eta", "rateDownload", "rateUpload", "error", "errorString", "leftUntilDone"}
 
 // Fetch implements integration.Integration: Read, ranked and cut to limit.
 func (Transmission) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
@@ -245,6 +245,7 @@ func validToken(s string) bool {
 
 // torrent holds the fields of torrent-get the card uses; others are ignored.
 type torrent struct {
+	HashString    string   `json:"hashString"`
 	Name          string   `json:"name"`
 	PercentDone   *float64 `json:"percentDone"`
 	Status        int      `json:"status"`
@@ -275,7 +276,7 @@ func parseTorrents(args json.RawMessage, hideDone bool, now time.Time) ([]downlo
 		if hideDone && state == "done" {
 			continue
 		}
-		it := downloads.Item{Title: t.Name, State: state}
+		it := downloads.Item{ID: t.HashString, Title: t.Name, State: state}
 		if t.PercentDone != nil {
 			it.Progress = downloads.Percent(*t.PercentDone)
 		}
