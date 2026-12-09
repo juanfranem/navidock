@@ -485,7 +485,7 @@ func TestIntegrationsMenu(t *testing.T) {
 				ids = append(ids, m.ID)
 			}
 		}
-		got := slices.Clone(groups[[]string(order)[i]])
+		got := slices.Clone(groups[order[i]])
 		// The group titles in groups are the raw ones; look them up unescaped.
 		slices.Sort(got)
 		slices.Sort(ids)
