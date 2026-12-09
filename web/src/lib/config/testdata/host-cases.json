@@ -844,5 +844,132 @@
 		"problems": {
 			"": "unknown_field"
 		}
+	},
+	{
+		"name": "clock zones ok",
+		"type": "clock",
+		"options": {
+			"zones": [{ "label": "Madrid", "timeZone": "Europe/Madrid" }, { "timeZone": "Asia/Tokyo" }]
+		},
+		"problems": {}
+	},
+	{
+		"name": "clock zones 6",
+		"type": "clock",
+		"options": {
+			"zones": { "REPEAT": 6, "of": { "timeZone": "UTC" } }
+		},
+		"problems": {}
+	},
+	{
+		"name": "clock zones 7",
+		"type": "clock",
+		"options": {
+			"zones": { "REPEAT": 7, "of": { "timeZone": "UTC" } }
+		},
+		"problems": { "zones": "too_many" }
+	},
+	{
+		"name": "clock zones with a single zone",
+		"type": "clock",
+		"options": {
+			"timeZone": "UTC",
+			"zones": [{ "timeZone": "Asia/Tokyo" }]
+		},
+		"problems": { "timeZone": "invalid_format" }
+	},
+	{
+		"name": "clock zones bad rows",
+		"type": "clock",
+		"options": {
+			"zones": [
+				{ "timeZone": "" },
+				{ "timeZone": "Not A Zone" },
+				{ "timeZone": "UTC", "label": "RUNE61" }
+			]
+		},
+		"problems": {
+			"zones[0].timeZone": "required",
+			"zones[1].timeZone": "invalid_format",
+			"zones[2].label": "too_long"
+		}
+	},
+	{
+		"name": "clock zones unknown field",
+		"type": "clock",
+		"options": { "zones": [{ "timeZone": "UTC", "hour": "24" }] },
+		"problems": { "": "unknown_field" }
+	},
+	{
+		"name": "countdown ok",
+		"type": "countdown",
+		"options": { "title": "Holidays", "target": "2027-07-01T09:30", "timeZone": "Europe/Madrid" },
+		"problems": {}
+	},
+	{
+		"name": "countdown target only",
+		"type": "countdown",
+		"options": { "target": "2027-12-31T00:00" },
+		"problems": {}
+	},
+	{
+		"name": "countdown leap day",
+		"type": "countdown",
+		"options": { "target": "2028-02-29T23:59" },
+		"problems": {}
+	},
+	{
+		"name": "countdown target required",
+		"type": "countdown",
+		"options": {},
+		"problems": { "target": "required" }
+	},
+	{
+		"name": "countdown target shape",
+		"type": "countdown",
+		"options": { "target": "2027-07-01" },
+		"problems": { "target": "invalid_format" }
+	},
+	{
+		"name": "countdown target with offset",
+		"type": "countdown",
+		"options": { "target": "2027-07-01T09:30Z" },
+		"problems": { "target": "invalid_format" }
+	},
+	{
+		"name": "countdown not a leap year",
+		"type": "countdown",
+		"options": { "target": "2027-02-29T10:00" },
+		"problems": { "target": "invalid_format" }
+	},
+	{
+		"name": "countdown month 13",
+		"type": "countdown",
+		"options": { "target": "2027-13-01T10:00" },
+		"problems": { "target": "invalid_format" }
+	},
+	{
+		"name": "countdown hour 24",
+		"type": "countdown",
+		"options": { "target": "2027-01-01T24:00" },
+		"problems": { "target": "invalid_format" }
+	},
+	{
+		"name": "countdown zone shape",
+		"type": "countdown",
+		"options": { "target": "2027-01-01T10:00", "timeZone": "Europe Madrid" },
+		"problems": { "timeZone": "invalid_format" }
+	},
+	{
+		"name": "countdown title 61 runes",
+		"type": "countdown",
+		"options": { "target": "2027-01-01T10:00", "title": "RUNE61" },
+		"problems": { "title": "too_long" }
+	},
+	{
+		"name": "countdown unknown field",
+		"type": "countdown",
+		"options": { "target": "2027-01-01T10:00", "label": "x" },
+		"problems": { "": "unknown_field" }
 	}
 ]

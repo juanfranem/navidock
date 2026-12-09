@@ -82,6 +82,7 @@ func TestHostCardOptions(t *testing.T) {
 		{"bookmarks unknown field", "bookmarks", "", `{"links":[{"label":"A","url":"http://a"}],"x":1}`, map[string]string{"": CodeUnknownField}},
 		{"bookmarks unknown link field", "bookmarks", "", `{"links":[{"label":"A","url":"http://a","newTab":true}]}`, map[string]string{"": CodeUnknownField}},
 		{"bookmarks tile variant", "bookmarks", "tile", `{"links":[{"label":"A","url":"http://a"}]}`, map[string]string{"variant": CodeInvalidFormat}},
+		{"countdown tile variant", "countdown", "tile", `{"target":"2027-01-01T00:00"}`, map[string]string{"variant": CodeInvalidFormat}},
 		{"search ok", "search", "", `{"engine":"kagi","placeholder":"Find"}`, nil},
 		{"search tile variant", "search", "tile", `{}`, map[string]string{"variant": CodeInvalidFormat}},
 	}
@@ -109,6 +110,8 @@ func TestHostCardCanonical(t *testing.T) {
 		{"clock", `{"timeZONE":"Europe/Madrid","hour":"auto","showDate":true,"showSeconds":false}`, `{"timeZone":"Europe/Madrid"}`},
 		{"clock", `{"hour":"12","showDate":false,"showSeconds":true,"label":"X"}`, `{"hour":"12","showDate":false,"showSeconds":true,"label":"X"}`},
 		{"clock", `null`, `{}`},
+		{"clock", `{"zones":[{"label":"Tokyo","timeZone":"Asia/Tokyo"}]}`, `{"zones":[{"timeZone":"Asia/Tokyo","label":"Tokyo"}]}`},
+		{"countdown", `{"timeZone":"UTC","target":"2027-01-01T00:00","title":"NY"}`, `{"title":"NY","target":"2027-01-01T00:00","timeZone":"UTC"}`},
 		{"note", `{"text":"a\nb","title":"T"}`, `{"title":"T","text":"a\nb"}`},
 		{"bookmarks", `{"links":[{"icon":"x","url":"http://a","label":"A"},{"label":"B","url":"http://b"}],"title":"T"}`, `{"title":"T","links":[{"label":"A","url":"http://a","icon":"x"},{"label":"B","url":"http://b"}]}`},
 		{"search", `{"engine":"duckduckgo","newTab":true,"placeholder":"Find"}`, `{"placeholder":"Find"}`},
@@ -130,13 +133,14 @@ func TestHostCardTypes(t *testing.T) {
 		got[h.Type] = h.OptionKeys
 		order = append(order, h.Type)
 	}
-	if !slices.Equal(order, []string{"bookmarks", "clock", "link", "note", "search"}) {
+	if !slices.Equal(order, []string{"bookmarks", "clock", "countdown", "link", "note", "search"}) {
 		t.Errorf("types = %v", order)
 	}
 	want := map[string][]string{
-		"link":  {"label", "url", "icon", "newTab", "status", "insecureTls"},
-		"clock": {"timeZone", "hour", "showDate", "showSeconds", "label"},
-		"note":  {"title", "text"},
+		"link":      {"label", "url", "icon", "newTab", "status", "insecureTls"},
+		"clock":     {"timeZone", "hour", "showDate", "showSeconds", "label", "zones"},
+		"countdown": {"title", "target", "timeZone"},
+		"note":      {"title", "text"},
 
 		"bookmarks": {"title", "links"},
 		"search":    {"engine", "url", "newTab", "placeholder"},
