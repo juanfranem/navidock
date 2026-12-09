@@ -124,7 +124,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M20b | Widgets: air quality & UV (Open-Meteo) | M11d | done |
 | M20c | Widgets: countdown & world clocks | M11a | done |
 | M20d | Widgets: embedded page (iframe) 🔒 | M1e | todo |
-| M20e | Widgets: releases of container images | M20a | doing ([spec](specs/m20e-image-releases.md)) |
+| M20e | Widgets: releases of container images | M20a | done ([spec](specs/m20e-image-releases.md)) |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).
