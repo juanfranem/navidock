@@ -228,8 +228,23 @@
     "data": {"items": [{"title": "A", "image": 5}]},
     "want": null,
     "read": [{"title": "A"}]
-  }
-  ,
+  },
+  {
+    "name": "shape: poster, square and wide are kept",
+    "data": {"items": [{"title": "A", "image": "card-image:series-1", "shape": "poster"}, {"title": "B", "image": "card-image:album-2", "shape": "square"}, {"title": "C", "image": "card-image:x", "shape": "wide"}]},
+    "want": {"items": [{"title": "A", "image": "card-image:series-1", "shape": "poster"}, {"title": "B", "image": "card-image:album-2", "shape": "square"}, {"title": "C", "image": "card-image:x", "shape": "wide"}]}
+  },
+  {
+    "name": "shape: anything else is dropped, the item stays",
+    "data": {"items": [{"title": "A", "shape": "Poster"}, {"title": "B", "shape": "tall"}, {"title": "C", "shape": ""}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}]}
+  },
+  {
+    "name": "a shape that is not text makes the value invalid in Go and is dropped by the reader",
+    "data": {"items": [{"title": "A", "shape": 3}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  },
   {
     "name": "remote images: an https image of a card type with the flag is kept",
     "remoteImages": true,
