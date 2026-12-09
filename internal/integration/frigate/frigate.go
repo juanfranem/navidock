@@ -1,7 +1,8 @@
 // Package frigate is the built-in "Frigate" integration: the latest
 // detections of a Frigate NVR (M6c, ADR 0045) with their thumbnails, and the
 // latest snapshot of a camera (M6d, ADR 0047), images served by the host's
-// card image route. Frigate's
+// card image route, and the frame rate of each camera and the inference speed
+// of each detector (M13d2). Frigate's
 // port 5000 needs no login; on port 8971 or behind a proxy an optional
 // bearer token is a connection secret the host injects (ADR 0033 Q4 = B).
 // The integration is private: guests never see its cards (Q7 = B).
@@ -52,7 +53,7 @@ func New() Frigate { return Frigate{} }
 func (Frigate) Manifest() integration.Manifest {
 	one, twenty := 1, maxLimit
 	return integration.Manifest{
-		ID: "frigate", Version: "1.1.0", Contract: integration.ContractVersion,
+		ID: "frigate", Version: "1.2.0", Contract: integration.ContractVersion,
 		Private: true,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
@@ -89,6 +90,13 @@ func (Frigate) Manifest() integration.Manifest {
 				{Key: "camera", Type: integration.FieldText, LabelKey: "camera", HelpKey: "cameraHelp",
 					Required: true, MaxLength: maxNameBytes},
 			},
+		}, {
+			// One GET /api/stats per refresh; frame rates move, but not by the second.
+			Type: statsType, LabelKey: "statsCard", View: "entities", Stat: true,
+			TTL: 30 * time.Second, W: 2, H: 3,
+			Fields: []integration.Field{
+				{Key: "connection", Type: integration.FieldConnection, LabelKey: "instance", Required: true},
+			},
 		}},
 		I18n: texts(),
 	}
@@ -107,6 +115,9 @@ func (Frigate) ValidateOptions(cardType string, raw json.RawMessage, path string
 	var o options
 	if json.Unmarshal(raw, &o) != nil {
 		return []integration.Problem{{Path: path, Code: "invalid_format"}}
+	}
+	if cardType == statsType {
+		return nil // only the connection
 	}
 	if cardType == cameraType {
 		// The camera is also the image target (ADR 0047), which must start
@@ -165,8 +176,11 @@ func (f Frigate) Fetch(ctx context.Context, card integration.Card, env integrati
 	if err != nil || berr != nil || len(f.ValidateOptions(card.Type, card.Options, "options")) > 0 {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.Join(err, berr)}
 	}
-	if card.Type == cameraType {
+	switch card.Type {
+	case cameraType:
 		return cameraValue(o.Camera)
+	case statsType:
+		return fetchStats(ctx, base, env)
 	}
 	limit := o.Limit
 	if limit < 1 || limit > maxLimit {
@@ -219,6 +233,15 @@ func (Frigate) TestConnection(ctx context.Context, conn integration.Connection, 
 
 // getEvents asks for u and decodes the event array.
 func getEvents(ctx context.Context, env integration.Env, u string) ([]event, error) {
+	body, err := getJSON(ctx, env, u)
+	if err != nil {
+		return nil, err
+	}
+	return parseEvents(body)
+}
+
+// getJSON GETs u and returns the body (at most maxBodyBytes) of a 2xx answer.
+func getJSON(ctx context.Context, env integration.Env, u string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
@@ -232,9 +255,5 @@ func getEvents(ctx context.Context, env integration.Env, u string) ([]event, err
 		_ = resp.Body.Close()
 		return nil, serr
 	}
-	body, err := integration.ReadBody(resp, maxBodyBytes)
-	if err != nil {
-		return nil, err
-	}
-	return parseEvents(body)
+	return integration.ReadBody(resp, maxBodyBytes)
 }
