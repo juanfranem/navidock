@@ -54,7 +54,7 @@ describe('shared entities cases', () => {
 describe('vocabularies', () => {
 	it('match the Go lists and every state word has a text in every language', () => {
 		expect(STATE_KEYS).toHaveLength(22);
-		expect(ICONS).toHaveLength(14);
+		expect(ICONS).toHaveLength(15);
 		for (const k of STATE_KEYS) {
 			expect(Object.hasOwn(en, `entities.state.${k}`)).toBe(true);
 			expect(Object.hasOwn(es, `entities.state.${k}`)).toBe(true);
