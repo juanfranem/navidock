@@ -23,8 +23,8 @@ import (
 // signs in with it, and wrong guesses spend the origin's budget.
 
 // subsonicPeek is how much of a response is read to see if it is a failure
-// envelope; the answers that carry an error are far smaller. A bigger body is
-// data, so the credentials were accepted.
+// envelope; the answers that carry an error are far smaller. A bigger body
+// that starts like a Subsonic answer is data, so the credentials were accepted.
 const subsonicPeek = 4096
 
 // subsonicAuth is what one fetch (or test) needs for a bound secret of kind
@@ -90,6 +90,11 @@ func (t subsonicTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 		// token never reaches its code through resp.Request.
 		resp.Request = r
 		status, err = subsonicOutcome(resp)
+		if err != nil {
+			// Never a response together with an error.
+			_ = resp.Body.Close()
+			resp = nil
+		}
 	}
 	t.a.gate.finish(probe, status, err)
 	return resp, err
@@ -109,7 +114,12 @@ func subsonicOutcome(resp *http.Response) (int, error) {
 		return 0, err
 	}
 	if len(head) > subsonicPeek {
-		return http.StatusOK, nil
+		// Data of a Subsonic answer proves the password; anything else (an HTML
+		// login page of a proxy) proves nothing.
+		if bytes.HasPrefix(bytes.TrimLeft(head, " \t\r\n"), []byte(`{"subsonic-response"`)) {
+			return http.StatusOK, nil
+		}
+		return http.StatusBadRequest, nil
 	}
 	var env struct {
 		R struct {
