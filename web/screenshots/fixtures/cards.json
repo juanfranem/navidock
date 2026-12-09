@@ -307,6 +307,109 @@
 			}
 		}
 	},
+	"tautulli.activity": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "Plex for Android (TV)",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+58m",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Sand Choir - Low Tide",
+							"subtitle": "Plexamp",
+							"state": "paused",
+							"progress": 71,
+							"image": "card-image:album-tides",
+							"shape": "square"
+						}
+					]
+				}
+			}
+		}
+	},
+	"tautulli.history": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"source": "97%",
+							"time": "@now-2h",
+							"url": "http://server.home.lan:8080/info?rating_key=1001"
+						},
+						{
+							"title": "Harbor Lights - The Fog Bell",
+							"source": "46%",
+							"time": "@now-1d",
+							"url": "http://server.home.lan:8080/info?rating_key=2005"
+						},
+						{
+							"title": "Sand Choir - Low Tide",
+							"source": "100%",
+							"time": "@now-2d",
+							"url": "http://server.home.lan:8080/info?rating_key=3003"
+						}
+					]
+				}
+			}
+		}
+	},
+	"tautulli.recently-added": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "2025",
+							"time": "@now-3h",
+							"url": "http://server.home.lan:8080/info?rating_key=1001",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Harbor Lights",
+							"subtitle": "The Fog Bell",
+							"time": "@now-1d",
+							"url": "http://server.home.lan:8080/info?rating_key=2005",
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Night Ferry",
+							"subtitle": "2019",
+							"time": "@now-1d",
+							"url": "http://server.home.lan:8080/info?rating_key=1002",
+							"image": "card-image:poster-ferry",
+							"shape": "poster"
+						},
+						{
+							"title": "Tide Tables",
+							"subtitle": "Sand Choir",
+							"time": "@now-2d",
+							"url": "http://server.home.lan:8080/info?rating_key=3002",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						}
+					]
+				}
+			}
+		}
+	},
 	"youtube.videos": {
 		"h": 4,
 		"options": { "channels": ["UCaaaaaaaaaaaaaaaaaaaaaa"] },
@@ -407,6 +510,135 @@
 						},
 						{ "id": "c4", "name": "wiki", "state": "paused" },
 						{ "id": "c5", "name": "backup", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
+	"proxmox.nodes": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3", "label": "pve.home.lan" },
+				"data": {
+					"summary": { "name": "pve.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "pve1",
+							"state": "ok",
+							"usage": { "used": 21474836480, "total": 34359738368 }
+						},
+						{
+							"name": "pve2",
+							"state": "ok",
+							"usage": { "used": 9663676416, "total": 17179869184 }
+						},
+						{ "name": "pve3", "state": "error" }
+					]
+				}
+			}
+		}
+	},
+	"proxmox.guests": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "3/5", "label": "pve.home.lan" },
+				"data": {
+					"summary": { "name": "pve.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "dns",
+							"state": "running",
+							"usage": { "used": 134217728, "total": 536870912 }
+						},
+						{
+							"name": "home-assistant",
+							"state": "running",
+							"usage": { "used": 2147483648, "total": 4294967296 }
+						},
+						{
+							"name": "nextcloud",
+							"state": "running",
+							"usage": { "used": 3221225472, "total": 8589934592 }
+						},
+						{ "name": "test-vm", "state": "paused" },
+						{ "name": "windows", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
+	"portainer.environments": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3", "label": "portainer.home.lan" },
+				"data": {
+					"summary": { "name": "portainer.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "nas",
+							"state": "ok",
+							"url": "https://portainer.home.lan:9443/#!/2/docker/dashboard"
+						},
+						{
+							"name": "garage-pi",
+							"state": "error",
+							"url": "https://portainer.home.lan:9443/#!/3/docker/dashboard"
+						},
+						{
+							"name": "primary",
+							"state": "ok",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/dashboard"
+						}
+					]
+				}
+			}
+		}
+	},
+	"portainer.containers": {
+		"h": 3,
+		"options": { "connection": "conn", "environment": 1 },
+		"result": {
+			"value": {
+				"stat": { "value": "4/6", "label": "portainer.home.lan" },
+				"data": {
+					"summary": { "name": "portainer.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "authelia",
+							"state": "running",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/1111111111111111"
+						},
+						{
+							"name": "bookstack",
+							"state": "warning",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/2222222222222222"
+						},
+						{
+							"name": "gitea",
+							"state": "running",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/3333333333333333"
+						},
+						{
+							"name": "homepage",
+							"state": "running",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/4444444444444444"
+						},
+						{
+							"name": "cadvisor",
+							"state": "paused",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/5555555555555555"
+						},
+						{
+							"name": "backup",
+							"state": "stopped",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/6666666666666666"
+						}
 					]
 				}
 			}
@@ -872,7 +1104,7 @@
 		}
 	},
 	"homeassistant.entities": {
-		"h": 3,
+		"h": 4,
 		"options": {
 			"connection": "conn",
 			"entities": [
@@ -880,7 +1112,9 @@
 				"sensor.living_room_humidity",
 				"light.porch",
 				"binary_sensor.front_door",
-				"lock.back_door"
+				"lock.back_door",
+				"climate.living_room",
+				"cover.living_blind"
 			]
 		},
 		"result": {
@@ -930,11 +1164,63 @@
 							"kind": "sensor",
 							"stateKey": "locked",
 							"icon": "lock"
+						},
+						{
+							"id": "climate.living_room",
+							"name": "Thermostat",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "21.5",
+							"unit": "°C",
+							"target": 22,
+							"activity": "heating",
+							"icon": "thermostat"
+						},
+						{
+							"id": "cover.living_blind",
+							"name": "Living room blind",
+							"status": "ok",
+							"kind": "sensor",
+							"stateKey": "open",
+							"position": 40,
+							"icon": "cover"
 						}
 					]
 				}
 			},
 			"actions": { "light.porch": ["toggle", "turn_on", "turn_off"] }
+		}
+	},
+	"homeassistant.history": {
+		"h": 2,
+		"options": {
+			"connection": "conn",
+			"entities": ["sensor.living_room_temperature"],
+			"hours": 24
+		},
+		"result": {
+			"value": {
+				"stat": { "value": "22", "unit": "°C", "label": "Living room temperature" },
+				"data": {
+					"series": [
+						{
+							"label": "Living room temperature",
+							"unit": "°C",
+							"points": [
+								{ "t": "2026-12-06T10:00:00Z", "v": 19.4 },
+								{ "t": "2026-12-06T13:00:00Z", "v": 20.1 },
+								{ "t": "2026-12-06T16:00:00Z", "v": 21.3 },
+								{ "t": "2026-12-06T19:00:00Z", "v": 20.8 },
+								{ "t": "2026-12-06T22:00:00Z", "v": 19.9 },
+								{ "t": "2026-12-07T01:00:00Z", "v": 18.7 },
+								{ "t": "2026-12-07T04:00:00Z", "v": 18.2 },
+								{ "t": "2026-12-07T07:00:00Z", "v": 19.6 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 22 }
+							]
+						}
+					]
+				}
+			}
 		}
 	},
 	"radarr.queue": {
@@ -1298,6 +1584,75 @@
 			}
 		}
 	},
+	"seerr.requests": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "4" },
+				"data": {
+					"items": [
+						{
+							"labelKey": "count.pending",
+							"value": 4,
+							"url": "http://server.home.lan:8080/requests?filter=pending"
+						},
+						{
+							"labelKey": "count.approved",
+							"value": 31,
+							"url": "http://server.home.lan:8080/requests?filter=approved"
+						},
+						{
+							"labelKey": "count.processing",
+							"value": 6,
+							"url": "http://server.home.lan:8080/requests?filter=processing"
+						},
+						{
+							"labelKey": "count.available",
+							"value": 13,
+							"url": "http://server.home.lan:8080/requests?filter=available"
+						},
+						{
+							"labelKey": "count.declined",
+							"value": 3,
+							"url": "http://server.home.lan:8080/requests"
+						}
+					]
+				}
+			}
+		}
+	},
+	"seerr.recent": {
+		"h": 3,
+		"options": { "connection": "conn", "filter": "all", "limit": 5, "showUsers": false },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Paper Cities",
+							"source": "2023 · 4K",
+							"time": "@now-2h",
+							"url": "http://server.home.lan:8080/tv/2002"
+						},
+						{
+							"title": "Salt and Static",
+							"source": "2017",
+							"time": "@now-1d",
+							"level": "warning",
+							"url": "http://server.home.lan:8080/movie/1003"
+						},
+						{
+							"title": "Harbor Lights",
+							"source": "2021",
+							"time": "@now-3d",
+							"url": "http://server.home.lan:8080/tv/2001"
+						}
+					]
+				}
+			}
+		}
+	},
 	"paperless.stats": {
 		"h": 3,
 		"options": { "connection": "conn" },
@@ -1390,6 +1745,53 @@
 		"options": { "connection": "conn", "camera": "front_yard" },
 		"result": { "value": { "data": { "target": "front_yard", "alt": "Front yard" } } }
 	},
+	"frigate.stats": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3" },
+				"data": {
+					"items": [
+						{
+							"id": "camera.back_garden",
+							"name": "back_garden",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "10",
+							"unit": "fps",
+							"icon": "camera"
+						},
+						{
+							"id": "camera.driveway",
+							"name": "driveway",
+							"status": "unavailable",
+							"kind": "sensor",
+							"icon": "camera"
+						},
+						{
+							"id": "camera.front_yard",
+							"name": "front_yard",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "5.02",
+							"unit": "fps",
+							"icon": "camera"
+						},
+						{
+							"id": "detector.coral",
+							"name": "coral",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "8.17",
+							"unit": "ms",
+							"icon": "generic"
+						}
+					]
+				}
+			}
+		}
+	},
 	"nextcloud.stats": {
 		"h": 2,
 		"options": { "connection": "conn" },
@@ -1476,6 +1878,37 @@
 								{ "t": "2026-12-07T08:00:00Z", "v": 411.0 },
 								{ "t": "2026-12-07T10:00:00Z", "v": 412.0 }
 							]
+						}
+					]
+				}
+			}
+		}
+	},
+	"qbittorrent.torrents": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "debian-12.5.0-amd64-netinst.iso",
+							"subtitle": "4.2 MiB/s",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "ubuntu-24.04-desktop-amd64.iso",
+							"subtitle": "0.8 MiB/s",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+1h"
+						},
+						{
+							"title": "fedora-40-workstation-x86.iso",
+							"state": "paused",
+							"progress": 30
 						}
 					]
 				}

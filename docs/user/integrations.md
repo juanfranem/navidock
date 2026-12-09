@@ -8,20 +8,25 @@ Integration cards show live data from your services; add them in edit mode with 
 | [AEMET forecast](integrations/aemet.md) | `aemet.forecast`, `aemet.hourly`, `aemet.warnings` | AEMET OpenData account | see it |
 | [Open-Meteo forecast](integrations/openmeteo.md) | `openmeteo.forecast` | none | see it |
 | [Home Assistant entities](integrations/homeassistant.md) | `homeassistant.entities` | Home Assistant | see states, no controls |
-| [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera` | Frigate | must sign in |
+| [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera`, `frigate.stats` | Frigate | must sign in |
 | [Jellyfin](integrations/jellyfin.md) | `jellyfin.latest`, `jellyfin.now-playing`, `jellyfin.libraries` | Jellyfin server | see them |
+| [qBittorrent](integrations/qbittorrent.md) | `qbittorrent.torrents` | qBittorrent server | must sign in |
 | [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health`, `sonarr.wanted`, `sonarr.disk` | Sonarr server | see them |
 | [Radarr](integrations/radarr.md) | `radarr.queue`, `radarr.calendar`, `radarr.health`, `radarr.wanted`, `radarr.disk` | Radarr server | see them |
 | [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health`, `lidarr.wanted`, `lidarr.disk` | Lidarr server | see them |
 | [Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md) | `arr.upcoming` | the Sonarr, Radarr and Lidarr ones you already have | see it |
 | [Prowlarr](integrations/prowlarr.md) | `prowlarr.health`, `prowlarr.indexers` | Prowlarr server | see them |
 | [Bazarr](integrations/bazarr.md) | `bazarr.health`, `bazarr.wanted` | Bazarr server | see them |
+| [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md) | `seerr.requests`, `seerr.recent` | Seerr server | must sign in |
 | [Immich](integrations/immich.md) | `immich.stats`, `immich.storage` | Immich server | see them |
 | [Paperless-ngx](integrations/paperless.md) | `paperless.stats`, `paperless.recent` | Paperless-ngx server | must sign in |
 | [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms` | Unraid server | see states, no buttons |
+| [Proxmox VE](integrations/proxmox.md) | `proxmox.nodes`, `proxmox.guests` | Proxmox VE server | see the guests, nodes need sign-in |
+| [Portainer](integrations/portainer.md) | `portainer.environments`, `portainer.containers` | Portainer server | see them |
 | [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
 | [Nextcloud](integrations/nextcloud.md) | `nextcloud.stats`, `nextcloud.system` | Nextcloud server | must sign in |
 | [Speedtest Tracker](integrations/speedtest.md) | `speedtest.latest`, `speedtest.history` | Speedtest Tracker server | see them |
+| [Tautulli](integrations/tautulli.md) | `tautulli.activity`, `tautulli.history`, `tautulli.recently-added` | Tautulli server | must sign in |
 
 ## Connections and secrets
 Most integrations talk to a service of yours. You describe that service once as a **connection** (**Edit** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.
@@ -33,6 +38,7 @@ A card's form then asks which connection to use, plus the card's own options:
 ![The form of a Jellyfin "now playing" card: the server, whether to show user names, style and size](../images/card-form.png)
 
 - **Keys are write-only.** A key (API key, token) is typed once and kept in `secrets.json` in the data directory (readable only by NaviDock), never in `config.json` and never in an export. The web UI never shows it again: a saved key shows as **Saved · Replace · Remove**.
+- **Passwords:** a few services (qBittorrent) have no key, so the connection asks for a user name and a password. NaviDock signs in with them itself, keeps the session only in memory (never on disk) and sends it only to the connection's own address. The password is write-only like a key.
 - **A key only goes to the address it was saved for.** NaviDock adds it to requests to that connection's address (scheme, host and port) and nowhere else, not even after a redirect to another address. If you change the connection's address, its cards show "Key missing" until you type the key again ("Saved for another address — enter it again").
 - **Test** (in the connection's form) makes one cheap request with the typed or saved key and says "Connection works" or what failed, e.g. "The service rejected the key (wrong or expired)".
 - **Plain http:** a connection address starting with `http://` while a key is set shows "The key will be sent unencrypted". Fine inside your home network; use `https://` for anything that crosses the internet.
@@ -58,11 +64,15 @@ The `homeassistant.entities` card, with a "Home Assistant" connection: see [Home
 
 ## Frigate
 
-The `frigate.events` and `frigate.camera` cards, with a "Frigate" connection: see [Frigate](integrations/frigate.md).
+The `frigate.events`, `frigate.camera` and `frigate.stats` cards, with a "Frigate" connection: see [Frigate](integrations/frigate.md).
 
 ## Jellyfin
 
 The `jellyfin.latest`, `jellyfin.now-playing` and `jellyfin.libraries` cards, with a "Jellyfin server" connection: see [Jellyfin](integrations/jellyfin.md).
+
+## qBittorrent
+
+The `qbittorrent.torrents` card, with a "qBittorrent server" connection that signs in with a user name and password: see [qBittorrent](integrations/qbittorrent.md).
 
 ## Sonarr
 
@@ -83,6 +93,10 @@ The `prowlarr.health` and `prowlarr.indexers` cards, with a "Prowlarr server" co
 
 The `bazarr.health` and `bazarr.wanted` cards, with a "Bazarr server" connection: see [Bazarr](integrations/bazarr.md).
 
+## Seerr (Jellyseerr, Overseerr)
+
+The `seerr.requests` and `seerr.recent` cards, with a "Seerr server" connection: see [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md).
+
 ## Immich
 
 The `immich.stats` and `immich.storage` cards, with an "Immich server" connection: see [Immich](integrations/immich.md).
@@ -95,6 +109,14 @@ The `paperless.stats` and `paperless.recent` cards, with a "Paperless-ngx server
 
 The `unraid.array`, `unraid.docker` and `unraid.vms` cards, with an "Unraid server" connection: see [Unraid](integrations/unraid.md).
 
+## Proxmox VE
+
+The `proxmox.nodes` and `proxmox.guests` cards, with a "Proxmox VE server" connection: see [Proxmox VE](integrations/proxmox.md).
+
+## Portainer
+
+The `portainer.environments` and `portainer.containers` cards, with a "Portainer server" connection: see [Portainer](integrations/portainer.md).
+
 ## YouTube
 
 The `youtube.videos` card, no connection, account or key: see [YouTube](integrations/youtube.md).
@@ -106,3 +128,7 @@ The `nextcloud.stats` and `nextcloud.system` cards, with a "Nextcloud server" co
 ## Speedtest Tracker
 
 The `speedtest.latest` and `speedtest.history` cards, with a "Speedtest Tracker server" connection: see [Speedtest Tracker](integrations/speedtest.md).
+
+## Tautulli
+
+The `tautulli.activity`, `tautulli.history` and `tautulli.recently-added` cards, with a "Tautulli server" connection: see [Tautulli](integrations/tautulli.md).

@@ -1,0 +1,22 @@
+{
+	"entity_id": "climate.living_room",
+	"state": "heat",
+	"attributes": {
+		"hvac_modes": ["off", "heat", "cool", "auto"],
+		"min_temp": 7,
+		"max_temp": 35,
+		"current_temperature": 21.5,
+		"temperature": 22,
+		"hvac_action": "heating",
+		"friendly_name": "Living room thermostat",
+		"supported_features": 1
+	},
+	"last_changed": "2026-12-07T06:30:00+00:00",
+	"last_reported": "2026-12-07T09:10:00+00:00",
+	"last_updated": "2026-12-07T09:10:00+00:00",
+	"context": {
+		"id": "01JEQ8Z4N6W2K7XQ5R3T9V1B0D",
+		"parent_id": null,
+		"user_id": null
+	}
+}

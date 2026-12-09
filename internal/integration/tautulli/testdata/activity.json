@@ -1,0 +1,68 @@
+{
+  "response": {
+    "result": "success",
+    "message": null,
+    "data": {
+      "stream_count": "3",
+      "sessions": [
+        {
+          "session_key": "11",
+          "media_type": "movie",
+          "full_title": "The Lantern Keeper",
+          "title": "The Lantern Keeper",
+          "parent_title": "",
+          "grandparent_title": "",
+          "state": "playing",
+          "progress_percent": "42",
+          "view_offset": "2520000",
+          "duration": "6000000",
+          "product": "Plex for Android (TV)",
+          "player": "Living room TV",
+          "friendly_name": "ana",
+          "user": "ana-login",
+          "rating_key": "1001",
+          "parent_rating_key": "",
+          "grandparent_rating_key": ""
+        },
+        {
+          "session_key": "12",
+          "media_type": "episode",
+          "full_title": "Harbor Lights - The Fog Bell",
+          "title": "The Fog Bell",
+          "parent_title": "Season 2",
+          "grandparent_title": "Harbor Lights",
+          "state": "paused",
+          "progress_percent": 63,
+          "view_offset": 1890000,
+          "duration": 3000000,
+          "product": "Plex Web",
+          "player": "Chrome",
+          "friendly_name": "ben",
+          "user": "ben-login",
+          "rating_key": "2005",
+          "parent_rating_key": "2002",
+          "grandparent_rating_key": "2001"
+        },
+        {
+          "session_key": "13",
+          "media_type": "track",
+          "full_title": "Sand Choir - Low Tide",
+          "title": "Low Tide",
+          "parent_title": "Quiet Tides",
+          "grandparent_title": "Sand Choir",
+          "state": "buffering",
+          "progress_percent": "10",
+          "view_offset": "24000",
+          "duration": "240000",
+          "product": "Plexamp",
+          "player": "Pixel 8",
+          "friendly_name": "cleo",
+          "user": "cleo-login",
+          "rating_key": "3003",
+          "parent_rating_key": "3002",
+          "grandparent_rating_key": "3001"
+        }
+      ]
+    }
+  }
+}

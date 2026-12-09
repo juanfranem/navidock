@@ -63,16 +63,16 @@ All four use `integration.StatusData` with a summary row (the connection's host 
 **Missing permission (Proxmox)**: `/nodes` answering an empty list, or nodes none of which has `maxmem`, is `missing_permission` with permission `Sys.Audit`. A `403` on `/cluster/resources` is `missing_permission` `VM.Audit`. An empty guest list is a valid empty card (the docs say a token without `VM.Audit` sees none).
 
 ## Acceptance criteria
-- [ ] AC1: `dockerapi.Rows` table tests: every `State`, `(unhealthy)`, names with and without `/`, a bad `Id` skipped, sorting, `show: running`, the 50-row cut with counts taken before it, invalid JSON → error.
-- [ ] AC2: `proxmox` manifest valid and in `builtin.All()`: connection with `url`, `InsecureTLS`, header secret `Authorization` with prefix `PVEAPIToken=`; every text in en and es. Through `integration.NewFetcher` the fake server sees `Authorization: PVEAPIToken=user@pve!nd=…` and a second server after a redirect sees none; without a secret no request.
-- [ ] AC3: `proxmox.nodes` maps nodes to rows, states, usage and stat; an empty list or stats-less nodes give `missing_permission` with `Sys.Audit`; passes `CheckValueWith`.
-- [ ] AC4: `proxmox.guests` requests `cluster/resources?type=vm`, skips templates, applies `kind`, `node` and `show`, maps states, usage and sorting, stat as specified; a `403` gives `missing_permission` `VM.Audit`; passes `CheckValueWith`.
-- [ ] AC5: Proxmox errors (Fetch and Test): `401` → `upstream_unauthorized`; `404`, `5xx` → `upstream_status`; body over 2 MiB, non-JSON or no `data` → `invalid_response`; every request is a `GET`.
-- [ ] AC6: `portainer` manifest valid and in `builtin.All()`: connection with `url`, `InsecureTLS`, header secret `X-API-Key`; texts in en and es; the key reaches only the bound origin; Test calls `GET /api/endpoints`.
-- [ ] AC7: `portainer.environments` maps environments to rows, states, links and stat; `portainer.containers` calls `/api/endpoints/<environment>/docker/containers/json?all=true` (`all=false` for `show: running`), uses `dockerapi.Rows`, builds row links from the connection URL, the environment number and the checked `Id`; both pass `CheckValueWith`.
-- [ ] AC8: Portainer errors: `401`/`403` → `upstream_unauthorized`; `404` (unknown environment) and `5xx` → `upstream_status`; body over 4 MiB, non-JSON or not an array → `invalid_response`; every request is a `GET` to one of the two paths.
-- [ ] AC9: Docs: `docs/user/integrations/proxmox.md` (token format, PVEAuditor, privilege-separated tokens, self-signed certificate) and `portainer.md` (access token, rights, environment number), overview rows, gallery entries with screenshots, nav; docs tests and the strict build pass.
-- [ ] AC10: Playwright against local fakes: add a Proxmox and a Portainer connection (Test works, secrets not in `/api/config`), add `proxmox.guests` and `portainer.containers`, see rows and states in en and es.
+- [x] AC1: `dockerapi.Rows` table tests: every `State`, `(unhealthy)`, names with and without `/`, a bad `Id` skipped, sorting, `show: running`, the 50-row cut with counts taken before it, invalid JSON → error.
+- [x] AC2: `proxmox` manifest valid and in `builtin.All()`: connection with `url`, `InsecureTLS`, header secret `Authorization` with prefix `PVEAPIToken=`; every text in en and es. Through `integration.NewFetcher` the fake server sees `Authorization: PVEAPIToken=user@pve!nd=…` and a second server after a redirect sees none; without a secret no request.
+- [x] AC3: `proxmox.nodes` maps nodes to rows, states, usage and stat; an empty list or stats-less nodes give `missing_permission` with `Sys.Audit`; passes `CheckValueWith`.
+- [x] AC4: `proxmox.guests` requests `cluster/resources?type=vm`, skips templates, applies `kind`, `node` and `show`, maps states, usage and sorting, stat as specified; a `403` gives `missing_permission` `VM.Audit`; passes `CheckValueWith`.
+- [x] AC5: Proxmox errors (Fetch and Test): `401` → `upstream_unauthorized`; `404`, `5xx` → `upstream_status`; body over 2 MiB, non-JSON or no `data` → `invalid_response`; every request is a `GET`.
+- [x] AC6: `portainer` manifest valid and in `builtin.All()`: connection with `url`, `InsecureTLS`, header secret `X-API-Key`; texts in en and es; the key reaches only the bound origin; Test calls `GET /api/endpoints`.
+- [x] AC7: `portainer.environments` maps environments to rows, states, links and stat; `portainer.containers` calls `/api/endpoints/<environment>/docker/containers/json?all=true` (`all=false` for `show: running`), uses `dockerapi.Rows`, builds row links from the connection URL, the environment number and the checked `Id`; both pass `CheckValueWith`.
+- [x] AC8: Portainer errors: `401`/`403` → `upstream_unauthorized`; `404` (unknown environment) and `5xx` → `upstream_status`; body over 4 MiB, non-JSON or not an array → `invalid_response`; every request is a `GET` to one of the two paths.
+- [x] AC9: Docs: `docs/user/integrations/proxmox.md` (token format, PVEAuditor, privilege-separated tokens, self-signed certificate) and `portainer.md` (access token, rights, environment number), overview rows, gallery entries with screenshots, nav; docs tests and the strict build pass.
+- [x] AC10: Playwright against local fakes: add a Proxmox and a Portainer connection (Test works, secrets not in `/api/config`), add `proxmox.guests` and `portainer.containers`, see rows and states in en and es.
 
 ## Design notes
 - Packages `internal/integration/proxmox`, `internal/integration/portainer`, `internal/integration/dockerapi`; URL connections like `immich`. Bodies capped as in the criteria.
@@ -83,7 +83,15 @@ All four use `integration.StatusData` with a summary row (the connection's host 
 - Static tokens in a header, injected by the host and bound to the connection's origin (ADR 0019, ADR 0023); `PVEAPIToken=` is a constant prefix. No new sign-in way: neither milestone relies on ADR 0061 Q9/Q10.
 - Read-only: only `GET` to the listed paths; the Portainer Docker proxy is called only at `…/docker/containers/json`. The docs recommend a read-only Proxmox role; Portainer CE has no read-only role, which the help text says.
 - Links are built from the connection URL plus validated integers and hex ids.
-- No open security decision. The PRs get the `security-reviewer` (new integrations holding infrastructure tokens).
+- Decided in review: `proxmox.nodes` is a private card type (`Private: true`, ADR 0065) because node names are LAN host names that ADR 0050 hides from guests; the other three cards stay public.
+- No other open security decision. The PRs get the `security-reviewer` (new integrations holding infrastructure tokens).
+
+## Implementation notes
+- Review follow-ups: `GET /api/endpoints?excludeSnapshots=true`; environment `Status` maps only 1 (up, `ok`) and 2 (down, `error`), anything else `unknown` (3 and 4 are not in the documented API).
+- `portainer.environments` lists only types 1, 2 and 4 (Kubernetes and Azure are out of scope); `Snapshots` is not read.
+- `dockerapi.Rows` counts `running`/`total` over valid containers before `show` and before the 50-row cut; a running but unhealthy container counts as running. Its rows carry the container `Id` in `ID`; Portainer turns it into the link and clears it (no action target).
+- A `403` on Proxmox `/nodes` or `/version` stays `upstream_unauthorized`; only `/cluster/resources` maps it to `missing_permission` `VM.Audit`.
+- Proxmox stat label and summary name are the connection's host name.
 
 ## Risks / open questions
 - Not confirmed: exactly which fields `/nodes` drops without `Sys.Audit` (the "no `maxmem` on any node" rule covers both a filtered and a stripped answer); Portainer's `/api/endpoints` pagination defaults on very large installs (the answer is capped at 4 MiB); Portainer environment type 4 (Edge) proxying in async mode, which may answer `5xx`.

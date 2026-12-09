@@ -1,6 +1,6 @@
 # Frigate
 
-The latest detections and camera snapshots of your Frigate NVR. Needs Frigate 0.14 or newer. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+The latest detections, camera snapshots and camera and detector stats of your Frigate NVR. Needs Frigate 0.14 or newer. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
@@ -15,6 +15,12 @@ The latest detections and camera snapshots of your Frigate NVR. Needs Frigate 0.
 ![The Frigate camera card: the latest picture of one camera, a front yard with a house](../../images/cards/frigate.camera.png)
 
 `frigate.camera`: The latest snapshot of one Frigate camera (its name as in Frigate's config, e.g. `front_door`). Click the snapshot for a **live view**: a dialog with the snapshot refreshed every 2 seconds while it is open and the page is visible, with Pause/Resume. However many people watch, NaviDock fetches at most one snapshot per camera every 2 seconds. Images are fetched by NaviDock and served from its own address, so your browser never needs to reach Frigate; only JPEG, PNG and WebP images up to 2 MiB are shown. ([in the gallery](../cards.md#frigatecamera))
+
+### Frigate stats
+
+![The Frigate stats card: each camera's frame rate in fps, one camera marked unavailable, and each detector's inference speed in ms](../../images/cards/frigate.stats.png)
+
+`frigate.stats`: How your Frigate is doing right now: one row per camera with its frame rate in frames per second (`fps`), then one row per detector with its inference speed in milliseconds (`ms`; lower is faster). A camera that delivers no frames (0 fps, or no figure) is marked unavailable, which usually means its stream is down. The compact style shows how many cameras are delivering frames out of all of them, such as `2/3`. At most 40 cameras and 10 detectors are listed, each sorted by name. Only signed-in users see it, like every Frigate card. A token of a Frigate user with a custom role only sees the cameras that role may view, because Frigate itself answers with those cameras only. ([in the gallery](../cards.md#frigatestats))
 
 ## Connect
 
@@ -42,11 +48,18 @@ For port 8971 or a proxy that checks a token, use the token of a Frigate user wi
 | `connection` | Your Frigate | required |
 | `camera` | The camera name as in Frigate's config, for example `front_door` | required |
 
+### `frigate.stats`
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your Frigate | required |
+
 ## Refresh
 
 | Card | Refreshed |
 |---|---|
 | `frigate.events` | every minute |
+| `frigate.stats` | every 30 seconds |
 | `frigate.camera` | every 10 minutes for the card's data; the snapshot itself is reloaded every 10 seconds while the page is open, and every 2 seconds in the live view |
 
 ## What guests see

@@ -112,11 +112,13 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 |---|---|---|---|---|
 | `labelKey` | text | yes | yes | Key of the secret's label in **Connections**. |
 | `helpKey` | text | yes | no | Key of a hint, e.g. where to create the key. |
-| `in` | text | yes | yes | `"header"` or `"query"`. |
+| `in` | text | yes | yes | `"header"` or `"query"`. The values `"basic"` and `"session"` (a password the host signs in with) are for built-in integrations only: a package that sets either is refused with `unsupported_feature`. |
 | `name` | text | yes | yes | The header name (an RFC 9110 token, not one of the [denied headers](#denied-headers) except `Authorization`) or the query parameter (`A-Z`, `a-z`, digits, `_`, `.`, `-`, up to 64). |
 | `prefix` | text | yes | no | Header only: text before the secret, e.g. `"Bearer "`. Up to 32 printable ASCII characters. |
 | `suffix` | text | yes | no | Header only: text after the secret. Up to 32 printable ASCII characters. |
 | `optional` | boolean | yes | no | Requests go out without a secret when none is saved, instead of failing with `missing_secret`. |
+| `userField` | text | built-ins only | — | Key of a text field holding the user name that goes with a password secret. |
+| `session` | object | built-ins only | — | How the host signs in with a password and keeps the session. Plugins use a key in a header or the query. |
 
 ## Fetch
 

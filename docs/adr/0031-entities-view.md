@@ -30,7 +30,7 @@ Rules (Go `CheckValue` and TS validator):
 - `status` ∈ `ok`, `unavailable`, `not_found`. When not `ok`, `state`, `stateKey`, `unit` and `on` are dropped.
 - `kind` ∈ `sensor`, `binary`, `toggle`. `on` (boolean) only for `binary`/`toggle`, dropped otherwise.
 - `state` ≤ 64 plain text; `unit` ≤ 16; `stateKey` from: `on`, `off`, `open`, `closed`, `opening`, `closing`, `detected`, `clear`, `wet`, `dry`, `connected`, `disconnected`, `low`, `normal`, `problem`, `ok`, `locked`, `unlocked`, `jammed`, `home`, `away`, `unknown` — anything else dropped (the UI then shows `state`). A row with neither `state` nor `stateKey` while `ok` shows "—".
-- `icon` from: `generic`, `temperature`, `humidity`, `power`, `battery`, `door`, `window`, `motion`, `light`, `switch`, `lock`, `person`, `fan`, `cover`; anything else becomes `generic`. 14 inline SVGs like the condition icons (ADR 0017).
+- `icon` from: `generic`, `temperature`, `humidity`, `power`, `battery`, `door`, `window`, `motion`, `light`, `switch`, `lock`, `person`, `fan`, `cover`, `camera` (added by ADR 0068); anything else becomes `generic`. 15 inline SVGs like the condition icons (ADR 0017).
 - `changedAt` RFC 3339, normalised to UTC; invalid dropped.
 
 Rendering: one row per item — icon, name, then the value right-aligned: the translated `stateKey` if any, else `state` (formatted with `Intl.NumberFormat` in the user's locale when it is a finite number, at most 2 decimals) followed by `unit`; `binary`/`toggle` rows also show an on/off pill (read-only until M6b); `unavailable` rows dimmed with the translated "Unavailable"; `not_found` rows show "Entity not found" with the id. In a list section (ADR 0010) the card shows its `stat` or, without one, the first row.

@@ -157,10 +157,15 @@
 		params?: Record<string, string | number>;
 	} | null>(null);
 
-	const TEST_KEYS: Record<string, MessageKey> = {
-		upstream_unauthorized: 'connections.test.unauthorized',
-		missing_secret: 'connections.test.noKey'
-	};
+	/** The secret is a password the host signs in with, not a key it sends. */
+	const password = $derived(spec.secret?.in === 'session' || spec.secret?.in === 'basic');
+	const TEST_KEYS = $derived<Record<string, MessageKey>>({
+		upstream_unauthorized: password
+			? 'connections.test.unauthorizedPassword'
+			: 'connections.test.unauthorized',
+		missing_secret: 'connections.test.noKey',
+		...(password ? { upstream_rate_limited: 'connections.test.rateLimitedPassword' as const } : {})
+	});
 
 	async function test() {
 		touched = true;
@@ -285,7 +290,9 @@
 			<p class="hint warning" role="note">{$t('connections.secret.other')}</p>
 		{/if}
 		{#if keySent && plainHttp(spec, options)}
-			<p class="hint warning" role="note">{$t('connections.plainHttp')}</p>
+			<p class="hint warning" role="note">
+				{$t(password ? 'connections.plainHttpPassword' : 'connections.plainHttp')}
+			</p>
 		{/if}
 	{/if}
 

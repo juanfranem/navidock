@@ -1,0 +1,14 @@
+[
+  {"Id": "1111111111111111111111111111111111111111111111111111111111111111", "Names": ["/authelia"], "Image": "authelia/authelia", "State": "running", "Status": "Up 3 days (healthy)"},
+  {"Id": "2222222222222222222222222222222222222222222222222222222222222222", "Names": ["/Bookstack"], "Image": "bookstack", "State": "running", "Status": "Up 2 hours (unhealthy)"},
+  {"Id": "333333333333333333333333333333333333333333333333333333333333aaaa", "Names": ["/cadvisor"], "Image": "cadvisor", "State": "paused", "Status": "Up 5 hours (Paused)"},
+  {"Id": "444444444444", "Names": ["/db-1"], "Image": "postgres", "State": "restarting", "Status": "Restarting (1) 5 seconds ago"},
+  {"Id": "555555555555555555555555", "Names": ["/gitea"], "Image": "gitea", "State": "exited", "Status": "Exited (0) 2 days ago"},
+  {"Id": "666666666666", "Names": ["/homepage"], "Image": "homepage", "State": "created", "Status": "Created"},
+  {"Id": "777777777777", "Names": ["nginx"], "Image": "nginx", "State": "running", "Status": "Up 1 minute"},
+  {"Id": "888888888888", "Names": ["/old-proxy"], "Image": "traefik", "State": "dead", "Status": "Dead"},
+  {"Id": "999999999999", "Names": ["/purger"], "Image": "alpine", "State": "removing", "Status": "Removal In Progress"},
+  {"Id": "aaaaaaaaaaaa", "Names": ["/mystery"], "Image": "x", "State": "teleporting", "Status": "Up"},
+  {"Id": "abcdef0123456789", "Names": [], "Image": "y", "State": "running", "Status": "Up 1 hour"},
+  {"Id": "not-a-hex-id", "Names": ["/bad"], "Image": "z", "State": "running", "Status": "Up"}
+]

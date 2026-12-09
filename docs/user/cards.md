@@ -6,9 +6,9 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
 ## Card styles
 
@@ -104,7 +104,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 | Option | Meaning | Default |
 |---|---|---|
-| `channels` | Channel IDs (start with `UC`), channel addresses or playlists, one per line, up to 50 | required |
+| `channels` | `@handles`, channel IDs (start with `UC`), channel addresses or playlists, one per line, up to 50 | required |
 | `limit` | How many videos to show | 15 |
 | `hideShorts` | Leave YouTube Shorts out | on |
 
@@ -201,6 +201,18 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Jellyfin server | required |
+
+## `qbittorrent.torrents`
+
+![The qBittorrent card: three torrents with a progress bar, their speed and when they finish](../images/cards/qbittorrent.torrents.png)
+
+**qBittorrent: torrents.** The unfinished downloads (downloading first, then error, queued, paused, done; the most complete first within each), with progress, state and the total download speed. Setup: [qBittorrent](integrations/qbittorrent.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The qBittorrent server | required |
+| `show` | Downloads in progress, or all torrents | downloading |
+| `limit` | How many items to show | 10 |
 
 ## `sonarr.queue`
 
@@ -424,6 +436,29 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | The Bazarr server | required |
 
+## `seerr.requests`
+
+![The Seerr requests card: the number of pending requests, with approved, processing, available and declined counts](../images/cards/seerr.requests.png)
+
+**Seerr: requests.** How many requests wait for approval in Seerr, Jellyseerr or Overseerr, and how many are approved, being processed, available or declined. At its default size, one row tall, it shows just the pending requests; make it taller to see every count. Only signed-in users see it. Setup: [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Seerr server | required |
+
+## `seerr.recent`
+
+![The Seerr recent requests card: the titles requested last, with year, 4K mark and when each was requested](../images/cards/seerr.recent.png)
+
+**Seerr: recent requests.** The titles requested last, newest first, each with its year, a 4K mark and when it was requested, linking to the title in Seerr. Only signed-in users see it. Setup: [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Seerr server | required |
+| `filter` | Which requests: waiting for approval, or all | waiting for approval |
+| `limit` | How many requests to show, 1 to 10 | 5 |
+| `showUsers` | Show the name of the user who asked, when you hover the title | off |
+
 ## `immich.stats`
 
 ![The Immich library card: three big numbers, photos, videos and the library size in GiB](../images/cards/immich.stats.png)
@@ -469,12 +504,24 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 
 ![The Home Assistant entities card: five rows, each with an icon, a name and its state, one with an on and off switch](../images/cards/homeassistant.entities.png)
 
-**Home Assistant entities.** The state of up to 20 things in your Home Assistant, such as sensors, lights and doors. Lights, switches and a few others can be switched from the card. Setup: [Home Assistant entities](integrations/homeassistant.md).
+**Home Assistant entities.** The state of up to 20 things in your Home Assistant, such as sensors, lights and doors. Lights, switches and a few others can be switched from the card; thermostats show their temperature, target and what they are doing, and covers how far open they are (read-only). Setup: [Home Assistant entities](integrations/homeassistant.md).
 
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | Your Home Assistant | required |
 | `entities` | Entity ids, one per line, for example `sensor.living_room_temperature`, up to 20 | required |
+
+## `homeassistant.history`
+
+![The Home Assistant history card: one small temperature line over the last day with its last value](../images/cards/homeassistant.history.png)
+
+**Home Assistant history.** A small line for each of up to four numeric sensors over the last hours, from Home Assistant's own history. Setup: [Home Assistant](integrations/homeassistant.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your Home Assistant | required |
+| `entities` | Entity ids of numeric sensors, one per line, for example `sensor.living_room_temperature`, from one to four | required |
+| `hours` | How many hours back the lines go, 1 to 48 | 24 |
 
 ## `homeassistant.camera`
 
@@ -510,6 +557,16 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | Your Frigate | required |
 | `camera` | The camera name as in Frigate's config, for example `front_door` | required |
+
+## `frigate.stats`
+
+![The Frigate stats card: each camera's frame rate in fps, one camera marked unavailable, and each detector's inference speed in ms](../images/cards/frigate.stats.png)
+
+**Frigate stats.** The frame rate of each camera and the inference speed of each detector, so you can see at a glance when a camera has stopped delivering frames. Only signed-in users see it. Setup: [Frigate](integrations/frigate.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your Frigate | required |
 
 ## `unraid.array`
 
@@ -571,6 +628,51 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | The Unraid server | required |
 
+## `proxmox.nodes`
+
+![The Proxmox nodes card: three nodes, two online with their memory in use and one offline](../images/cards/proxmox.nodes.png)
+
+**Proxmox: nodes.** Every node of your Proxmox VE server or cluster with its state and the memory it is using. Only signed-in users see this card (everyone while login is off). Setup: [Proxmox VE](integrations/proxmox.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Proxmox VE server | required |
+
+## `proxmox.guests`
+
+![The Proxmox guests card: virtual machines and containers, the running ones first with their memory in use](../images/cards/proxmox.guests.png)
+
+**Proxmox: virtual machines and containers.** Every virtual machine and LXC container (not templates) with its state and, while it runs, its memory in use. Setup: [Proxmox VE](integrations/proxmox.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Proxmox VE server | required |
+| `show` | `all` or only the `running` ones | all |
+| `kind` | `all`, only virtual machines (`qemu`) or only containers (`lxc`) | all |
+| `node` | Only the guests of the node with exactly this name | empty (every node) |
+
+## `portainer.environments`
+
+![The Portainer environments card: three Docker environments, two up and one down](../images/cards/portainer.environments.png)
+
+**Portainer: environments.** Every Docker environment of your Portainer server with its state and a link to it in Portainer. Setup: [Portainer](integrations/portainer.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Portainer server | required |
+
+## `portainer.containers`
+
+![The Portainer containers card: Docker containers of one environment, most running, one unhealthy, one paused and one stopped](../images/cards/portainer.containers.png)
+
+**Portainer: containers.** The Docker containers of one environment with their state, each linked to its page in Portainer. Setup: [Portainer](integrations/portainer.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Portainer server | required |
+| `environment` | The number of the environment, as in Portainer's address bar | required |
+| `show` | `all` containers or only the `running` ones | all |
+
 ## `nextcloud.stats`
 
 ![The Nextcloud usage card: four big numbers, active users, files, shares and apps with updates](../images/cards/nextcloud.stats.png)
@@ -610,3 +712,39 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Speedtest Tracker server | required |
+
+## `tautulli.activity`
+
+![The Tautulli activity card: two streams, each with its cover, title, the app, a progress bar and its state](../images/cards/tautulli.activity.png)
+
+**Tautulli: activity.** What Plex is playing right now, read through Tautulli: the cover, title, the app, a progress bar, playing or paused and when it ends. Only signed-in users see this card. Setup: [Tautulli](integrations/tautulli.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tautulli server | required |
+| `showUsers` | Show who is watching and on which player; turn it on only if everyone who sees the board may know | off |
+| `covers` | Show the poster or album cover beside each stream | on |
+
+## `tautulli.history`
+
+![The Tautulli history card: the last things watched, each with how much of it was watched and when](../images/cards/tautulli.history.png)
+
+**Tautulli: history.** What was watched last, newest first, with how much of each was watched and when, each linking to Tautulli. Only signed-in users see this card. Setup: [Tautulli](integrations/tautulli.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tautulli server | required |
+| `limit` | How many items to show, 1 to 25 | 10 |
+| `showUsers` | Show who watched each item; turn it on only if everyone who sees the board may know | off |
+
+## `tautulli.recently-added`
+
+![The Tautulli recently added card: a grid of movie and show posters and a square album cover, each with its title and when it was added](../images/cards/tautulli.recently-added.png)
+
+**Tautulli: recently added.** What was added to your Plex server as a grid of covers, each linking to Tautulli. Only signed-in users see this card. Setup: [Tautulli](integrations/tautulli.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tautulli server | required |
+| `kind` | What to show: everything, movies, TV shows or music | everything |
+| `limit` | How many items to show, 1 to 24 | 12 |
