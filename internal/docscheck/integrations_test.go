@@ -146,6 +146,14 @@ func integrationPageProblems(page string, m integration.Manifest) []string {
 			add("Refresh has no line with `%s` and %q (the card's TTL is %v)", c.Type, want, c.TTL)
 		}
 	}
+	// A private card type of a public integration (ADR 0065) says so.
+	if !m.Private {
+		for _, c := range m.Cards {
+			if c.Private && !strings.Contains(guests, "Sign in to see this card") {
+				add("What guests see lacks \"Sign in to see this card\": `%s` is a private card", c.Type)
+			}
+		}
+	}
 	if m.Private {
 		if !strings.Contains(guests, guestPhrasePrivate) {
 			add("What guests see lacks %q: the integration is private", guestPhrasePrivate)

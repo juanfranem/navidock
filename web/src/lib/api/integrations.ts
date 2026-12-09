@@ -65,6 +65,8 @@ export interface CardSpec {
 	view: View;
 	/** Whether the card may use the `stat` variant. */
 	stat: boolean;
+	/** Only signed-in users see cards of this type (ADR 0065). */
+	private?: boolean;
 	ttlSec: number;
 	w: number;
 	h: number;
@@ -186,6 +188,7 @@ function parseCard(v: unknown): CardSpec | null {
 		fields: fields as Field[],
 		view: v.view as View,
 		stat: v.stat === true,
+		...(v.private === true ? { private: true } : {}),
 		ttlSec: num(v.ttlSec, 600),
 		w: num(v.w, 1),
 		h: num(v.h, 1)
