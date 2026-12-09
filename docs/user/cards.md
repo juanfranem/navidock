@@ -6,7 +6,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
@@ -369,6 +369,29 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Bazarr server | required |
+
+## `seerr.requests`
+
+![The Seerr requests card: the number of pending requests, with approved, processing, available and declined counts](../images/cards/seerr.requests.png)
+
+**Seerr: requests.** How many requests wait for approval in Seerr, Jellyseerr or Overseerr, and how many are approved, being processed, available or declined. At its default size, one row tall, it shows just the pending requests; make it taller to see every count. Only signed-in users see it. Setup: [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Seerr server | required |
+
+## `seerr.recent`
+
+![The Seerr recent requests card: the titles requested last, with year, 4K mark and when each was requested](../images/cards/seerr.recent.png)
+
+**Seerr: recent requests.** The titles requested last, newest first, each with its year, a 4K mark and when it was requested, linking to the title in Seerr. Only signed-in users see it. Setup: [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Seerr server | required |
+| `filter` | Which requests: waiting for approval, or all | waiting for approval |
+| `limit` | How many requests to show, 1 to 10 | 5 |
+| `showUsers` | Show the name of the user who asked, when you hover the title | off |
 
 ## `immich.stats`
 

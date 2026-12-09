@@ -17,6 +17,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md) | `arr.upcoming` | the Sonarr, Radarr and Lidarr ones you already have | see it |
 | [Prowlarr](integrations/prowlarr.md) | `prowlarr.health`, `prowlarr.indexers` | Prowlarr server | see them |
 | [Bazarr](integrations/bazarr.md) | `bazarr.health`, `bazarr.wanted` | Bazarr server | see them |
+| [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md) | `seerr.requests`, `seerr.recent` | Seerr server | must sign in |
 | [Immich](integrations/immich.md) | `immich.stats`, `immich.storage` | Immich server | see them |
 | [Paperless-ngx](integrations/paperless.md) | `paperless.stats`, `paperless.recent` | Paperless-ngx server | must sign in |
 | [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms` | Unraid server | see states, no buttons |
@@ -88,6 +89,10 @@ The `prowlarr.health` and `prowlarr.indexers` cards, with a "Prowlarr server" co
 ## Bazarr
 
 The `bazarr.health` and `bazarr.wanted` cards, with a "Bazarr server" connection: see [Bazarr](integrations/bazarr.md).
+
+## Seerr (Jellyseerr, Overseerr)
+
+The `seerr.requests` and `seerr.recent` cards, with a "Seerr server" connection: see [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md).
 
 ## Immich
 
