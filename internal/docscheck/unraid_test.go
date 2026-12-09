@@ -151,6 +151,18 @@ func TestUnraidTemplate(t *testing.T) {
 			if !strings.HasPrefix(cfg.Target, "NAVIDOCK_") || !strings.Contains(string(cfgDoc), "`"+cfg.Target+"`") {
 				t.Errorf("variable %s is not a NAVIDOCK_* setting documented in configuration.md", cfg.Target)
 			}
+			// Proxy trust and secure cookies start off: a prefilled proxy range
+			// would let other containers forge the signed-in user.
+			switch cfg.Target {
+			case "NAVIDOCK_TRUSTED_PROXIES", "NAVIDOCK_AUTH_HEADER":
+				if cfg.Default != "" || strings.TrimSpace(cfg.Value) != "" {
+					t.Errorf("variable %s must start empty, got default %q value %q", cfg.Target, cfg.Default, cfg.Value)
+				}
+			case "NAVIDOCK_SECURE_COOKIES":
+				if cfg.Value != "false" {
+					t.Errorf("variable %s = %q, want false", cfg.Target, cfg.Value)
+				}
+			}
 		default:
 			t.Errorf("Config %q has unexpected Type %q", cfg.Name, cfg.Type)
 		}

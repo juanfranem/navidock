@@ -83,7 +83,7 @@ volumes:
 Run `docker compose up -d`; upgrade with `docker compose pull && docker compose up -d`. A named volume is owned by the container's user automatically; to use a host folder instead (`./navidock-data:/data`), create it first and either `chown -R 65532:65532 ./navidock-data` or add `user: "<uid>:<gid>"` of the folder's owner. Every setting is listed in [Configuration](configuration.md).
 
 ## Unraid
-Once NaviDock is listed in Community Applications, search for **NaviDock** in the **Apps** tab and choose **Install**. The template fills in everything below; set the host port and, under **Allowed host names**, the names you open NaviDock by. The advanced settings (secure cookies, trusted proxies, auth header) are for a reverse proxy: leave them empty otherwise. Removing the container keeps `/mnt/user/appdata/navidock`.
+Once NaviDock is listed in Community Applications, search for **NaviDock** in the **Apps** tab and choose **Install**. The template fills in everything below; set the host port and, under **Allowed host names**, the names you open NaviDock by. The advanced settings (secure cookies, trusted proxies, auth header) are for a reverse proxy: otherwise leave them empty (secure cookies `false`). Removing the container keeps `/mnt/user/appdata/navidock`.
 
 The template lives in this repository ([`templates/navidock.xml`](https://github.com/juanfranem/navidock/blob/main/templates/navidock.xml)). To add the container by hand instead, in the **Docker** tab choose **Add Container** and fill in:
 

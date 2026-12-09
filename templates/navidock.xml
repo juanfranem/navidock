@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Unraid Community Applications template (docs/user/install.md#unraid).
-     Checked by scripts/check-unraid-template.sh in CI. No <Shell>: the image is distroless. -->
+     Checked by internal/docscheck/unraid_test.go in CI. No <Shell>: the image is distroless. -->
 <Container version="2">
   <Name>NaviDock</Name>
   <Repository>ghcr.io/juanfranem/navidock:1</Repository>
