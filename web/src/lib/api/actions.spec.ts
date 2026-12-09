@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { postCardAction, switchAction } from './actions.js';
+import { needsConfirm, postCardAction, switchAction } from './actions.js';
 import { ACTION_NAMES, getValues, parseActions } from './integrations.js';
 
 const json = (body: unknown, status = 200) =>
@@ -142,5 +142,13 @@ describe('postCardAction', () => {
 		});
 		const offline = vi.fn().mockRejectedValue(new TypeError('offline'));
 		expect(await postCardAction('c', 't', 'run', offline)).toEqual({ ok: false, code: 'unknown' });
+	});
+});
+
+describe('needsConfirm', () => {
+	it('is true for stop and restart only, over the whole vocabulary', () => {
+		for (const a of ACTION_NAMES) {
+			expect(needsConfirm(a), a).toBe(a === 'stop' || a === 'restart');
+		}
 	});
 });

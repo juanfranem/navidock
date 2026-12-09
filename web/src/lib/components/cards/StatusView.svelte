@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { needsConfirm, type ConfirmRequest } from '#lib/api/actions.js';
 	import type { ActionName, CardActions } from '#lib/api/integrations.js';
 	import { safeHref } from '#lib/config/links.js';
 	import { locale, t } from '#lib/i18n/index.js';
@@ -11,6 +11,7 @@
 		type Status,
 		type StatusRow
 	} from '#lib/integrations/status.js';
+	import ActionConfirm from './ActionConfirm.svelte';
 
 	/**
 	 * The `status` view (ADR 0042): the summary row as a header, then one row
@@ -47,7 +48,6 @@
 		noteOf?: (action: ActionName) => string;
 		onAction?: (target: string, action: ActionName) => void;
 	} = $props();
-	const uid = $props.id();
 
 	const ORDER: ActionName[] = ['start', 'stop', 'restart'];
 	/** The actions a row offers, in a fixed order: only ids the server listed. */
@@ -57,29 +57,16 @@
 		return ORDER.filter((a) => acts.includes(a));
 	};
 
-	/** Stop and restart wait here for the user's confirmation. */
-	let pending = $state<{ target: string; action: 'stop' | 'restart'; name: string } | null>(null);
-	let dialog = $state<HTMLDialogElement>();
-	let cancel = $state<HTMLButtonElement>();
-	const note = $derived(pending ? (noteOf?.(pending.action) ?? '') : '');
+	/** Actions that need it wait in the shared dialog for the user's confirmation. */
+	let request = $state<ConfirmRequest | null>(null);
 
-	async function click(row: StatusRow, action: ActionName) {
+	function click(row: StatusRow, action: ActionName) {
 		if (disabled || !row.id) return;
-		if (action === 'stop' || action === 'restart') {
-			pending = { target: row.id, action, name: row.name };
-			// Let the dialog's content render before it opens and takes the focus.
-			await tick();
-			dialog?.showModal();
-			cancel?.focus();
+		if (needsConfirm(action)) {
+			request = { target: row.id, action, name: row.name };
 			return;
 		}
 		onAction?.(row.id, action);
-	}
-
-	function confirm() {
-		const p = pending;
-		dialog?.close();
-		if (p) onAction?.(p.target, p.action);
 	}
 </script>
 
@@ -164,30 +151,11 @@
 </div>
 
 {#if onAction}
-	<dialog
-		bind:this={dialog}
-		class="confirm"
-		aria-labelledby="{uid}-question"
-		aria-describedby={note ? `${uid}-note` : undefined}
-		onclose={() => (pending = null)}
-	>
-		{#if pending}
-			<p class="question" id="{uid}-question">
-				{$t(`actions.confirm.${pending.action}`, { name: pending.name })}
-			</p>
-			{#if note}
-				<p class="note" id="{uid}-note">{note}</p>
-			{/if}
-			<div class="buttons">
-				<button type="button" bind:this={cancel} onclick={() => dialog?.close()}>
-					{$t('actions.cancel')}
-				</button>
-				<button type="button" class="danger" onclick={confirm}>
-					{$t(`actions.${pending.action}`)}
-				</button>
-			</div>
-		{/if}
-	</dialog>
+	<ActionConfirm
+		bind:request
+		{noteOf}
+		onConfirm={(target: string, action: ActionName) => onAction?.(target, action)}
+	/>
 {/if}
 
 <style>
@@ -332,42 +300,6 @@
 		color: var(--danger);
 		font-size: 0.75rem;
 		overflow-wrap: anywhere;
-	}
-	.confirm {
-		max-width: min(24rem, calc(100vw - 2rem));
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
-		background: var(--bg);
-		color: inherit;
-	}
-	.question {
-		margin: 0 0 1rem;
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-	.note {
-		margin: -0.5rem 0 1rem;
-		color: var(--muted);
-		font-size: 0.875rem;
-	}
-	.buttons {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
-	}
-	.buttons button {
-		padding: 0.375rem 0.75rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		background: var(--card-bg);
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
-	.buttons .danger {
-		border-color: var(--danger);
-		background: var(--danger);
-		color: #fff;
 	}
 	/* Without a bar the temperature sits at the end of the line. */
 	.temp {
