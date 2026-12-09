@@ -31,8 +31,8 @@ Source: the official Emby REST API docs (dev.emby.media, swagger of Emby Server 
 - [x] AC4: `emby.now-playing` maps movie, episode and track sessions to items with progress, state (`active`/`paused`) and eta, skips sessions that play nothing; user and device names are not in the value unless `showUsers`; stat is the number of streams; passes `CheckValue`.
 - [x] AC5: `emby.libraries` returns one count per library from `TotalRecordCount` with at most 2 requests at once, leaves failed libraries out and fails when all fail; passes `CheckValue`.
 - [x] AC6: Errors: `401`/`403`, `404`, `5xx` map through `StatusError`; a body that is not JSON, lacks `Items` or is over 1 MiB is `invalid_response`; unusable options or address give `not_configured`.
-- [ ] AC7: Docs: `docs/user/integrations/emby.md` with the standard header, catalog tile, gallery entries with screenshots, nav and README row; docs tests and the strict docs build pass.
-- [ ] AC8: Playwright against a local fake Emby: add the connection, the three cards, see the list, a progress bar and the counts; the key is not in `/api/config`.
+- [x] AC7: Docs: `docs/user/integrations/emby.md` with the standard header, catalog tile, gallery entries with screenshots, nav and README row; docs tests and the strict docs build pass.
+- [x] AC8: Playwright against a local fake Emby: add the connection, the three cards, see the list, a progress bar and the counts; the key is not in `/api/config`.
 
 ## Design notes
 - Separate package `internal/integration/emby`: Jellyfin's code is tied to its id format (hex), web client links and image routes, so no clean shared helper exists; copying the small parts keeps both packages independent.

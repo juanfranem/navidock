@@ -110,7 +110,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | done |
 | M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | done ([spec](specs/m18c-merged-calendar.md)) |
 | M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a1 | todo |
-| M19a1 | New integrations: Emby | M14d | doing ([spec](specs/m19a1-emby.md)) |
+| M19a1 | New integrations: Emby | M14d | done ([spec](specs/m19a1-emby.md)) |
 | M19a2 | New integrations: Navidrome | M14d | todo |
 | M19a3 | New integrations: Audiobookshelf | M14d | todo |
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | todo |
