@@ -362,4 +362,25 @@ describe('connection secrets (shared with Go: testdata/secret-cases.json)', () =
 		);
 		expect(bad?.[0].connection).toBeUndefined();
 	});
+
+	it('keeps an address secret, which has neither a name nor a url field (ADR 0063)', async () => {
+		const m = {
+			...conn({ labelKey: 'k', helpKey: 'h', in: 'address', name: '' }),
+			connection: {
+				labelKey: 'c',
+				fields: [],
+				insecureTls: false,
+				testable: true,
+				secret: { labelKey: 'k', helpKey: 'h', in: 'address', name: '' }
+			}
+		};
+		const got = await getCatalog(json({ contract: 1, integrations: [m] }));
+		expect(got?.[0].connection?.secret).toEqual({
+			labelKey: 'k',
+			helpKey: 'h',
+			in: 'address',
+			name: ''
+		});
+		expect(got?.[0].connection?.urlField).toBeUndefined();
+	});
 });

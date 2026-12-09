@@ -31,6 +31,7 @@ import {
 	readProgress,
 	cardImageTarget,
 	relativeTime,
+	styledTime,
 	stateKey,
 	weekday
 } from './views.js';
@@ -457,6 +458,26 @@ describe('relativeTime', () => {
 		['nope', 'en', '']
 	])('%s in %s', (iso, loc, want) => {
 		expect(relativeTime(iso, now, loc)).toBe(want);
+	});
+});
+
+describe('styledTime', () => {
+	const now = Date.parse('2026-01-14T12:00:00Z'); // Wednesday
+	const norm = (s: string) => s.replace(/\s/g, ' '); // \s covers the no-break spaces
+	it.each([
+		['dayTime', '2026-01-14T18:30:00Z', 'en', 'Europe/Madrid', 'Today, 7:30 PM'],
+		['dayTime', '2026-01-14T18:30:00Z', 'es', 'Europe/Madrid', 'Hoy, 19:30'],
+		['dayTime', '2026-01-14T23:30:00Z', 'en', 'Europe/Madrid', 'Tomorrow, 12:30 AM'],
+		['dayTime', '2026-01-17T18:30:00Z', 'en', 'Europe/Madrid', 'Sat, Jan 17, 7:30 PM'],
+		['dayTime', '2026-01-17T18:30:00Z', 'en', 'America/New_York', 'Sat, Jan 17, 1:30 PM'],
+		['day', '2026-01-15T00:00:00Z', 'en', 'Europe/Madrid', 'Tomorrow'],
+		['day', '2026-01-14T00:00:00Z', 'en', 'America/New_York', 'Today'],
+		['day', '2026-01-15T00:00:00Z', 'es', 'America/New_York', 'Mañana'],
+		['day', '2026-01-17T00:00:00Z', 'en', 'America/New_York', 'Sat, Jan 17'],
+		['day', '2026-01-17T00:00:00Z', 'en', 'Asia/Tokyo', 'Sat, Jan 17'],
+		['day', 'nope', 'en', 'Asia/Tokyo', '']
+	] as const)('%s %s in %s (%s)', (style, iso, loc, zone, want) => {
+		expect(norm(styledTime(iso, style, now, loc, zone))).toBe(want);
 	});
 });
 

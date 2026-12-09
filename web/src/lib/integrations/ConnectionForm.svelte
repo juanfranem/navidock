@@ -10,6 +10,8 @@
 	import SchemaForm from './SchemaForm.svelte';
 	import SecretField from './SecretField.svelte';
 	import {
+		addressIsPlainHttp,
+		addressProblem,
 		bindingOf,
 		keyState,
 		plainHttp,
@@ -111,8 +113,19 @@
 	const key = $derived(keyState(spec, live, savedConn, pending, status));
 	/** A key that will be used: saved for this address, or waiting for Save. */
 	const saved = $derived(key === 'pending' || key === 'saved');
-	const typing = $derived(!!spec.secret && secret !== '');
+	/** The secret is a whole address (ADR 0063): the connection has no url of its own. */
+	const address = $derived(spec.secret?.in === 'address');
+	/** What is typed; a pasted address loses its surrounding spaces and line break. */
+	const typed = $derived(address ? secret.trim() : secret);
+	const typing = $derived(!!spec.secret && typed !== '');
 	const keySent = $derived(!!spec.secret && mode !== 'remove' && (saved || typing));
+	/** Whether what would be sent goes over plain http. */
+	const plain = $derived.by(() => {
+		if (!address) return plainHttp(spec, options);
+		if (typing) return addressIsPlainHttp(typed);
+		if (key === 'pending') return pending?.kind === 'set' && addressIsPlainHttp(pending.value);
+		return key === 'saved' && status?.set === true && status.plainHttp === true;
+	});
 
 	function draft(): Connection {
 		return {
@@ -128,7 +141,7 @@
 		if (!spec.secret) return pending ? null : undefined;
 		// A key for another address no longer applies: drop one waiting for
 		// Save, remove the saved one.
-		if (key === 'other' && mode === 'keep' && secret === '') {
+		if (key === 'other' && mode === 'keep' && typed === '') {
 			// Drop a key waiting for Save; remove the saved one unless it is still valid here.
 			const serverKeyFits =
 				status?.set === true && status.matches && !!savedConn && sameBinding(spec, live, savedConn);
@@ -137,14 +150,14 @@
 				: { kind: 'remove' };
 		}
 		if (mode === 'remove') return { kind: 'remove' };
-		if (secret !== '') return { kind: 'set', value: secret, bound: bindingOf(spec, live) };
+		if (typed !== '') return { kind: 'set', value: typed, bound: bindingOf(spec, live) };
 		if (pending?.kind === 'remove') return null; // "Undo" a removal
 		return undefined;
 	}
 
 	function apply(): boolean {
 		touched = true;
-		if (problems.length > 0 || secretTooLong) return false;
+		if (problems.length > 0 || secretCode) return false;
 		onapply(draft(), secretChange());
 		return true;
 	}
@@ -159,38 +172,41 @@
 
 	/** The secret is a password the host signs in with, not a key it sends. */
 	const password = $derived(spec.secret?.in === 'session' || spec.secret?.in === 'basic');
+	const noKeyKey = $derived<MessageKey>(
+		address ? 'connections.test.noAddress' : 'connections.test.noKey'
+	);
 	const TEST_KEYS = $derived<Record<string, MessageKey>>({
 		upstream_unauthorized: password
 			? 'connections.test.unauthorizedPassword'
 			: 'connections.test.unauthorized',
-		missing_secret: 'connections.test.noKey',
+		missing_secret: noKeyKey,
 		...(password ? { upstream_rate_limited: 'connections.test.rateLimitedPassword' as const } : {})
 	});
 
 	async function test() {
 		touched = true;
-		if (problems.length > 0 || secretTooLong) return;
+		if (problems.length > 0 || secretCode) return;
 		// After "Remove" (or with no key for this address) there is nothing to test with.
 		// An optional key: test without one.
 		if (
 			spec.secret &&
 			!spec.secret.optional &&
-			secret === '' &&
+			typed === '' &&
 			(mode === 'remove' || key === 'other' || key === 'none')
 		) {
-			result = { ok: false, key: 'connections.test.noKey' };
+			result = { ok: false, key: noKeyKey };
 			return;
 		}
 		testing = true;
 		result = null;
 		// The typed key, else the one waiting for Save, else the saved one (server side).
-		const typed =
-			secret !== ''
-				? secret
+		const toSend =
+			typed !== ''
+				? typed
 				: pending?.kind === 'set' && key === 'pending' && mode === 'keep'
 					? pending.value
 					: undefined;
-		const r = await testConnection(draft(), spec.secret ? typed : undefined);
+		const r = await testConnection(draft(), spec.secret ? toSend : undefined);
 		testing = false;
 		if (r.ok) {
 			const v = r.value;
@@ -228,7 +244,11 @@
 
 	// The server's limit (internal/server/connections.go).
 	const secretTooLong = $derived(new TextEncoder().encode(secret).length > 4096);
-	const secretError = $derived(touched && secretTooLong ? $t(problemKey('too_long')) : undefined);
+	/** The problem code of what is typed: an address has the server's rules, a key a length. */
+	const secretCode = $derived(
+		address ? (typed === '' ? '' : addressProblem(typed)) : secretTooLong ? 'too_long' : ''
+	);
+	const secretError = $derived(touched && secretCode ? $t(problemKey(secretCode)) : undefined);
 </script>
 
 <FormDialog
@@ -282,16 +302,25 @@
 			help={spec.secret.helpKey ? text(spec.secret.helpKey) : undefined}
 			{saved}
 			pending={key === 'pending'}
+			{address}
 			bind:mode
 			bind:value={secret}
 			error={secretError}
 		/>
 		{#if key === 'other' && mode === 'keep'}
-			<p class="hint warning" role="note">{$t('connections.secret.other')}</p>
-		{/if}
-		{#if keySent && plainHttp(spec, options)}
 			<p class="hint warning" role="note">
-				{$t(password ? 'connections.plainHttpPassword' : 'connections.plainHttp')}
+				{$t(address ? 'connections.secret.otherAddress' : 'connections.secret.other')}
+			</p>
+		{/if}
+		{#if keySent && plain}
+			<p class="hint warning" role="note">
+				{$t(
+					address
+						? 'connections.plainHttpAddress'
+						: password
+							? 'connections.plainHttpPassword'
+							: 'connections.plainHttp'
+				)}
 			</p>
 		{/if}
 	{/if}

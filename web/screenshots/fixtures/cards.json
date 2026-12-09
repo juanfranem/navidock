@@ -1853,6 +1853,45 @@
 			}
 		}
 	},
+	"calendar.events": {
+		"h": 4,
+		"options": { "calendar": "conn", "days": 7, "limit": 8, "timeZone": "Europe/Madrid" },
+		"result": {
+			"value": {
+				"stat": { "value": "1" },
+				"data": {
+					"items": [
+						{
+							"title": "Dentist",
+							"source": "Calle Mayor 4",
+							"time": "@now+3h",
+							"timeStyle": "dayTime"
+						},
+						{ "title": "Ana's birthday", "time": "2026-12-08T00:00:00Z", "timeStyle": "day" },
+						{
+							"title": "Team stand-up",
+							"source": "Video call",
+							"time": "@now+27h",
+							"timeStyle": "dayTime"
+						},
+						{
+							"title": "Parents' meeting",
+							"source": "School",
+							"time": "@now+51h",
+							"timeStyle": "dayTime"
+						},
+						{ "title": "School trip", "time": "2026-12-11T00:00:00Z", "timeStyle": "day" },
+						{
+							"title": "Dinner with Marta",
+							"source": "La Taberna",
+							"time": "@now+99h",
+							"timeStyle": "dayTime"
+						}
+					]
+				}
+			}
+		}
+	},
 	"frigate.events": {
 		"h": 4,
 		"options": { "connection": "conn" },

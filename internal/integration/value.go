@@ -141,6 +141,12 @@ func decodeData(raw json.RawMessage, v any) error {
 // (ADR 0024), translated and drawn by the UI; anything else is dropped.
 var Levels = []string{"info", "warning", "error"}
 
+// TimeStyles is the vocabulary of the optional `timeStyle` of `list` items:
+// "dayTime" writes the weekday, day, month and hour in the viewer's zone, "day"
+// the weekday, day and month of the UTC date of `time` (an all-day event is the
+// same day for every viewer). Anything else is dropped.
+var TimeStyles = []string{"day", "dayTime"}
+
 type listItem struct {
 	Title string `json:"title"`
 	// TitleKey is a key of the card's manifest texts that names the item in
@@ -149,8 +155,11 @@ type listItem struct {
 	URL      string `json:"url,omitempty"`
 	Source   string `json:"source,omitempty"`
 	Time     string `json:"time,omitempty"`
-	Summary  string `json:"summary,omitempty"`
-	Level    string `json:"level,omitempty"`
+	// TimeStyle says how the UI writes Time: one of TimeStyles, else the
+	// relative time.
+	TimeStyle string `json:"timeStyle,omitempty"`
+	Summary   string `json:"summary,omitempty"`
+	Level     string `json:"level,omitempty"`
 	// Image is a YouTube thumbnail (M7e, Q1 = B; see ThumbnailPattern), a
 	// card image reference (ADR 0047; see CardImagePattern) or, for card types
 	// with CardSpec.RemoteImages only, an https image (ADR 0067; see
@@ -206,6 +215,9 @@ func checkList(raw json.RawMessage, texts map[string]string, remoteImages bool) 
 			it.URL = ""
 		}
 		it.Time = cleanTime(it.Time)
+		if !slices.Contains(TimeStyles, it.TimeStyle) {
+			it.TimeStyle = ""
+		}
 		if !slices.Contains(Levels, it.Level) {
 			it.Level = ""
 		}

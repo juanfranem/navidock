@@ -70,7 +70,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M11c | Widgets: web search card 🔒 | M11a | done |
 | M11d | Widgets: Open-Meteo forecast (no key) | M4f | done |
 | M11e1 | Widgets: secret addresses (host mechanism for the calendar) 🔒 | M4e | done |
-| M11e2 | Widgets: calendar from an iCal URL, single events 🔒 | M11e1 | todo |
+| M11e2 | Widgets: calendar from an iCal URL, single events 🔒 | M11e1 | done |
 | M11e3 | Widgets: calendar, repeating events & time zones | M11e2 | todo |
 | M11e4 | Widgets: calendar, up to 5 calendars 🔒 | M11e2, M12c | todo |
 | M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | done |

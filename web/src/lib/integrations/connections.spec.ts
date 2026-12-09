@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { CardSpec, ConnectionSpec, Field } from '#lib/api/integrations.js';
 import type { ConfigDocument, Connection } from '#lib/config/types.js';
 import {
+	addressIsPlainHttp,
+	addressProblem,
 	connectionOrigin,
 	connectionProblems,
 	keyState,
@@ -55,6 +57,38 @@ describe('connection address', () => {
 		expect(sameBinding(spec, { ...saved, integration: 'other' }, saved)).toBe(false);
 		expect(sameBinding(spec, { ...saved, insecureTls: true }, saved)).toBe(false);
 		expect(sameBinding(spec, saved, { ...saved, insecureTls: true })).toBe(true);
+	});
+});
+
+describe('addressProblem (ADR 0063, the same cases as the server)', () => {
+	const long = 'https://h.example/' + 'a'.repeat(2048);
+	it.each([
+		['https://calendar.example.test/ical/me/private-abc/basic.ics', ''],
+		['http://192.168.1.5:5232/user/cal.ics', ''],
+		['webcal://h.example/p', ''],
+		['WEBCALS://h.example/p', ''],
+		['https://h.example/p?token=1#fragment', ''],
+		['https://[::1]:8443/x', ''],
+		['', 'required'],
+		[long, 'too_long'],
+		['ftp://h.example/p', 'invalid_url'],
+		['h.example/p', 'invalid_url'],
+		['https://', 'invalid_url'],
+		['https:///path', 'invalid_url'],
+		['https://user:pass@h.example/p', 'invalid_url'],
+		['https://h%65.example/p', 'invalid_url'],
+		['https://café.example/p', 'invalid_url'],
+		['https://h.example/a b', 'invalid_format'],
+		['https://h.example/a\tb', 'invalid_format'],
+		['https://h.example/a\u0001b', 'invalid_format']
+	])('%j → %j', (v, want) => {
+		expect(addressProblem(v)).toBe(want);
+	});
+	it('reads webcal as https and only http as plain', () => {
+		expect(addressIsPlainHttp('http://h.example/p')).toBe(true);
+		expect(addressIsPlainHttp(' HTTP://h.example/p ')).toBe(true);
+		expect(addressIsPlainHttp('https://h.example/p')).toBe(false);
+		expect(addressIsPlainHttp('webcal://h.example/p')).toBe(false);
 	});
 });
 

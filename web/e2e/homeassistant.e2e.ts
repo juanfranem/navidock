@@ -332,7 +332,7 @@ test('a Home Assistant connection and an entities card against a local Home Assi
 	await form.getByLabel('Service').selectOption({ label: 'Home Assistant' });
 	await expect(form).toContainText('Use a dedicated Home Assistant user');
 	await form.getByLabel('Name', { exact: true }).fill('House');
-	await form.getByLabel('Address').fill(`${base}/`);
+	await form.getByLabel('Address', { exact: true }).fill(`${base}/`);
 	await form.getByLabel('Long-lived access token').fill(TOKEN);
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');

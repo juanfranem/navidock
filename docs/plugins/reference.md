@@ -164,6 +164,7 @@ Each view's `data` mapping has these keys. Array keys take an array mapping (`ea
 | `items[].url` | text (address) | no | Opens when the row is clicked. |
 | `items[].source` | text | no | Small text before the time, up to 100 characters. |
 | `items[].time` | text (RFC 3339 time) | no | Shown as "5 min ago"; use `"type": "time"` to convert. |
+| `items[].timeStyle` | text | no | `dayTime` writes `time` as weekday, day, month and hour in the viewer's zone; `day` writes the weekday, day and month of its UTC date (for all-day things). Anything else is dropped and the relative time is shown. |
 | `items[].summary` | text | no | Second line, up to 500 characters. |
 | `items[].level` | text | no | `info`, `warning` or `error`: a coloured mark. Anything else is dropped. |
 

@@ -7,6 +7,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
+	"github.com/juanfranem/navidock/internal/integration/calendar"
 	"github.com/juanfranem/navidock/internal/integration/docker"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/glances"
@@ -53,5 +54,6 @@ func All() []integration.Integration {
 		docker.New(),
 		adguard.New(),
 		uptimekuma.New(), glances.New(),
+		calendar.New(),
 	}
 }

@@ -285,5 +285,10 @@
     "remoteImages": true,
     "data": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"}, {"title": "B", "image": "card-image:cam"}]},
     "want": {"items": [{"title": "A", "image": "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"}, {"title": "B", "image": "card-image:cam"}]}
+  },
+  {
+    "name": "timeStyle: day and dayTime are kept, anything else is dropped",
+    "data": {"items": [{"title": "A", "time": "2026-03-01T10:00:00Z", "timeStyle": "dayTime"}, {"title": "B", "time": "2026-03-01T00:00:00Z", "timeStyle": "day"}, {"title": "C", "time": "2026-03-01T10:00:00Z", "timeStyle": "relative"}, {"title": "D", "time": "2026-03-01T10:00:00Z", "timeStyle": "DAY"}]},
+    "want": {"items": [{"title": "A", "time": "2026-03-01T10:00:00Z", "timeStyle": "dayTime"}, {"title": "B", "time": "2026-03-01T00:00:00Z", "timeStyle": "day"}, {"title": "C", "time": "2026-03-01T10:00:00Z"}, {"title": "D", "time": "2026-03-01T10:00:00Z"}]}
   }
 ]

@@ -30,6 +30,44 @@ export function plainHttp(spec: ConnectionSpec, options: Record<string, unknown>
 	return connectionOrigin(spec, options).startsWith('http:');
 }
 
+/** The server's limit of an address secret (internal/server/connections.go). */
+const MAX_ADDRESS = 2048;
+
+/**
+ * The problem code of a typed address secret (ADR 0063 Decision 2), '' when it
+ * is fine; the same rules as the server: an https, http, webcal or webcals
+ * address with a plain ASCII host and no user name or password, up to 2048
+ * bytes, with no space or control character. The surrounding whitespace of a
+ * paste is the caller's to trim.
+ */
+export function addressProblem(v: string): string {
+	if (v === '') return 'required';
+	if (new TextEncoder().encode(v).length > MAX_ADDRESS) return 'too_long';
+	// eslint-disable-next-line no-control-regex -- the point is to refuse them
+	if (/[\s\u0000-\u001f\u007f-\u009f]/u.test(v)) return 'invalid_format';
+	const m = /^([A-Za-z][A-Za-z0-9+.-]*):\/\/([^/?#]*)/.exec(v);
+	if (!m || !['http', 'https', 'webcal', 'webcals'].includes(m[1].toLowerCase()))
+		return 'invalid_url';
+	const authority = m[2];
+	// The host: no user name or password, plain ASCII, no % escapes, not empty.
+	if (authority.includes('@') || /[^\x21-\x7e]|%/.test(authority)) return 'invalid_url';
+	const host = authority.startsWith('[')
+		? authority.slice(0, authority.indexOf(']') + 1)
+		: authority.replace(/:\d*$/, '');
+	if (host === '' || host === '[]') return 'invalid_url';
+	try {
+		new URL(v.replace(/^webcals?/i, 'https'));
+	} catch {
+		return 'invalid_url';
+	}
+	return '';
+}
+
+/** Whether a typed address would be fetched over plain http (webcal means https). */
+export function addressIsPlainHttp(v: string): boolean {
+	return /^http:\/\//i.test(v.trim());
+}
+
 /** Whether a secret saved for `saved` still applies to `draft` (same rule as the server). */
 export function sameBinding(spec: ConnectionSpec, draft: Connection, saved: Connection): boolean {
 	return (
