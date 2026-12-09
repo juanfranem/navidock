@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Manifest } from '#lib/api/integrations.js';
 import {
+	blockingActions,
 	formatGaugeValue,
 	gaugeLabel,
 	gaugeText,
@@ -123,5 +124,22 @@ describe('uptime', () => {
 		expect(uptime('2026-11-27T08:00:00Z', at('2026-12-09T09:00:00Z'), 'es')).toBe('12 días');
 		expect(uptime('2026-12-09T08:00:00Z', at('2026-12-09T09:00:00Z'), 'en')).toBe('1 hour');
 		expect(uptime('2026-12-09T08:59:00Z', at('2026-12-09T09:00:00Z'), 'es')).toBe('1 minuto');
+	});
+});
+
+describe('blockingActions', () => {
+	it('lists the blocking actions the server offered, in a fixed order', () => {
+		expect(
+			blockingActions({
+				blocking: ['resumeBlocking', 'pause30m', 'pause5m', 'pauseIndef', 'pause', 'toggle']
+			})
+		).toEqual(['pause5m', 'pause30m', 'pauseIndef', 'resumeBlocking']);
+		expect(blockingActions({ blocking: ['pause5m'] })).toEqual(['pause5m']);
+	});
+
+	it('is empty without actions or without the blocking target', () => {
+		expect(blockingActions(undefined)).toEqual([]);
+		expect(blockingActions({})).toEqual([]);
+		expect(blockingActions({ queue: ['pause5m'] })).toEqual([]);
 	});
 });

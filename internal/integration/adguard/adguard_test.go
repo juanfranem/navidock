@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -43,12 +44,30 @@ type fake struct {
 	body     map[string]string // "status" and "stats": a fixture file or raw JSON
 	status   int               // every answer, when set
 	raw      string            // overrides the body of every answer, when set
+	posts    []post            // writes to /control/protection
 }
+
+// post is one write the fake received.
+type post struct{ path, body, contentType, auth string }
 
 func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.reqs = append(f.reqs, rec{r.Method, r.URL.Path, r.Header.Get("Authorization"), r.Header.Get("Accept")})
+	if r.Method == http.MethodPost && r.URL.Path == f.prefix+"/control/protection" {
+		raw, _ := io.ReadAll(r.Body)
+		if f.needAuth && r.Header.Get("Authorization") != wantBasic {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+		f.posts = append(f.posts, post{path: r.URL.Path, body: string(raw), contentType: r.Header.Get("Content-Type"), auth: r.Header.Get("Authorization")})
+		if f.status != 0 {
+			http.Error(w, "x", f.status)
+			return
+		}
+		_, _ = w.Write([]byte("OK"))
+		return
+	}
 	name := strings.TrimPrefix(r.URL.Path, f.prefix+"/control/")
 	body, ok := f.body[name]
 	if !strings.HasPrefix(r.URL.Path, f.prefix+"/control/") || !ok || r.Method != http.MethodGet {

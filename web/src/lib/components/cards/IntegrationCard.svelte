@@ -401,6 +401,11 @@
 							{title}
 							upSince={gauge.upSince}
 							{now}
+							{actions}
+							{busy}
+							{rowError}
+							disabled={busy !== null || coolingDown}
+							onAction={act}
 						/>
 					{:else if chart}
 						<ChartView series={chart.series} labelOf={seriesName} {title} {now} />

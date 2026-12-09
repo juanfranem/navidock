@@ -34,7 +34,9 @@ NaviDock sends the user name and password as HTTP Basic, only to the connection'
 
 ## Key permissions
 
-NaviDock only reads, and only with GET requests: AdGuard Home's status and statistics. It never turns protection on or off, and it never reads clients, domains or the query log. Use a normal user of the web interface.
+NaviDock reads AdGuard Home's status and statistics, and only changes protection if you turn on actions. It never reads clients, domains or the query log. Use a normal user of the web interface.
+
+**Pause protection.** With login on, a signed-in user, and **Allow actions** ticked on the connection (**Edit** → **Connections**; off by default), the `adguard.blocked` card gets **Pause 5 min**, **Pause 30 min**, **Pause until resumed** and **Resume blocking**. They need no confirmation and do nothing else: no change of filters, rules or settings. NaviDock sends one `POST /control/protection` with the duration. While protection is paused, ads, trackers and anything on your filter lists resolve for every device that uses this AdGuard Home, until the time ends or someone resumes it. The summary and activity cards and the merged [DNS](dns.md) card never show the buttons. With the checkbox off, or for a guest, nothing is sent to AdGuard Home. See [Actions](../integrations.md#actions).
 
 ## Options
 

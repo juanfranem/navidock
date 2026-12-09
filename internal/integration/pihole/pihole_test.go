@@ -29,7 +29,11 @@ type fake struct {
 	files   map[string]string // API path (after /api/) to the fixture or raw JSON
 	status  map[string]int    // API path to a status to answer instead
 	wrongPW bool
+	posts   []post // every POST except the login
 }
+
+// post is one write the fake received.
+type post struct{ path, body, contentType string }
 
 // fixture is read under another name inside tests that decode series.
 func fixture(t *testing.T, name string) string { return read(t, name) }
@@ -70,6 +74,10 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 		_, _ = io.WriteString(w, `{"error":{"key":"unauthorized","message":"Unauthorized","hint":null}}`)
 		return
+	}
+	if r.Method == http.MethodPost {
+		raw, _ := io.ReadAll(r.Body)
+		f.posts = append(f.posts, post{path: r.URL.Path, body: string(raw), contentType: r.Header.Get("Content-Type")})
 	}
 	name := strings.TrimPrefix(r.URL.Path, "/api/")
 	if st := f.status[name]; st != 0 {

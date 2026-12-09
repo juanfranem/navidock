@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/nowplaying"
 )
 
 const (
@@ -264,17 +265,7 @@ func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integratio
 // nowPlaying is the server's sessions that play something (ADR 0025
 // Decision 2): GET /Sessions with the key alone, no user needed.
 func nowPlaying(ctx context.Context, env integration.Env, base *url.URL, showUsers, covers bool) (integration.Value, error) {
-	u := base.JoinPath("Sessions")
-	u.RawQuery = url.Values{"activeWithinSeconds": {"960"}}.Encode()
-	body, err := get(ctx, env, u.String())
-	if err != nil {
-		return integration.Value{}, err
-	}
-	now := time.Now
-	if env.Now != nil {
-		now = env.Now
-	}
-	d, err := parseSessions(body, base, showUsers, covers, now())
+	d, err := readSessions(ctx, env, base, showUsers, covers)
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -284,6 +275,41 @@ func nowPlaying(ctx context.Context, env integration.Env, base *url.URL, showUse
 	}
 	// The stat label stays empty: the UI shows the card's name (ADR 0024).
 	return integration.Value{Data: data, Stat: &integration.Stat{Value: strconv.Itoa(len(d.Items))}}, nil
+}
+
+// readSessions asks for the sessions and maps them to progress items.
+func readSessions(ctx context.Context, env integration.Env, base *url.URL, showUsers, covers bool) (progressData, error) {
+	u := base.JoinPath("Sessions")
+	u.RawQuery = url.Values{"activeWithinSeconds": {"960"}}.Encode()
+	body, err := get(ctx, env, u.String())
+	if err != nil {
+		return progressData{}, err
+	}
+	now := time.Now
+	if env.Now != nil {
+		now = env.Now
+	}
+	return parseSessions(body, base, showUsers, covers, now())
+}
+
+// Read returns what the server is playing, without covers, for the merged
+// now-playing card (M18d). It sends the request of the jellyfin.now-playing
+// card on env.HTTP.
+func Read(ctx context.Context, conn *integration.Connection, env integration.Env, showUsers bool) ([]nowplaying.Session, error) {
+	base, err := baseURL(conn)
+	if err != nil {
+		return nil, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	d, err := readSessions(ctx, env, base, showUsers, false)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]nowplaying.Session, len(d.Items))
+	for i, it := range d.Items {
+		out[i] = nowplaying.Session{Title: it.Title, Subtitle: it.Subtitle, Summary: it.Summary,
+			URL: it.URL, Progress: it.Progress, State: it.State, ETA: it.ETA}
+	}
+	return out, nil
 }
 
 // TestConnection implements integration.ConnectionTester: GET /System/Info,
