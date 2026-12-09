@@ -220,7 +220,7 @@ func TestStats(t *testing.T) {
 	tests := []struct{ name, path, fixture, want string }{
 		{"inbox tag", "", "statistics.json", `{"items":[` +
 			`{"labelKey":"stats.documents","value":1284,"url":"%s/documents"},` +
-			`{"labelKey":"stats.inbox","value":7,"url":"%s/documents?tags__id__all=3"},` +
+			`{"labelKey":"stats.inbox","value":7,"url":"%s/documents?tags__id__in=3"},` +
 			`{"labelKey":"stats.correspondents","value":31},{"labelKey":"stats.tags","value":42},{"labelKey":"stats.types","value":9}]}`},
 		{"no inbox tag, sub-path", "/paperless/", "statistics-no-inbox.json", `{"items":[` +
 			`{"labelKey":"stats.documents","value":10,"url":"%s/documents"},` +
@@ -433,5 +433,27 @@ func TestRedirectToAnotherHostCarriesNoKey(t *testing.T) {
 	defer mu.Unlock()
 	if len(foreign) != 1 || foreign[0] != "" {
 		t.Errorf("other host saw %q, want one request without Authorization", foreign)
+	}
+}
+
+// The inbox count covers every inbox tag, so the link lists them all; the
+// single inbox_tag of older versions is the fallback.
+func TestStatsInboxLinkCoversEveryInboxTag(t *testing.T) {
+	base, _ := url.Parse("http://paperless.lan")
+	tests := []struct{ name, body, want string }{
+		{"two tags", `{"documents_total":9,"documents_inbox":7,"inbox_tag":3,"inbox_tags":[3,8]}`, "http://paperless.lan/documents?tags__id__in=3,8"},
+		{"old version", `{"documents_total":9,"documents_inbox":7,"inbox_tag":3}`, "http://paperless.lan/documents?tags__id__in=3"},
+		{"bad ids", `{"documents_total":9,"documents_inbox":0,"inbox_tags":[0,-1]}`, "http://paperless.lan/documents"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := parseStats([]byte(tt.body), base)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Items[1].URL != tt.want {
+				t.Errorf("inbox link = %q, want %q", got.Items[1].URL, tt.want)
+			}
+		})
 	}
 }

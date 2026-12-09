@@ -166,7 +166,7 @@ test('Immich and Paperless-ngx connections and cards', async ({ page, request })
 	await expect(docs.getByRole('definition')).toHaveText(['1,284', '7', '31', '42', '9']);
 	await expect(docs.getByRole('link', { name: 'Inbox' })).toHaveAttribute(
 		'href',
-		`${paperless}/documents?tags__id__all=3`
+		`${paperless}/documents?tags__id__in=3`
 	);
 
 	const recent = page.locator('[data-view="list"]');

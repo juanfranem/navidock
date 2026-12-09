@@ -200,12 +200,13 @@ func (Paperless) TestConnection(ctx context.Context, conn integration.Connection
 // parseStats reads the answer of GET /api/statistics/.
 func parseStats(body []byte, base *url.URL) (integration.CountsData, error) {
 	var r struct {
-		Total          *int64 `json:"documents_total"`
-		Inbox          int64  `json:"documents_inbox"`
-		InboxTag       *int64 `json:"inbox_tag"`
-		Tags           int64  `json:"tag_count"`
-		Correspondents int64  `json:"correspondent_count"`
-		Types          int64  `json:"document_type_count"`
+		Total          *int64  `json:"documents_total"`
+		Inbox          int64   `json:"documents_inbox"`
+		InboxTag       *int64  `json:"inbox_tag"`
+		InboxTags      []int64 `json:"inbox_tags"`
+		Tags           int64   `json:"tag_count"`
+		Correspondents int64   `json:"correspondent_count"`
+		Types          int64   `json:"document_type_count"`
 	}
 	if err := json.Unmarshal(body, &r); err != nil {
 		return integration.CountsData{}, invalid(err)
@@ -215,8 +216,18 @@ func parseStats(body []byte, base *url.URL) (integration.CountsData, error) {
 	}
 	docs := base.String() + "/documents"
 	inbox := docs
-	if r.InboxTag != nil && *r.InboxTag > 0 {
-		inbox += "?tags__id__all=" + strconv.FormatInt(*r.InboxTag, 10)
+	// documents_inbox counts every inbox tag, so the link lists them all.
+	var ids []string
+	for _, id := range r.InboxTags {
+		if id > 0 && len(ids) < 20 {
+			ids = append(ids, strconv.FormatInt(id, 10))
+		}
+	}
+	if len(ids) == 0 && r.InboxTag != nil && *r.InboxTag > 0 {
+		ids = []string{strconv.FormatInt(*r.InboxTag, 10)}
+	}
+	if len(ids) > 0 {
+		inbox += "?tags__id__in=" + strings.Join(ids, ",")
 	}
 	return integration.CountsData{Items: []integration.CountItem{
 		{LabelKey: "stats.documents", Value: *r.Total, URL: docs},
