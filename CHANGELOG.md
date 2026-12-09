@@ -2,6 +2,51 @@
 
 All notable changes to NaviDock are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and NaviDock follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described in [ADR 0051](docs/adr/0051-versioning.md). Sections are written at release time by `make release-prepare` from the Conventional Commits on `main` and may be edited in the release PR.
 
+## [1.2.0] - 2026-12-09
+
+### Highlights
+
+A large batch of new cards and integrations: clock, notes, bookmarks, web search, Open-Meteo and AEMET forecasts, and a calendar from up to five iCal addresses (with repeating events). New services: Pi-hole, AdGuard Home, qBittorrent, Transmission, SABnzbd, Plex, Tautulli, Seerr, Proxmox, Portainer, Docker (through a socket proxy), Uptime Kuma, Glances, Unraid, Immich, Paperless-ngx, Nextcloud and Speedtest Tracker; Home Assistant gains cameras, history, thermostats and covers. Cards can show posters, sparkline charts and gauges, with chart history kept by the server, and one "upcoming" card covers all the \*arr apps. The config format moves to version 13; older configs are migrated automatically, and a config saved by this release is not read by 1.1.x.
+
+### Features
+
+- M11e4 calendar card with up to 5 calendars ([#154](https://github.com/juanfranem/navidock/pull/154))
+- M11e3 calendar recurring events & Windows time zones ([#153](https://github.com/juanfranem/navidock/pull/153))
+- M11e2 calendar card from an iCal address ([#152](https://github.com/juanfranem/navidock/pull/152))
+- M14e2 Uptime Kuma and Glances integrations ([#151](https://github.com/juanfranem/navidock/pull/151))
+- M14b2 AdGuard Home integration ([#150](https://github.com/juanfranem/navidock/pull/150))
+- M14f Docker containers through a socket proxy ([#147](https://github.com/juanfranem/navidock/pull/147))
+- M14b1 Pi-hole integration with JSON sign-in and logout ([#146](https://github.com/juanfranem/navidock/pull/146))
+- M12b *arr posters, wanted counts and disk space ([#143](https://github.com/juanfranem/navidock/pull/143))
+- M13b2 Unraid UPS and notifications cards ([#145](https://github.com/juanfranem/navidock/pull/145))
+- M14a2 HTTP Basic sign-in, Transmission and SABnzbd ([#141](https://github.com/juanfranem/navidock/pull/141))
+- M11e1 secret addresses ([#140](https://github.com/juanfranem/navidock/pull/140))
+- M14d Plex integration ([#142](https://github.com/juanfranem/navidock/pull/142))
+- M14e1 Proxmox and Portainer integrations ([#138](https://github.com/juanfranem/navidock/pull/138))
+- M13a2 Home Assistant history, thermostats and cover position ([#139](https://github.com/juanfranem/navidock/pull/139))
+- M14c2 Tautulli integration ([#137](https://github.com/juanfranem/navidock/pull/137))
+- M13d2 YouTube handles and Frigate stats card ([#135](https://github.com/juanfranem/navidock/pull/135))
+- M14c1 Seerr integration ([#134](https://github.com/juanfranem/navidock/pull/134))
+- M14a1 host sign-in with a session and qBittorrent ([#128](https://github.com/juanfranem/navidock/pull/128))
+- M13b1 Unraid system, load and shares cards ([#133](https://github.com/juanfranem/navidock/pull/133))
+- M12a posters view and Jellyfin covers ([#131](https://github.com/juanfranem/navidock/pull/131))
+- M13d1 news thumbnails ([#130](https://github.com/juanfranem/navidock/pull/130))
+- M13a1 Home Assistant camera card ([#132](https://github.com/juanfranem/navidock/pull/132))
+- M11c web search card ([#127](https://github.com/juanfranem/navidock/pull/127))
+- M12c upcoming card across the *arr apps ([#125](https://github.com/juanfranem/navidock/pull/125))
+- M14g2 Nextcloud and Speedtest Tracker integrations ([#124](https://github.com/juanfranem/navidock/pull/124))
+- M14g1 Immich and Paperless-ngx integrations ([#123](https://github.com/juanfranem/navidock/pull/123))
+- M13c AEMET municipality search, hourly forecast and warnings ([#121](https://github.com/juanfranem/navidock/pull/121))
+- M11b bookmarks group card ([#120](https://github.com/juanfranem/navidock/pull/120))
+- M12e chart history kept by the host ([#118](https://github.com/juanfranem/navidock/pull/118))
+- M11a clock/date and note cards ([#115](https://github.com/juanfranem/navidock/pull/115))
+- M12d chart (sparkline) and gauge views ([#116](https://github.com/juanfranem/navidock/pull/116))
+- M11d Open-Meteo forecast card (no key) ([#114](https://github.com/juanfranem/navidock/pull/114))
+
+### Bug fixes
+
+- **integration:** data race between a stored session and the waiters of its login ([#136](https://github.com/juanfranem/navidock/pull/136))
+
 ## [1.1.1] - 2026-12-08
 
 ### Highlights
