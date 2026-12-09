@@ -338,6 +338,7 @@
 	"counts.region": "{title}: todos los números",
 	"gauge.region": "{title}: todos los medidores",
 	"gauge.valueText": "{text}, {level}",
+	"gauge.upFor": "Encendido desde hace {duration}",
 	"chart.region": "{title}: todas las gráficas",
 	"chart.summary": "Último {last}, mínimo {low}, máximo {high}, desde {since}",
 	"chart.noData": "Aún no hay lecturas",

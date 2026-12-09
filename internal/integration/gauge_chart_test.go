@@ -185,3 +185,30 @@ func TestCheckValueChart(t *testing.T) {
 		t.Fatalf("%+v; want only the last number", p)
 	}
 }
+
+// upSince is dropped when it is more than 5 minutes ahead of the clock
+// (ADR 0068); the shared cases only use times far from now.
+func TestGaugeUpSinceClock(t *testing.T) {
+	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
+	old := gaugeNow
+	gaugeNow = func() time.Time { return now }
+	t.Cleanup(func() { gaugeNow = old })
+	for _, tt := range []struct{ up, want string }{
+		{"2026-12-09T12:05:00Z", "2026-12-09T12:05:00Z"},
+		{"2026-12-09T12:05:01Z", ""},
+		{"2026-12-09T14:05:00+02:00", "2026-12-09T12:05:00Z"},
+		{"2026-12-09T11:59:59Z", "2026-12-09T11:59:59Z"},
+	} {
+		got, err := CheckValueWith("gauge", false, Value{Data: json.RawMessage(`{"items":[],"upSince":"` + tt.up + `"}`)}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := `{"items":[]}`
+		if tt.want != "" {
+			want = `{"items":[],"upSince":"` + tt.want + `"}`
+		}
+		if string(got.Data) != want {
+			t.Errorf("%s: %s, want %s", tt.up, got.Data, want)
+		}
+	}
+}

@@ -338,6 +338,7 @@
 	"counts.region": "{title}: all numbers",
 	"gauge.region": "{title}: all meters",
 	"gauge.valueText": "{text}, {level}",
+	"gauge.upFor": "Up for {duration}",
 	"chart.region": "{title}: all charts",
 	"chart.summary": "Latest {last}, lowest {low}, highest {high}, since {since}",
 	"chart.noData": "No readings yet",

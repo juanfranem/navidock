@@ -359,7 +359,13 @@
 					{:else if counts}
 						<CountsView items={counts.items} labelOf={countName} {title} />
 					{:else if gauge}
-						<GaugeView items={gauge.items} labelOf={gaugeName} {title} />
+						<GaugeView
+							items={gauge.items}
+							labelOf={gaugeName}
+							{title}
+							upSince={gauge.upSince}
+							{now}
+						/>
 					{:else if chart}
 						<ChartView series={chart.series} labelOf={seriesName} {title} {now} />
 					{/if}

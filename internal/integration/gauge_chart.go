@@ -33,6 +33,29 @@ type GaugeItem struct {
 // GaugeData is the data of the `gauge` view.
 type GaugeData struct {
 	Items []GaugeItem `json:"items"`
+	// UpSince is when the machine booted: an RFC 3339 time in UTC whole
+	// seconds, shown as "Up for 12 days" (ADR 0068).
+	UpSince string `json:"upSince,omitempty"`
+}
+
+// gaugeNow is the clock the gauge's upSince is checked against.
+var gaugeNow = time.Now
+
+// maxClockSkew is how far ahead of the clock an upSince may be.
+const maxClockSkew = 5 * time.Minute
+
+// upSince reads the boot time of a gauge: RFC 3339, in UTC whole seconds,
+// not later than 5 minutes from now; "" when it is not one.
+func upSince(raw json.RawMessage) string {
+	var s string
+	if len(raw) == 0 || json.Unmarshal(raw, &s) != nil {
+		return ""
+	}
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil || t.After(gaugeNow().Add(maxClockSkew)) {
+		return ""
+	}
+	return t.UTC().Truncate(time.Second).Format(time.RFC3339)
 }
 
 // ChartPoint is one sample of a series: T an RFC 3339 time in UTC whole
@@ -83,6 +106,7 @@ func checkGauge(raw json.RawMessage, texts map[string]string) (json.RawMessage, 
 			Unit     string          `json:"unit"`
 			Level    string          `json:"level"`
 		} `json:"items"`
+		UpSince json.RawMessage `json:"upSince"`
 	}
 	if err := decodeData(raw, &in); err != nil {
 		return nil, err
@@ -90,7 +114,7 @@ func checkGauge(raw json.RawMessage, texts map[string]string) (json.RawMessage, 
 	if in.Items == nil {
 		return nil, invalidValue("gauge: no items")
 	}
-	out := GaugeData{Items: make([]GaugeItem, 0, min(len(*in.Items), maxGaugeItems))}
+	out := GaugeData{Items: make([]GaugeItem, 0, min(len(*in.Items), maxGaugeItems)), UpSince: upSince(in.UpSince)}
 	for i, it := range *in.Items {
 		if len(out.Items) == maxGaugeItems {
 			break
