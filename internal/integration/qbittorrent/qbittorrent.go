@@ -5,7 +5,7 @@
 // qBittorrent signs in with a user name and a password. Both are the
 // connection's: the user name is an ordinary field, the password the secret
 // the host signs in with (ADR 0062), keeping the session in memory. This
-// package never sees the password or the session; it only sends GET requests.
+// package never sees the password or the session; it sends GET requests and, for actions, form POSTs.
 // A sign-in error comes back from the host as an *integration.Error and is
 // handed on unchanged.
 package qbittorrent
