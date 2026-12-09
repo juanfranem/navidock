@@ -188,6 +188,8 @@ func (f *Fetcher) clientFor(conn *Connection, sec *boundSecret, wait time.Durati
 	switch {
 	case sec != nil && sec.signin != nil:
 		base = signInTransport{base: userAgent{base: base, ua: f.userAgent}, s: sec.signin}
+	case sec != nil && sec.subsonic != nil:
+		base = subsonicTransport{base: userAgent{base: base, ua: f.userAgent}, a: sec.subsonic}
 	case sec != nil && sec.basic != nil:
 		base = basicTransport{base: userAgent{base: base, ua: f.userAgent}, b: sec.basic}
 	case sec != nil:
@@ -711,6 +713,8 @@ type boundSecret struct {
 	signin *signIn
 	// basic is set for a secret of kind "basic": the host adds the header.
 	basic *basicAuth
+	// subsonic is set for a secret of kind "subsonic": the host adds u, s and t.
+	subsonic *subsonicAuth
 }
 
 // carriedBy reports whether a marshalled value echoes the secret or a session
@@ -758,7 +762,7 @@ func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) 
 	}
 	s, ok := f.secrets.Secret(conn.ID)
 	bound := ok && s.BoundToSpec(integrationID, rule.source, *conn, rule.spec)
-	if ok && !bound && (rule.spec.In == SecretInSession || rule.spec.In == SecretInBasic || rule.spec.In == SecretInAddress) {
+	if ok && !bound && (rule.spec.In == SecretInSession || rule.spec.In == SecretInBasic || rule.spec.In == SecretInSubsonic || rule.spec.In == SecretInAddress) {
 		// A password saved for another address, integration or TLS choice is
 		// never dropped silently into bare requests: the user types it again
 		// (ADR 0062 threat table).
@@ -790,6 +794,15 @@ func (f *Fetcher) attachSignIn(b *boundSecret, integrationID, source string, con
 		}
 		ba.forced, ba.test, ba.budget = forced, test, f.budget
 		b.basic = ba
+	case SecretInSubsonic:
+		if source != "" {
+			return &Error{Code: CodeMissingSecret}
+		}
+		sa, err := newSubsonicAuth(b.spec, conn, b.secret)
+		if err != nil {
+			return err
+		}
+		b.subsonic = sa
 	case SecretInSession:
 		if source != "" {
 			return &Error{Code: CodeMissingSecret}
