@@ -39,6 +39,11 @@ func installFixture(t *testing.T, dataDir, file, id, version string, tamper bool
 	if err != nil {
 		t.Fatal(err)
 	}
+	if file == "pihole.json" && id != "pihole" {
+		// The example package is named after Pi-hole, which is a built-in now: a
+		// plugin may not take a built-in's id, so it is installed under another.
+		data = bytes.ReplaceAll(data, []byte(`"pihole`), []byte(`"`+id))
+	}
 	sum := sha256.Sum256(data)
 	if tamper {
 		data = bytes.Replace(data, []byte("Weekly forecast"), []byte("Weekly 4ecast"), 1)
@@ -53,12 +58,12 @@ func installFixture(t *testing.T, dataDir, file, id, version string, tamper bool
 	return map[string]string{"id": id, "source": "github.com/acme/" + id, "version": version, "sha256": hex.EncodeToString(sum[:])}
 }
 
-// pluginDataDir has a valid plugin (pihole) and a modified one (skycast).
+// pluginDataDir has a valid plugin (dnsbox, the pihole example package) and a modified one (skycast).
 func pluginDataDir(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	state, _ := json.Marshal(map[string]any{"plugins": []map[string]string{
-		installFixture(t, dir, "pihole.json", "pihole", "1.0.0", false),
+		installFixture(t, dir, "pihole.json", "dnsbox", "1.0.0", false),
 		installFixture(t, dir, "weather.json", "skycast", "2.1.0", true),
 	}})
 	if err := os.WriteFile(filepath.Join(dir, "plugins", "state.json"), state, 0o600); err != nil {
@@ -80,7 +85,7 @@ func startWith(t *testing.T, dataDir string, noPlugins bool, upstream string) ht
 	}
 	_, etag := store.Get()
 	doc, err := config.Decode(strings.NewReader(fmt.Sprintf(`{"version":%d,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[`+
-		`{"id":"p1","type":"pihole.summary","w":2,"h":2,"options":{"server":%q}},`+
+		`{"id":"p1","type":"dnsbox.summary","w":2,"h":2,"options":{"server":%q}},`+
 		`{"id":"w1","type":"skycast.week","w":4,"h":2,"options":{"lat":"40.4","lon":"-3.7"}}]}]}]}`, config.CurrentVersion, upstream)))
 	if err != nil {
 		t.Fatal(err)
@@ -129,7 +134,7 @@ func TestInstalledPluginsEndToEnd(t *testing.T) {
 	var pihole *integration.Manifest
 	for i, m := range catalog.Integrations {
 		switch m.ID {
-		case "pihole":
+		case "dnsbox":
 			pihole = &catalog.Integrations[i]
 		case "skycast":
 			t.Fatal("the modified plugin is in the catalog")
@@ -169,7 +174,7 @@ func TestNoPlugins(t *testing.T) {
 	infoBefore, _ := os.Stat(statePath)
 	h := startWith(t, dir, true, "http://127.0.0.1:1")
 
-	if body := get(t, h, "/api/integrations"); bytes.Contains(body, []byte(`"pihole"`)) {
+	if body := get(t, h, "/api/integrations"); bytes.Contains(body, []byte(`"dnsbox"`)) {
 		t.Fatalf("catalog lists a plugin: %s", body)
 	}
 	var values map[string]integration.Result
