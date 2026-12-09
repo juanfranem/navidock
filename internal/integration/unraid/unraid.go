@@ -1,6 +1,6 @@
-// Package unraid is the built-in "Unraid" integration (M7b, M7c, M7d): the
-// array and its disks, the Docker containers and the VMs of an Unraid server,
-// read through the Unraid GraphQL API with constant read-only queries (ADR
+// Package unraid is the built-in "Unraid" integration (M7b, M7c, M7d, M13b1):
+// the array and its disks, the Docker containers, the VMs, the CPU and memory
+// meters with their history, and the shares of an Unraid server, read through the Unraid GraphQL API with constant read-only queries (ADR
 // 0041); containers and VMs can be started and stopped by signed-in users
 // through constant mutations (ADR 0043). The API key is a connection secret
 // the host injects as the `x-api-key` header (ADR 0023); this package never
@@ -47,7 +47,7 @@ const keyCommand = `unraid-api apikey --create --name navidock --permissions "AR
 // Manifest implements integration.Integration.
 func (Unraid) Manifest() integration.Manifest {
 	return integration.Manifest{
-		ID: "unraid", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "unraid", Version: "1.1.0", Contract: integration.ContractVersion,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{
@@ -64,6 +64,28 @@ func (Unraid) Manifest() integration.Manifest {
 			statusCard("unraid.array", "array", "cardHelp"),
 			statusCard("unraid.docker", "docker", "dockerHelp"),
 			statusCard("unraid.vms", "vms", "vmsHelp"),
+			{
+				// 15 s: one cheap query while somebody looks (M13b1).
+				Type: "unraid.system", LabelKey: "system", View: "gauge",
+				TTL: 15 * time.Second, W: 2, H: 2,
+				Fields: []integration.Field{
+					{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: "systemHelp", Required: true},
+				},
+			},
+			{
+				// The history is kept by the host while a board with the card is
+				// open (ADR 0059).
+				Type: "unraid.load", LabelKey: "load", View: "chart", Stat: true,
+				TTL: time.Minute, W: 2, H: 2,
+				Fields: []integration.Field{
+					{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: "loadHelp", Required: true},
+				},
+			},
+			func() integration.CardSpec {
+				c := statusCard("unraid.shares", "shares", "sharesHelp")
+				c.TTL = 5 * time.Minute
+				return c
+			}(),
 		},
 		I18n: map[string]map[string]string{
 			"en": {
@@ -72,7 +94,7 @@ func (Unraid) Manifest() integration.Manifest {
 				"urlHelp":    "The address your browser ends at when you open the Unraid web UI, e.g. https://tower.local or https://192-168-1-10.<hash>.myunraid.net. Needs Unraid 7.2 or later (or the Unraid Connect plugin).",
 				"key":        "API key",
 				"keyHelp": "Create a read-only key: in the Unraid terminal run " + keyCommand +
-					" — or in the web UI: Settings → Management Access → API Keys → Create, name it navidock and give it read access (READ_ANY) to Array, Disk, Docker, VMs and Info only. DOCKER:UPDATE_ANY and VMS:UPDATE_ANY (update access to Docker and VMs) are only needed for the Start and Stop buttons on containers and VMs, which only appear for signed-in users while login is on; keep the key read-only if you do not want them. NaviDock accepts any key: a key with more rights can do more if it leaks.",
+					" — or in the web UI: Settings → Management Access → API Keys → Create, name it navidock and give it read access (READ_ANY) to Array, Disk, Docker, VMs and Info only. Cards: Array needs ARRAY:READ_ANY and DISK:READ_ANY, Docker DOCKER:READ_ANY, VMs VMS:READ_ANY, System and Load INFO:READ_ANY (already in the command), and Shares needs SHARE:READ_ANY, which the command does not include: add it to the permissions if you want that card. A card whose key lacks a permission says which one. DOCKER:UPDATE_ANY and VMS:UPDATE_ANY (update access to Docker and VMs) are only needed for the Start and Stop buttons on containers and VMs, which only appear for signed-in users while login is on; keep the key read-only if you do not want them. NaviDock accepts any key: a key with more rights can do more if it leaks.",
 				"array":      "Unraid: array",
 				"server":     "Unraid server",
 				"cardHelp":   "Shows the array state, its used space and every parity, data and cache disk with its state, used space and temperature.",
@@ -81,6 +103,14 @@ func (Unraid) Manifest() integration.Manifest {
 				"vms":        "Unraid: virtual machines",
 				"vmsHelp":    "Shows every virtual machine with its state; the stat is running/total.",
 				// Shown under the stop confirmation (M7d).
+				"system":                     "Unraid: system",
+				"systemHelp":                 "Shows the CPU and memory in use as two round meters, and how long the server has been up. Needs the INFO:READ_ANY permission.",
+				"load":                       "Unraid: CPU and memory history",
+				"loadHelp":                   "Draws the CPU and memory in use over time; the stat is the CPU now. NaviDock keeps the history in memory while a board with this card is open: it has gaps while nobody looks and starts empty after a restart. Needs the INFO:READ_ANY permission.",
+				"shares":                     "Unraid: shares",
+				"sharesHelp":                 "Shows every share with its used space; the stat is the number of shares. Disk shares such as disk1 and cache appear next to user shares. Needs the SHARE:READ_ANY permission.",
+				"cpu":                        "CPU",
+				"memory":                     "Memory",
 				"unraid.docker.confirm.stop": "Docker gives the container 10 seconds to stop, then kills it.",
 				"unraid.vms.confirm.stop":    "Unraid asks the VM to shut down and forces it off if it is still running after about 10 seconds.",
 			},
@@ -90,7 +120,7 @@ func (Unraid) Manifest() integration.Manifest {
 				"urlHelp":    "La dirección en la que acaba tu navegador al abrir la interfaz web de Unraid, p. ej. https://tower.local o https://192-168-1-10.<hash>.myunraid.net. Necesita Unraid 7.2 o posterior (o el plugin Unraid Connect).",
 				"key":        "Clave de la API",
 				"keyHelp": "Crea una clave de solo lectura: en el terminal de Unraid ejecuta " + keyCommand +
-					" — o en la interfaz web: Settings → Management Access → API Keys → Create, llámala navidock y dale solo lectura (READ_ANY) de Array, Disk, Docker, VMs e Info. DOCKER:UPDATE_ANY y VMS:UPDATE_ANY (acceso de actualización a Docker y VMs) solo hacen falta para los botones Iniciar y Detener de contenedores y máquinas virtuales, que solo aparecen a usuarios con la sesión iniciada y con el inicio de sesión activado; deja la clave de solo lectura si no los quieres. NaviDock acepta cualquier clave: una clave con más permisos puede hacer más si se filtra.",
+					" — o en la interfaz web: Settings → Management Access → API Keys → Create, llámala navidock y dale solo lectura (READ_ANY) de Array, Disk, Docker, VMs e Info. Tarjetas: Array necesita ARRAY:READ_ANY y DISK:READ_ANY, Docker DOCKER:READ_ANY, VMs VMS:READ_ANY, Sistema y Carga INFO:READ_ANY (ya está en el comando) y Recursos compartidos necesita SHARE:READ_ANY, que el comando no incluye: añádelo a los permisos si quieres esa tarjeta. Si a la clave le falta un permiso, la tarjeta dice cuál. DOCKER:UPDATE_ANY y VMS:UPDATE_ANY (acceso de actualización a Docker y VMs) solo hacen falta para los botones Iniciar y Detener de contenedores y máquinas virtuales, que solo aparecen a usuarios con la sesión iniciada y con el inicio de sesión activado; deja la clave de solo lectura si no los quieres. NaviDock acepta cualquier clave: una clave con más permisos puede hacer más si se filtra.",
 				"array":                      "Unraid: array",
 				"server":                     "Servidor Unraid",
 				"cardHelp":                   "Muestra el estado del array, su espacio usado y cada disco de paridad, datos y caché con su estado, espacio usado y temperatura.",
@@ -98,6 +128,14 @@ func (Unraid) Manifest() integration.Manifest {
 				"dockerHelp":                 "Muestra cada contenedor Docker con su estado y un enlace a su interfaz web si la tiene; la estadística es en marcha/total.",
 				"vms":                        "Unraid: máquinas virtuales",
 				"vmsHelp":                    "Muestra cada máquina virtual con su estado; la estadística es en marcha/total.",
+				"system":                     "Unraid: sistema",
+				"systemHelp":                 "Muestra la CPU y la memoria en uso como dos medidores redondos, y cuánto tiempo lleva encendido el servidor. Necesita el permiso INFO:READ_ANY.",
+				"load":                       "Unraid: historial de CPU y memoria",
+				"loadHelp":                   "Dibuja la CPU y la memoria en uso a lo largo del tiempo; la estadística es la CPU ahora. NaviDock guarda el historial en memoria mientras hay un tablero abierto con esta tarjeta: tiene huecos mientras nadie mira y empieza vacío tras un reinicio. Necesita el permiso INFO:READ_ANY.",
+				"shares":                     "Unraid: recursos compartidos",
+				"sharesHelp":                 "Muestra cada recurso compartido con su espacio usado; la estadística es el número de recursos. Los discos compartidos, como disk1 y cache, aparecen junto a los recursos de usuario. Necesita el permiso SHARE:READ_ANY.",
+				"cpu":                        "CPU",
+				"memory":                     "Memoria",
 				"unraid.docker.confirm.stop": "Docker da al contenedor 10 segundos para detenerse y después lo mata.",
 				"unraid.vms.confirm.stop":    "Unraid pide a la máquina virtual que se apague y la fuerza a apagarse si sigue en marcha tras unos 10 segundos.",
 			},
@@ -145,7 +183,8 @@ func baseURL(c *integration.Connection) (*url.URL, error) {
 }
 
 // Fetch implements integration.Integration: the array and its disks, the
-// Docker containers or the VMs, by card type.
+// Docker containers, the VMs, the system meters, the load history or the
+// shares, by card type.
 func (Unraid) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
 	base, err := baseURL(card.Connection)
 	if err != nil {
@@ -156,6 +195,12 @@ func (Unraid) Fetch(ctx context.Context, card integration.Card, env integration.
 		return fetchDocker(ctx, env, base)
 	case "unraid.vms":
 		return fetchVMs(ctx, env, base)
+	case "unraid.system":
+		return fetchSystem(ctx, env, base)
+	case "unraid.load":
+		return fetchLoad(ctx, env, base)
+	case "unraid.shares":
+		return fetchShares(ctx, env, base)
 	}
 	var data arrayData
 	if err := query(ctx, env, base, arrayQuery, &data, permArray, func() bool { return data.Array != nil }); err != nil {
