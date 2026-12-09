@@ -24,6 +24,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/builtin"
 	"github.com/juanfranem/navidock/internal/plugin"
+	"github.com/juanfranem/navidock/internal/savedsecret"
 	"github.com/juanfranem/navidock/internal/secrets"
 	"github.com/juanfranem/navidock/internal/server"
 	"github.com/juanfranem/navidock/web"
@@ -185,7 +186,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		OIDC:           newOIDC(oidcCfg),
 		Integrations:   integrations,
 		Plugins:        &server.PluginOptions{Store: plugins, GitHub: plugin.GitHub{UserAgent: "NaviDock/" + version}},
-		Values:         integration.NewFetcher(integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + version, Secrets: secretStore}),
+		Values:         integration.NewFetcher(integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + version, Secrets: savedsecret.Source{Store: secretStore}}),
 		Secrets:        secretStore,
 	}
 	if err := serve(ctx, *addr, server.New(opts), log); err != nil {

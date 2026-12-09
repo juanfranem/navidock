@@ -17,6 +17,7 @@ import (
 	"github.com/juanfranem/navidock/internal/auth"
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/savedsecret"
 	"github.com/juanfranem/navidock/internal/secrets"
 	"github.com/juanfranem/navidock/internal/status"
 )
@@ -114,7 +115,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t.protected("/api/integrations/aemet/municipalities", municipalitiesHandler())
 	values := opts.Values
 	if values == nil {
-		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: sec})
+		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: savedsecret.Source{Store: sec}})
 	}
 	cards := &cardIndex{store: opts.Config, cat: opts.Integrations, fetcher: values, secrets: sec}
 	access := actionAccess{svc: opts.Auth, proxy: proxy}
