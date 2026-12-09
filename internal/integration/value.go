@@ -148,6 +148,9 @@ var Levels = []string{"info", "warning", "error"}
 var TimeStyles = []string{"day", "dayTime"}
 
 type listItem struct {
+	// ID is the item's id for host actions (M17d), kept only in the form of
+	// StatusIDPattern; the row never shows it.
+	ID    string `json:"id,omitempty"`
 	Title string `json:"title"`
 	// TitleKey is a key of the card's manifest texts that names the item in
 	// the reader's language; Title is the fallback (ADR 0045).
@@ -205,6 +208,9 @@ func checkList(raw json.RawMessage, texts map[string]string, remoteImages bool) 
 		it.Title = cleanText(it.Title, 300)
 		if it.Title == "" {
 			continue
+		}
+		if !StatusIDPattern.MatchString(it.ID) {
+			it.ID = ""
 		}
 		if _, known := texts[it.TitleKey]; !known {
 			it.TitleKey = ""

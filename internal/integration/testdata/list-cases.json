@@ -5,6 +5,11 @@
     "want": {"items": [{"title": "Indexers unavailable", "url": "https://wiki.servarr.com/sonarr/system#indexers", "source": "Indexer", "time": "2026-12-07T21:30:00Z", "summary": "All indexers are unavailable", "level": "error"}]}
   },
   {
+    "name": "an id of the allowed form is kept, any other is dropped",
+    "data": {"items": [{"id": "12", "title": "A"}, {"id": "bad id", "title": "B"}, {"id": "-3", "title": "C"}, {"id": "", "title": "D"}]},
+    "want": {"items": [{"id": "12", "title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}]}
+  },
+  {
     "name": "empty list",
     "data": {"items": []},
     "want": {"items": []}
