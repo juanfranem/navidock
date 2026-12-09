@@ -67,3 +67,6 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0071](0071-merged-downloads-card.md) | One downloads card over several download clients: no service "kind" in the contract, a shared `Read` per client, upload in the stat label, `titleKey` on `progress` items |
 | [0072](0072-merged-dns-card.md) | One DNS card over Pi-hole and AdGuard Home: ADR 0071 applies; public card, `list` view with a warning row per failed server, one server per product |
 | [0073](0073-action-permissions.md) | Action permissions (#157): "Allow actions" switch per connection (`allowActions`, schema v14), `ActOptIn` policy (signed-in, login on, switch on), `actions_disabled`, audit of the switch, one confirmation list; what M17b–e may add |
+| [0078](0078-unifi-integration-api.md) | UniFi through the official Network Integration API with an `X-API-KEY` header (Network 9.0+), not the classic password login; "WAN" = the gateway's uplink |
+| [0079](0079-technitium-dns-source.md) | Technitium DNS: Bearer API token, last-24-hours stats, third source of the merged `dns.summary` card |
+| [0080](0080-rates-from-counters.md) | Traffic rates from cumulative byte counters with `Env.Record` (OPNsense), not the event stream |
