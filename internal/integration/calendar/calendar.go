@@ -252,7 +252,7 @@ func (Calendar) Fetch(ctx context.Context, card integration.Card, env integratio
 	if failed == len(keys) {
 		return integration.Value{}, firstErr
 	}
-	order := compare(zone)
+	order := Compare(zone)
 	slices.SortStableFunc(events, func(a, b taggedEvent) int { return order(a.Event, b.Event) })
 
 	y, m, d := from.In(zone).Date()
@@ -372,9 +372,9 @@ func warning(name string, err error) item {
 	return item{Title: title, TitleKey: key, Source: oneLine(name), Level: "warning"}
 }
 
-// compare orders events by their start day, all-day ones first on that day,
+// Compare orders events by their start day, all-day ones first on that day,
 // then by start time and title.
-func compare(zone *time.Location) func(a, b ical.Event) int {
+func Compare(zone *time.Location) func(a, b ical.Event) int {
 	day := func(e ical.Event) int {
 		y, m, d := e.Start.In(zone).Date()
 		return (y*100+int(m))*100 + d

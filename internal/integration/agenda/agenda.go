@@ -12,7 +12,6 @@
 package agenda
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -209,9 +208,17 @@ type item struct {
 	Level     string `json:"level,omitempty"`
 }
 
+// entry is a row with what the merged order needs: the real start and
+// whether the event lasts all day.
+type entry struct {
+	item
+	start  time.Time
+	allDay bool
+}
+
 // outcome is what one source gave.
 type outcome struct {
-	items []item
+	items []entry
 	err   error
 }
 
@@ -262,7 +269,8 @@ func (Agenda) Fetch(ctx context.Context, card integration.Card, env integration.
 	}
 	wg.Wait()
 
-	var warnings, merged []item
+	var warnings []item
+	var merged []entry
 	var firstErr error
 	failed := 0
 	for i, s := range picked {
@@ -280,8 +288,10 @@ func (Agenda) Fetch(ctx context.Context, card integration.Card, env integration.
 	if failed == len(picked) {
 		return integration.Value{}, firstErr
 	}
-	slices.SortStableFunc(merged, func(x, y item) int {
-		return cmp.Or(parse(x.Time).Compare(parse(y.Time)), cmp.Compare(x.Title, y.Title))
+	order := calendar.Compare(zone)
+	slices.SortStableFunc(merged, func(x, y entry) int {
+		return order(ical.Event{Summary: x.Title, Start: x.start, AllDay: x.allDay},
+			ical.Event{Summary: y.Title, Start: y.start, AllDay: y.allDay})
 	})
 	total := len(merged)
 	// Warning rows come first and do not count against the limit, but the
@@ -289,19 +299,17 @@ func (Agenda) Fetch(ctx context.Context, card integration.Card, env integration.
 	if keep := min(o.Limit, maxItems-len(warnings)); len(merged) > keep {
 		merged = merged[:keep]
 	}
+	rows := warnings
+	for _, m := range merged {
+		rows = append(rows, m.item)
+	}
 	data, err := json.Marshal(struct {
 		Items []item `json:"items"`
-	}{append(warnings, merged...)})
+	}{rows})
 	if err != nil {
 		return integration.Value{}, err
 	}
 	return integration.Value{Data: data, Stat: &integration.Stat{Value: strconv.Itoa(total)}}, nil
-}
-
-// parse reads a row's time; an unreadable one sorts first.
-func parse(s string) time.Time {
-	t, _ := time.Parse(acceptTimeFmt, s)
-	return t
 }
 
 // read reads one source and maps it onto rows. A panic is an error, never
@@ -312,15 +320,18 @@ func read(ctx context.Context, s source, conn integration.Connection, env integr
 			res = outcome{err: &integration.Error{Code: integration.CodeInvalidResponse}}
 		}
 	}()
+	if env.ClientFor == nil {
+		return outcome{err: &integration.Error{Code: integration.CodeNotConfigured}}
+	}
 	switch s.key {
 	case "calendar":
 		events, err := calendar.Read(ctx, conn.ID, env, ical.Options{Zone: zone, From: from, To: to})
 		if err != nil {
 			return outcome{err: err}
 		}
-		out := make([]item, len(events))
+		out := make([]entry, len(events))
 		for i, e := range events {
-			out[i] = eventItem(e.Summary, joinSource(conn.Name, e.Location), e.Start, e.AllDay)
+			out[i] = eventEntry(e.Summary, joinSource(conn.Name, e.Location), e.Start, e.AllDay)
 		}
 		return outcome{items: out}
 	case "homeassistant":
@@ -334,22 +345,20 @@ func read(ctx context.Context, s source, conn integration.Connection, env integr
 		if err != nil {
 			return outcome{err: err}
 		}
-		out := make([]item, len(events))
+		out := make([]entry, len(events))
 		for i, ev := range events {
-			out[i] = eventItem(ev.Summary, joinSource(s.name, ev.Location), ev.Start, ev.AllDay)
+			out[i] = eventEntry(ev.Summary, joinSource(s.name, ev.Location), ev.Start, ev.AllDay)
 		}
 		return outcome{items: out}
-	}
-	if env.ClientFor == nil {
-		return outcome{err: &integration.Error{Code: integration.CodeNotConfigured}}
 	}
 	rows, err := arrupcoming.Read(ctx, s.key, conn, env, from, o.Days)
 	if err != nil {
 		return outcome{err: err}
 	}
-	out := make([]item, len(rows))
+	out := make([]entry, len(rows))
 	for i, r := range rows {
-		out[i] = item{Title: r.Title, URL: r.URL, Source: r.Source, Time: r.Time}
+		t, _ := time.Parse(acceptTimeFmt, r.Time) // unreadable sorts first
+		out[i] = entry{item: item{Title: r.Title, URL: r.URL, Source: r.Source, Time: r.Time}, start: t}
 	}
 	return outcome{items: out}
 }
@@ -357,7 +366,7 @@ func read(ctx context.Context, s source, conn integration.Connection, env integr
 // eventItem maps an event onto a row: the start in UTC with the "dayTime"
 // style, or, for an all-day event, its own date at 00:00:00Z with "day", so it
 // is the same day for every viewer (as the calendar card does).
-func eventItem(title, source string, start time.Time, allDay bool) item {
+func eventEntry(title, source string, start time.Time, allDay bool) entry {
 	it := item{Title: oneLine(title), Source: source}
 	if it.Title == "" {
 		it.Title, it.TitleKey = "Untitled", "untitled"
@@ -370,7 +379,7 @@ func eventItem(title, source string, start time.Time, allDay bool) item {
 		it.Time = start.UTC().Format(time.RFC3339)
 		it.TimeStyle = "dayTime"
 	}
-	return it
+	return entry{item: it, start: start, allDay: allDay}
 }
 
 // joinSource is the name of a source and, when there is one, the place.

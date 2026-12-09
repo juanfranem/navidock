@@ -3,6 +3,7 @@ package agenda
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -426,5 +427,30 @@ func TestMissingSecretIsAWarning(t *testing.T) {
 	rs := rowsOf(t, r.fetch(t, c))
 	if rs[0].TitleKey != "homeassistantKey" || rs[0].Level != "warning" {
 		t.Errorf("rows %v", brief(rs))
+	}
+}
+
+// A late evening event west of UTC is the day before its UTC date: it sorts
+// before the all-day event of the next local day and survives the limit.
+func TestOrderUsesTheZoneDay(t *testing.T) {
+	r := newRig(t)
+	r.ha.set(0, `[
+	  {"summary":"All day","start":{"date":"2026-12-11"},"end":{"date":"2026-12-12"}},
+	  {"summary":"Late","start":{"dateTime":"2026-12-10T20:00:00-05:00"},"end":{"dateTime":"2026-12-10T21:00:00-05:00"}}
+	]`)
+	opts := `{"homeassistant":"c-ha","haCalendars":["calendar.family"],"timeZone":"America/New_York","limit":1}`
+	rs := rowsOf(t, r.fetch(t, r.card(opts, "homeassistant")))
+	if len(rs) != 1 || rs[0].Title != "Late" {
+		t.Fatalf("rows %v", brief(rs))
+	}
+}
+
+func TestNoClientForIsNotConfigured(t *testing.T) {
+	var o options
+	conn := integration.Connection{ID: "c-ha", Integration: "homeassistant"}
+	res := read(t.Context(), source{key: "homeassistant"}, conn, integration.Env{}, o, time.UTC, now, now)
+	var e *integration.Error
+	if !errors.As(res.err, &e) || e.Code != integration.CodeNotConfigured {
+		t.Fatalf("err %v", res.err)
 	}
 }
