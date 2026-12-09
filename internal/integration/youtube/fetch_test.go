@@ -75,7 +75,7 @@ type upstream struct {
 func newUpstream(t *testing.T) *upstream {
 	t.Helper()
 	u := &upstream{}
-	u.off = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	u.off = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		u.offHits.Add(1)
 		b, _ := os.ReadFile("testdata/consent.html")
 		_, _ = w.Write(b)

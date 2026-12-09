@@ -432,7 +432,8 @@ func TestCacheScope(t *testing.T) {
 	if n := len(u.pageRequests()); n != 2 {
 		t.Fatalf("%d requests with a new value", n)
 	}
-	if New().cache == nil || New().cache == New().cache {
+	a, b := New(), New()
+	if a.cache == nil || a.cache == b.cache {
 		t.Fatal("New() must make its own cache")
 	}
 }
