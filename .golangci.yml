@@ -38,6 +38,10 @@ linters:
         - pattern: ^outbound\.SetPublicForTest$
           pkg: ^github\.com/juanfranem/navidock/internal/outbound$
           msg: SetPublicForTest is for tests only (ADR 0019 Q3)
+        # Everywhere but tests: it changes which certificates clients trust.
+        - pattern: ^outbound\.SetRootsForTest$
+          pkg: ^github\.com/juanfranem/navidock/internal/outbound$
+          msg: SetRootsForTest is for tests only (ADR 0063)
   exclusions:
     paths:
       - web/node_modules

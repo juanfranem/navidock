@@ -1,0 +1,13 @@
+{
+	"MediaContainer": {
+		"size": 4,
+		"allowSync": false,
+		"title1": "Plex Library",
+		"Directory": [
+			{ "key": "1", "type": "movie", "title": "Movies", "agent": "tv.plex.agents.movie", "hidden": 0 },
+			{ "key": "2", "type": "show", "title": "TV Shows", "agent": "tv.plex.agents.series", "hidden": 0 },
+			{ "key": "3", "type": "artist", "title": "Music", "agent": "tv.plex.agents.music", "hidden": 0 },
+			{ "key": "4", "type": "photo", "title": "Family Photos", "agent": "com.plexapp.agents.none", "hidden": 1 }
+		]
+	}
+}

@@ -1,0 +1,20 @@
+{
+	"MediaContainer": {
+		"size": 1,
+		"totalSize": 120,
+		"offset": 0,
+		"librarySectionID": 3,
+		"Metadata": [
+			{
+				"ratingKey": "301",
+				"key": "/library/metadata/301/children",
+				"type": "album",
+				"title": "Quiet Tides",
+				"parentTitle": "The Paper Moons",
+				"parentThumb": "/library/metadata/300/thumb/1760000300",
+				"thumb": "/library/metadata/301/thumb/1760000301",
+				"addedAt": 1760000400
+			}
+		]
+	}
+}
