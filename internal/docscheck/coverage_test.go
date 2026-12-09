@@ -38,6 +38,7 @@ func TestEnglishName(t *testing.T) {
 	}{
 		{[]string{"News"}, "News"},
 		{[]string{"AEMET forecast"}, "AEMET forecast"},
+		{[]string{"AEMET forecast", "AEMET hourly forecast", "AEMET weather warnings"}, "AEMET"},
 		{[]string{"Jellyfin: recently added", "Jellyfin: now playing"}, "Jellyfin"},
 		{[]string{"Frigate events", "Frigate camera"}, "Frigate"},
 		{[]string{"Unraid: array", "Unraid: Docker containers"}, "Unraid"},

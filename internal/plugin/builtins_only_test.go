@@ -14,6 +14,7 @@ var builtinOnlySamples = map[string]any{
 	"origin":   "https://api.example.org",
 	"testable": true,
 	"import":   "youtube-takeout",
+	"search":   "aemet-municipality",
 }
 
 func TestBuiltinsOnlyKeysAreRefused(t *testing.T) {

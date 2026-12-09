@@ -5,7 +5,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | Integration | Cards | Connection | Guests |
 |---|---|---|---|
 | [News](integrations/news.md) | `news.feed` | none | see it |
-| [AEMET forecast](integrations/aemet.md) | `aemet.forecast` | AEMET OpenData account | see it |
+| [AEMET forecast](integrations/aemet.md) | `aemet.forecast`, `aemet.hourly`, `aemet.warnings` | AEMET OpenData account | see it |
 | [Open-Meteo forecast](integrations/openmeteo.md) | `openmeteo.forecast` | none | see it |
 | [Home Assistant entities](integrations/homeassistant.md) | `homeassistant.entities` | Home Assistant | see states, no controls |
 | [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera` | Frigate | must sign in |
@@ -41,7 +41,7 @@ The `news.feed` card, no connection: see [News](integrations/news.md).
 
 ## AEMET forecast
 
-The `aemet.forecast` card, with an "AEMET OpenData account" connection: see [AEMET forecast](integrations/aemet.md).
+The `aemet.forecast`, `aemet.hourly` and `aemet.warnings` cards, with an "AEMET OpenData account" connection: see [AEMET forecast](integrations/aemet.md).
 
 ## Open-Meteo forecast
 

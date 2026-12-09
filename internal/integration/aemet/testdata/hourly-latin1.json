@@ -1,0 +1,779 @@
+[
+  {
+    "origen": {
+      "productor": "Agencia Estatal de Meteorología - AEMET. Gobierno de España",
+      "web": "https://www.aemet.es",
+      "language": "es"
+    },
+    "elaborado": "2026-12-07T20:13:40",
+    "nombre": "Cádiz",
+    "provincia": "Cádiz",
+    "prediccion": {
+      "dia": [
+        {
+          "estadoCielo": [
+            {
+              "value": "25",
+              "periodo": "20",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "21",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "22",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "23",
+              "descripcion": "x"
+            }
+          ],
+          "precipitacion": [
+            {
+              "value": "0",
+              "periodo": "20"
+            },
+            {
+              "value": "0",
+              "periodo": "21"
+            },
+            {
+              "value": "0",
+              "periodo": "22"
+            },
+            {
+              "value": "0",
+              "periodo": "23"
+            }
+          ],
+          "probPrecipitacion": [
+            {
+              "value": "5",
+              "periodo": "0107"
+            },
+            {
+              "value": "40",
+              "periodo": "0713"
+            },
+            {
+              "value": "60",
+              "periodo": "1319"
+            },
+            {
+              "value": "10",
+              "periodo": "1901"
+            }
+          ],
+          "temperatura": [
+            {
+              "value": "14",
+              "periodo": "20"
+            },
+            {
+              "value": "15",
+              "periodo": "21"
+            },
+            {
+              "value": "15",
+              "periodo": "22"
+            },
+            {
+              "value": "15",
+              "periodo": "23"
+            }
+          ],
+          "fecha": "2026-12-07T00:00:00",
+          "orto": "07:52",
+          "ocaso": "17:57"
+        },
+        {
+          "estadoCielo": [
+            {
+              "value": "25",
+              "periodo": "00",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "01",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "02",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "03",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "04",
+              "descripcion": "x"
+            },
+            {
+              "value": "25",
+              "periodo": "05",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "06",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "07",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "08",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "09",
+              "descripcion": "x"
+            },
+            {
+              "value": "25",
+              "periodo": "10",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "11",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "12",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "13",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "14",
+              "descripcion": "x"
+            },
+            {
+              "value": "25",
+              "periodo": "15",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "16",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "17",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "18",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "19",
+              "descripcion": "x"
+            },
+            {
+              "value": "25",
+              "periodo": "20",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "21",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "22",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "23",
+              "descripcion": "x"
+            }
+          ],
+          "precipitacion": [
+            {
+              "value": "0",
+              "periodo": "00"
+            },
+            {
+              "value": "0",
+              "periodo": "01"
+            },
+            {
+              "value": "0",
+              "periodo": "02"
+            },
+            {
+              "value": "0",
+              "periodo": "03"
+            },
+            {
+              "value": "0",
+              "periodo": "04"
+            },
+            {
+              "value": "0",
+              "periodo": "05"
+            },
+            {
+              "value": "0",
+              "periodo": "06"
+            },
+            {
+              "value": "0",
+              "periodo": "07"
+            },
+            {
+              "value": "0",
+              "periodo": "08"
+            },
+            {
+              "value": "0",
+              "periodo": "09"
+            },
+            {
+              "value": "0",
+              "periodo": "10"
+            },
+            {
+              "value": "0",
+              "periodo": "11"
+            },
+            {
+              "value": "0",
+              "periodo": "12"
+            },
+            {
+              "value": "0",
+              "periodo": "13"
+            },
+            {
+              "value": "0",
+              "periodo": "14"
+            },
+            {
+              "value": "0",
+              "periodo": "15"
+            },
+            {
+              "value": "0",
+              "periodo": "16"
+            },
+            {
+              "value": "0",
+              "periodo": "17"
+            },
+            {
+              "value": "0",
+              "periodo": "18"
+            },
+            {
+              "value": "0",
+              "periodo": "19"
+            },
+            {
+              "value": "0",
+              "periodo": "20"
+            },
+            {
+              "value": "0",
+              "periodo": "21"
+            },
+            {
+              "value": "0",
+              "periodo": "22"
+            },
+            {
+              "value": "0",
+              "periodo": "23"
+            }
+          ],
+          "probPrecipitacion": [
+            {
+              "value": "5",
+              "periodo": "0107"
+            },
+            {
+              "value": "40",
+              "periodo": "0713"
+            },
+            {
+              "value": "60",
+              "periodo": "1319"
+            },
+            {
+              "value": "10",
+              "periodo": "1901"
+            }
+          ],
+          "temperatura": [
+            {
+              "value": "8",
+              "periodo": "00"
+            },
+            {
+              "value": "8",
+              "periodo": "01"
+            },
+            {
+              "value": "8",
+              "periodo": "02"
+            },
+            {
+              "value": "9",
+              "periodo": "03"
+            },
+            {
+              "value": "9",
+              "periodo": "04"
+            },
+            {
+              "value": "9",
+              "periodo": "05"
+            },
+            {
+              "value": "10",
+              "periodo": "06"
+            },
+            {
+              "value": "10",
+              "periodo": "07"
+            },
+            {
+              "value": "10",
+              "periodo": "08"
+            },
+            {
+              "value": "11",
+              "periodo": "09"
+            },
+            {
+              "value": "11",
+              "periodo": "10"
+            },
+            {
+              "value": "11",
+              "periodo": "11"
+            },
+            {
+              "value": "12",
+              "periodo": "12"
+            },
+            {
+              "value": "12",
+              "periodo": "13"
+            },
+            {
+              "value": "12",
+              "periodo": "14"
+            },
+            {
+              "value": "13",
+              "periodo": "15"
+            },
+            {
+              "value": "13",
+              "periodo": "16"
+            },
+            {
+              "value": "13",
+              "periodo": "17"
+            },
+            {
+              "value": "14",
+              "periodo": "18"
+            },
+            {
+              "value": "14",
+              "periodo": "19"
+            },
+            {
+              "value": "14",
+              "periodo": "20"
+            },
+            {
+              "value": "15",
+              "periodo": "21"
+            },
+            {
+              "value": "15",
+              "periodo": "22"
+            },
+            {
+              "value": "15",
+              "periodo": "23"
+            }
+          ],
+          "fecha": "2026-12-08T00:00:00",
+          "orto": "07:52",
+          "ocaso": "17:57"
+        },
+        {
+          "estadoCielo": [
+            {
+              "value": "25",
+              "periodo": "00",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "01",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "02",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "03",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "04",
+              "descripcion": "x"
+            },
+            {
+              "value": "25",
+              "periodo": "05",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "06",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "07",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "08",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "09",
+              "descripcion": "x"
+            },
+            {
+              "value": "25",
+              "periodo": "10",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "11",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "12",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "13",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "14",
+              "descripcion": "x"
+            },
+            {
+              "value": "25",
+              "periodo": "15",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "16",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "17",
+              "descripcion": "x"
+            },
+            {
+              "value": "12",
+              "periodo": "18",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "19",
+              "descripcion": "x"
+            },
+            {
+              "value": "25",
+              "periodo": "20",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "21",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "22",
+              "descripcion": "x"
+            },
+            {
+              "value": "11n",
+              "periodo": "23",
+              "descripcion": "x"
+            }
+          ],
+          "precipitacion": [
+            {
+              "value": "0",
+              "periodo": "00"
+            },
+            {
+              "value": "0",
+              "periodo": "01"
+            },
+            {
+              "value": "0",
+              "periodo": "02"
+            },
+            {
+              "value": "0",
+              "periodo": "03"
+            },
+            {
+              "value": "0",
+              "periodo": "04"
+            },
+            {
+              "value": "0",
+              "periodo": "05"
+            },
+            {
+              "value": "0",
+              "periodo": "06"
+            },
+            {
+              "value": "0",
+              "periodo": "07"
+            },
+            {
+              "value": "0",
+              "periodo": "08"
+            },
+            {
+              "value": "0",
+              "periodo": "09"
+            },
+            {
+              "value": "0",
+              "periodo": "10"
+            },
+            {
+              "value": "0",
+              "periodo": "11"
+            },
+            {
+              "value": "0",
+              "periodo": "12"
+            },
+            {
+              "value": "0",
+              "periodo": "13"
+            },
+            {
+              "value": "0",
+              "periodo": "14"
+            },
+            {
+              "value": "0",
+              "periodo": "15"
+            },
+            {
+              "value": "0",
+              "periodo": "16"
+            },
+            {
+              "value": "0",
+              "periodo": "17"
+            },
+            {
+              "value": "0",
+              "periodo": "18"
+            },
+            {
+              "value": "0",
+              "periodo": "19"
+            },
+            {
+              "value": "0",
+              "periodo": "20"
+            },
+            {
+              "value": "0",
+              "periodo": "21"
+            },
+            {
+              "value": "0",
+              "periodo": "22"
+            },
+            {
+              "value": "0",
+              "periodo": "23"
+            }
+          ],
+          "probPrecipitacion": [
+            {
+              "value": "5",
+              "periodo": "0107"
+            },
+            {
+              "value": "40",
+              "periodo": "0713"
+            },
+            {
+              "value": "60",
+              "periodo": "1319"
+            },
+            {
+              "value": "10",
+              "periodo": "1901"
+            }
+          ],
+          "temperatura": [
+            {
+              "value": "8",
+              "periodo": "00"
+            },
+            {
+              "value": "8",
+              "periodo": "01"
+            },
+            {
+              "value": "8",
+              "periodo": "02"
+            },
+            {
+              "value": "9",
+              "periodo": "03"
+            },
+            {
+              "value": "9",
+              "periodo": "04"
+            },
+            {
+              "value": "9",
+              "periodo": "05"
+            },
+            {
+              "value": "10",
+              "periodo": "06"
+            },
+            {
+              "value": "10",
+              "periodo": "07"
+            },
+            {
+              "value": "10",
+              "periodo": "08"
+            },
+            {
+              "value": "11",
+              "periodo": "09"
+            },
+            {
+              "value": "11",
+              "periodo": "10"
+            },
+            {
+              "value": "11",
+              "periodo": "11"
+            },
+            {
+              "value": "12",
+              "periodo": "12"
+            },
+            {
+              "value": "12",
+              "periodo": "13"
+            },
+            {
+              "value": "12",
+              "periodo": "14"
+            },
+            {
+              "value": "13",
+              "periodo": "15"
+            },
+            {
+              "value": "13",
+              "periodo": "16"
+            },
+            {
+              "value": "13",
+              "periodo": "17"
+            },
+            {
+              "value": "14",
+              "periodo": "18"
+            },
+            {
+              "value": "14",
+              "periodo": "19"
+            },
+            {
+              "value": "14",
+              "periodo": "20"
+            },
+            {
+              "value": "15",
+              "periodo": "21"
+            },
+            {
+              "value": "15",
+              "periodo": "22"
+            },
+            {
+              "value": "15",
+              "periodo": "23"
+            }
+          ],
+          "fecha": "2026-12-09T00:00:00",
+          "orto": "07:52",
+          "ocaso": "17:57"
+        }
+      ]
+    }
+  }
+]

@@ -161,6 +161,23 @@ func TestCheckManifestProblems(t *testing.T) {
 			}
 		})
 	}
+	for name, change := range map[string]func(f *Field){
+		"search value":     func(f *Field) { f.Search = "foo" },
+		"search on a list": func(f *Field) { f.Type, f.Items, f.MaxItems, f.Search = FieldList, "text", 3, SearchAEMETMunicipality },
+		"search on a url":  func(f *Field) { f.Type, f.Search = FieldURL, SearchAEMETMunicipality },
+	} {
+		m := goodManifest()
+		m.I18n["es"] = maps.Clone(m.I18n["en"])
+		change(&m.Cards[0].Fields[0])
+		if ps := CheckManifest(m, both); !slices.Contains(ps, Problem{"cards[0].fields[0].search", "unknown_type"}) {
+			t.Errorf("%s: problems %v", name, ps)
+		}
+	}
+	search := goodManifest()
+	search.Cards[0].Fields[0].Search = SearchAEMETMunicipality
+	if ps := CheckManifest(search, both); len(ps) != 0 {
+		t.Fatalf("search on a text field: %v", ps)
+	}
 	takeout := goodManifest()
 	takeout.Cards[0].Fields[3].Items, takeout.Cards[0].Fields[3].Import = "text", ImportYouTubeTakeout
 	if ps := CheckManifest(takeout, both); len(ps) != 0 {

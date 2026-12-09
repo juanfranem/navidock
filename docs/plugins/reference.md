@@ -73,6 +73,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 | `items` | text | yes | for `list` | `"text"` or `"url"`. |
 | `maxItems` | number | yes | for `list` | 1–50. |
 | `import` | text | built-ins only | — | Fills a list from a file (YouTube subscriptions). |
+| `search` | text | built-ins only | — | Lets the user find a value by name in a built-in list (AEMET municipalities). |
 | `default` | any | yes | no | Value of a new card; must be valid for the field (`invalid_default`). |
 
 ## Field types
