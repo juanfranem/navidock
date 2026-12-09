@@ -34,11 +34,17 @@ func TestPostersManifest(t *testing.T) {
 	m := New().Manifest()
 	spec := m.Cards[1]
 	if spec.Type != "jellyfin.latest-posters" || spec.LabelKey != "latestPosters" || spec.View != "posters" || spec.Stat ||
-		spec.TTL != 10*time.Minute || spec.W != 4 || spec.H != 2 {
+		spec.TTL != 10*time.Minute || spec.W != 4 || spec.H != 4 {
 		t.Errorf("card = %+v", spec)
 	}
-	if !reflect.DeepEqual(spec.Fields, m.Cards[0].Fields) {
-		t.Errorf("fields differ from jellyfin.latest:\n%+v\n%+v", spec.Fields, m.Cards[0].Fields)
+	// The same fields as jellyfin.latest, but 12 items by default.
+	want := append([]integration.Field(nil), m.Cards[0].Fields...)
+	want[2].Default = json.RawMessage("12")
+	if !reflect.DeepEqual(spec.Fields, want) {
+		t.Errorf("fields differ from jellyfin.latest:\n%+v\n%+v", spec.Fields, want)
+	}
+	if string(m.Cards[0].Fields[2].Default) != "10" {
+		t.Errorf("jellyfin.latest default limit = %s, must stay 10", m.Cards[0].Fields[2].Default)
 	}
 	for _, loc := range []string{"en", "es"} {
 		if m.I18n[loc]["latestPosters"] == "" {
@@ -95,6 +101,17 @@ func TestPostersRequest(t *testing.T) {
 			!reflect.DeepEqual(got.query, want) {
 			t.Errorf("request = %+v", got)
 		}
+	}
+}
+
+// A card saved without a limit asks for 12 items, not 10.
+func TestPostersDefaultLimit(t *testing.T) {
+	u := newUpstream(t)
+	if _, err := New().Fetch(context.Background(), postersCard(t, u.srv.URL, `{"connection":"c1"}`), env()); err != nil {
+		t.Fatal(err)
+	}
+	if got := u.requests()[0].query.Get("limit"); got != "12" {
+		t.Errorf("limit = %q, want 12", got)
 	}
 }
 

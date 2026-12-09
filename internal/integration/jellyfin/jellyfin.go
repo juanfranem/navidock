@@ -21,8 +21,10 @@ import (
 const (
 	defaultKind  = "all"
 	defaultLimit = 10
-	maxLimit     = 20
-	maxBodyBytes = 1 << 20
+	// defaultPostersLimit: a grid of covers shows more than a text list.
+	defaultPostersLimit = 12
+	maxLimit            = 20
+	maxBodyBytes        = 1 << 20
 )
 
 // Jellyfin implements integration.Integration and ConnectionTester.
@@ -52,12 +54,12 @@ func (Jellyfin) Manifest() integration.Manifest {
 		Cards: []integration.CardSpec{{
 			Type: "jellyfin.latest", LabelKey: "latest", View: "list", Stat: false,
 			TTL: 10 * time.Minute, W: 2, H: 2,
-			Fields: latestFields(one, most),
+			Fields: latestFields(one, most, defaultLimit),
 		}, {
 			// The same items as a grid of covers (ADR 0064 Decision 4).
 			Type: "jellyfin.latest-posters", LabelKey: "latestPosters", View: "posters", Stat: false,
-			TTL: 10 * time.Minute, W: 4, H: 2,
-			Fields: latestFields(one, most),
+			TTL: 10 * time.Minute, W: 4, H: 4,
+			Fields: latestFields(one, most, defaultPostersLimit),
 		}, {
 			// Live (ADR 0026): playback changes within seconds.
 			Type: "jellyfin.now-playing", LabelKey: "nowPlaying", View: "progress", Stat: true,
@@ -131,7 +133,7 @@ func (Jellyfin) Manifest() integration.Manifest {
 }
 
 // latestFields are the fields of the two "recently added" cards.
-func latestFields(one, most int) []integration.Field {
+func latestFields(one, most, limit int) []integration.Field {
 	return []integration.Field{
 		{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", Required: true},
 		{Key: "kind", Type: integration.FieldSelect, LabelKey: "kind", HelpKey: "cardHelp",
@@ -143,7 +145,7 @@ func latestFields(one, most int) []integration.Field {
 				{Value: "albums", LabelKey: "kindAlbums"},
 			}},
 		{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &most,
-			Default: json.RawMessage(strconv.Itoa(defaultLimit))},
+			Default: json.RawMessage(strconv.Itoa(limit))},
 	}
 }
 
@@ -213,6 +215,9 @@ func (Jellyfin) Fetch(ctx context.Context, card integration.Card, env integratio
 	}
 	if o.Limit == 0 {
 		o.Limit = defaultLimit
+		if card.Type == "jellyfin.latest-posters" {
+			o.Limit = defaultPostersLimit
+		}
 	}
 	types, known := includeTypes[o.Kind]
 	if err != nil || berr != nil || !known || o.Limit < 1 || o.Limit > maxLimit {

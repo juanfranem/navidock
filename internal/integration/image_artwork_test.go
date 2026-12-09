@@ -134,7 +134,6 @@ func TestArtworkCappedAtEntriesWithoutTouchingOtherImages(t *testing.T) {
 
 	// And the other way round: filling the other images never evicts artwork.
 	s.mustImage(t, "art5")
-	before = n.Load()
 	for i := range maxImageEntries + 8 {
 		s.mustImage(t, fmt.Sprintf("evt%d", i))
 	}

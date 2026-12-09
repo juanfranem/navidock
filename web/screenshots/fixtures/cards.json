@@ -208,6 +208,55 @@
 			}
 		}
 	},
+	"jellyfin.latest-posters": {
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "2025",
+							"time": "@now-3h",
+							"url": "http://media.home.lan:8096/web/#/details?id=a1",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Harbor Lights",
+							"subtitle": "S01E03 · The Fog Bell",
+							"time": "@now-1d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a2",
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Night Ferry",
+							"subtitle": "2019",
+							"time": "@now-1d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a3",
+							"image": "card-image:poster-ferry",
+							"shape": "poster"
+						},
+						{
+							"title": "Tide Tables",
+							"subtitle": "Sand Choir",
+							"time": "@now-2d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a4",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						},
+						{
+							"title": "Lantern Collection",
+							"time": "@now-3d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a5",
+							"shape": "poster"
+						}
+					]
+				}
+			}
+		}
+	},
 	"jellyfin.now-playing": {
 		"h": 3,
 		"options": { "connection": "conn" },
@@ -216,19 +265,23 @@
 				"data": {
 					"items": [
 						{
-							"title": "Nosferatu",
-							"summary": "1922",
+							"title": "The Lantern Keeper",
+							"summary": "2025",
 							"subtitle": "Android TV",
 							"state": "active",
 							"progress": 42,
-							"eta": "@now+54m"
+							"eta": "@now+54m",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
 						},
 						{
-							"title": "Harbor Lights · S01E03",
-							"summary": "The Fog Bell",
+							"title": "Tide Tables · Low Tide",
+							"summary": "Sand Choir",
 							"subtitle": "Jellyfin Web",
 							"state": "paused",
-							"progress": 71
+							"progress": 71,
+							"image": "card-image:album-tides",
+							"shape": "square"
 						}
 					]
 				}

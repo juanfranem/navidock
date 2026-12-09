@@ -27,7 +27,7 @@
 
 	/** Per cover: waiting to retry, retrying, or given up; no entry while it loads for the first time. */
 	let state = $state<Record<string, 'wait' | 'retry' | 'dead'>>({});
-	const timers = new Set<ReturnType<typeof setTimeout>>();
+	const timers: ReturnType<typeof setTimeout>[] = [];
 	onDestroy(() => timers.forEach(clearTimeout));
 
 	const slot = (target: string) => `${version}|${target}`;
@@ -39,11 +39,11 @@
 			return;
 		}
 		state[k] = 'wait';
-		const timer = setTimeout(() => {
-			timers.delete(timer);
-			if (state[k] === 'wait') state[k] = 'retry';
-		}, 2000);
-		timers.add(timer);
+		timers.push(
+			setTimeout(() => {
+				if (state[k] === 'wait') state[k] = 'retry';
+			}, 2000)
+		);
 	}
 
 	/** The route URL of an item's cover, or undefined when the tile shows its placeholder. */
@@ -103,7 +103,7 @@
 <style>
 	.posters {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
 		/* Rows align to the top: a square cover is shorter than a poster. */
 		align-items: start;
 		gap: 0.75rem 0.5rem;
