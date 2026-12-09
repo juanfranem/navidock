@@ -219,11 +219,45 @@ type cardOptions struct {
 
 // Fetch implements integration.Integration.
 func (UniFi) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
+	base, err := baseURL(card.Connection)
+	if err != nil {
+		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	var o cardOptions
+	if len(card.Options) > 0 {
+		if err := json.Unmarshal(card.Options, &o); err != nil {
+			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+		}
+	}
+	switch card.Type {
+	case "unifi.devices", "unifi.clients", "unifi.gateway", "unifi.wan":
+	default:
+		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown card " + card.Type)}
+	}
+	siteID, err := resolveSite(ctx, env, base, o.Site)
+	if err != nil {
+		return integration.Value{}, err
+	}
+	_ = siteID
 	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown card " + card.Type)}
 }
 
 // TestConnection implements integration.ConnectionTester: the application
-// info, refused without a valid key.
+// info, refused without a valid key and passing only with a version.
 func (UniFi) TestConnection(ctx context.Context, conn integration.Connection, env integration.Env) error {
-	return &integration.Error{Code: integration.CodeNotConfigured}
+	base, err := baseURL(&conn)
+	if err != nil {
+		return &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	body, err := get(ctx, env, base, nil, "info")
+	if err != nil {
+		return err
+	}
+	var info struct {
+		ApplicationVersion string `json:"applicationVersion"`
+	}
+	if json.Unmarshal(body, &info) != nil || strings.TrimSpace(info.ApplicationVersion) == "" {
+		return invalid(errors.New("no applicationVersion in the answer"))
+	}
+	return nil
 }
