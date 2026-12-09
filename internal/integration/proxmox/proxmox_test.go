@@ -221,6 +221,9 @@ func TestManifestIsValid(t *testing.T) {
 	views := map[string]string{}
 	for _, cs := range m.Cards {
 		views[cs.Type] = cs.View
+		if cs.Private != (cs.Type == "proxmox.nodes") {
+			t.Errorf("%s: private = %v, only proxmox.nodes is private (ADR 0065)", cs.Type, cs.Private)
+		}
 		if !cs.Stat || cs.TTL != time.Minute {
 			t.Errorf("%s: stat %v ttl %v", cs.Type, cs.Stat, cs.TTL)
 		}

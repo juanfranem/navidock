@@ -554,7 +554,7 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 
 ![The Proxmox nodes card: three nodes, two online with their memory in use and one offline](../images/cards/proxmox.nodes.png)
 
-**Proxmox: nodes.** Every node of your Proxmox VE server or cluster with its state and the memory it is using. Setup: [Proxmox VE](integrations/proxmox.md).
+**Proxmox: nodes.** Every node of your Proxmox VE server or cluster with its state and the memory it is using. Only signed-in users see this card (everyone while login is off). Setup: [Proxmox VE](integrations/proxmox.md).
 
 | Option | Meaning | Default |
 |---|---|---|

@@ -53,6 +53,8 @@ func (Proxmox) Manifest() integration.Manifest {
 			{
 				Type: "proxmox.nodes", LabelKey: "nodes", View: "status", Stat: true,
 				TTL: time.Minute, W: 2, H: 2,
+				// Node names are LAN host names: signed-in users only (ADR 0050, 0065).
+				Private: true,
 				Fields: []integration.Field{
 					{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: "nodesHelp", Required: true},
 				},

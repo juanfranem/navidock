@@ -8,7 +8,7 @@ The nodes, virtual machines and containers of your Proxmox VE server, with their
 
 ![The Proxmox nodes card: three nodes, two online with their memory in use and one offline](../../images/cards/proxmox.nodes.png)
 
-`proxmox.nodes`: Every node of your server or cluster with its state (online, offline or unknown) and the memory it is using. The stat is online/total. ([in the gallery](../cards.md#proxmoxnodes))
+`proxmox.nodes`: Every node of your server or cluster with its state (online, offline or unknown) and the memory it is using. The stat is online/total. Only signed-in users see this card (everyone while login is off). ([in the gallery](../cards.md#proxmoxnodes))
 
 ### Proxmox: virtual machines and containers
 
@@ -33,7 +33,7 @@ Proxmox does not refuse a token that lacks a right: it leaves out what the token
 | `proxmox.nodes` | `Sys.Audit` | "The key is missing the permission `Sys.Audit`" |
 | `proxmox.guests` | `VM.Audit` | a token without it sees no guests, so the card is empty; a refusal says "The key is missing the permission `VM.Audit`" |
 
-A wrong token shows "The service refused the credentials". The token does not expire unless you set an expiry when you create it; delete it in Proxmox if it leaks.
+The nodes card also shows the `Sys.Audit` message when no node reports its memory, which can happen for a moment right after a node boots, not only when the privilege is missing. A wrong token shows "The service refused the credentials". The token does not expire unless you set an expiry when you create it; delete it in Proxmox if it leaks.
 
 ## Options
 
@@ -61,4 +61,4 @@ A wrong token shows "The service refused the credentials". The token does not ex
 
 ## What guests see
 
-Guests see the node and guest names, their states and memory in use, like the Unraid Docker and VM cards. The names of your machines are shown, so keep these cards off a board guests can open if that is a problem. Guests never see the connection's address or token, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)).
+Guests see the guest names, their states and memory in use on the guests card, like the Unraid Docker and VM cards, so keep that card off a board guests can open if the names of your machines are a problem. The nodes card is for signed-in users only: it shows "Sign in to see this card" to guests, who never get the host names of your nodes. Guests never see the connection's address or token, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)).

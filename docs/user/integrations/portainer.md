@@ -8,7 +8,7 @@ The Docker environments of your Portainer server and the containers of one of th
 
 ![The Portainer environments card: three Docker environments, two up and one down](../../images/cards/portainer.environments.png)
 
-`portainer.environments`: Every Docker environment (local Docker, agent and edge agent) with its state: up, down, provisioning or unknown. Each row links to the environment in Portainer. Kubernetes and Azure environments are left out. The stat is up/total. ([in the gallery](../cards.md#portainerenvironments))
+`portainer.environments`: Every Docker environment (local Docker, agent and edge agent) with its state: up, down or unknown. Each row links to the environment in Portainer. Kubernetes and Azure environments are left out. The stat is up/total. ([in the gallery](../cards.md#portainerenvironments))
 
 ### Portainer: containers
 
@@ -28,7 +28,7 @@ To find an environment's number, open it in Portainer and read the address bar: 
 
 NaviDock only reads, but the token acts with the rights of the user who created it, and Portainer Community Edition has no read-only role. Create the token for a user that has access only to the environments you want on the board (add the user to a team with access to just those), because a token with more rights could do more if it leaks. NaviDock sends only `GET` requests: the environment list and the container list of an environment. The token does not expire unless you set an expiry; remove it in Portainer if it leaks.
 
-A wrong or removed token shows "The service refused the credentials". An environment number that does not exist, or that your user cannot see, shows "The service answered with error 404".
+A wrong or removed token shows "The service refused the credentials". An environment number that does not exist shows "The service answered with error 404"; one that your user cannot see may show that or "The service refused the credentials" (Portainer answers 403).
 
 ## Options
 

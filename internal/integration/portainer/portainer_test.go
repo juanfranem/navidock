@@ -258,7 +258,7 @@ func TestEnvironments(t *testing.T) {
 		{"Agent-NAS", "ok", base + "2/docker/dashboard"},
 		{"edge-garage", "error", base + "3/docker/dashboard"},
 		{"primary", "ok", base + "1/docker/dashboard"},
-		{"provisioning-host", "warning", base + "4/docker/dashboard"},
+		{"provisioning-host", "unknown", base + "4/docker/dashboard"},
 		{"weird", "unknown", base + "6/docker/dashboard"},
 	}
 	if len(got.Items) != len(want) {
@@ -273,7 +273,7 @@ func TestEnvironments(t *testing.T) {
 		t.Errorf("stat %q summary %+v", got.Stat, got.Summary)
 	}
 	reqs := u.requests()
-	if len(reqs) != 1 || reqs[0].path != "/api/endpoints" || reqs[0].method != http.MethodGet {
+	if len(reqs) != 1 || reqs[0].path != "/api/endpoints" || reqs[0].method != http.MethodGet || reqs[0].query.Encode() != "excludeSnapshots=true" {
 		t.Errorf("requests = %+v", reqs)
 	}
 }
@@ -392,7 +392,7 @@ func TestTestConnection(t *testing.T) {
 	if err := New().TestConnection(context.Background(), conn(t, u.srv.URL+"/portainer"), env()); err != nil {
 		t.Fatal(err)
 	}
-	if reqs := u.requests(); len(reqs) != 1 || reqs[0].method != http.MethodGet || reqs[0].path != "/api/endpoints" {
+	if reqs := u.requests(); len(reqs) != 1 || reqs[0].method != http.MethodGet || reqs[0].path != "/api/endpoints" || reqs[0].query.Encode() != "excludeSnapshots=true" {
 		t.Errorf("requests = %+v", reqs)
 	}
 	for _, tt := range errorCases {

@@ -163,7 +163,7 @@ func (Portainer) Fetch(ctx context.Context, card integration.Card, env integrati
 	}
 	switch card.Type {
 	case "portainer.environments":
-		body, err := get(ctx, env, base, nil, []string{"api", "endpoints"})
+		body, err := get(ctx, env, base, endpointsQuery, []string{"api", "endpoints"})
 		if err != nil {
 			return integration.Value{}, err
 		}
@@ -196,7 +196,7 @@ func (Portainer) TestConnection(ctx context.Context, conn integration.Connection
 	if err != nil {
 		return &integration.Error{Code: integration.CodeNotConfigured, Err: err}
 	}
-	body, err := get(ctx, env, base, nil, []string{"api", "endpoints"})
+	body, err := get(ctx, env, base, endpointsQuery, []string{"api", "endpoints"})
 	if err != nil {
 		return err
 	}
@@ -254,17 +254,21 @@ func parseEnvironments(body []byte) ([]environment, error) {
 // left out (M14e1 scope).
 func dockerType(t int) bool { return t == 1 || t == 2 || t == 4 }
 
+// environmentState maps Portainer's status: 1 up, 2 down; anything else
+// is not known to be documented and shows as unknown.
 func environmentState(s int) string {
 	switch s {
 	case 1:
 		return "ok"
-	case 2, 4:
+	case 2:
 		return "error"
-	case 3:
-		return "warning"
 	}
 	return "unknown"
 }
+
+// endpointsQuery leaves the (large) Docker snapshots out of the environment
+// list; the cards do not read them.
+var endpointsQuery = url.Values{"excludeSnapshots": {"true"}}
 
 func environmentsValue(body []byte, base *url.URL) (integration.Value, error) {
 	list, err := parseEnvironments(body)

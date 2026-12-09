@@ -83,9 +83,11 @@ All four use `integration.StatusData` with a summary row (the connection's host 
 - Static tokens in a header, injected by the host and bound to the connection's origin (ADR 0019, ADR 0023); `PVEAPIToken=` is a constant prefix. No new sign-in way: neither milestone relies on ADR 0061 Q9/Q10.
 - Read-only: only `GET` to the listed paths; the Portainer Docker proxy is called only at `…/docker/containers/json`. The docs recommend a read-only Proxmox role; Portainer CE has no read-only role, which the help text says.
 - Links are built from the connection URL plus validated integers and hex ids.
-- No open security decision. The PRs get the `security-reviewer` (new integrations holding infrastructure tokens).
+- Decided in review: `proxmox.nodes` is a private card type (`Private: true`, ADR 0065) because node names are LAN host names that ADR 0050 hides from guests; the other three cards stay public.
+- No other open security decision. The PRs get the `security-reviewer` (new integrations holding infrastructure tokens).
 
 ## Implementation notes
+- Review follow-ups: `GET /api/endpoints?excludeSnapshots=true`; environment `Status` maps only 1 (up, `ok`) and 2 (down, `error`), anything else `unknown` (3 and 4 are not in the documented API).
 - `portainer.environments` lists only types 1, 2 and 4 (Kubernetes and Azure are out of scope); `Snapshots` is not read.
 - `dockerapi.Rows` counts `running`/`total` over valid containers before `show` and before the 50-row cut; a running but unhealthy container counts as running. Its rows carry the container `Id` in `ID`; Portainer turns it into the link and clears it (no action target).
 - A `403` on Proxmox `/nodes` or `/version` stays `upstream_unauthorized`; only `/cluster/resources` maps it to `missing_permission` `VM.Audit`.
