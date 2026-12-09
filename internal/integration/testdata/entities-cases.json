@@ -1091,6 +1091,326 @@
     }
   },
   {
+    "name": "climate row keeps target activity and the new icons",
+    "data": {
+      "items": [
+        {
+          "id": "climate.living",
+          "name": "Living",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "21.5",
+          "unit": "°C",
+          "target": 22,
+          "activity": "heating",
+          "icon": "thermostat"
+        },
+        {
+          "id": "cover.blind",
+          "name": "Blind",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "open",
+          "position": 40,
+          "icon": "cover"
+        },
+        {
+          "id": "camera.door",
+          "name": "Door",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "unknown",
+          "icon": "camera"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "climate.living",
+          "name": "Living",
+          "status": "ok",
+          "kind": "sensor",
+          "state": "21.5",
+          "unit": "°C",
+          "target": 22,
+          "activity": "heating",
+          "icon": "thermostat"
+        },
+        {
+          "id": "cover.blind",
+          "name": "Blind",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "open",
+          "position": 40,
+          "icon": "cover"
+        },
+        {
+          "id": "camera.door",
+          "name": "Door",
+          "status": "ok",
+          "kind": "sensor",
+          "stateKey": "unknown",
+          "icon": "camera"
+        }
+      ]
+    }
+  },
+  {
+    "name": "target zero and position bounds are kept",
+    "data": {
+      "items": [
+        {
+          "id": "climate.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "target": 0,
+          "activity": "off",
+          "icon": "thermostat"
+        },
+        {
+          "id": "cover.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "position": 0,
+          "icon": "cover"
+        },
+        {
+          "id": "cover.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "position": 100,
+          "icon": "cover"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "climate.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "target": 0,
+          "activity": "off",
+          "icon": "thermostat"
+        },
+        {
+          "id": "cover.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "position": 0,
+          "icon": "cover"
+        },
+        {
+          "id": "cover.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "position": 100,
+          "icon": "cover"
+        }
+      ]
+    }
+  },
+  {
+    "name": "bad target activity and position are dropped",
+    "data": {
+      "items": [
+        {
+          "id": "climate.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "target": 1e16,
+          "activity": "boiling",
+          "icon": "thermostat"
+        },
+        {
+          "id": "climate.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "target": "22",
+          "activity": 3,
+          "icon": "thermostat"
+        },
+        {
+          "id": "climate.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "target": null,
+          "activity": null,
+          "position": null,
+          "icon": "thermostat"
+        },
+        {
+          "id": "cover.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "position": 40.5,
+          "icon": "cover"
+        },
+        {
+          "id": "cover.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "position": 140,
+          "icon": "cover"
+        },
+        {
+          "id": "cover.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "position": -1,
+          "icon": "cover"
+        },
+        {
+          "id": "cover.d",
+          "name": "d",
+          "status": "ok",
+          "kind": "sensor",
+          "position": "40",
+          "icon": "cover"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "climate.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "thermostat"
+        },
+        {
+          "id": "climate.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "thermostat"
+        },
+        {
+          "id": "climate.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "thermostat"
+        },
+        {
+          "id": "cover.a",
+          "name": "a",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "cover"
+        },
+        {
+          "id": "cover.b",
+          "name": "b",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "cover"
+        },
+        {
+          "id": "cover.c",
+          "name": "c",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "cover"
+        },
+        {
+          "id": "cover.d",
+          "name": "d",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "cover"
+        }
+      ]
+    }
+  },
+  {
+    "name": "target activity and position only on ok rows",
+    "data": {
+      "items": [
+        {
+          "id": "climate.a",
+          "name": "a",
+          "status": "unavailable",
+          "kind": "sensor",
+          "target": 22,
+          "activity": "heating",
+          "position": 40,
+          "icon": "thermostat"
+        },
+        {
+          "id": "climate.b",
+          "name": "b",
+          "status": "not_found",
+          "kind": "sensor",
+          "target": 22,
+          "activity": "heating",
+          "position": 40,
+          "icon": "thermostat"
+        }
+      ]
+    },
+    "want": {
+      "items": [
+        {
+          "id": "climate.a",
+          "name": "a",
+          "status": "unavailable",
+          "kind": "sensor",
+          "icon": "thermostat"
+        },
+        {
+          "id": "climate.b",
+          "name": "b",
+          "status": "not_found",
+          "kind": "sensor",
+          "icon": "thermostat"
+        }
+      ]
+    }
+  },
+  {
+    "name": "every activity word is kept",
+    "data": {
+      "items": [
+        { "id": "a.a", "name": "a", "status": "ok", "kind": "sensor", "activity": "heating", "icon": "thermostat" },
+        { "id": "a.b", "name": "b", "status": "ok", "kind": "sensor", "activity": "cooling", "icon": "thermostat" },
+        { "id": "a.c", "name": "c", "status": "ok", "kind": "sensor", "activity": "idle", "icon": "thermostat" },
+        { "id": "a.d", "name": "d", "status": "ok", "kind": "sensor", "activity": "drying", "icon": "thermostat" },
+        { "id": "a.e", "name": "e", "status": "ok", "kind": "sensor", "activity": "fan", "icon": "thermostat" },
+        { "id": "a.f", "name": "f", "status": "ok", "kind": "sensor", "activity": "preheating", "icon": "thermostat" },
+        { "id": "a.g", "name": "g", "status": "ok", "kind": "sensor", "activity": "defrosting", "icon": "thermostat" },
+        { "id": "a.h", "name": "h", "status": "ok", "kind": "sensor", "activity": "off", "icon": "thermostat" }
+      ]
+    },
+    "want": {
+      "items": [
+        { "id": "a.a", "name": "a", "status": "ok", "kind": "sensor", "activity": "heating", "icon": "thermostat" },
+        { "id": "a.b", "name": "b", "status": "ok", "kind": "sensor", "activity": "cooling", "icon": "thermostat" },
+        { "id": "a.c", "name": "c", "status": "ok", "kind": "sensor", "activity": "idle", "icon": "thermostat" },
+        { "id": "a.d", "name": "d", "status": "ok", "kind": "sensor", "activity": "drying", "icon": "thermostat" },
+        { "id": "a.e", "name": "e", "status": "ok", "kind": "sensor", "activity": "fan", "icon": "thermostat" },
+        { "id": "a.f", "name": "f", "status": "ok", "kind": "sensor", "activity": "preheating", "icon": "thermostat" },
+        { "id": "a.g", "name": "g", "status": "ok", "kind": "sensor", "activity": "defrosting", "icon": "thermostat" },
+        { "id": "a.h", "name": "h", "status": "ok", "kind": "sensor", "activity": "off", "icon": "thermostat" }
+      ]
+    }
+  },
+  {
     "name": "unknown top-level key",
     "data": {
       "items": [
