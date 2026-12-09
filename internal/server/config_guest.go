@@ -26,6 +26,7 @@ func guestConfig(body []byte, reg *integration.Registry) ([]byte, string, error)
 	for i := range doc.Connections {
 		doc.Connections[i].Options = emptyOptions
 		doc.Connections[i].InsecureTLS = false
+		doc.Connections[i].AllowActions = false
 	}
 	for _, b := range doc.Boards {
 		for _, s := range b.Sections {

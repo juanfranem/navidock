@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/auth"
+	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 )
 
@@ -45,15 +47,83 @@ func (a actionAccess) check(r *http.Request, policy integration.ActionPolicy) (n
 	return "", "", http.StatusUnauthorized, "unauthenticated"
 }
 
+// who names the caller of r for the audit log: the session user or proxy
+// user while login is on, "-" and "none" otherwise.
+func (a actionAccess) who(r *http.Request) (name, via string) {
+	if a.svc != nil && a.svc.Settings().Enabled {
+		if name, via, ok := (authHandlers{svc: a.svc, proxy: a.proxy}).caller(r); ok {
+			return name, via
+		}
+	}
+	return "-", "none"
+}
+
+// logActionSwitches logs one "connection actions" line per connection whose
+// allowActions differs between the stored document before and the one just
+// saved: turned on or off, added or removed with it on (ADR 0073 Decision 4).
+// So the log says who opened a switch. Never the secret or the URL.
+func logActionSwitches(r *http.Request, before []byte, after config.Document, who func(*http.Request) (name, via, ip string)) {
+	var old config.Document
+	_ = json.Unmarshal(before, &old)
+	was := map[string]config.Connection{}
+	for _, c := range old.Connections {
+		was[c.ID] = c
+	}
+	now := map[string]bool{}
+	var name, via, ip string
+	resolved := false
+	log := func(c config.Connection, allowed bool) {
+		if !resolved {
+			name, via, ip = who(r)
+			resolved = true
+		}
+		slog.Info("connection actions", "connection", c.ID, "integration", c.Integration, "allowed", allowed, "user", name, "via", via, "ip", ip)
+	}
+	for _, c := range after.Connections {
+		now[c.ID] = true
+		if prev := was[c.ID]; prev.AllowActions != c.AllowActions {
+			log(c, c.AllowActions)
+		}
+	}
+	for _, c := range old.Connections {
+		if !now[c.ID] && c.AllowActions {
+			log(c, false)
+		}
+	}
+}
+
+// actionsEnabled is the second gate of an ActOptIn card (ADR 0073 Decision 3,
+// step 4b): the "Allow actions" switch of its single connection is on. A card
+// without a single connection has no switch to read and cannot act. The other
+// policies never read the switch. Fail closed: absent means off.
+func actionsEnabled(policy integration.ActionPolicy, c indexedCard) bool {
+	if policy != integration.ActOptIn {
+		return true
+	}
+	return c.allowActions && c.card.Connection != nil
+}
+
+// connectionID is the id of the card's single connection, "-" without one.
+func connectionID(c indexedCard) string {
+	if c.card.Connection == nil {
+		return "-"
+	}
+	return c.card.Connection.ID
+}
+
 // actionsFor is the "actions" of card's values entry for r's caller: nil
 // when the card cannot act or the caller may not. mayAct caches the policy
 // checks of one request.
-func actionsFor(r *http.Request, reg *integration.Registry, card integration.Card, last *integration.Value, access actionAccess, mayAct map[integration.ActionPolicy]bool) map[string][]string {
+func actionsFor(r *http.Request, reg *integration.Registry, ic indexedCard, last *integration.Value, access actionAccess, mayAct map[integration.ActionPolicy]bool) map[string][]string {
+	card := ic.card
 	actor, ok := reg.Actor(card.Type)
 	if !ok {
 		return nil
 	}
 	p := actor.ActionPolicy()
+	if !actionsEnabled(p, ic) {
+		return nil
+	}
 	allowed, seen := mayAct[p]
 	if !seen {
 		_, _, _, code := access.check(r, p)
@@ -163,8 +233,17 @@ func (h *actionHandler) serve(w http.ResponseWriter, r *http.Request) {
 	integrationID, _, _ := integration.SplitType(c.card.Type)
 	audit := func(result string) {
 		// Never the secret, the upstream URL or upstream bodies.
-		slog.Info("card action", "card", id, "integration", integrationID, "target", body.Target, "action", body.Action,
+		slog.Info("card action", "card", id, "integration", integrationID, "connection", connectionID(c), "target", body.Target, "action", body.Action,
 			"user", name, "via", via, "ip", h.proxies.clientIP(r), "result", result)
+	}
+	// ADR 0073 step 4b: after the policy, so a guest learns nothing about the
+	// switch; before the allow-list, the rate limit and the upstream.
+	if !actionsEnabled(actor.ActionPolicy(), c) {
+		if h.refusals.allow(id) {
+			audit("actions_disabled")
+		}
+		writeError(w, http.StatusForbidden, "actions_disabled", nil)
+		return
 	}
 	targets := actor.Actions(c.card, h.fetcher.Last(reg, c.card))
 	if !integration.IsAction(body.Action) || !slices.Contains(integration.AllowedActions(targets, body.Target), body.Action) {
