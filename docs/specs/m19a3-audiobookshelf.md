@@ -25,14 +25,14 @@ Source: the official Audiobookshelf API docs (api.audiobookshelf.org). Fixtures 
 | `audiobookshelf.in-progress` | `progress` | `connection` | 1 min | 2×2 | no (private card) |
 
 ## Acceptance criteria
-- [ ] AC1: `audiobookshelf` manifest valid and in `builtin.All()`, category `media`: URL connection with `InsecureTLS`, secret header `Authorization` with prefix `Bearer `; every text in en and es; integration public, only `in-progress` private.
-- [ ] AC2: Test calls `GET /api/libraries` with the token; `401` gives `upstream_unauthorized`; a body without `libraries` gives `invalid_response`. Through `integration.NewFetcher` the token reaches only the connection's origin as the header; a missing token gives `missing_secret` with no request.
-- [ ] AC3: `audiobookshelf.latest` merges the newest items of every library (≤ 10 libraries, ≤ 2 requests at once), newest first, cut to `limit`, keeps a sub-path of the address, builds links from the connection plus a checked id, drops libraries with an invalid id (no request); passes `CheckValue`.
-- [ ] AC4: `audiobookshelf.libraries` returns one count per library from `total`, leaves failed libraries out and fails when all fail; passes `CheckValue`.
-- [ ] AC5: `audiobookshelf.in-progress` maps items in progress to progress items (percent from `mediaProgress`, no state), skips finished ones; is private: guests get `sign_in_required`; passes `CheckValue`.
-- [ ] AC6: Errors: `401`/`403`, `404`, `5xx` map through `StatusError`; a body that is not JSON, lacks its array or is over 1 MiB is `invalid_response`; unusable options or address give `not_configured`.
-- [ ] AC7: Docs: `docs/user/integrations/audiobookshelf.md` with the standard header, catalog tile, gallery entries with screenshots, nav and README row; docs tests and the strict docs build pass.
-- [ ] AC8: Playwright against a local fake Audiobookshelf: add the connection, the three cards, see list, counts and a progress bar; the token is not in `/api/config`.
+- [x] AC1: `audiobookshelf` manifest valid and in `builtin.All()`, category `media`: URL connection with `InsecureTLS`, secret header `Authorization` with prefix `Bearer `; every text in en and es; integration public, only `in-progress` private.
+- [x] AC2: Test calls `GET /api/libraries` with the token; `401` gives `upstream_unauthorized`; a body without `libraries` gives `invalid_response`. Through `integration.NewFetcher` the token reaches only the connection's origin as the header; a missing token gives `missing_secret` with no request.
+- [x] AC3: `audiobookshelf.latest` merges the newest items of every library (≤ 10 libraries, ≤ 2 requests at once), newest first, cut to `limit`, keeps a sub-path of the address, builds links from the connection plus a checked id, drops libraries with an invalid id (no request); passes `CheckValue`.
+- [x] AC4: `audiobookshelf.libraries` returns one count per library from `total`, leaves failed libraries out and fails when all fail; passes `CheckValue`.
+- [x] AC5: `audiobookshelf.in-progress` maps items in progress to progress items (percent from `mediaProgress`, no state), skips finished ones; is private: guests get `sign_in_required`; passes `CheckValue`.
+- [x] AC6: Errors: `401`/`403`, `404`, `5xx` map through `StatusError`; a body that is not JSON, lacks its array or is over 1 MiB is `invalid_response`; unusable options or address give `not_configured`.
+- [x] AC7: Docs: `docs/user/integrations/audiobookshelf.md` with the standard header, catalog tile, gallery entries with screenshots, nav and README row; docs tests and the strict docs build pass.
+- [x] AC8: Playwright against a local fake Audiobookshelf: add the connection, the three cards, see list, counts and a progress bar; the token is not in `/api/config`.
 
 ## Design notes
 - Own package `internal/integration/audiobookshelf`, copying the small helpers of emby (base URL, `get`) to keep packages independent.
