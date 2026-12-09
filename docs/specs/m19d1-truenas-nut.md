@@ -9,7 +9,7 @@ A user with a UPS served by NUT and the PeaNUT web front end adds a **NUT (PeaNU
 
 ## Scope
 - In, part A: integration `peanut` (`internal/integration/peanut`, category `server`, card `peanut.ups`); docs, i18n `en` + `es`, one Playwright flow.
-- In, part B (blocked on Q1): a host WebSocket JSON-RPC helper (ADR 0077); integration `truenas` (`internal/integration/truenas`, category `server`, cards `truenas.pools`, `truenas.disks`, `truenas.alerts`); docs, i18n, one Playwright flow.
+- In, part B (decided in #187): a host WebSocket JSON-RPC helper (ADR 0077); integration `truenas` (`internal/integration/truenas`, category `server`, cards `truenas.pools`, `truenas.disks`, `truenas.alerts`); docs, i18n, one Playwright flow.
 - Out: reading upsd directly over TCP (Q2); UPS commands, TrueNAS actions (scrub, dismiss alert, …), datasets/shares/apps/VMs, disk SMART test results, disks outside pools, TrueNAS CORE and SCALE ≤ 24.10, history charts. Everything is read-only.
 
 ## Upstream API
@@ -42,7 +42,7 @@ A user with a UPS served by NUT and the PeaNUT web front end adds a **NUT (PeaNU
 - [x] AC5 *(docs)*: tile in `docs/user/integrations.md` (Server), page `docs/user/integrations/peanut.md` (says PeaNUT is required, links it, explains Basic only when PeaNUT auth is on), gallery entry, `zensical.toml` nav, README row; docs tests and site build pass.
 - [x] AC6 *(Playwright)*: against a local `node:http` fake PeaNUT, add the connection and the card through the UI and see both gauges and the runtime.
 
-### Part B — TrueNAS (blocked on Q1; criteria assume Q1 = A)
+### Part B — TrueNAS (decided in #187: Q1 A, Q2 A, Q3 A, Q4 A)
 - [ ] AC7 *(host WebSocket helper, ADR 0077)*: opens `wss://<host><sub-path>/api/current` only for the bound origin through the outbound client (a link-local target is `blocked_address` with no handshake; a `3xx` handshake is `invalid_response` and not followed; compression off; a 4 MiB+ message is `invalid_response`); signs in as Q1 decides; `AUTH_ERR`/`EXPIRED`/`OTP_REQUIRED` close the credential gate and count in the per-origin budget (8 parallel Tests send ≤ 4 logins); the API key appears in no URL, log line, error or value (log captured; an upstream echoing it is `invalid_value`). An `http://` connection URL is refused before any request (Q1 = A).
 - [ ] AC8 *(truenas manifest and pools)*: `truenas` in `builtin.All()` (category `server`), `ConnectionTester` calling `system.info`; connection = URL + `username` + required API key secret, `InsecureTLS` allowed; help text asks for a dedicated user with the `READONLY_ADMIN` role and says TrueNAS 25.04+. `truenas.pools` maps `ONLINE`+`healthy` → `ok`, `DEGRADED` (or `ONLINE` and not healthy) → `warning`, `FAULTED`/`UNAVAIL`/`OFFLINE`/`REMOVED` → `error`, anything else → `unknown`; usage `allocated`/`size`; stat `healthy/total`; passes `CheckValue`.
 - [ ] AC9 *(disks and alerts)*: `truenas.disks` walks each pool's `topology.data` (disks and the `children` of vdevs; spares/cache/log included, name = `disk`), state `ONLINE` with zero errors → `ok`, with errors or `DEGRADED` → `warning`, other statuses → `error`, temp from `disk.temperatures` (null → none), at most 50 rows. `truenas.alerts` leaves out `dismissed`, maps `INFO`/`NOTICE` → `info`, `WARNING` → `warning`, `ERROR`/`CRITICAL`/`ALERT`/`EMERGENCY` → `error`, title = `formatted` as plain text (markup removed) cut to 200, newest first, cut to `limit`; private (guest gets `sign_in_required`, no socket opened).

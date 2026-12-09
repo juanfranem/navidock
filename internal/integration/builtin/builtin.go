@@ -21,6 +21,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/gotify"
 	"github.com/juanfranem/navidock/internal/integration/healthchecks"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
+	"github.com/juanfranem/navidock/internal/integration/images"
 	"github.com/juanfranem/navidock/internal/integration/immich"
 	"github.com/juanfranem/navidock/internal/integration/jackett"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
@@ -58,7 +59,7 @@ import (
 // All returns every built-in integration. Adding one is a package under
 // internal/integration plus an entry here (ADR 0014).
 func All() []integration.Integration {
-	return []integration.Integration{news.New(), aemet.New(), openmeteo.New(), github.New(), jellyfin.New(), youtube.New(), unraid.New(),
+	return []integration.Integration{news.New(), aemet.New(), openmeteo.New(), github.New(), images.New(), jellyfin.New(), youtube.New(), unraid.New(),
 		sonarr.New(), homeassistant.New(),
 		radarr.New(), lidarr.New(),
 		prowlarr.New(), bazarr.New(),

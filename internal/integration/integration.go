@@ -387,9 +387,14 @@ type Value struct {
 
 // Stat is the summary the "stat" variant shows (ADR 0017).
 type Stat struct {
-	Value     string `json:"value"`
-	Unit      string `json:"unit,omitempty"`
-	Label     string `json:"label,omitempty"`
+	Value string `json:"value"`
+	Unit  string `json:"unit,omitempty"`
+	Label string `json:"label,omitempty"`
+	// LabelKeys name fixed words in the reader's language: keys of the
+	// manifest's own I18n, shown joined by commas. Unknown keys are dropped;
+	// when any remain, Label is dropped.
+	// A space-separated string, not a slice, so a Stat stays comparable.
+	LabelKeys string `json:"labelKeys,omitempty"`
 	Condition string `json:"condition,omitempty"`
 }
 

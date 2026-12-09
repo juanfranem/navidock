@@ -1,6 +1,6 @@
 # 0077 — TrueNAS over JSON-RPC 2.0 on a WebSocket, one short connection per fetch
 
-Status: proposed (design for the TrueNAS part of [M19d1](../specs/m19d1-truenas-nut.md)). The transport and client shape below are architecture and decided here; **how the API key is sent is not**: it is open security question Q1 of that spec, and nothing in this ADR is built before it is answered.
+Status: accepted (design for the TrueNAS part of [M19d1](../specs/m19d1-truenas-nut.md)). The transport and client shape below are architecture; how the API key is sent was security question Q1 of that spec: decided in #187, Q1 A (host sends `auth.login_ex`, `wss://` only).
 
 ## Context
 - TrueNAS deprecated its REST API (`/api/v2.0`, `Authorization: Bearer <key>`) in 25.04 and removes it in TrueNAS 26 ([26 version notes](https://www.truenas.com/docs/scale/26/gettingstarted/versionnotes/); the [API reference](https://www.truenas.com/docs/scale/api/) still says 27; users report 26 already dropped it). 25.10 raises a daily alert for every REST login. A new integration built on REST would break within months.

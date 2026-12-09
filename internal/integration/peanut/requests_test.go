@@ -47,7 +47,7 @@ func TestRequests(t *testing.T) {
 			t.Fatalf("requests %+v", r.f.reqs)
 		}
 	})
-	for _, bad := range []string{"../x", "a/b", "a b", "ups?x=1", "ups%2f", strings.Repeat("a", 65), "ü"} {
+	for _, bad := range []string{"..", ".", ".x", "-x", "../x", "a/b", "a b", "ups?x=1", "ups%2f", strings.Repeat("a", 65), "ü"} {
 		t.Run("bad name "+bad, func(t *testing.T) {
 			r := newRig(t)
 			opts, _ := json.Marshal(map[string]string{"connection": "c1", "ups": bad})

@@ -29,7 +29,7 @@ NaviDock only reads: it sends `GET` requests to PeaNUT's device list and device 
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The PeaNUT server | required |
-| `ups` | The name of the UPS in NUT (the part before `@` in `ups@host`) | the first UPS PeaNUT lists |
+| `ups` | The name of the UPS in NUT (the part before `@` in `ups@host`); starts with a letter or digit, then letters, digits, `.`, `_`, `-` | the first UPS PeaNUT lists |
 
 If the card says "Nothing to show yet", PeaNUT lists no UPS or does not know the name you typed (PeaNUT answers the same way to some of its own errors): check the UPS name.
 

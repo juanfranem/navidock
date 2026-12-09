@@ -2,6 +2,7 @@ package peanut
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -92,7 +93,7 @@ func TestValue(t *testing.T) {
 				if s != nil {
 					t.Errorf("stat %+v", s)
 				}
-			} else if s == nil || s.Value != tc.stat || s.Unit != "min" || s.Label != tc.label {
+			} else if s == nil || s.Value != tc.stat || s.Unit != "min" || s.Label != "" || words(s.LabelKeys, "en") != tc.label {
 				t.Errorf("stat %+v, want %s min %q", s, tc.stat, tc.label)
 			}
 			checked, err := integration.CheckValueWith("gauge", true, *res.Value, New().Manifest().I18n["en"])
@@ -106,6 +107,51 @@ func TestValue(t *testing.T) {
 	}
 }
 
+// words is the text of the keys in a language, joined as the UI joins them.
+func words(keys string, lang string) string {
+	texts := New().Manifest().I18n[lang]
+	var out []string
+	for _, k := range strings.Fields(keys) {
+		out = append(out, texts[k])
+	}
+	return strings.Join(out, ", ")
+}
+
+// The status words come from the manifest's texts, so the UI can show them in
+// the reader's language; every key has an en and an es text.
+func TestStatusWordsTranslated(t *testing.T) {
+	keys := strings.Fields(statusKeys("OL CHRG LB RB OVER BYPASS OFF FSD OB DISCHRG"))
+	if len(keys) != 10 {
+		t.Fatalf("keys %v", keys)
+	}
+	for _, k := range keys {
+		for _, lang := range []string{"en", "es"} {
+			if New().Manifest().I18n[lang][k] == "" {
+				t.Errorf("%s misses %q", lang, k)
+			}
+		}
+	}
+	if got := words(statusKeys("OL CHRG"), "es"); got != "En línea, Cargando" {
+		t.Errorf("es: %q", got)
+	}
+}
+
+// Without a runtime the stat is the status alone.
+func TestStatusWithoutRuntime(t *testing.T) {
+	r := newRig(t)
+	r.f.devices["ups"] = `{"ups.status":"OB LB","battery.charge":50}`
+	res := r.fetch(`{"connection":"c1","ups":"ups"}`)
+	gauges(t, res)
+	s := res.Value.Stat
+	if s == nil || s.Unit != "" || words(s.LabelKeys, "en") != "On battery, Low battery" {
+		t.Fatalf("stat %+v", s)
+	}
+	r.f.devices["ups"] = `{"ups.status":"XX","battery.charge":50}`
+	if s := r.fetch(`{"connection":"c1","ups":"ups"}`).Value.Stat; s != nil {
+		t.Errorf("stat for an unknown status: %+v", s)
+	}
+}
+
 func TestStatusWords(t *testing.T) {
 	tests := []struct{ in, want string }{
 		{"OL", "Online"}, {"OL CHRG", "Online, Charging"}, {"  ol   chrg ", ""},
@@ -113,8 +159,8 @@ func TestStatusWords(t *testing.T) {
 		{"XX YY", ""}, {"", ""}, {"OL OL", "Online"},
 	}
 	for _, tc := range tests {
-		if got := statusWords(tc.in); got != tc.want {
-			t.Errorf("statusWords(%q) = %q, want %q", tc.in, got, tc.want)
+		if got := words(statusKeys(tc.in), "en"); got != tc.want {
+			t.Errorf("statusKeys(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
 }

@@ -21,7 +21,7 @@ const maxBodyBytes = 256 << 10
 
 // upsPattern is what the "ups" option may hold; it is a NUT device name and
 // goes into the request path.
-var upsPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+var upsPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
 // Alarm levels of the meters (percent).
 const (
@@ -187,26 +187,24 @@ func (d device) text(key string) string {
 	return s
 }
 
-// flags are the words of the ups.status flags NaviDock knows; others are
-// dropped.
-var flags = map[string]string{
-	"OL": "Online", "OB": "On battery", "LB": "Low battery", "CHRG": "Charging", "DISCHRG": "Discharging",
-	"RB": "Replace battery", "OVER": "Overload", "BYPASS": "Bypass", "OFF": "Off", "FSD": "Shutting down",
+// flagKeys are the manifest text keys of the ups.status flags NaviDock knows;
+// others are dropped.
+var flagKeys = map[string]string{
+	"OL": "statusOL", "OB": "statusOB", "LB": "statusLB", "CHRG": "statusCHRG", "DISCHRG": "statusDISCHRG",
+	"RB": "statusRB", "OVER": "statusOVER", "BYPASS": "statusBYPASS", "OFF": "statusOFF", "FSD": "statusFSD",
 }
 
-// statusWords turns "OL CHRG" into "Online, Charging", in the order given.
-func statusWords(status string) string {
-	var words []string
-	seen := map[string]bool{}
+// statusKeys turns "OL CHRG" into the text keys of "Online" and "Charging", in
+// the order given; the UI translates them.
+// The keys come space-separated, as Stat.LabelKeys has them.
+func statusKeys(status string) string {
+	var keys []string
 	for _, f := range strings.Fields(status) {
-		w, ok := flags[f]
-		if !ok || seen[f] {
-			continue
+		if k, ok := flagKeys[f]; ok && !slices.Contains(keys, k) {
+			keys = append(keys, k)
 		}
-		seen[f] = true
-		words = append(words, w)
 	}
-	return strings.Join(words, ", ")
+	return strings.Join(keys, " ")
 }
 
 func hasFlag(status, flag string) bool {
@@ -260,8 +258,12 @@ func value(d device) (integration.Value, error) {
 			}
 			g.Items = append(g.Items, item)
 		}
+		keys := statusKeys(status)
 		if secs, ok := d.number("battery.runtime"); ok && secs >= 0 && secs <= maxRuntime {
-			stat = &integration.Stat{Value: strconv.FormatInt(int64(math.Round(secs/60)), 10), Unit: "min", Label: statusWords(status)}
+			stat = &integration.Stat{Value: strconv.FormatInt(int64(math.Round(secs/60)), 10), Unit: "min", LabelKeys: keys}
+		} else if keys != "" {
+			// No runtime: the stat is the status alone.
+			stat = &integration.Stat{Value: "–", LabelKeys: keys}
 		}
 	}
 	out, err := json.Marshal(g)

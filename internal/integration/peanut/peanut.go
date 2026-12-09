@@ -72,6 +72,9 @@ func texts() map[string]map[string]string { //nolint:gosec // G101: UI texts, no
 			"upsNameHelp":  "The name of the UPS in NUT (the one before @ in ups@host), e.g. ups. Leave it empty to show the first UPS PeaNUT knows.",
 			"battery":      "Battery",
 			"upsLoad":      "Load",
+			"statusOL":     "Online", "statusOB": "On battery", "statusLB": "Low battery", "statusCHRG": "Charging",
+			"statusDISCHRG": "Discharging", "statusRB": "Replace battery", "statusOVER": "Overload",
+			"statusBYPASS": "Bypass", "statusOFF": "Off", "statusFSD": "Shutting down",
 		},
 		"es": { //nolint:gosec // G101: UI texts, not credentials
 			"connection":   "Servidor PeaNUT",
@@ -88,6 +91,9 @@ func texts() map[string]map[string]string { //nolint:gosec // G101: UI texts, no
 			"upsNameHelp":  "El nombre del SAI en NUT (el que va antes de @ en ups@host), p. ej. ups. Déjalo vacío para mostrar el primer SAI que conozca PeaNUT.",
 			"battery":      "Batería",
 			"upsLoad":      "Carga",
+			"statusOL":     "En línea", "statusOB": "Con batería", "statusLB": "Batería baja", "statusCHRG": "Cargando",
+			"statusDISCHRG": "Descargando", "statusRB": "Cambiar batería", "statusOVER": "Sobrecarga",
+			"statusBYPASS": "Bypass", "statusOFF": "Apagado", "statusFSD": "Apagando",
 		},
 	}
 }

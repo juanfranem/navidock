@@ -115,8 +115,8 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19a3 | New integrations: Audiobookshelf | M14d | done ([spec](specs/m19a3-audiobookshelf.md)) |
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet); Deluge waits on #180 |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
-| M19d1 | New integrations: NUT (PeaNUT) and TrueNAS 🔒 | M14e1 | PeaNUT done; TrueNAS blocked (needs maintainer) #187 ([spec](specs/m19d1-truenas-nut.md)) |
-| M19d2 | New integrations: Synology DSM and OpenMediaVault 🔒 | M19d1 | blocked (needs maintainer) #187 ([spec](specs/m19d2-synology-openmediavault.md)) |
+| M19d1 | New integrations: NUT (PeaNUT) and TrueNAS 🔒 | M14e1 | PeaNUT done; TrueNAS todo (decided #187) ([spec](specs/m19d1-truenas-nut.md)) |
+| M19d2 | New integrations: Synology DSM and OpenMediaVault 🔒 | M19d1 | todo (decided #187) ([spec](specs/m19d2-synology-openmediavault.md)) |
 | M19e1 | New integrations: Beszel, Gatus, Healthchecks | M14e2 | done (Gatus, Healthchecks; [spec](specs/m19e1-beszel-gatus-healthchecks.md)); Beszel blocked (needs maintainer) #183 |
 | M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | done ([spec](specs/m19e2-scrutiny-wud.md)) |
 | M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
@@ -125,7 +125,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M20b | Widgets: air quality & UV (Open-Meteo) | M11d | done |
 | M20c | Widgets: countdown & world clocks | M11a | done |
 | M20d | Widgets: embedded page (iframe) 🔒 | M1e | todo |
-| M20e | Widgets: releases of container images | M20a | todo |
+| M20e | Widgets: releases of container images | M20a | done ([spec](specs/m20e-image-releases.md)) |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).
@@ -304,7 +304,7 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 - **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only). NZBGet shipped (also in the merged downloads card, [spec](specs/m19b-nzbget-deluge.md)); Deluge waits for the maintainer's answer on issue #180.
 - **M19c** Jackett (indexer status) and Tdarr (transcode queue and saved space).
 - **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid). Split in two, all read-only, open security questions Q1–Q4 in the [M19d1 spec](specs/m19d1-truenas-nut.md#open-security-questions):
-  - **M19d1** NUT through PeaNUT's HTTP API ([ADR 0076](adr/0076-nut-through-peanut.md); upsd over TCP is Q2) and TrueNAS 25.04+ over JSON-RPC on a WebSocket ([ADR 0077](adr/0077-truenas-json-rpc-websocket.md); REST is gone in TrueNAS 26). PeaNUT ships first; TrueNAS waits on Q1 (API key in the sign-in message, wss only).
+  - **M19d1** NUT through PeaNUT's HTTP API ([ADR 0076](adr/0076-nut-through-peanut.md); upsd over TCP is Q2) and TrueNAS 25.04+ over JSON-RPC on a WebSocket ([ADR 0077](adr/0077-truenas-json-rpc-websocket.md); REST is gone in TrueNAS 26). PeaNUT ships first; TrueNAS follows (Q1 A decided in #187: API key in the sign-in message, wss only).
   - **M19d2** Synology DSM and OpenMediaVault ([spec](specs/m19d2-synology-openmediavault.md)): both need a password session sign-in the host cannot express yet (Q3) and Synology 2FA (Q4).
 - **M19e1** Beszel (systems grid), Gatus and Healthchecks (check status).
 - **M19e2** Scrutiny (disk SMART health), What's Up Docker (containers with an update).
@@ -313,7 +313,7 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 
 ### M20 — Widgets without a service
 - **M20a** ([spec](specs/m20a-releases.md), done) Releases: the latest release of up to 10 chosen GitHub repositories, with the date (fixed origin `api.github.com`, optional token as a header secret, rate-limited; same outbound rules as YouTube). Container images split off to M20e.
-- **M20e** Releases of container images (Docker Hub / GHCR tags): needs a decision on what "latest" means for free-form tags and on registry auth; designed before building.
+- **M20e** ([spec](specs/m20e-image-releases.md), doing) Releases of container images: the newest version tag of up to 10 public Docker Hub or GHCR images, card `images.releases` (two fixed origins, no account; ADR 0074). "Newest" is the highest stable version-looking tag, variants and pre-releases ranked or skipped by fixed rules (ADR 0075). Registry tokens (private images) are an open security question in the spec.
 - **M20b** ([spec](specs/m20b-air-quality.md), done): air quality & UV from Open-Meteo's air-quality API (no key): card `openmeteo.air-quality` (`list` + `stat`, European AQI and UV bands as text, PM2.5, PM10).
 - **M20c** ([spec](specs/m20c-countdown-world-clocks.md), done) Countdown to a date (`countdown` card), and a clock card with up to 6 cities (`clock.zones`).
 - **M20d 🔒** Embedded page: an iframe of a user URL. Widens `frame-src` in the Content-Security-Policy, so which addresses are allowed is a maintainer decision.
