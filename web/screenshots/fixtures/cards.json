@@ -644,6 +644,26 @@
 			}
 		}
 	},
+	"docker.containers": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "4/6", "label": "docker-proxy" },
+				"data": {
+					"summary": { "name": "docker-proxy", "state": "ok" },
+					"items": [
+						{ "name": "authelia", "state": "running" },
+						{ "name": "bookstack", "state": "warning" },
+						{ "name": "gitea", "state": "running" },
+						{ "name": "homepage", "state": "running" },
+						{ "name": "cadvisor", "state": "paused" },
+						{ "name": "backup", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
 	"unraid.vms": {
 		"h": 2,
 		"options": { "connection": "conn" },
