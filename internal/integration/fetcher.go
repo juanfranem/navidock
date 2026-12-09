@@ -913,6 +913,9 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 		store, saved := newSignInStore(), secret.Rev != ""
 		if saved {
 			store = f.signIns
+		} else {
+			// One logout queue per process: the cap of 4 in flight is shared.
+			store.logouts = f.signIns.logouts
 		}
 		if err := f.attachSignIn(bound, secret.Integration, secret.Source, conn, store, saved, true); err != nil {
 			return errorInfo(err, f.now())

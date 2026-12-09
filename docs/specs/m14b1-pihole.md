@@ -74,7 +74,8 @@ A request without a valid session is `401` with an `error` object. With no passw
 - **AC10 logins.** The fake Pi-hole sees two logins in the flow, not one: the Test with the typed password signs in and out on its own (a typed secret never fills the session store, ADR 0062 Decision 5), and the three cards then share one login with the saved password. The test asserts both.
 - **Example plugin renamed in a test.** `internal/plugin/testdata/packages/pihole.json` is an example declarative plugin with the id `pihole`. A plugin may not take a built-in's id, so `cmd/navidock/plugins_test.go` installs that package under the id `dnsbox`; the plugin package tests are unchanged.
 - **Test logout.** A Test with a typed password (or a session no store kept) logs its session out when it ends, through the same queue as the other logouts.
-- **Known gap.** A session obtained by a card login for a connection that was removed while the login was in flight is not logged out (it expires on Pi-hole).
+- **Logouts nobody keeps.** A login that ends with no store keeping its session (its connection was removed meanwhile, or a Test whose caller already went away) logs the session out itself, so a card waiting on it may see one `401`. One logout queue (4 in flight) is shared by the fetcher and every typed-password Test.
+- **Known gap.** A skipped fifth logout, a crash or a restart leave the session to expire on Pi-hole.
 
 ## Risks / open questions
 - Not confirmed from the docs: the history slot length (the examples step by 600 s; the card does not depend on it), the exact login rate limit and session cap, and whether `/api/auth` answers `200` with a `null` sid when Pi-hole has no password (handled as a refusal; the help text says to leave the password empty then).

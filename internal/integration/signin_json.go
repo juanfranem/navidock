@@ -188,6 +188,7 @@ func sendLogout(t *logoutTarget, name, value string) {
 // connection stays, as it belongs to the cards.
 func (s *signIn) finish() {
 	s.mu.Lock()
+	s.finished = true
 	orphans := s.orphans
 	s.orphans = nil
 	s.mu.Unlock()

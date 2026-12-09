@@ -282,6 +282,8 @@ type signIn struct {
 	mu sync.Mutex
 	// orphans are sessions a Test got that no store kept: logged out when it ends.
 	orphans []*session
+	// finished: the Test ended; a login still in flight logs its own session out.
+	finished bool
 	// signedIn: a login started by this sign-in was accepted.
 	signedIn bool
 	// seen are the session values this fetch sent, for the echo check.
@@ -554,14 +556,23 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 			s.budget.clear(s.origin, s.key)
 		}
 		sess.lastUsed = now
-		if keep {
+		// A Test that already ended (its caller went away mid-login) has no one
+		// left to log the session out, and its typed store is thrown away.
+		s.mu.Lock()
+		ended := s.finished
+		if s.test && !ended && !keep {
+			// No store keeps it: the Test logs it out when it ends.
+			s.orphans = append(s.orphans, sess)
+		}
+		s.mu.Unlock()
+		switch {
+		case keep && (!s.typed || !ended):
 			st.sessions[s.key] = sess
 			delete(st.gates, s.key)
-		} else if s.test {
-			// No store keeps it: the Test logs it out when it ends.
-			s.mu.Lock()
-			s.orphans = append(s.orphans, sess)
-			s.mu.Unlock()
+		case s.test && !ended:
+		default:
+			// Nothing will keep the session: free it now.
+			st.logouts.send(sess)
 		}
 		// The waiters get their own copy: the stored session is written
 		// (lastUsed) under st.mu, and they read theirs without it.

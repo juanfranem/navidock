@@ -65,6 +65,10 @@ func TestJSONSessionSecretRules(t *testing.T) {
 			ses(m).Value = SessionValue{From: "cookie", Names: []string{"SID"}}
 			ses(m).Send = SessionSend{In: "cookie", Name: "X-FTL-SID"}
 		}, Problem{q + "send.name", "invalid_format"}},
+		{"json value sent as a cookie", func(m *Manifest) { ses(m).Send = SessionSend{In: "cookie"} }, Problem{q + "send.in", "invalid_format"}},
+		{"cookie value sent in a header", func(m *Manifest) {
+			ses(m).Value = SessionValue{From: "cookie", Names: []string{"SID"}}
+		}, Problem{q + "send.in", "invalid_format"}},
 		{"logout without a path", func(m *Manifest) { ses(m).Logout.Path = "" }, Problem{q + "logout.path", "invalid_format"}},
 		{"logout path with ..", func(m *Manifest) { ses(m).Logout.Path = "/a/../b" }, Problem{q + "logout.path", "invalid_format"}},
 		{"logout path with a query", func(m *Manifest) { ses(m).Logout.Path = "/api/auth?x=1" }, Problem{q + "logout.path", "invalid_format"}},

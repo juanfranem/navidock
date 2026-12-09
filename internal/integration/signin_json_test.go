@@ -48,6 +48,9 @@ type pihole struct {
 	// holdLogout holds every logout until it is closed; heldCh is told of each.
 	holdLogout chan struct{}
 	heldCh     chan struct{}
+	// holdLogin holds every login until it is closed; loginIn is told of each.
+	holdLogin chan struct{}
+	loginIn   chan struct{}
 	// refuseSession makes every data request answer 401.
 	refuseSession bool
 }
@@ -86,6 +89,10 @@ func (p *pihole) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *pihole) serveLogin(w http.ResponseWriter, r *http.Request) {
+	if p.holdLogin != nil {
+		p.loginIn <- struct{}{}
+		<-p.holdLogin
+	}
 	raw, _ := io.ReadAll(r.Body)
 	p.mu.Lock()
 	defer p.mu.Unlock()

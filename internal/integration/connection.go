@@ -368,6 +368,11 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 	default:
 		add(newIssue(q+".send.in", codeInvalidFormat, "send.in must be cookie or header"))
 	}
+	// A cookie value goes back as a cookie, a JSON value as a header: the other
+	// pairs have no name to send under.
+	if (value.From == "cookie" && send.In == "header") || (value.From == "json" && send.In == "cookie") {
+		add(newIssue(q+".send.in", codeInvalidFormat, "a %s value is sent back in a %s, not a %s", value.From, map[string]string{"cookie": "cookie", "json": "header"}[value.From], send.In))
+	}
 	if lo := s.Session.Logout; lo != nil {
 		switch {
 		case len(lo.Path) > maxLoginPath:
