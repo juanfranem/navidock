@@ -40,7 +40,7 @@ func (a connActor) Act(ctx context.Context, c Card, t, ac string, env Env) error
 }
 
 func TestActionVocabulary(t *testing.T) {
-	want := []string{"toggle", "turn_on", "turn_off", "activate", "run", "press", "start", "stop", "restart", "pause", "resume", "pauseAll", "resumeAll"}
+	want := []string{"toggle", "turn_on", "turn_off", "activate", "run", "press", "start", "stop", "restart", "pause", "resume", "pauseAll", "resumeAll", "pause5m", "pause30m", "pauseIndef", "resumeBlocking"}
 	if got := ActionNames(); !slices.Equal(got, want) {
 		t.Fatalf("vocabulary %v, want %v", got, want)
 	}

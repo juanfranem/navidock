@@ -20,7 +20,11 @@ describe('action vocabulary', () => {
 			'pause',
 			'resume',
 			'pauseAll',
-			'resumeAll'
+			'resumeAll',
+			'pause5m',
+			'pause30m',
+			'pauseIndef',
+			'resumeBlocking'
 		]);
 	});
 });

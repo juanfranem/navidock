@@ -24,12 +24,18 @@ const (
 	ActionResume    = "resume"
 	ActionPauseAll  = "pauseAll"
 	ActionResumeAll = "resumeAll"
+	// M17c: DNS blocking. One name per duration; the host builds the request.
+	ActionPause5m        = "pause5m"
+	ActionPause30m       = "pause30m"
+	ActionPauseIndef     = "pauseIndef"
+	ActionResumeBlocking = "resumeBlocking"
 )
 
 var actionNames = []string{
 	ActionToggle, ActionTurnOn, ActionTurnOff, ActionActivate, ActionRun, ActionPress,
 	ActionStart, ActionStop, ActionRestart,
 	ActionPause, ActionResume, ActionPauseAll, ActionResumeAll,
+	ActionPause5m, ActionPause30m, ActionPauseIndef, ActionResumeBlocking,
 }
 
 // ActionNames returns the host action vocabulary.
