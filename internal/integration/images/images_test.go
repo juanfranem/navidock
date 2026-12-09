@@ -4,7 +4,55 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/juanfranem/navidock/internal/integration"
 )
+
+func TestManifestIsValid(t *testing.T) {
+	reg, err := integration.NewRegistry(New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _, ok := reg.Integration("images")
+	if !ok || len(m.Cards) != 1 || m.Cards[0].Type != "images.releases" {
+		t.Fatalf("manifest = %+v", m)
+	}
+	c := m.Cards[0]
+	if m.Connection != nil || m.Private || m.Category != integration.CategoryInfo {
+		t.Errorf("connection %+v, private %v, category %v", m.Connection, m.Private, m.Category)
+	}
+	if c.TTL != 6*time.Hour || c.View != "list" || c.W != 2 || c.H != 2 {
+		t.Errorf("card = %+v", c)
+	}
+	if len(c.Fields) != 1 || c.Fields[0].Key != "images" || !c.Fields[0].Required || c.Fields[0].MaxItems != 10 {
+		t.Errorf("fields = %+v", c.Fields)
+	}
+}
+
+func TestTextsInEnglishAndSpanish(t *testing.T) {
+	m := New().Manifest()
+	if len(m.I18n["en"]) == 0 || len(m.I18n["en"]) != len(m.I18n["es"]) {
+		t.Fatalf("en has %d keys, es %d", len(m.I18n["en"]), len(m.I18n["es"]))
+	}
+	var keys []string
+	for _, c := range m.Cards {
+		keys = append(keys, c.LabelKey)
+		for _, f := range c.Fields {
+			keys = append(keys, f.LabelKey, f.HelpKey)
+		}
+	}
+	for _, lang := range []string{"en", "es"} {
+		for _, k := range keys {
+			if k != "" && m.I18n[lang][k] == "" {
+				t.Errorf("%s: missing text %q", lang, k)
+			}
+		}
+	}
+	if h := m.I18n["en"]["imagesHelp"]; !strings.Contains(h, "public") || !strings.Contains(h, "ghcr.io") {
+		t.Errorf("help text = %q", h)
+	}
+}
 
 func TestParseEntry(t *testing.T) {
 	tests := []struct {
