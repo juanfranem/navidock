@@ -19,6 +19,7 @@
 	const HOST: { type: string; title: MessageKey; hint: MessageKey }[] = [
 		{ type: 'link', title: 'edit.typeLink', hint: 'edit.typeLinkHint' },
 		{ type: 'clock', title: 'edit.typeClock', hint: 'edit.typeClockHint' },
+		{ type: 'countdown', title: 'edit.typeCountdown', hint: 'edit.typeCountdownHint' },
 		{ type: 'note', title: 'edit.typeNote', hint: 'edit.typeNoteHint' },
 		{ type: 'bookmarks', title: 'edit.typeBookmarks', hint: 'edit.typeBookmarksHint' },
 		{ type: 'search', title: 'edit.typeSearch', hint: 'edit.typeSearchHint' }

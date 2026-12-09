@@ -27,6 +27,7 @@
 	import BookmarksDialog from './BookmarksDialog.svelte';
 	import SearchDialog from './SearchDialog.svelte';
 	import ClockDialog from './ClockDialog.svelte';
+	import CountdownDialog from './CountdownDialog.svelte';
 	import NoteDialog from './NoteDialog.svelte';
 	import { locate } from './paths.js';
 	import SectionDialog from './SectionDialog.svelte';
@@ -41,6 +42,7 @@
 		BookmarksValue,
 		SearchValue,
 		ClockValue,
+		CountdownValue,
 		IntegrationValue,
 		NoteValue,
 		LinkValue,
@@ -314,6 +316,7 @@
 		const size = (n: number | undefined) => Math.min(Math.max(n ?? 1, 1), 4);
 		const host: Record<string, CardValue> = {
 			clock: { type: 'clock', options: {}, w: 2, h: 1, variant: 'compact' },
+			countdown: { type: 'countdown', options: { target: '' }, w: 2, h: 1, variant: 'compact' },
 			note: { type: 'note', options: { text: '' }, w: 2, h: 2, variant: 'compact' },
 			search: { type: 'search', options: {}, w: 2, h: 1, variant: 'compact' },
 			bookmarks: {
@@ -344,6 +347,7 @@
 	/** The translated name of an integration card's type, or the type itself. */
 	function typeLabel(type: string): string {
 		if (type === 'clock') return $t('edit.typeClock');
+		if (type === 'countdown') return $t('edit.typeCountdown');
 		if (type === 'note') return $t('edit.typeNote');
 		if (type === 'bookmarks') return $t('edit.typeBookmarks');
 		if (type === 'search') return $t('edit.typeSearch');
@@ -366,7 +370,8 @@
 		if (c.type === 'link') return o.label || c.id;
 		if (c.type === 'clock') return o.label || typeLabel(c.type);
 		if (c.type === 'search') return typeLabel(c.type);
-		if (c.type === 'note' || c.type === 'bookmarks') return o.title || typeLabel(c.type);
+		if (c.type === 'note' || c.type === 'bookmarks' || c.type === 'countdown')
+			return o.title || typeLabel(c.type);
 		return catalogState.lookup(c.type) ? typeLabel(c.type) : c.id;
 	}
 
@@ -721,7 +726,7 @@
 							>
 								{#if card.type === 'link'}
 									<LinkFace options={card.options as LinkOptions} />
-								{:else if card.type === 'clock' || card.type === 'note' || card.type === 'bookmarks' || card.type === 'search'}
+								{:else if card.type === 'clock' || card.type === 'countdown' || card.type === 'note' || card.type === 'bookmarks' || card.type === 'search'}
 									<span class="type-face" title={label} data-testid="host-face">{label}</span>
 								{:else}
 									<span
@@ -785,6 +790,17 @@
 	{#if f.value.type === 'clock'}
 		<ClockDialog
 			value={f.value as ClockValue}
+			isNew={!f.id}
+			{inList}
+			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}
+			onclose={() => (form = null)}
+			ondelete={f.id
+				? () => deleteCard(f.id!, cardLabel({ ...f.value, id: f.id!, options: f.value.options }))
+				: undefined}
+		/>
+	{:else if f.value.type === 'countdown'}
+		<CountdownDialog
+			value={f.value as CountdownValue}
 			isNew={!f.id}
 			{inList}
 			onapply={(v: CardValue) => applyCard(v, f.section, f.id)}

@@ -346,6 +346,7 @@ test.describe('editing', () => {
 		await expect(picker.getByRole('button')).toHaveText([
 			/Link/,
 			/Clock and date/,
+			/Countdown/,
 			/Note/,
 			/Bookmarks/,
 			/Web search/,
@@ -397,6 +398,7 @@ test.describe('editing', () => {
 		await expect(picker.getByRole('button')).toHaveText([
 			/Link/,
 			/Clock and date/,
+			/Countdown/,
 			/Note/,
 			/Bookmarks/,
 			/Web search/,
