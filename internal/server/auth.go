@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/juanfranem/navidock/internal/auth"
@@ -119,6 +120,11 @@ type authHandlers struct {
 	secure  bool
 	proxies TrustedProxies
 	proxy   headerAuth
+	// cfg, writes and who let turning login on clear the "Allow actions"
+	// switches (issue #165); nil cfg skips it.
+	cfg    *config.Store
+	writes *sync.Mutex
+	who    func(*http.Request) (name, via, ip string)
 }
 
 func (a authHandlers) setCookie(w http.ResponseWriter, r *http.Request, token string) {
@@ -290,6 +296,15 @@ func (a authHandlers) settings(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			writeAuthError(w, err, "invalid_settings", "admin.")
 			return
+		}
+		// Issue #165: switches set while login was off are not trusted.
+		if a.cfg != nil {
+			if err := clearActionSwitches(r, a.cfg, a.writes, a.who); err != nil {
+				slog.Error("clearing action switches", "err", err)
+				_ = a.svc.SetSettings(false, false) // login off again: the switches do nothing
+				writeError(w, http.StatusInternalServerError, "internal", nil)
+				return
+			}
 		}
 		a.setCookie(w, r, token)
 	} else if err := a.svc.SetSettings(body.Enabled, body.GuestView); err != nil {

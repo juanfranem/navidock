@@ -134,6 +134,9 @@ func newOptInEnv(t *testing.T, login string, opts Options, sw bool) *optInEnv {
 	case "guest":
 		e.cookie = enable(t, e.h, strings.Replace(enableBody, `"guestView":false`, `"guestView":true`, 1))
 	}
+	if login != "" {
+		e.setSwitch(t, sw) // turning login on cleared it (issue #165)
+	}
 	return e
 }
 

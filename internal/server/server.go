@@ -78,8 +78,14 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t := &routeTable{mux: http.NewServeMux(), gate: gate}
 	t.public("/api/health", health(opts.Version))
 	t.public("/api/auth/session", sessionHandler(opts.Auth, proxy, opts.OIDC))
+	writes := &sync.Mutex{}
+	access := actionAccess{svc: opts.Auth, proxy: proxy}
+	who := func(r *http.Request) (string, string, string) {
+		name, via := access.who(r)
+		return name, via, opts.TrustedProxies.clientIP(r)
+	}
 	if opts.Auth != nil {
-		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies, proxies: opts.TrustedProxies, proxy: proxy}
+		a := authHandlers{svc: opts.Auth, secure: opts.SecureCookies, proxies: opts.TrustedProxies, proxy: proxy, cfg: opts.Config, writes: writes, who: who}
 		t.public("/api/auth/login", a.login)
 		t.public("/api/auth/logout", a.logout)
 		t.writeOnly("/api/auth/settings", a.settings)
@@ -102,12 +108,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	if sec == nil {
 		sec = secrets.NewMemory()
 	}
-	writes := &sync.Mutex{}
-	access := actionAccess{svc: opts.Auth, proxy: proxy}
-	t.protected("/api/config", configHandler(opts.Config, opts.Integrations, sec, writes, t.canWrite, func(r *http.Request) (string, string, string) {
-		name, via := access.who(r)
-		return name, via, opts.TrustedProxies.clientIP(r)
-	}))
+	t.protected("/api/config", configHandler(opts.Config, opts.Integrations, sec, writes, t.canWrite, who))
 	checker := opts.Status
 	if checker == nil {
 		checker = status.New("NaviDock/" + opts.Version)

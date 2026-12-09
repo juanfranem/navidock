@@ -97,6 +97,39 @@ func logActionSwitches(r *http.Request, before []byte, after config.Document, wh
 	}
 }
 
+// clearActionSwitches switches every connection's "Allow actions" off in one
+// config save and logs one "connection actions" line per connection that had
+// it on. Called when login goes from off to on (issue #165, ADR 0073
+// addendum): while login was off anyone could have set the switches, so none
+// is trusted afterwards. Holds writes so it cannot race a PUT /api/config.
+func clearActionSwitches(r *http.Request, store *config.Store, writes *sync.Mutex, who func(*http.Request) (name, via, ip string)) error {
+	writes.Lock()
+	defer writes.Unlock()
+	body, etag := store.Get()
+	doc, err := config.Decode(bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	var cleared []config.Connection
+	for i, c := range doc.Connections {
+		if c.AllowActions {
+			cleared = append(cleared, c)
+			doc.Connections[i].AllowActions = false
+		}
+	}
+	if len(cleared) == 0 {
+		return nil
+	}
+	if _, _, err := store.Replace(etag, doc); err != nil {
+		return err
+	}
+	name, via, ip := who(r)
+	for _, c := range cleared {
+		slog.Info("connection actions", "connection", c.ID, "integration", c.Integration, "allowed", false, "reason", "login_on", "user", name, "via", via, "ip", ip)
+	}
+	return nil
+}
+
 // actionsEnabled is the second gate of an ActOptIn card (ADR 0073 Decision 3,
 // step 4b): the "Allow actions" switch of its single connection is on. A card
 // without a single connection has no switch to read and cannot act, and so
