@@ -12,7 +12,7 @@ Sources: Gatus README ("Endpoint statuses" API, `GET /api/v1/endpoints/statuses`
 
 | Service | Use | Request | Fields read |
 |---|---|---|---|
-| Gatus | Test and card | `GET /api/v1/endpoints/statuses?page=1&pageSize=N` | `name`, `group`, `results[-1].success` |
+| Gatus | Test and card | `GET /api/v1/endpoints/statuses?page=1&pageSize=1` | `name`, `group`, `results[-1].success` |
 | Healthchecks | Test and card | `GET /api/v3/checks/` | `checks[]`: `name`, `status`, `slug` |
 
 ## Cards
@@ -34,7 +34,7 @@ Decision (visibility): Uptime Kuma is public because its status page is public b
 
 ## Design notes
 - Own packages, copying the base-URL helper of gotify and the `status` value building of uptimekuma.
-- Gatus `pageSize` is asked as 50 so the answer stays small; the endpoint list is read as given.
+- Gatus `page` and `pageSize` page the results of each endpoint, not the endpoints: all endpoints are always returned (the card shows 50 rows, the stat counts all). `pageSize=1` asks only the newest result of each, so the answer stays under the 2 MiB cap for large instances.
 - No links are built from upstream data.
 
 ## Security considerations

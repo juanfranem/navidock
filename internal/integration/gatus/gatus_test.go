@@ -201,7 +201,7 @@ func TestTestConnection(t *testing.T) {
 	if err := New().TestConnection(context.Background(), conn(t, u.srv.URL+"/status/"), env()); err != nil {
 		t.Fatal(err)
 	}
-	if r := u.requests(); len(r) != 1 || r[0].path != "/status/api/v1/endpoints/statuses" || r[0].method != http.MethodGet {
+	if r := u.requests(); len(r) != 1 || r[0].path != "/status/api/v1/endpoints/statuses" || r[0].method != http.MethodGet || r[0].rawQuery != "page=1&pageSize=1" {
 		t.Errorf("requests = %+v", r)
 	}
 	u.set(func(u *upstream) { u.body = []byte(`{}`) })

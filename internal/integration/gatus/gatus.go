@@ -135,10 +135,12 @@ type endpoint struct {
 	} `json:"results"`
 }
 
-// list asks for the statuses (Gatus caps pageSize at 100) and parses them.
+// list asks for the statuses and parses them. In Gatus page and pageSize
+// page the results of each endpoint, not the endpoints (all are returned), so
+// one result each (the newest) keeps the answer small.
 func list(ctx context.Context, env integration.Env, base *url.URL) ([]endpoint, error) {
 	u := base.JoinPath("api", "v1", "endpoints", "statuses")
-	u.RawQuery = url.Values{"page": {"1"}, "pageSize": {"100"}}.Encode()
+	u.RawQuery = url.Values{"page": {"1"}, "pageSize": {"1"}}.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		return nil, err
