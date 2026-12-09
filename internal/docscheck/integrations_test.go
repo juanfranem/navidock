@@ -270,11 +270,7 @@ func tiles(body string) []string {
 	if i := strings.Index(body, "\n</div>"); i >= 0 {
 		body = body[:i]
 	}
-	var out []string
-	for _, part := range strings.Split(body, "\n-   ")[1:] {
-		out = append(out, part)
-	}
-	return out
+	return strings.Split(body, "\n-   ")[1:]
 }
 
 // tileProblems lists what is wrong with the tile of one integration.
