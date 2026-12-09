@@ -158,10 +158,11 @@ test('the integrations overview filters its tiles', async ({ page }) => {
 	await box.fill('PIHOLE.summary');
 	await expect(tiles.filter({ visible: true })).toHaveCount(1);
 	await expect(page.getByRole('heading', { name: /^Network/ })).toBeVisible();
-	await expect(page.getByRole('heading', { name: /^Downloads/ })).toBeHidden();
+	// The category heading, not the "Downloads (qBittorrent, …)" short section below.
+	await expect(page.getByRole('heading', { name: /^Downloads(?! \()/ })).toBeHidden();
 	await box.fill('');
 	await expect(tiles.filter({ visible: true })).toHaveCount(total);
-	await expect(page.getByRole('heading', { name: /^Downloads/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /^Downloads(?! \()/ })).toBeVisible();
 	// Other pages get no filter box.
 	await page.goto('/user/integrations/pihole/');
 	await expect(page.locator('#integrations-filter')).toHaveCount(0);
