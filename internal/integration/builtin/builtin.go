@@ -16,6 +16,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/emby"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/glances"
+	"github.com/juanfranem/navidock/internal/integration/gotify"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/immich"
 	"github.com/juanfranem/navidock/internal/integration/jackett"
@@ -24,6 +25,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/news"
 	"github.com/juanfranem/navidock/internal/integration/nextcloud"
 	"github.com/juanfranem/navidock/internal/integration/nowplayingcard"
+	"github.com/juanfranem/navidock/internal/integration/ntfy"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
 	"github.com/juanfranem/navidock/internal/integration/pihole"
@@ -58,6 +60,7 @@ func All() []integration.Integration {
 		proxmox.New(), portainer.New(),
 		plex.New(), emby.New(),
 		audiobookshelf.New(), jackett.New(), tdarr.New(),
+		ntfy.New(), gotify.New(),
 		transmission.New(), sabnzbd.New(), downloadqueue.New(),
 		pihole.New(),
 		docker.New(),

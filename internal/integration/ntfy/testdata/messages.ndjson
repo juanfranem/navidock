@@ -1,0 +1,5 @@
+{"id":"a1","time":1767225600,"event":"open","topic":"alerts"}
+{"id":"a2","time":1767225700,"event":"message","topic":"alerts","title":"Backup finished","message":"Nightly backup of the media share completed.","priority":3}
+{"id":"a3","time":1767229300,"event":"message","topic":"alerts","message":"Disk <b>sdb</b> temperature high\u0007\nsecond line","priority":4,"tags":["warning"],"click":"https://example.invalid/steal"}
+{"id":"a4","time":1767232900,"event":"keepalive","topic":"alerts"}
+{"id":"a5","time":1767236500,"event":"message","topic":"alerts","title":"UPS on battery","message":"Power lost at the main socket.","priority":5}
