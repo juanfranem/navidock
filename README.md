@@ -89,6 +89,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Nextcloud](docs/user/integrations/nextcloud.md) | usage, system load |
 | [Speedtest Tracker](docs/user/integrations/speedtest.md) | last test, history |
 | [Tautulli](docs/user/integrations/tautulli.md) | Plex activity, history, recently added with covers |
+| [AdGuard Home](docs/user/integrations/adguard.md) | DNS queries and blocked, protection state, activity chart |
 | [AEMET](docs/user/integrations/aemet.md) | weather forecast and warnings for Spain |
 | [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |
 

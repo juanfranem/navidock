@@ -52,6 +52,7 @@ nav = [
       { "Nextcloud" = "user/integrations/nextcloud.md" },
       { "Speedtest Tracker" = "user/integrations/speedtest.md" },
       { "Tautulli" = "user/integrations/tautulli.md" },
+      { "AdGuard Home" = "user/integrations/adguard.md" },
     ] },
     { "Login" = "user/login.md" },
     { "Plugins" = "user/plugins.md" },
