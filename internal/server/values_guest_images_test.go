@@ -48,6 +48,15 @@ func TestGuestValueDropsCardImages(t *testing.T) {
 	}
 }
 
+// A card with several connections (ADR 0060) gets one rewrite per connection,
+// one after the other: the covers are gone after the first and stay gone.
+func TestGuestValueDropsCardImagesPerConnection(t *testing.T) {
+	in := &integration.Value{Data: json.RawMessage(`{"items":[{"title":"a","url":"http://nas.lan:8096/x","image":"card-image:a1"}]}`)}
+	out := guestValue(in, "http://nas.lan:8096", "NAS")
+	out = guestValue(out, "http://other.example.com", "Other")
+	assertJSONEqual(t, out.Data, `{"items":[{"title":"a"}]}`)
+}
+
 // The image route and the guest rewrite together (ADR 0061 Q4 = A): guests
 // get the cards without covers and cannot reach the route; signed-in users
 // keep the references and the images; with login off everyone does.
