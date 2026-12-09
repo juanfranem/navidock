@@ -20,7 +20,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md) | `seerr.requests`, `seerr.recent` | Seerr server | must sign in |
 | [Immich](integrations/immich.md) | `immich.stats`, `immich.storage` | Immich server | see them |
 | [Paperless-ngx](integrations/paperless.md) | `paperless.stats`, `paperless.recent` | Paperless-ngx server | must sign in |
-| [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms` | Unraid server | see states, no buttons |
+| [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms`, `unraid.system`, `unraid.load`, `unraid.ups`; `unraid.shares` and `unraid.notifications` need sign-in | Unraid server | see states, no buttons; not shares or notifications |
 | [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
 | [Nextcloud](integrations/nextcloud.md) | `nextcloud.stats`, `nextcloud.system` | Nextcloud server | must sign in |
 | [Speedtest Tracker](integrations/speedtest.md) | `speedtest.latest`, `speedtest.history` | Speedtest Tracker server | see them |
@@ -104,7 +104,7 @@ The `paperless.stats` and `paperless.recent` cards, with a "Paperless-ngx server
 
 ## Unraid
 
-The `unraid.array`, `unraid.docker` and `unraid.vms` cards, with an "Unraid server" connection: see [Unraid](integrations/unraid.md).
+The array, Docker, VMs, system, history, shares, UPS and notifications cards, with an "Unraid server" connection: see [Unraid](integrations/unraid.md).
 
 ## YouTube
 

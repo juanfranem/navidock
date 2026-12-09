@@ -673,6 +673,60 @@
 			}
 		}
 	},
+	"unraid.ups": {
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "58", "unit": "min", "label": "Online" },
+				"data": {
+					"items": [
+						{ "labelKey": "battery", "percent": 100 },
+						{ "labelKey": "upsLoad", "percent": 31, "value": 186, "unit": "W" }
+					]
+				}
+			}
+		}
+	},
+	"unraid.notifications": {
+		"h": 4,
+		"options": { "connection": "conn", "show": "all", "limit": 10 },
+		"result": {
+			"value": {
+				"stat": { "value": "4" },
+				"data": {
+					"items": [
+						{
+							"title": "Disk 3 is in an error state",
+							"source": "Disk 3 error",
+							"summary": "Disk 3 (sdc) reports read errors. Check its SMART data.",
+							"time": "@now-25m",
+							"level": "error"
+						},
+						{
+							"title": "Flash drive usage is high",
+							"source": "Flash drive",
+							"summary": "The flash drive is 87% full.",
+							"time": "@now-3h",
+							"level": "warning"
+						},
+						{
+							"title": "Docker update available",
+							"summary": "The container plex has an update.",
+							"time": "@now-9h",
+							"level": "warning"
+						},
+						{
+							"title": "Parity check finished",
+							"source": "Array",
+							"summary": "Duration 9 hours, 0 errors.",
+							"time": "@now-26h",
+							"level": "info"
+						}
+					]
+				}
+			}
+		}
+	},
 	"sonarr.queue": {
 		"h": 3,
 		"options": { "connection": "conn" },
