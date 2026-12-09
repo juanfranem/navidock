@@ -59,7 +59,7 @@ func parseEntry(s string) (entry, bool) {
 	case parts[0] == "docker.io" && len(parts) > 1:
 		parts = parts[1:]
 	}
-	if len(parts) > 2 || (len(parts) == 2 && strings.Contains(parts[0], ".")) {
+	if len(parts) > 2 || strings.Contains(parts[0], ".") {
 		return entry{}, false // other hosts have a dot; Hub namespaces never do
 	}
 	if len(parts) == 1 {
