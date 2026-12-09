@@ -121,7 +121,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19g | New integrations: ntfy & Gotify notifications | M4d3 | todo |
 | M20a | Widgets: releases of GitHub repos and images | M11a | todo |
 | M20b | Widgets: air quality & UV (Open-Meteo) | M11d | todo |
-| M20c | Widgets: countdown & world clocks | M11a | todo |
+| M20c | Widgets: countdown & world clocks | M11a | doing |
 | M20d | Widgets: embedded page (iframe) 🔒 | M1e | todo |
 
 ## M0 — Scaffolding
