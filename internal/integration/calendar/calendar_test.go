@@ -202,7 +202,13 @@ func TestEventsList(t *testing.T) {
 		{"limit cuts the list, not the stat", `{"calendar":"cal1","timeZone":"Europe/Madrid","limit":2}`, want[:2], "3"},
 		{"days 1 keeps the going-on and today's", `{"calendar":"cal1","timeZone":"Europe/Madrid","days":1}`, want[:4], "3"},
 		{"far events with 30 days", `{"calendar":"cal1","timeZone":"Europe/Madrid","days":30,"limit":30}`,
-			append(append([]row{}, want...), row{Title: "Too far ahead", Time: "2026-03-25T10:00:00Z", TimeStyle: "dayTime"}), "3"},
+			// the weekly sync repeats on Thursdays; the daily series ended on 20 January
+			append(append([]row{}, want...),
+				row{Title: "Weekly sync", Time: "2026-03-19T10:00:00Z", TimeStyle: "dayTime"},
+				row{Title: "Too far ahead", Time: "2026-03-25T10:00:00Z", TimeStyle: "dayTime"},
+				row{Title: "Weekly sync", Time: "2026-03-26T10:00:00Z", TimeStyle: "dayTime"},
+				row{Title: "Weekly sync", Time: "2026-04-02T10:00:00Z", TimeStyle: "dayTime"},
+				row{Title: "Weekly sync", Time: "2026-04-09T10:00:00Z", TimeStyle: "dayTime"}), "3"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

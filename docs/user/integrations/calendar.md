@@ -10,7 +10,19 @@ The next events of a calendar you publish as a private iCal (`.ics`) address, as
 
 `calendar.events`: The events of the next days, soonest first. Each row shows the event's title, its place if it has one, and when it starts: the weekday, day, month and hour in your own time zone and language, with "Today" and "Tomorrow" in words. All-day events show only the day, the same day for everyone, and come first on their day. An event that is going on now is listed until it ends. Cancelled events are left out. The compact style shows how many events start today. ([in the gallery](../cards.md#calendarevents))
 
-Only single events are read in this version: an event that repeats (every week, every month…) is shown once, at its first date, and so it does not appear once that date is past. Descriptions, links, attachments, guests and alarms in the calendar are never read or shown.
+Events that repeat are listed at each of their dates inside the days shown, at the same local time all year (a 09:00 event stays at 09:00 across clock changes). Descriptions, links, attachments, guests and alarms in the calendar are never read or shown.
+
+#### Repeating events
+
+These rules are supported:
+
+- **Every day, week, month or year** (`DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`), with an interval ("every 2 weeks"), a count ("10 times") or an end date, and the week start (`WKST`).
+- **Days of the week** on daily and weekly events (every Monday and Wednesday).
+- **Days of the month** on monthly events: the 15th, the last day (`-1`), or several days; a day that a month does not have (the 31st) is skipped. Also the position of a weekday: the second Tuesday, the last Friday.
+- **Yearly** events on the same date, or in chosen months with one day of the month or a positioned weekday (the fourth Thursday of November). A 29 February event shows only in leap years.
+- **Exceptions:** days the series skips (`EXDATE`), and single occurrences that were moved, renamed or cancelled.
+
+Anything else (hourly rules, "the last weekday of the month", a week or day of the year, extra dates, two rules on one event) is not guessed: the event shows only its first date. To keep the work small, at most 500 events are listed from one calendar and a series with an enormous count is read only as far as its first 20 000 steps.
 
 ## Connect
 
@@ -46,7 +58,7 @@ None: the private address already carries the permission to read the calendar. I
 
 ### Time zone
 
-The calendar says when each event starts, and almost always in which time zone. NaviDock knows the standard time zone names (`Europe/Madrid`, `America/New_York`…) and shows every event at the right moment for whoever looks at the board. What the file cannot say is **when an all-day event starts**, what a time written without a zone means, and **where "today" ends** for the compact style: these use the card's `timeZone`. The server's own time zone is used when it is empty, and a container usually runs in UTC unless you set its `TZ`, so set `timeZone` on the card (or `TZ` on the container) to your own. An event whose time zone is a name NaviDock does not know (some Outlook calendars use Windows names) is read in the card's time zone too.
+The calendar says when each event starts, and almost always in which time zone. NaviDock knows the standard time zone names (`Europe/Madrid`, `America/New_York`…) and shows every event at the right moment for whoever looks at the board. What the file cannot say is **when an all-day event starts**, what a time written without a zone means, and **where "today" ends** for the compact style: these use the card's `timeZone`. The server's own time zone is used when it is empty, and a container usually runs in UTC unless you set its `TZ`, so set `timeZone` on the card (or `TZ` on the container) to your own. Windows time zone names, as Outlook writes them (`Romance Standard Time`, `Pacific Standard Time`…), are understood too. An event whose time zone is a name NaviDock does not know is read in the card's time zone.
 
 ## Refresh
 

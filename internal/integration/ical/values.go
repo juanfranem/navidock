@@ -47,6 +47,19 @@ func (p *parser) instant(tp timeProp) (t time.Time, allDay, ok bool) {
 	return t, false, true
 }
 
+// locOf is the zone a DTSTART is written in: UTC for a "…Z" time, its TZID
+// when it has one, else the options' zone (also for dates).
+func (p *parser) locOf(tp timeProp) *time.Location {
+	v := tp.value
+	if n := len(v); n > 0 && len(v) != 8 && (v[n-1] == 'Z' || v[n-1] == 'z') {
+		return time.UTC
+	}
+	if tp.tzid != "" && len(v) != 8 && !tp.dateOnly {
+		return p.zone(tp.tzid)
+	}
+	return p.o.Zone
+}
+
 func allDigits(s string) bool {
 	for i := 0; i < len(s); i++ {
 		if s[i] < '0' || s[i] > '9' {

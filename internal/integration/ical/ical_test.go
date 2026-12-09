@@ -253,23 +253,24 @@ func TestParseWindowAndFlags(t *testing.T) {
 			}
 			got = append(got, s)
 		}
-		want := "going-on point-now inside repeating+rrule cancelled+cancelled"
+		// single events come in file order, then the instances of each series
+		want := "going-on point-now inside cancelled+cancelled" + strings.Repeat(" repeating+rrule", 7)
 		if strings.Join(got, " ") != want {
 			t.Errorf("events = %q, want %q", strings.Join(got, " "), want)
 		}
 	})
 }
 
-func TestParseKeepsAtMostMaxEvents(t *testing.T) {
+func TestParseKeepsAtMostMaxInstances(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("BEGIN:VCALENDAR\n")
-	for range MaxEvents + 50 {
+	for range MaxInstances + 50 {
 		b.WriteString("BEGIN:VEVENT\nDTSTART:20260301T100000Z\nSUMMARY:e\nEND:VEVENT\n")
 	}
 	b.WriteString("END:VCALENDAR\n")
 	cal, err := Parse([]byte(b.String()), Options{})
-	if err != nil || len(cal.Events) != MaxEvents {
-		t.Errorf("%d events, err %v; want %d", len(cal.Events), err, MaxEvents)
+	if err != nil || len(cal.Events) != MaxInstances {
+		t.Errorf("%d events, err %v; want %d", len(cal.Events), err, MaxInstances)
 	}
 }
 
@@ -345,7 +346,7 @@ func FuzzParse(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, body []byte) {
 		cal, err := Parse(body, Options{Zone: time.UTC})
-		if err == nil && len(cal.Events) > MaxEvents {
+		if err == nil && len(cal.Events) > MaxInstances {
 			t.Fatal("too many events")
 		}
 	})
@@ -374,7 +375,7 @@ func TestCleanTextDropsFormatCharacters(t *testing.T) {
 func TestParseCancelledDoNotUseTheCap(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("BEGIN:VCALENDAR\n")
-	for range MaxEvents {
+	for range MaxInstances {
 		b.WriteString("BEGIN:VEVENT\nDTSTART:20260301T100000Z\nSTATUS:CANCELLED\nSUMMARY:c\nEND:VEVENT\n")
 	}
 	b.WriteString("BEGIN:VEVENT\nDTSTART:20260301T100000Z\nSUMMARY:live\nEND:VEVENT\nEND:VCALENDAR\n")
