@@ -75,10 +75,13 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M12c | Media: one "upcoming" card across the \*arr apps 🏛 | M5e | todo |
 | M12d | Views: `chart` (sparkline) & `gauge` | M4c | done |
 | M12e | Views: chart history kept by the host | M12d | done |
-| M13a | Home Assistant: cameras 🔒, sensor history, climate & covers (read-only) | M6d, M12d | todo |
-| M13b | Unraid: system info, shares, UPS & notifications 🔒 | M7c, M12e | todo |
+| M13a1 | Home Assistant: camera entities 🔒 | M6d | todo |
+| M13a2 | Home Assistant: sensor history, climate & covers (read-only) | M6d, M12d | todo |
+| M13b1 | Unraid: system, load & shares 🔒 | M7c, M12e | todo |
+| M13b2 | Unraid: UPS & notifications 🔒 | M13a1, M13b1 | todo |
 | M13c | AEMET: municipality search, hourly forecast & warnings | M4f | done |
-| M13d | YouTube @handles, news thumbnails 🔒 & Frigate stats | M7e, M6c | todo |
+| M13d1 | News thumbnails 🔒 | M7e | todo |
+| M13d2 | YouTube @handles & Frigate stats | M7e, M6c | todo |
 | M14a | Downloads: qBittorrent, Transmission & SABnzbd 🔒 | M5d | todo |
 | M14b | Network: Pi-hole & AdGuard Home 🔒 | M12d | todo |
 | M14c | Media: Jellyseerr/Overseerr & Tautulli | M12a | todo |
@@ -212,10 +215,10 @@ Today the only card without an integration is the link card.
 - **M12e — Chart history kept by the host** ([spec](specs/m12e-chart-history.md), done): for services that only give a current number, the host records a sample at each fetch (memory only, bounded, lost at restart; ADR 0059). Needed by M13b and M14e.
 
 ## M13 — More from today's integrations
-- **M13a — Home Assistant**: camera entities on the image route 🔒 (deferred in M6d), a sensor history card (`chart`), climate and cover states read-only.
-- **M13b — Unraid 🔒**: CPU, memory and uptime (`gauge`/`status`), shares, UPS and notifications; needs more key permissions, listed in the docs.
+- **M13a — Home Assistant**, split in two ([M13a1 spec](specs/m13a1-ha-cameras.md), [M13a2 spec](specs/m13a2-ha-history-climate.md)): camera entities on the image route 🔒 (deferred in M6d), a sensor history card (`chart`), climate and cover states read-only.
+- **M13b — Unraid 🔒**, split in two ([M13b1 spec](specs/m13b1-unraid-system-shares.md), [M13b2 spec](specs/m13b2-unraid-ups-notifications.md)): CPU, memory and uptime (`gauge`/`status`), shares, UPS and notifications; needs more key permissions, listed in the docs.
 - **M13c — AEMET**: pick the municipality by name (bundled INE list), hourly forecast, weather warnings.
-- **M13d — Small ones**: YouTube @handles, news thumbnails 🔒 (remote images, as M7-Q1), Frigate camera and detector stats.
+- **M13d — Small ones**, split in two ([M13d1 spec](specs/m13d1-news-thumbnails.md), [M13d2 spec](specs/m13d2-youtube-handles-frigate-stats.md)): YouTube @handles, news thumbnails 🔒 (remote images, as M7-Q1), Frigate camera and detector stats.
 
 ## M14 — New integrations 🏛
 Each one follows the `new-integration` skill: user-URL connection with a host-injected key (ADR 0019), fixtures from the official API docs, read-only unless said. 🔒 marks a way of signing in the host does not have yet (login with user and password, session cookie, token pairs) or a wider reach.
