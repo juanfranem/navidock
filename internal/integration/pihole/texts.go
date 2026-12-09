@@ -3,7 +3,7 @@ package pihole
 // texts are the UI texts of the manifest, in every language NaviDock has.
 func texts() map[string]map[string]string {
 	return map[string]map[string]string{
-		"en": {
+		"en": { //nolint:gosec // G101: UI texts, not credentials
 			"connection":    "Pi-hole server",
 			"server":        "Pi-hole server",
 			"url":           "Server address",
@@ -30,7 +30,7 @@ func texts() map[string]map[string]string {
 			"blockedOff":    "Blocking off",
 			"blockedFailed": "Blocking failed",
 		},
-		"es": {
+		"es": { //nolint:gosec // G101: UI texts, not credentials
 			"connection":    "Servidor Pi-hole",
 			"server":        "Servidor Pi-hole",
 			"url":           "Dirección del servidor",
@@ -52,7 +52,7 @@ func texts() map[string]map[string]string {
 			"cached":        "En caché",
 			"forwarded":     "Reenviadas",
 			"domains":       "Dominios únicos",
-			"clients":       "Clientes activos",
+			"clients":       "Dispositivos activos",
 			"blocklist":     "En la lista de bloqueo",
 			"blockedOff":    "Bloqueo desactivado",
 			"blockedFailed": "Fallo del bloqueo",

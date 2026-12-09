@@ -572,7 +572,7 @@ func TestTestConnection(t *testing.T) {
 		r.f.sid = "open"
 		r.f.files["stats/summary"] = read(t, "summary.json")
 		// A Pi-hole without a password lets requests in bare.
-		open := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		open := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = io.WriteString(w, read(t, "summary.json"))
 		}))
 		t.Cleanup(open.Close)
