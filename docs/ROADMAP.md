@@ -121,7 +121,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19g | New integrations: ntfy & Gotify notifications | M4d3 | todo |
 | M20a | Widgets: releases of GitHub repos and images | M11a | todo |
 | M20b | Widgets: air quality & UV (Open-Meteo) | M11d | todo |
-| M20c | Widgets: countdown & world clocks | M11a | todo |
+| M20c | Widgets: countdown & world clocks | M11a | done |
 | M20d | Widgets: embedded page (iframe) 🔒 | M1e | todo |
 
 ## M0 — Scaffolding
@@ -308,5 +308,5 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 ### M20 — Widgets without a service
 - **M20a** Releases: the latest version of chosen GitHub repositories or container images, with the date (fixed origin `api.github.com`, no key, rate-limited; same outbound rules as YouTube).
 - **M20b** Air quality & UV from Open-Meteo's air-quality API (no key), as a `stat`/`gauge`.
-- **M20c** Countdown to a date, and a clock card with up to 6 cities.
+- **M20c** ([spec](specs/m20c-countdown-world-clocks.md), done) Countdown to a date (`countdown` card), and a clock card with up to 6 cities (`clock.zones`).
 - **M20d 🔒** Embedded page: an iframe of a user URL. Widens `frame-src` in the Content-Security-Policy, so which addresses are allowed is a maintainer decision.

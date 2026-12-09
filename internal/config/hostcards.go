@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Host card types need no integration: the browser renders them from their
@@ -18,7 +19,12 @@ const (
 	MaxTimeZoneLen = 64
 	MaxCardTitle   = 60
 	MaxNoteText    = 2000
+	// MaxClockZones is the number of cities of a world clock (M20c).
+	MaxClockZones = 6
 )
+
+// CountdownTargetLayout is the shape of a countdown target.
+const CountdownTargetLayout = "2006-01-02T15:04"
 
 // timeZonePattern is the shape of an IANA time zone name. The server carries
 // no time zone database, so only the browser knows which names exist.
@@ -34,6 +40,26 @@ type ClockOptions struct {
 	ShowDate    *bool  `json:"showDate,omitempty"`
 	ShowSeconds bool   `json:"showSeconds,omitempty"`
 	Label       string `json:"label,omitempty"`
+	// Zones turns the card into world clocks: up to MaxClockZones cities,
+	// instead of TimeZone (M20c).
+	Zones []ClockZone `json:"zones,omitempty"`
+}
+
+// ClockZone is one city of a world clock.
+type ClockZone struct {
+	// TimeZone is an IANA name (required).
+	TimeZone string `json:"timeZone"`
+	// Label names the city; empty shows the zone's own city name.
+	Label string `json:"label,omitempty"`
+}
+
+// CountdownOptions are the options of a "countdown" card (M20c).
+type CountdownOptions struct {
+	Title string `json:"title,omitempty"`
+	// Target is a wall-clock time, "YYYY-MM-DDTHH:MM", read in TimeZone.
+	Target string `json:"target"`
+	// TimeZone is an IANA name; empty is the viewer's own zone.
+	TimeZone string `json:"timeZone,omitempty"`
 }
 
 // NoteOptions are the options of a "note" card.
@@ -64,15 +90,63 @@ func validateClock(raw json.RawMessage, path string) []Problem {
 		return p
 	}
 	v := validator{}
-	switch {
-	case len(o.TimeZone) > MaxTimeZoneLen:
-		v.add(path+".timeZone", CodeTooLong)
-	case o.TimeZone != "" && !timeZonePattern.MatchString(o.TimeZone):
-		v.add(path+".timeZone", CodeInvalidFormat)
-	}
+	v.timeZone(path+".timeZone", o.TimeZone, false)
 	v.oneOf(path+".hour", o.Hour, "auto", "12", "24")
 	v.text(path+".label", o.Label, false, MaxCardTitle)
+	if len(o.Zones) > MaxClockZones {
+		v.add(path+".zones", CodeTooMany)
+	}
+	if len(o.Zones) > 0 && o.TimeZone != "" {
+		// The list replaces the single zone; refusing both avoids a field that
+		// is silently ignored.
+		v.add(path+".timeZone", CodeInvalidFormat)
+	}
+	for i, z := range o.Zones {
+		zp := fmt.Sprintf("%s.zones[%d]", path, i)
+		v.timeZone(zp+".timeZone", z.TimeZone, true)
+		v.text(zp+".label", z.Label, false, MaxCardTitle)
+	}
 	return v.problems
+}
+
+// timeZone checks the shape of an IANA name; an empty one is valid unless
+// required.
+func (v *validator) timeZone(path, zone string, required bool) {
+	switch {
+	case zone == "" && required:
+		v.add(path, CodeRequired)
+	case len(zone) > MaxTimeZoneLen:
+		v.add(path, CodeTooLong)
+	case zone != "" && !timeZonePattern.MatchString(zone):
+		v.add(path, CodeInvalidFormat)
+	}
+}
+
+func validateCountdown(raw json.RawMessage, path string) []Problem {
+	var o CountdownOptions
+	if p := decodeOptions(raw, path, &o); p != nil {
+		return p
+	}
+	v := validator{}
+	v.text(path+".title", o.Title, false, MaxCardTitle)
+	v.timeZone(path+".timeZone", o.TimeZone, false)
+	// time.Parse checks the calendar (month lengths, leap years, 24:00).
+	if o.Target == "" {
+		v.add(path+".target", CodeRequired)
+	} else if _, err := time.Parse(CountdownTargetLayout, o.Target); err != nil {
+		v.add(path+".target", CodeInvalidFormat)
+	}
+	return v.problems
+}
+
+func canonicalCountdown(raw json.RawMessage) (json.RawMessage, error) {
+	var o CountdownOptions
+	if len(raw) > 0 && string(raw) != "null" {
+		if err := json.Unmarshal(raw, &o); err != nil {
+			return nil, err
+		}
+	}
+	return json.Marshal(o)
 }
 
 func canonicalClock(raw json.RawMessage) (json.RawMessage, error) {

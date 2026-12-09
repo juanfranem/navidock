@@ -39,7 +39,12 @@
 	let w = $state(value.w);
 	// svelte-ignore state_referenced_locally
 	let h = $state(value.h);
+	// svelte-ignore state_referenced_locally
+	let cities = $state(
+		(value.options.zones ?? []).map((z) => ({ timeZone: z.timeZone, label: z.label ?? '' }))
+	);
 	let touched = $state(false);
+	const MAX_CITIES = 6;
 
 	// Names the browser knows, as suggestions where it can list them.
 	const zones: string[] =
@@ -47,7 +52,15 @@
 
 	/** Defaults stay out of the file, as the server's canonical form does. */
 	const options = $derived<ClockOptions>({
-		...(timeZone.trim() ? { timeZone: timeZone.trim() } : {}),
+		...(cities.length === 0 && timeZone.trim() ? { timeZone: timeZone.trim() } : {}),
+		...(cities.length > 0
+			? {
+					zones: cities.map((c) => ({
+						timeZone: c.timeZone.trim(),
+						...(c.label.trim() ? { label: c.label.trim() } : {})
+					}))
+				}
+			: {}),
 		...(hour !== 'auto' ? { hour } : {}),
 		...(showDate ? {} : { showDate: false }),
 		...(showSeconds ? { showSeconds: true } : {}),
@@ -80,24 +93,78 @@
 	{ondelete}
 	deleteLabel={$t('edit.deleteCard')}
 >
-	<label>
-		{$t('form.timeZone')}
-		<input
-			bind:value={timeZone}
-			list="clock-zones"
-			autocomplete="off"
-			autocapitalize="off"
-			spellcheck="false"
-			placeholder="Europe/Madrid"
-			aria-invalid={touched && !!problems.timeZone}
-			aria-describedby="zone-hint err-timeZone"
-		/>
-	</label>
+	{#if cities.length === 0}
+		<label>
+			{$t('form.timeZone')}
+			<input
+				bind:value={timeZone}
+				list="clock-zones"
+				autocomplete="off"
+				autocapitalize="off"
+				spellcheck="false"
+				placeholder="Europe/Madrid"
+				aria-invalid={touched && !!problems.timeZone}
+				aria-describedby="zone-hint err-timeZone"
+			/>
+		</label>
+		<p class="hint" id="zone-hint">{$t('form.timeZoneHint')}</p>
+		{@render error('timeZone')}
+	{/if}
 	<datalist id="clock-zones">
 		{#each zones as z (z)}<option value={z}></option>{/each}
 	</datalist>
-	<p class="hint" id="zone-hint">{$t('form.timeZoneHint')}</p>
-	{@render error('timeZone')}
+	<div class="cities" role="group" aria-label={$t('form.cities')}>
+		{#each cities as city, i (i)}
+			{@const n = i + 1}
+			<fieldset data-city={i}>
+				<legend>{$t('form.cityN', { n })}</legend>
+				<label>
+					{$t('form.timeZone')}
+					<input
+						bind:value={city.timeZone}
+						list="clock-zones"
+						autocomplete="off"
+						autocapitalize="off"
+						spellcheck="false"
+						placeholder="Europe/Madrid"
+						aria-invalid={touched && !!problems[`zones[${i}].timeZone`]}
+					/>
+				</label>
+				{#if touched && problems[`zones[${i}].timeZone`]}
+					<span class="error">{reason(problems[`zones[${i}].timeZone`])}</span>
+				{/if}
+				<label>
+					{$t('form.label')}
+					<input bind:value={city.label} maxlength="120" />
+				</label>
+				{#if touched && problems[`zones[${i}].label`]}
+					<span class="error">{reason(problems[`zones[${i}].label`])}</span>
+				{/if}
+				<button
+					type="button"
+					data-action="remove-city"
+					onclick={() => (cities = cities.filter((_, j) => j !== i))}
+				>
+					{$t('form.removeCity', { n })}
+				</button>
+			</fieldset>
+		{/each}
+	</div>
+	<p class="add">
+		<button
+			type="button"
+			data-action="add-city"
+			disabled={cities.length >= MAX_CITIES}
+			onclick={() => (cities = [...cities, { timeZone: '', label: '' }])}
+		>
+			{$t('form.addCity')}
+		</button>
+		{#if cities.length >= MAX_CITIES}
+			<span class="hint" role="status">{$t('form.maxCities', { max: MAX_CITIES })}</span>
+		{:else if cities.length > 0}
+			<span class="hint">{$t('form.citiesHint')}</span>
+		{/if}
+	</p>
 	<label>
 		{$t('form.hour')}
 		<select bind:value={hour}>
@@ -141,3 +208,42 @@
 		</div>
 	{/if}
 </FormDialog>
+
+<style>
+	.cities {
+		display: grid;
+		gap: 0.5rem;
+		margin-bottom: 0.5rem;
+	}
+	fieldset {
+		margin: 0;
+		padding: 0.5rem 0.75rem 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+	}
+	legend {
+		padding: 0 0.25rem;
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
+	.add {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 0 0 0.75rem;
+	}
+	button {
+		padding: 0.25rem 0.625rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--card-bg);
+		color: inherit;
+		font: inherit;
+		font-size: 0.875rem;
+		cursor: pointer;
+	}
+	button:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+</style>

@@ -15,8 +15,10 @@ A link card opens one of your services. In its dialog you set:
 - **Show if the service is online**: a status dot (see [Status checks](#status-checks)).
 
 ## Clock and note cards
-Two cards need no service at all and make no request to the server once the page is loaded.
+These cards need no service at all and make no request to the server once the page is loaded.
 - **Clock and date** shows the time and date in a time zone you type (for example `Europe/Madrid`; the form suggests the names your browser knows and refuses the others). Leave it empty to show each viewer's own time zone. The format follows the interface language, with **Hour format** to force 12 or 24 hours, and **Show seconds** and **Show the date** as options. If a saved time zone is not known to a viewer's browser, the card says so instead of showing a wrong time.
+- **World clocks**: in the clock's form, **Add city** (up to 6) turns the card into one row per city, each with a time zone and an optional name. The single time zone is then not used. A city whose zone the browser does not know shows an error in its own row.
+- **Countdown** shows the days, hours and minutes left until a **Date and time**, refreshed every minute, and "Done" once it has passed. The date is read in the time zone you type, or in each viewer's own when it is empty, so "midnight on New Year's Day" can be each viewer's midnight or one fixed moment.
 - **Note** shows a title and some text (up to 2000 characters), exactly as typed and with its line breaks. It is plain text: HTML and links in it are shown as characters, never run. A long note scrolls inside the card.
 
 Both are listed with their options in the [Card gallery](cards.md#clock).
