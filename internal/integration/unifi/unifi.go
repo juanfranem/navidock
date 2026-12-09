@@ -238,7 +238,10 @@ func (UniFi) Fetch(ctx context.Context, card integration.Card, env integration.E
 	if err != nil {
 		return integration.Value{}, err
 	}
-	_ = siteID
+	switch card.Type {
+	case "unifi.devices":
+		return devicesValue(ctx, env, base, siteID, o.Limit)
+	}
 	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown card " + card.Type)}
 }
 
