@@ -368,6 +368,251 @@
 			}
 		}
 	},
+	"unraid.system": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"labelKey": "cpu",
+							"percent": 34
+						},
+						{
+							"labelKey": "memory",
+							"percent": 87,
+							"value": 28.1,
+							"unit": "GB",
+							"level": "warning"
+						}
+					],
+					"upSince": "@now-12d"
+				}
+			}
+		}
+	},
+	"unraid.load": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "34.5",
+					"unit": "%"
+				},
+				"data": {
+					"series": [
+						{
+							"labelKey": "cpu",
+							"unit": "%",
+							"min": 0,
+							"max": 100,
+							"points": [
+								{
+									"t": "@now-150m",
+									"v": 22
+								},
+								{
+									"t": "@now-140m",
+									"v": 25
+								},
+								{
+									"t": "@now-130m",
+									"v": 31
+								},
+								{
+									"t": "@now-120m",
+									"v": 28
+								},
+								{
+									"t": "@now-110m",
+									"v": 35
+								},
+								{
+									"t": "@now-100m",
+									"v": 64
+								},
+								{
+									"t": "@now-90m",
+									"v": 71
+								},
+								{
+									"t": "@now-80m",
+									"v": 48
+								},
+								{
+									"t": "@now-70m",
+									"v": 36
+								},
+								{
+									"t": "@now-60m",
+									"v": 30
+								},
+								{
+									"t": "@now-50m",
+									"v": 27
+								},
+								{
+									"t": "@now-40m",
+									"v": 33
+								},
+								{
+									"t": "@now-30m",
+									"v": 29
+								},
+								{
+									"t": "@now-20m",
+									"v": 41
+								},
+								{
+									"t": "@now-10m",
+									"v": 38
+								},
+								{
+									"t": "@now",
+									"v": 34.5
+								}
+							]
+						},
+						{
+							"labelKey": "memory",
+							"unit": "%",
+							"min": 0,
+							"max": 100,
+							"points": [
+								{
+									"t": "@now-150m",
+									"v": 61
+								},
+								{
+									"t": "@now-140m",
+									"v": 61
+								},
+								{
+									"t": "@now-130m",
+									"v": 62
+								},
+								{
+									"t": "@now-120m",
+									"v": 62
+								},
+								{
+									"t": "@now-110m",
+									"v": 63
+								},
+								{
+									"t": "@now-100m",
+									"v": 63
+								},
+								{
+									"t": "@now-90m",
+									"v": 66
+								},
+								{
+									"t": "@now-80m",
+									"v": 68
+								},
+								{
+									"t": "@now-70m",
+									"v": 68
+								},
+								{
+									"t": "@now-60m",
+									"v": 67
+								},
+								{
+									"t": "@now-50m",
+									"v": 67
+								},
+								{
+									"t": "@now-40m",
+									"v": 68
+								},
+								{
+									"t": "@now-30m",
+									"v": 68
+								},
+								{
+									"t": "@now-20m",
+									"v": 69
+								},
+								{
+									"t": "@now-10m",
+									"v": 69
+								},
+								{
+									"t": "@now",
+									"v": 70
+								}
+							]
+						}
+					]
+				}
+			}
+		}
+	},
+	"unraid.shares": {
+		"h": 4,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "5"
+				},
+				"data": {
+					"items": [
+						{
+							"name": "appdata",
+							"state": "ok",
+							"usage": {
+								"used": 92341796864,
+								"total": 268435456000
+							}
+						},
+						{
+							"name": "backups",
+							"state": "ok",
+							"usage": {
+								"used": 1503238553600,
+								"total": 2147483648000
+							}
+						},
+						{
+							"name": "isos",
+							"state": "ok",
+							"usage": {
+								"used": 128849018880,
+								"total": 536870912000
+							}
+						},
+						{
+							"name": "media",
+							"state": "ok",
+							"usage": {
+								"used": 9771050598400,
+								"total": 15032385536000
+							}
+						},
+						{
+							"name": "system",
+							"state": "ok",
+							"usage": {
+								"used": 23622320128,
+								"total": 107374182400
+							}
+						}
+					]
+				}
+			}
+		}
+	},
 	"sonarr.queue": {
 		"h": 3,
 		"options": { "connection": "conn" },

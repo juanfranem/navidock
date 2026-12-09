@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
 ## Card styles
 
@@ -417,6 +417,36 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 ![The Unraid virtual machines card: three virtual machines, two running and one stopped](../images/cards/unraid.vms.png)
 
 **Unraid: virtual machines.** Every virtual machine of your Unraid server with its state. Signed-in users can also start and stop them. Setup: [Unraid](integrations/unraid.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Unraid server | required |
+
+## `unraid.system`
+
+![The Unraid system card: round meters for CPU and memory, with the time the server has been up under them](../images/cards/unraid.system.png)
+
+**Unraid: system.** Round meters for the CPU and memory in use of your Unraid server, and how long it has been up. Setup: [Unraid](integrations/unraid.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Unraid server | required |
+
+## `unraid.load`
+
+![The Unraid history card: two lines, CPU and memory in use, over the last hours](../images/cards/unraid.load.png)
+
+**Unraid: CPU and memory history.** The CPU and memory in use of your Unraid server as two small lines. NaviDock keeps the history in memory while a board with this card is open, so it has gaps and starts empty after a restart. Setup: [Unraid](integrations/unraid.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Unraid server | required |
+
+## `unraid.shares`
+
+![The Unraid shares card: five shares, each with its used space](../images/cards/unraid.shares.png)
+
+**Unraid: shares.** Every share of your Unraid server with its used space. Setup: [Unraid](integrations/unraid.md).
 
 | Option | Meaning | Default |
 |---|---|---|
