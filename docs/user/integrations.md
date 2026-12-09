@@ -24,6 +24,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
 | [Nextcloud](integrations/nextcloud.md) | `nextcloud.stats`, `nextcloud.system` | Nextcloud server | must sign in |
 | [Speedtest Tracker](integrations/speedtest.md) | `speedtest.latest`, `speedtest.history` | Speedtest Tracker server | see them |
+| [Pi-hole](integrations/pihole.md) | `pihole.summary`, `pihole.blocked`, `pihole.activity` | Pi-hole server | see them |
 
 ## Connections and secrets
 Most integrations talk to a service of yours. You describe that service once as a **connection** (**Edit** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.
@@ -35,7 +36,7 @@ A card's form then asks which connection to use, plus the card's own options:
 ![The form of a Jellyfin "now playing" card: the server, whether to show user names, style and size](../images/card-form.png)
 
 - **Keys are write-only.** A key (API key, token) is typed once and kept in `secrets.json` in the data directory (readable only by NaviDock), never in `config.json` and never in an export. The web UI never shows it again: a saved key shows as **Saved · Replace · Remove**.
-- **Passwords:** a few services (qBittorrent) have no key, so the connection asks for a user name and a password. NaviDock signs in with them itself, keeps the session only in memory (never on disk) and sends it only to the connection's own address. The password is write-only like a key.
+- **Passwords:** a few services (qBittorrent, Pi-hole) have no key, so the connection asks for a password (and a user name where the service has one). NaviDock signs in with it itself, keeps the session only in memory (never on disk) and sends it only to the connection's own address; where the service limits sessions (Pi-hole) it signs the session out when it drops it. The password is write-only like a key.
 - **A key only goes to the address it was saved for.** NaviDock adds it to requests to that connection's address (scheme, host and port) and nowhere else, not even after a redirect to another address. If you change the connection's address, its cards show "Key missing" until you type the key again ("Saved for another address — enter it again").
 - **Test** (in the connection's form) makes one cheap request with the typed or saved key and says "Connection works" or what failed, e.g. "The service rejected the key (wrong or expired)".
 - **Plain http:** a connection address starting with `http://` while a key is set shows "The key will be sent unencrypted". Fine inside your home network; use `https://` for anything that crosses the internet.
@@ -117,3 +118,7 @@ The `nextcloud.stats` and `nextcloud.system` cards, with a "Nextcloud server" co
 ## Speedtest Tracker
 
 The `speedtest.latest` and `speedtest.history` cards, with a "Speedtest Tracker server" connection: see [Speedtest Tracker](integrations/speedtest.md).
+
+## Pi-hole
+
+The `pihole.summary`, `pihole.blocked` and `pihole.activity` cards, with a "Pi-hole server" connection that signs in with a password or an app password: see [Pi-hole](integrations/pihole.md).

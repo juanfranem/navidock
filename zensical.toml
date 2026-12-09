@@ -46,6 +46,7 @@ nav = [
       { "YouTube" = "user/integrations/youtube.md" },
       { "Nextcloud" = "user/integrations/nextcloud.md" },
       { "Speedtest Tracker" = "user/integrations/speedtest.md" },
+      { "Pi-hole" = "user/integrations/pihole.md" },
     ] },
     { "Login" = "user/login.md" },
     { "Plugins" = "user/plugins.md" },
