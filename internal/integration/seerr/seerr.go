@@ -27,6 +27,8 @@ const (
 	defaultFilter = "pending"
 	maxBodyBytes  = 1 << 20
 	titleWorkers  = 2
+	// statusPending is MediaRequestStatus.PENDING in Seerr's API.
+	statusPending = 1
 )
 
 // Seerr implements integration.Integration and ConnectionTester.
@@ -255,6 +257,9 @@ type listData struct {
 }
 
 type listItem struct {
+	// ID is the Seerr request id of a pending request: the target of its
+	// approve and decline actions (M17d). Decided requests have none.
+	ID      string `json:"id,omitempty"`
 	Title   string `json:"title"`
 	URL     string `json:"url,omitempty"`
 	Source  string `json:"source,omitempty"`
@@ -265,6 +270,7 @@ type listItem struct {
 
 // mediaRequest is what is read of one MediaRequest of GET /api/v1/request.
 type mediaRequest struct {
+	ID        int64  `json:"id"`
 	Status    int    `json:"status"`
 	CreatedAt string `json:"createdAt"`
 	Type      string `json:"type"`
@@ -408,6 +414,9 @@ func recent(ctx context.Context, env integration.Env, base *url.URL, o options) 
 		}
 		if m.Status == 3 {
 			it.Level = "warning"
+		}
+		if m.Status == statusPending && m.ID > 0 {
+			it.ID = strconv.FormatInt(m.ID, 10)
 		}
 		data.Items = append(data.Items, it)
 	}
