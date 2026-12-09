@@ -8,7 +8,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [AEMET forecast](integrations/aemet.md) | `aemet.forecast`, `aemet.hourly`, `aemet.warnings` | AEMET OpenData account | see it |
 | [Open-Meteo forecast](integrations/openmeteo.md) | `openmeteo.forecast` | none | see it |
 | [Home Assistant entities](integrations/homeassistant.md) | `homeassistant.entities` | Home Assistant | see states, no controls |
-| [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera` | Frigate | must sign in |
+| [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera`, `frigate.stats` | Frigate | must sign in |
 | [Jellyfin](integrations/jellyfin.md) | `jellyfin.latest`, `jellyfin.now-playing`, `jellyfin.libraries` | Jellyfin server | see them |
 | [qBittorrent](integrations/qbittorrent.md) | `qbittorrent.torrents` | qBittorrent server | must sign in |
 | [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health` | Sonarr server | see them |
@@ -61,7 +61,7 @@ The `homeassistant.entities` card, with a "Home Assistant" connection: see [Home
 
 ## Frigate
 
-The `frigate.events` and `frigate.camera` cards, with a "Frigate" connection: see [Frigate](integrations/frigate.md).
+The `frigate.events`, `frigate.camera` and `frigate.stats` cards, with a "Frigate" connection: see [Frigate](integrations/frigate.md).
 
 ## Jellyfin
 

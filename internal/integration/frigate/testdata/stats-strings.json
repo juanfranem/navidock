@@ -1,0 +1,14 @@
+{
+  "cameras": {
+    "front_door": { "camera_fps": "5.0" },
+    "driveway": { "camera_fps": 12.5 },
+    "garage": { "camera_fps": null },
+    "attic": { "process_fps": 3.0 },
+    "shed": "offline"
+  },
+  "detectors": {
+    "coral": { "inference_speed": "8.17" },
+    "cpu1": { "inference_speed": 40 },
+    "gpu": { "pid": 7 }
+  }
+}

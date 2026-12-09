@@ -47,7 +47,8 @@ export const ICONS = [
 	'lock',
 	'person',
 	'fan',
-	'cover'
+	'cover',
+	'camera'
 ] as const;
 
 export type EntityStatus = (typeof STATUSES)[number];

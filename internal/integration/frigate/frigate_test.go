@@ -53,7 +53,7 @@ func newUpstream(t *testing.T, body []byte) *upstream {
 		u.seen = append(u.seen, r.Clone(context.Background()))
 		status, body := u.status, u.body
 		u.mu.Unlock()
-		if r.Method != http.MethodGet || strings.TrimPrefix(r.URL.Path, "/frigate") != "/api/events" {
+		if p := strings.TrimPrefix(r.URL.Path, "/frigate"); r.Method != http.MethodGet || p != "/api/events" && p != "/api/stats" {
 			http.NotFound(w, r)
 			return
 		}
@@ -174,7 +174,7 @@ func TestManifestIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := f.Manifest()
-	if m.ID != "frigate" || m.Version != "1.1.0" || !m.Private {
+	if m.ID != "frigate" || m.Version != "1.2.0" || !m.Private {
 		t.Errorf("manifest = %s %s private=%v", m.ID, m.Version, m.Private)
 	}
 	c := m.Connection
@@ -186,7 +186,7 @@ func TestManifestIsValid(t *testing.T) {
 	if c.Secret == nil || *c.Secret != want {
 		t.Errorf("secret = %+v", c.Secret)
 	}
-	if len(m.Cards) != 2 {
+	if len(m.Cards) != 3 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
 	spec := m.Cards[0]

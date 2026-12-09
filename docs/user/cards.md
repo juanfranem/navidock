@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
 ## Card styles
 
@@ -104,7 +104,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 | Option | Meaning | Default |
 |---|---|---|
-| `channels` | Channel IDs (start with `UC`), channel addresses or playlists, one per line, up to 50 | required |
+| `channels` | `@handles`, channel IDs (start with `UC`), channel addresses or playlists, one per line, up to 50 | required |
 | `limit` | How many videos to show | 15 |
 | `hideShorts` | Leave YouTube Shorts out | on |
 
@@ -479,6 +479,16 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | Your Frigate | required |
 | `camera` | The camera name as in Frigate's config, for example `front_door` | required |
+
+## `frigate.stats`
+
+![The Frigate stats card: each camera's frame rate in fps, one camera marked unavailable, and each detector's inference speed in ms](../images/cards/frigate.stats.png)
+
+**Frigate stats.** The frame rate of each camera and the inference speed of each detector, so you can see at a glance when a camera has stopped delivering frames. Only signed-in users see it. Setup: [Frigate](integrations/frigate.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your Frigate | required |
 
 ## `unraid.array`
 

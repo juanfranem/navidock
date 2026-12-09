@@ -1,0 +1,62 @@
+{
+  "cameras": {
+    "front_door": {
+      "audio_dBFS": 0.0,
+      "audio_rms": 0.0,
+      "camera_fps": 5.0,
+      "capture_pid": 214,
+      "detection_enabled": true,
+      "detection_fps": 0.0,
+      "ffmpeg_pid": 213,
+      "pid": 212,
+      "process_fps": 5.0,
+      "skipped_fps": 0.0
+    },
+    "driveway": {
+      "camera_fps": 10.04,
+      "capture_pid": 224,
+      "detection_enabled": true,
+      "detection_fps": 1.2,
+      "ffmpeg_pid": 223,
+      "pid": 222,
+      "process_fps": 10.0,
+      "skipped_fps": 0.0
+    },
+    "garage": {
+      "camera_fps": 0.0,
+      "capture_pid": 234,
+      "detection_enabled": true,
+      "detection_fps": 0.0,
+      "ffmpeg_pid": 233,
+      "pid": 232,
+      "process_fps": 0.0,
+      "skipped_fps": 0.0
+    }
+  },
+  "cpu_usages": {
+    "1": { "cpu": "1.2", "mem": "0.3", "cmdline": "frigate.app", "cpu_average": "0.9" }
+  },
+  "detection_fps": 1.2,
+  "detectors": {
+    "coral": {
+      "detection_start": 0.0,
+      "inference_speed": 8.17,
+      "pid": 90
+    },
+    "cpu1": {
+      "detection_start": 0.0,
+      "inference_speed": 31.5,
+      "pid": 91
+    }
+  },
+  "gpu_usages": {},
+  "service": {
+    "latest_version": "0.16.0",
+    "storage": {
+      "/media/frigate/recordings": { "free": 5400.1, "total": 9000.0, "used": 3599.9, "mount_type": "ext4" }
+    },
+    "temperatures": {},
+    "uptime": 123456,
+    "version": "0.16.0-abc1234"
+  }
+}
