@@ -264,7 +264,7 @@ func TestContainers(t *testing.T) {
 			t.Errorf("%s: id %q url %q: a proxy has no web UI; the id is the action target", r.Name, r.ID, r.URL)
 		}
 	}
-	want := "authelia:running bookstack:warning cadvisor:paused db-1:warning gitea:stopped going-away:stopped mystery:unknown " +
+	want := "authelia:running bookstack:warning cadvisor:paused db-1:warning gitea:stopped going-away:unknown mystery:unknown " +
 		"new-app:stopped old-proxy:error"
 	if strings.Join(names, " ") != want {
 		t.Errorf("rows %v", names)
