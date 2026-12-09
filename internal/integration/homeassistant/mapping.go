@@ -3,6 +3,7 @@ package homeassistant
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"regexp"
 	"slices"
 	"strconv"
@@ -21,6 +22,33 @@ type stateObject struct {
 	Name        string
 	Unit        string
 	DeviceClass string
+	// Climate and cover attributes (M13a2); absent when missing or not a number.
+	CurrentTemp, Target *float64
+	HVACAction          string
+	Position            *int64
+}
+
+// attrNumber reads a finite JSON number attribute; text, null and anything
+// else is absent.
+func attrNumber(raw json.RawMessage) *float64 {
+	if len(raw) == 0 || raw[0] != '-' && (raw[0] < '0' || raw[0] > '9') {
+		return nil
+	}
+	f, err := strconv.ParseFloat(string(raw), 64)
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+		return nil
+	}
+	return &f
+}
+
+// attrPosition reads a cover position: a whole number from 0 to 100.
+func attrPosition(raw json.RawMessage) *int64 {
+	f := attrNumber(raw)
+	if f == nil || *f != math.Trunc(*f) || *f < 0 || *f > 100 {
+		return nil
+	}
+	n := int64(*f)
+	return &n
 }
 
 // parseState reads a state object; one without entity_id or state is not one.
@@ -45,6 +73,8 @@ func parseState(body []byte) (stateObject, error) {
 	return stateObject{
 		EntityID: *raw.EntityID, State: *raw.State, LastChanged: raw.LastChanged,
 		Name: attr("friendly_name"), Unit: attr("unit_of_measurement"), DeviceClass: attr("device_class"),
+		CurrentTemp: attrNumber(raw.Attributes["current_temperature"]), Target: attrNumber(raw.Attributes["temperature"]),
+		HVACAction: attr("hvac_action"), Position: attrPosition(raw.Attributes["current_position"]),
 	}, nil
 }
 
@@ -83,7 +113,10 @@ var (
 
 // toEntity maps a state object onto an `entities` row (ADR 0031; the table
 // is in the M6a spec).
-func toEntity(id string, so stateObject) integration.Entity {
+//
+// climateUnit is the instance's temperature unit, which climate rows use
+// (their state objects carry none).
+func toEntity(id string, so stateObject, climateUnit string) integration.Entity {
 	e := integration.Entity{ID: id, Name: so.Name, Status: "ok", Kind: "sensor", Icon: "generic"}
 	if e.Name == "" {
 		e.Name = id
@@ -112,6 +145,8 @@ func toEntity(id string, so stateObject) integration.Entity {
 		e.Icon = "lock"
 	case "cover":
 		e.Icon = "cover"
+	case "climate":
+		e.Icon = "thermostat"
 	case "person", "device_tracker":
 		e.Icon = "person"
 	}
@@ -125,6 +160,8 @@ func toEntity(id string, so stateObject) integration.Entity {
 	}
 	e.Unit = so.Unit
 	switch {
+	case domain == "climate":
+		climateRow(&e, so, climateUnit)
 	case words[0] != "":
 		on := so.State == "on"
 		e.On = &on
@@ -139,6 +176,9 @@ func toEntity(id string, so stateObject) integration.Entity {
 	case domain == "lock" && slices.Contains(lockStates, so.State),
 		domain == "cover" && slices.Contains(coverStates, so.State):
 		e.StateKey = so.State
+		if domain == "cover" {
+			e.Position = so.Position
+		}
 	case (domain == "person" || domain == "device_tracker") && so.State == "home":
 		e.StateKey = "home"
 	case (domain == "person" || domain == "device_tracker") && so.State == "not_home":
@@ -147,6 +187,24 @@ func toEntity(id string, so stateObject) integration.Entity {
 		e.State = so.State
 	}
 	return e
+}
+
+// climateRow fills a thermostat row (M13a2): the measured temperature as the
+// state, the target, and what it is doing.
+func climateRow(e *integration.Entity, so stateObject, unit string) {
+	e.Unit = unit
+	if so.CurrentTemp != nil {
+		e.State = strconv.FormatFloat(*so.CurrentTemp, 'f', -1, 64)
+	}
+	if so.Target != nil && math.Abs(*so.Target) <= 1e15 { // what the view keeps
+		e.Target = so.Target
+	}
+	switch {
+	case slices.Contains(integration.EntityActivities, so.HVACAction):
+		e.Activity = so.HVACAction
+	case so.State == "off":
+		e.Activity = "off"
+	}
 }
 
 func iconOr(icon string) string {
@@ -167,7 +225,7 @@ const maxStatValue = 16
 // skipped.
 func stat(rows []integration.Entity) *integration.Stat {
 	for _, r := range rows {
-		if r.Status != "ok" || r.StateKey != "" || !number.MatchString(r.State) {
+		if r.Status != "ok" || r.StateKey != "" || strings.HasPrefix(r.ID, "climate.") || !number.MatchString(r.State) {
 			continue
 		}
 		f, err := strconv.ParseFloat(r.State, 64) // refuses numbers out of range

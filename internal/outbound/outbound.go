@@ -67,6 +67,7 @@ func NewClient(o Options) *http.Client {
 			IdleConnTimeout:       90 * time.Second,
 			TLSClientConfig: &tls.Config{
 				MinVersion:         tls.VersionTLS12,
+				RootCAs:            rootsForTest.Load(),
 				InsecureSkipVerify: insecure, //nolint:gosec // per-card opt-in, off by default (ADR 0007)
 			},
 			// The NoLocalAfterPublic check runs on new connections only, so a

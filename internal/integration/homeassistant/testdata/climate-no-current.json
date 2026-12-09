@@ -1,0 +1,19 @@
+{
+	"entity_id": "climate.office",
+	"state": "heat",
+	"attributes": {
+		"hvac_modes": ["off", "heat"],
+		"temperature": 21,
+		"hvac_action": "boiling",
+		"friendly_name": "Office thermostat",
+		"supported_features": 1
+	},
+	"last_changed": "2026-12-07T05:00:00+00:00",
+	"last_reported": "2026-12-07T05:00:00+00:00",
+	"last_updated": "2026-12-07T05:00:00+00:00",
+	"context": {
+		"id": "01JEQ8Z4N6W2K7XQ5R3T9V1B0F",
+		"parent_id": null,
+		"user_id": null
+	}
+}

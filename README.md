@@ -77,15 +77,18 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 |---|---|
 | [Home Assistant](docs/user/integrations/homeassistant.md) | entities, with switches, scenes, scripts and buttons |
 | [Jellyfin](docs/user/integrations/jellyfin.md) | recently added, now playing, libraries |
+| [Plex](docs/user/integrations/plex.md) | now playing, recently added, libraries |
 | [Sonarr](docs/user/integrations/sonarr.md), [Radarr](docs/user/integrations/radarr.md), [Lidarr](docs/user/integrations/lidarr.md) | queue, calendar, health |
 | [Prowlarr](docs/user/integrations/prowlarr.md), [Bazarr](docs/user/integrations/bazarr.md) | health, indexers; health, wanted subtitles |
 | [Seerr (Jellyseerr, Overseerr)](docs/user/integrations/seerr.md) | pending requests, recent requests |
 | [Immich](docs/user/integrations/immich.md), [Paperless-ngx](docs/user/integrations/paperless.md) | library and disk; library and recent documents |
+| [Proxmox VE](docs/user/integrations/proxmox.md), [Portainer](docs/user/integrations/portainer.md) | nodes, virtual machines and containers; Docker environments and containers |
 | [Unraid](docs/user/integrations/unraid.md) | array, Docker containers and VMs (with start and stop), system, shares, UPS, notifications |
 | [Frigate](docs/user/integrations/frigate.md) | events, camera with a live view |
 | [News](docs/user/integrations/news.md), [YouTube](docs/user/integrations/youtube.md) | RSS and Atom feeds, a channel's latest videos |
 | [Nextcloud](docs/user/integrations/nextcloud.md) | usage, system load |
 | [Speedtest Tracker](docs/user/integrations/speedtest.md) | last test, history |
+| [Tautulli](docs/user/integrations/tautulli.md) | Plex activity, history, recently added with covers |
 | [AEMET](docs/user/integrations/aemet.md) | weather forecast and warnings for Spain |
 | [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |
 

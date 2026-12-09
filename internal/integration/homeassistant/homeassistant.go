@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -41,7 +42,7 @@ func New() HomeAssistant { return HomeAssistant{} }
 // Manifest implements integration.Integration.
 func (HomeAssistant) Manifest() integration.Manifest {
 	return integration.Manifest{
-		ID: "homeassistant", Version: "1.1.0", Contract: integration.ContractVersion,
+		ID: "homeassistant", Version: "1.2.0", Contract: integration.ContractVersion,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{
@@ -63,35 +64,45 @@ func (HomeAssistant) Manifest() integration.Manifest {
 				{Key: "entities", Type: integration.FieldList, Items: integration.FieldText, MaxItems: maxEntities,
 					MaxLength: 255, LabelKey: "entityIds", HelpKey: "entitiesHelp", Required: true},
 			},
-		}, cameraSpec()},
+		}, cameraSpec(), historySpec()},
 		I18n: map[string]map[string]string{
 			"en": {
-				"connection":   "Home Assistant",
-				"url":          "Address",
-				"urlHelp":      "Address of Home Assistant, e.g. http://homeassistant.local:8123",
-				"access":       "Long-lived access token",
-				"accessHelp":   "Create a long-lived access token in Home Assistant (your profile → Security). Use a dedicated Home Assistant user: the token can do anything that user can. NaviDock can switch only the entities you put on a card, and only lights, switches, input booleans, fans, scenes, scripts and buttons.",
-				"entities":     "Home Assistant entities",
-				"instance":     "Home Assistant",
-				"entityIds":    "Entities",
-				"entitiesHelp": "Entity ids, e.g. sensor.living_room_temperature (Settings → Entities in Home Assistant)",
-				"cameraCard":   "Home Assistant camera",
-				"camera":       "Camera entity",
-				"cameraHelp":   "The camera's entity id, e.g. camera.front_door (Settings → Entities in Home Assistant).",
+				"connection":          "Home Assistant",
+				"url":                 "Address",
+				"urlHelp":             "Address of Home Assistant, e.g. http://homeassistant.local:8123",
+				"access":              "Long-lived access token",
+				"accessHelp":          "Create a long-lived access token in Home Assistant (your profile → Security). Use a dedicated Home Assistant user: the token can do anything that user can. NaviDock can switch only the entities you put on a card, and only lights, switches, input booleans, fans, scenes, scripts and buttons.",
+				"entities":            "Home Assistant entities",
+				"instance":            "Home Assistant",
+				"entityIds":           "Entities",
+				"entitiesHelp":        "Entity ids, e.g. sensor.living_room_temperature (Settings → Entities in Home Assistant)",
+				"cameraCard":          "Home Assistant camera",
+				"camera":              "Camera entity",
+				"cameraHelp":          "The camera's entity id, e.g. camera.front_door (Settings → Entities in Home Assistant).",
+				"historyCard":         "Home Assistant history",
+				"historyEntities":     "Sensors",
+				"historyEntitiesHelp": "Up to four numeric sensors, e.g. sensor.living_room_temperature (Settings → Entities in Home Assistant). Home Assistant keeps their history in its own database.",
+				"hours":               "Hours of history",
+				"hoursHelp":           "How far back the lines go, from 1 to 48 hours. Home Assistant must still keep that much history (10 days by default).",
 			},
 			"es": {
-				"connection":   "Home Assistant",
-				"url":          "Dirección",
-				"urlHelp":      "Dirección de Home Assistant, p. ej. http://homeassistant.local:8123",
-				"access":       "Token de acceso de larga duración",
-				"accessHelp":   "Crea un token de acceso de larga duración en Home Assistant (tu perfil → Seguridad). Usa un usuario de Home Assistant dedicado: el token puede hacer todo lo que puede ese usuario. NaviDock solo puede accionar las entidades que pongas en una tarjeta, y solo luces, interruptores, booleanos de entrada, ventiladores, escenas, scripts y botones.",
-				"entities":     "Entidades de Home Assistant",
-				"instance":     "Home Assistant",
-				"entityIds":    "Entidades",
-				"entitiesHelp": "Ids de entidad, p. ej. sensor.living_room_temperature (Ajustes → Entidades en Home Assistant)",
-				"cameraCard":   "Cámara de Home Assistant",
-				"camera":       "Entidad de la cámara",
-				"cameraHelp":   "El id de entidad de la cámara, p. ej. camera.front_door (Ajustes → Entidades en Home Assistant).",
+				"connection":          "Home Assistant",
+				"url":                 "Dirección",
+				"urlHelp":             "Dirección de Home Assistant, p. ej. http://homeassistant.local:8123",
+				"access":              "Token de acceso de larga duración",
+				"accessHelp":          "Crea un token de acceso de larga duración en Home Assistant (tu perfil → Seguridad). Usa un usuario de Home Assistant dedicado: el token puede hacer todo lo que puede ese usuario. NaviDock solo puede accionar las entidades que pongas en una tarjeta, y solo luces, interruptores, booleanos de entrada, ventiladores, escenas, scripts y botones.",
+				"entities":            "Entidades de Home Assistant",
+				"instance":            "Home Assistant",
+				"entityIds":           "Entidades",
+				"entitiesHelp":        "Ids de entidad, p. ej. sensor.living_room_temperature (Ajustes → Entidades en Home Assistant)",
+				"cameraCard":          "Cámara de Home Assistant",
+				"camera":              "Entidad de la cámara",
+				"cameraHelp":          "El id de entidad de la cámara, p. ej. camera.front_door (Ajustes → Entidades en Home Assistant).",
+				"historyCard":         "Historial de Home Assistant",
+				"historyEntities":     "Entidades numéricas",
+				"historyEntitiesHelp": "Hasta cuatro entidades numéricas, p. ej. sensor.living_room_temperature (Ajustes → Entidades en Home Assistant). Home Assistant guarda su historial en su propia base de datos.",
+				"hours":               "Horas de historial",
+				"hoursHelp":           "Hasta dónde llegan las líneas, de 1 a 48 horas. Home Assistant debe conservar ese historial (10 días por defecto).",
 			},
 		},
 	}
@@ -104,8 +115,11 @@ type options struct {
 // ValidateOptions implements integration.OptionsValidator: every entry must
 // be an entity id.
 func (HomeAssistant) ValidateOptions(cardType string, raw json.RawMessage, path string) []integration.Problem {
-	if cardType == cameraType {
+	switch cardType {
+	case cameraType:
 		return validateCamera(raw, path)
+	case historyType:
+		return validateHistory(raw, path)
 	}
 	var o options
 	if json.Unmarshal(raw, &o) != nil {
@@ -149,8 +163,11 @@ func baseURL(c *integration.Connection) (*url.URL, error) {
 // entity, at most four at a time, rows in the configured order. A missing
 // entity is a not_found row; any other failure fails the card.
 func (HomeAssistant) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
-	if card.Type == cameraType {
+	switch card.Type {
+	case cameraType:
 		return fetchCamera(ctx, card, env)
+	case historyType:
+		return fetchHistory(ctx, card, env)
 	}
 	var o options
 	err := json.Unmarshal(card.Options, &o)
@@ -163,7 +180,7 @@ func (HomeAssistant) Fetch(ctx context.Context, card integration.Card, env integ
 			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: fmt.Errorf("entity id %q", id)}
 		}
 	}
-	rows, err := fetchAll(ctx, env, base, o.Entities)
+	rows, err := fetchAll(ctx, env, base, o.Entities, climateUnit(ctx, env, base, o.Entities))
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -177,7 +194,7 @@ func (HomeAssistant) Fetch(ctx context.Context, card integration.Card, env integ
 // fetchAll asks for every entity with a pool of workers. The first error
 // stops the requests not yet sent; a refused token wins over other errors,
 // so the card says what to fix.
-func fetchAll(ctx context.Context, env integration.Env, base *url.URL, ids []string) ([]integration.Entity, error) {
+func fetchAll(ctx context.Context, env integration.Env, base *url.URL, ids []string, tempUnit string) ([]integration.Entity, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	rows := make([]integration.Entity, len(ids))
@@ -198,7 +215,7 @@ func fetchAll(ctx context.Context, env integration.Env, base *url.URL, ids []str
 	for range min(workers, len(ids)) {
 		wg.Go(func() {
 			for i := range next {
-				row, err := fetchOne(ctx, env, base, ids[i])
+				row, err := fetchOne(ctx, env, base, ids[i], tempUnit)
 				if err != nil {
 					fail(err)
 					continue
@@ -232,7 +249,7 @@ func unauthorized(err error) bool {
 }
 
 // fetchOne reads one state object; 404 is a not_found row.
-func fetchOne(ctx context.Context, env integration.Env, base *url.URL, id string) (integration.Entity, error) {
+func fetchOne(ctx context.Context, env integration.Env, base *url.URL, id, tempUnit string) (integration.Entity, error) {
 	if ctx.Err() != nil {
 		return integration.Entity{}, ctx.Err()
 	}
@@ -250,9 +267,32 @@ func fetchOne(ctx context.Context, env integration.Env, base *url.URL, id string
 	so, err := parseState(body)
 	if err != nil {
 		// One state object NaviDock cannot read: only its row is unavailable.
-		return toEntity(id, stateObject{EntityID: id, State: "unavailable"}), nil
+		return toEntity(id, stateObject{EntityID: id, State: "unavailable"}, tempUnit), nil
 	}
-	return toEntity(id, so), nil
+	return toEntity(id, so, tempUnit), nil
+}
+
+// climateUnit is the temperature unit of the instance, GET /api/config's
+// unit_system.temperature, asked once and only when a climate entity is on
+// the card (state objects of thermostats carry no unit). Any failure gives
+// "": the rows then show no unit and the card still works.
+func climateUnit(ctx context.Context, env integration.Env, base *url.URL, ids []string) string {
+	if !slices.ContainsFunc(ids, func(id string) bool { return strings.HasPrefix(id, "climate.") }) {
+		return ""
+	}
+	status, body, err := get(ctx, env, base.JoinPath("api", "config").String())
+	if err != nil || status < 200 || status > 299 {
+		return ""
+	}
+	var c struct {
+		UnitSystem struct {
+			Temperature string `json:"temperature"`
+		} `json:"unit_system"`
+	}
+	if json.Unmarshal(body, &c) != nil {
+		return ""
+	}
+	return strings.TrimSpace(c.UnitSystem.Temperature)
 }
 
 // TestConnection implements integration.ConnectionTester: GET /api/, which
@@ -286,6 +326,11 @@ func (HomeAssistant) TestConnection(ctx context.Context, conn integration.Connec
 // get asks for u as JSON and returns the status and the body, read with at
 // most maxBodyBytes (only for 2xx answers).
 func get(ctx context.Context, env integration.Env, u string) (int, []byte, error) {
+	return getLimit(ctx, env, u, maxBodyBytes)
+}
+
+// getLimit is get with another body limit (the history answer is larger).
+func getLimit(ctx context.Context, env integration.Env, u string, limit int64) (int, []byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return 0, nil, err
@@ -299,7 +344,7 @@ func get(ctx context.Context, env integration.Env, u string) (int, []byte, error
 		_ = resp.Body.Close()
 		return resp.StatusCode, nil, nil
 	}
-	body, err := integration.ReadBody(resp, maxBodyBytes)
+	body, err := integration.ReadBody(resp, limit)
 	return resp.StatusCode, body, err
 }
 
