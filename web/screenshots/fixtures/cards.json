@@ -2670,6 +2670,31 @@
 			}
 		}
 	},
+	"nzbget.queue": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Example.Show.S01E01.1080p",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "Another.Release.2160p",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+1h"
+						},
+						{ "title": "Waiting.Release.720p", "state": "queued", "progress": 0 }
+					]
+				}
+			}
+		}
+	},
 	"downloads.queue": {
 		"h": 4,
 		"connections": ["qbittorrent", "transmission", "sabnzbd"],

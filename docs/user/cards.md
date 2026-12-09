@@ -405,17 +405,29 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `connection` | The SABnzbd server | required |
 | `limit` | How many items to show | 10 |
 
+## `nzbget.queue`
+
+![The NZBGet queue card: three downloads with a progress bar and when they finish](../images/cards/nzbget.queue.png)
+
+**NZBGet: queue.** The downloads in NZBGet's queue (downloading and processing first, then queued, paused; the most complete first within each), with progress, state, when each ends and the current download speed. Setup: [NZBGet](integrations/nzbget.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The NZBGet server | required |
+| `limit` | How many items to show | 10 |
+
 ## `downloads.queue`
 
 ![The Downloads card: torrents and Usenet downloads from three clients in one list, each row naming its client](../images/cards/downloads.queue.png)
 
-**Downloads (qBittorrent, Transmission, SABnzbd).** What the clients you choose are downloading, in one list, most relevant first; each row starts its second line with the client's name. The number is the total download speed, with the total upload speed beside it. If one client does not answer, its row at the top says so and the others are still shown. Setup: [Downloads (qBittorrent, Transmission, SABnzbd)](integrations/downloads.md).
+**Downloads (qBittorrent, Transmission, SABnzbd, NZBGet).** What the clients you choose are downloading, in one list, most relevant first; each row starts its second line with the client's name. The number is the total download speed, with the total upload speed beside it. If one client does not answer, its row at the top says so and the others are still shown. Setup: [Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)](integrations/downloads.md).
 
 | Option | Meaning | Default |
 |---|---|---|
 | `qbittorrent` | The qBittorrent server, or "Not used" | not used |
 | `transmission` | The Transmission server, or "Not used" | not used |
 | `sabnzbd` | The SABnzbd server, or "Not used" | not used |
+| `nzbget` | The NZBGet server, or "Not used" | not used |
 | `show` | Downloads in progress, or all torrents | downloading |
 | `limit` | How many items to show | 10 |
 
