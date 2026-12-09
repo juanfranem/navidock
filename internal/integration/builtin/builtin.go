@@ -37,6 +37,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/qbittorrent"
 	"github.com/juanfranem/navidock/internal/integration/radarr"
 	"github.com/juanfranem/navidock/internal/integration/sabnzbd"
+	"github.com/juanfranem/navidock/internal/integration/scrutiny"
 	"github.com/juanfranem/navidock/internal/integration/seerr"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
 	"github.com/juanfranem/navidock/internal/integration/speedtest"
@@ -69,5 +70,6 @@ func All() []integration.Integration {
 		uptimekuma.New(), glances.New(),
 		calendar.New(), agenda.New(),
 		nowplayingcard.New(),
+		scrutiny.New(),
 	}
 }
