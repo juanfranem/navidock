@@ -508,7 +508,10 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 			st.sessions[s.key] = sess
 			delete(st.gates, s.key)
 		}
-		call.sess = sess
+		// The waiters get their own copy: the stored session is written
+		// (lastUsed) under st.mu, and they read theirs without it.
+		result := *sess
+		call.sess = &result
 	case loginRefused:
 		if keep {
 			g := st.gates[s.key]
