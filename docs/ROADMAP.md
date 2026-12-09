@@ -107,7 +107,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M17d | Actions: approve/decline Seerr requests 🔒 | M17a | blocked (needs maintainer) #157 |
 | M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | blocked (needs maintainer) #157 |
 | M18a | Cards across services: one downloads card 🏛 | M12c | done |
-| M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | todo |
+| M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | doing |
 | M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | todo |
 | M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a | todo |
 | M19a | New integrations: Emby, Navidrome, Audiobookshelf | M14d | todo |
@@ -287,7 +287,7 @@ Today only Home Assistant and Unraid have buttons. Write actions open a new reac
 ### M18 — Cards across services
 Homarr's widgets read any service of a kind. We already merge several connections in `arr.upcoming` (ADR 0060); extend that.
 - **M18a 🏛** one `downloads` card over any mix of qBittorrent, Transmission, SABnzbd (and M19b ones): merged queue and total speed; the architect decides whether a "kind" (e.g. `download-client`) becomes part of the integration contract so plugins can join it. Spec: [m18a-downloads-card.md](specs/m18a-downloads-card.md); decided in [ADR 0071](adr/0071-merged-downloads-card.md) (no kind: the card lists the built-ins it accepts, ADR 0060 as is).
-- **M18b** one DNS card summing several Pi-hole and AdGuard servers; **M18c** one calendar with iCal events, \*arr releases and Home Assistant calendars; **M18d** one "now playing" over Jellyfin, Plex and Emby.
+- **M18b** one DNS card summing a Pi-hole and an AdGuard Home server. Spec: [m18b-dns-card.md](specs/m18b-dns-card.md); [ADR 0072](adr/0072-merged-dns-card.md) (ADR 0071 applies); **M18c** one calendar with iCal events, \*arr releases and Home Assistant calendars; **M18d** one "now playing" over Jellyfin, Plex and Emby.
 
 ### M19 — New integrations
 Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows the `new-integration` skill, read-only first.
