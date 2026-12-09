@@ -175,8 +175,8 @@ func (OpenMeteo) ValidateOptions(_ string, raw json.RawMessage, path string) []i
 	return problems
 }
 
-// Fetch implements integration.Integration: one request for the daily
-// forecast of the coordinates.
+// Fetch implements integration.Integration: one request per card: the daily
+// forecast or the current air quality of the coordinates.
 func (o OpenMeteo) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
 	var opts options
 	if err := json.Unmarshal(card.Options, &opts); err != nil || len(o.ValidateOptions("", card.Options, "")) > 0 {

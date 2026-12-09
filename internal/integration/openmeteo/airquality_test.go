@@ -145,7 +145,7 @@ func TestAirQualityValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []airRow{
-		{TitleKey: "aqiFair", Title: "Air quality", Source: "AQI 34"},
+		{TitleKey: "aqiFair", Title: "Air quality", Source: "34"},
 		{Title: "PM2.5", Source: "9.7 µg/m³"},
 		{Title: "PM10", Source: "18.4 µg/m³"},
 		{TitleKey: "uvLow", Title: "UV index", Source: "2.4"},

@@ -83,7 +83,7 @@ test('an Open-Meteo air quality card shows each band as text', async ({ page }) 
 				stat: { value: '34', label: 'Madrid' },
 				data: {
 					items: [
-						{ title: 'Air quality', titleKey: 'aqiFair', source: 'AQI 34' },
+						{ title: 'Air quality', titleKey: 'aqiFair', source: '34' },
 						{ title: 'PM2.5', source: '9.7 µg/m³' },
 						{ title: 'UV index', titleKey: 'uvHigh', source: '6.4', level: 'warning' }
 					]
@@ -114,7 +114,7 @@ test('an Open-Meteo air quality card shows each band as text', async ({ page }) 
 
 	const list = page.locator('[data-view="list"]');
 	await expect(list).toContainText('Air quality: fair');
-	await expect(list).toContainText('AQI 34');
+	await expect(list).toContainText('34');
 	await expect(list).toContainText('PM2.5');
 	await expect(list).toContainText('UV index: high');
 });

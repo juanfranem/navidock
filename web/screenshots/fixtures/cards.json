@@ -113,7 +113,7 @@
 				"stat": { "value": "34", "label": "Madrid" },
 				"data": {
 					"items": [
-						{ "title": "Air quality", "titleKey": "aqiFair", "source": "AQI 34" },
+						{ "title": "Air quality", "titleKey": "aqiFair", "source": "34" },
 						{ "title": "PM2.5", "source": "9.7 µg/m³" },
 						{ "title": "PM10", "source": "18.4 µg/m³" },
 						{

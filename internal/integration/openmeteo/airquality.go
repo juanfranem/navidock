@@ -100,7 +100,7 @@ func parseAir(body []byte) ([]airItem, *float64, error) {
 		n := math.Round(v)
 		aqi = &n
 		b := bandOf(aqiBands, n)
-		items = append(items, airItem{Title: "Air quality", TitleKey: b.key, Source: "AQI " + formatNumber(n), Level: b.level})
+		items = append(items, airItem{Title: "Air quality", TitleKey: b.key, Source: formatNumber(n), Level: b.level})
 	}
 	for _, p := range []struct {
 		name string
