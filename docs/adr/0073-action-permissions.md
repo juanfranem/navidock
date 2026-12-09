@@ -45,8 +45,8 @@ ActOptIn
 ## Decision 3 — Server enforcement
 The handler of ADR 0043 Decision 3 keeps its order. Step 4 (policy) gains one case and one new step follows it:
 
-4. `ActOptIn`: `403 login_required` when login is off; `401` when it is on and the request has no signed-in user (guests included). Same answers as `ActSignedIn`, so a guest learns nothing about the switch.
-4b. `ActOptIn` only: the card's connection has `allowActions` false, or the card has no single connection → **`403 actions_disabled`**. Nothing is sent upstream and the card's action budget is not used.
+Step 4. `ActOptIn`: `403 login_required` when login is off; `401` when it is on and the request has no signed-in user (guests included). Same answers as `ActSignedIn`, so a guest learns nothing about the switch.
+Step 4b. `ActOptIn` only: the card's connection has `allowActions` false, or the card has no single connection → **`403 actions_disabled`**. Nothing is sent upstream and the card's action budget is not used.
 
 The same check runs where `actions` is added to a `GET /api/values` entry and to an action's `result`: for an `ActOptIn` card it is left out unless login is on, the caller is signed in and the switch is on. So the UI draws no buttons, and a request made by hand is refused by the route.
 
