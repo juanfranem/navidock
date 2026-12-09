@@ -16,11 +16,11 @@ describe('action vocabulary', () => {
 			'press',
 			'start',
 			'stop',
-				'restart',
-				'pause',
-				'resume',
-				'pauseAll',
-				'resumeAll'
+			'restart',
+			'pause',
+			'resume',
+			'pauseAll',
+			'resumeAll'
 		]);
 	});
 });

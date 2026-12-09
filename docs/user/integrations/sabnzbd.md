@@ -20,11 +20,9 @@ Use the full API key (SABnzbd, Config, General, Security), not the NZB key: the 
 
 ## Key permissions
 
-NaviDock reads the queue and the download speed (ADR 0027), and only pauses or resumes if you turn on [Actions](#actions). The same API key does both.
+NaviDock reads the queue and the download speed (ADR 0027), and only pauses or resumes if you turn on actions. The same API key does both.
 
-## Actions
-
-With login on, a signed-in user, and **Allow actions** ticked on the connection (**Edit** → **Connections**; off by default), the card gets **Pause** or **Resume** on each download and **Pause all** / **Resume all** above the list. They need no confirmation and do nothing else: no delete, no change of priority or settings. The merged [Downloads](downloads.md) card never shows them. While the whole queue is paused, only **Resume all** is offered, because SABnzbd keeps a single job paused too. With the checkbox off, or for a guest, nothing is sent to SABnzbd. See [Actions](../integrations.md#actions).
+**Pause and resume.** With login on, a signed-in user, and **Allow actions** ticked on the connection (**Edit** → **Connections**; off by default), the card gets **Pause** or **Resume** on each download and **Pause all** / **Resume all** above the list. They need no confirmation and do nothing else: no delete, no change of priority or settings. The merged [Downloads](downloads.md) card never shows them. While the whole queue is paused, only **Resume all** is offered, because SABnzbd keeps a single job paused too. With the checkbox off, or for a guest, nothing is sent to SABnzbd. See [Actions](../integrations.md#actions).
 
 ## Options
 
