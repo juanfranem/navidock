@@ -1,0 +1,9 @@
+[
+  {"Id": 3, "Name": "edge-garage", "Type": 4, "URL": "tcp://10.0.0.7:9001", "GroupId": 1, "Status": 2, "Snapshots": []},
+  {"Id": 1, "Name": "primary", "Type": 1, "URL": "unix:///var/run/docker.sock", "GroupId": 1, "Status": 1,
+   "Snapshots": [{"DockerVersion": "26.1.4", "RunningContainerCount": 12, "StoppedContainerCount": 2, "HealthyContainerCount": 10, "UnhealthyContainerCount": 1}]},
+  {"Id": 2, "Name": "Agent-NAS", "Type": 2, "URL": "tcp://nas.lan:9001", "GroupId": 1, "Status": 1, "Snapshots": []},
+  {"Id": 4, "Name": "provisioning-host", "Type": 2, "URL": "tcp://new.lan:9001", "GroupId": 1, "Status": 3},
+  {"Id": 5, "Name": "k8s-lab", "Type": 5, "URL": "https://k8s.lan:6443", "GroupId": 1, "Status": 1},
+  {"Id": 6, "Name": "weird", "Type": 1, "URL": "tcp://x:1", "GroupId": 1, "Status": 9}
+]
