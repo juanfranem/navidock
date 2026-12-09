@@ -884,6 +884,11 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 		if err := f.attachSignIn(bound, secret.Integration, secret.Source, conn, store, saved, true); err != nil {
 			return errorInfo(err, f.now())
 		}
+		if bound.signin != nil {
+			bound.signin.typed = !saved
+			// The session of a typed secret, or one no store kept, is logged out.
+			defer bound.signin.finish()
+		}
 	case !sspec.Optional:
 		return errorInfo(&Error{Code: CodeMissingSecret}, f.now())
 	}
