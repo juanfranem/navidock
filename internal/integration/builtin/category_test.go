@@ -14,7 +14,7 @@ func TestBuiltinCategories(t *testing.T) {
 		integration.CategoryDownloads:  {"qbittorrent", "transmission", "sabnzbd", "nzbget", "downloads"},
 		integration.CategoryNetwork:    {"pihole", "adguard", "speedtest", "dns"},
 		integration.CategoryServer:     {"unraid", "proxmox", "portainer", "docker", "wud"},
-		integration.CategoryMonitoring: {"uptimekuma", "glances", "ntfy", "gotify", "scrutiny"},
+		integration.CategoryMonitoring: {"uptimekuma", "glances", "ntfy", "gotify", "scrutiny", "gatus", "healthchecks"},
 		integration.CategoryHome:       {"homeassistant", "frigate"},
 		integration.CategoryApps:       {"immich", "paperless", "nextcloud"},
 		integration.CategoryInfo:       {"news", "youtube", "aemet", "openmeteo", "github", "calendar", "agenda"},

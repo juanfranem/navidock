@@ -435,6 +435,30 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: need sign-in
 
+-   **[Gatus](integrations/gatus.md)**
+
+    ---
+
+    The endpoints your own Gatus monitors, each up or down from its newest result.
+
+    ![The gatus.endpoints card](../images/cards/gatus.endpoints.png)
+
+    `gatus.endpoints`
+
+    Guests: need sign-in
+
+-   **[Healthchecks](integrations/healthchecks.md)**
+
+    ---
+
+    The checks of a Healthchecks project, hosted or self-hosted, with their state.
+
+    ![The healthchecks.checks card](../images/cards/healthchecks.checks.png)
+
+    `healthchecks.checks`
+
+    Guests: need sign-in
+
 -   **[Scrutiny](integrations/scrutiny.md)**
 
     ---
@@ -833,6 +857,14 @@ The `ntfy.messages` card, with an "ntfy server" connection and an optional acces
 ## Gotify
 
 The `gotify.messages` card, with a "Gotify server" connection and a client token: see [Gotify](integrations/gotify.md).
+
+## Gatus
+
+The `gatus.endpoints` card, with a "Gatus server" connection and an optional access token: see [Gatus](integrations/gatus.md).
+
+## Healthchecks
+
+The `healthchecks.checks` card, with a "Healthchecks project" connection and a read-only API key: see [Healthchecks](integrations/healthchecks.md).
 
 ## Scrutiny
 

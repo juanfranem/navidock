@@ -2969,5 +2969,42 @@
 				"stat": { "value": "3" }
 			}
 		}
+	},
+	"gatus.endpoints": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "3/4" },
+				"data": {
+					"summary": { "name": "Gatus", "state": "error" },
+					"items": [
+						{ "name": "core/Router", "state": "ok" },
+						{ "name": "core/DNS", "state": "ok" },
+						{ "name": "apps/Jellyfin", "state": "ok" },
+						{ "name": "apps/Nextcloud", "state": "error" }
+					]
+				}
+			}
+		}
+	},
+	"healthchecks.checks": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/5" },
+				"data": {
+					"summary": { "name": "Healthchecks", "state": "error" },
+					"items": [
+						{ "name": "Nightly backup", "state": "ok" },
+						{ "name": "Certificate renewal", "state": "ok" },
+						{ "name": "Photo sync", "state": "warning" },
+						{ "name": "Disk scrub", "state": "error" },
+						{ "name": "Old report job", "state": "paused" }
+					]
+				}
+			}
+		}
 	}
 }

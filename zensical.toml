@@ -72,6 +72,8 @@ nav = [
         { "Glances" = "user/integrations/glances.md" },
         { "ntfy" = "user/integrations/ntfy.md" },
         { "Gotify" = "user/integrations/gotify.md" },
+        { "Gatus" = "user/integrations/gatus.md" },
+        { "Healthchecks" = "user/integrations/healthchecks.md" },
         { "Scrutiny" = "user/integrations/scrutiny.md" },
       ] },
       { "Smart home and cameras" = [
