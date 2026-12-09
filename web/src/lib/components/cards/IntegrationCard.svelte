@@ -365,7 +365,18 @@
 						</p>
 					{:else if list}
 						<div class="scroll">
-							<ListView items={list} {now} titleOf={itemTitle} cardId={card.id} />
+							<ListView
+								items={list}
+								{now}
+								titleOf={itemTitle}
+								cardId={card.id}
+								{actions}
+								{busy}
+								{rowError}
+								{noteOf}
+								disabled={busy !== null || coolingDown}
+								onAction={act}
+							/>
 						</div>
 					{:else if forecast}
 						<ForecastView {forecast} />

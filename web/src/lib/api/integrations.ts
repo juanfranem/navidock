@@ -313,7 +313,9 @@ export const ACTION_NAMES = [
 	'pause5m',
 	'pause30m',
 	'pauseIndef',
-	'resumeBlocking'
+	'resumeBlocking',
+	'approve',
+	'decline'
 ] as const;
 
 export type ActionName = (typeof ACTION_NAMES)[number];
