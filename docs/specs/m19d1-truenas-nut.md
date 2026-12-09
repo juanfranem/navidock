@@ -63,7 +63,7 @@ A user with a UPS served by NUT and the PeaNUT web front end adds a **NUT (PeaNU
 - Part B: a new transport (WebSocket) and a new way of presenting a credential (in a message, not a header) → Q1.
 
 ## Open security questions
-One section for all of M19d (both sub-milestones). Answer each with a letter; **A is the recommendation and a complete answer**.
+One section for all of M19d (both sub-milestones); asked in issue [#187](https://github.com/juanfranem/navidock/issues/187) (`needs-maintainer`). Answer each with a letter; **A is the recommendation and a complete answer**.
 
 **Q1 — TrueNAS: API key sent in the WebSocket sign-in message (blocks M19d1 part B).** TrueNAS 26 has no REST API; its WebSocket API signs in with a message `auth.login_ex` carrying the user name and the key, and TrueNAS revokes a key that ever travels over plain HTTP.
 - **A (recommended).** The host (not the integration) sends `auth.login_ex` with `API_KEY_PLAIN` as the first message of each socket it opens to the bound origin; the key is the connection's secret, the user name a normal field. **Only `wss://`**: an `http://` URL is refused at save and Test with a text saying TrueNAS would revoke the key. Gate, budget, origin binding, echo check and "built-ins only" of ADR 0062 apply. Works on 25.04+.
