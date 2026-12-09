@@ -509,7 +509,7 @@
 		}
 	},
 	"homeassistant.entities": {
-		"h": 3,
+		"h": 4,
 		"options": {
 			"connection": "conn",
 			"entities": [
@@ -517,7 +517,9 @@
 				"sensor.living_room_humidity",
 				"light.porch",
 				"binary_sensor.front_door",
-				"lock.back_door"
+				"lock.back_door",
+				"climate.living_room",
+				"cover.living_blind"
 			]
 		},
 		"result": {
@@ -567,11 +569,63 @@
 							"kind": "sensor",
 							"stateKey": "locked",
 							"icon": "lock"
+						},
+						{
+							"id": "climate.living_room",
+							"name": "Thermostat",
+							"status": "ok",
+							"kind": "sensor",
+							"state": "21.5",
+							"unit": "°C",
+							"target": 22,
+							"activity": "heating",
+							"icon": "thermostat"
+						},
+						{
+							"id": "cover.living_blind",
+							"name": "Living room blind",
+							"status": "ok",
+							"kind": "sensor",
+							"stateKey": "open",
+							"position": 40,
+							"icon": "cover"
 						}
 					]
 				}
 			},
 			"actions": { "light.porch": ["toggle", "turn_on", "turn_off"] }
+		}
+	},
+	"homeassistant.history": {
+		"h": 2,
+		"options": {
+			"connection": "conn",
+			"entities": ["sensor.living_room_temperature"],
+			"hours": 24
+		},
+		"result": {
+			"value": {
+				"stat": { "value": "22", "unit": "°C", "label": "Living room temperature" },
+				"data": {
+					"series": [
+						{
+							"label": "Living room temperature",
+							"unit": "°C",
+							"points": [
+								{ "t": "2026-12-06T10:00:00Z", "v": 19.4 },
+								{ "t": "2026-12-06T13:00:00Z", "v": 20.1 },
+								{ "t": "2026-12-06T16:00:00Z", "v": 21.3 },
+								{ "t": "2026-12-06T19:00:00Z", "v": 20.8 },
+								{ "t": "2026-12-06T22:00:00Z", "v": 19.9 },
+								{ "t": "2026-12-07T01:00:00Z", "v": 18.7 },
+								{ "t": "2026-12-07T04:00:00Z", "v": 18.2 },
+								{ "t": "2026-12-07T07:00:00Z", "v": 19.6 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 22 }
+							]
+						}
+					]
+				}
+			}
 		}
 	},
 	"radarr.queue": {

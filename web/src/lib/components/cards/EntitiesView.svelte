@@ -80,12 +80,9 @@
 							.filter(Boolean)
 							.join(' ')}
 					>
-						{value}{#if target}
-							<span aria-hidden="true">→</span><span class="sr-only">
-								{$t('entities.target')}
-							</span>
-							{target}{/if}{#if position}
-							· {position}{/if}
+						{value}{#if target}{' '}<span aria-hidden="true">→</span>{' '}<span class="sr-only">
+								{$t('entities.target')}{' '}
+							</span>{target}{/if}{#if position}{' · '}{position}{/if}
 					</span>
 					{#if e.activity}
 						<span class="activity" data-testid="entity-activity">
