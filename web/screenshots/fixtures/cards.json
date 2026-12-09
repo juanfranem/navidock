@@ -412,6 +412,135 @@
 			}
 		}
 	},
+	"proxmox.nodes": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3", "label": "pve.home.lan" },
+				"data": {
+					"summary": { "name": "pve.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "pve1",
+							"state": "ok",
+							"usage": { "used": 21474836480, "total": 34359738368 }
+						},
+						{
+							"name": "pve2",
+							"state": "ok",
+							"usage": { "used": 9663676416, "total": 17179869184 }
+						},
+						{ "name": "pve3", "state": "error" }
+					]
+				}
+			}
+		}
+	},
+	"proxmox.guests": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "3/5", "label": "pve.home.lan" },
+				"data": {
+					"summary": { "name": "pve.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "dns",
+							"state": "running",
+							"usage": { "used": 134217728, "total": 536870912 }
+						},
+						{
+							"name": "home-assistant",
+							"state": "running",
+							"usage": { "used": 2147483648, "total": 4294967296 }
+						},
+						{
+							"name": "nextcloud",
+							"state": "running",
+							"usage": { "used": 3221225472, "total": 8589934592 }
+						},
+						{ "name": "test-vm", "state": "paused" },
+						{ "name": "windows", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
+	"portainer.environments": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3", "label": "portainer.home.lan" },
+				"data": {
+					"summary": { "name": "portainer.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "nas",
+							"state": "ok",
+							"url": "https://portainer.home.lan:9443/#!/2/docker/dashboard"
+						},
+						{
+							"name": "garage-pi",
+							"state": "error",
+							"url": "https://portainer.home.lan:9443/#!/3/docker/dashboard"
+						},
+						{
+							"name": "primary",
+							"state": "ok",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/dashboard"
+						}
+					]
+				}
+			}
+		}
+	},
+	"portainer.containers": {
+		"h": 3,
+		"options": { "connection": "conn", "environment": 1 },
+		"result": {
+			"value": {
+				"stat": { "value": "4/6", "label": "portainer.home.lan" },
+				"data": {
+					"summary": { "name": "portainer.home.lan", "state": "ok" },
+					"items": [
+						{
+							"name": "authelia",
+							"state": "running",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/1111111111111111"
+						},
+						{
+							"name": "bookstack",
+							"state": "warning",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/2222222222222222"
+						},
+						{
+							"name": "gitea",
+							"state": "running",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/3333333333333333"
+						},
+						{
+							"name": "homepage",
+							"state": "running",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/4444444444444444"
+						},
+						{
+							"name": "cadvisor",
+							"state": "paused",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/5555555555555555"
+						},
+						{
+							"name": "backup",
+							"state": "stopped",
+							"url": "https://portainer.home.lan:9443/#!/1/docker/containers/6666666666666666"
+						}
+					]
+				}
+			}
+		}
+	},
 	"unraid.vms": {
 		"h": 2,
 		"options": { "connection": "conn" },
