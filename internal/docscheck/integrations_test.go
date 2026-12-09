@@ -248,3 +248,159 @@ func TestIntegrationsOverview(t *testing.T) {
 		}
 	}
 }
+
+// categoryTitles are the English titles of the integration categories, in the
+// order of integration.Categories (M16a AC4, ADR 0070).
+var categoryTitles = map[integration.Category]string{
+	integration.CategoryMedia:      "Media",
+	integration.CategoryArr:        `Media management (\*arr)`,
+	integration.CategoryDownloads:  "Downloads",
+	integration.CategoryNetwork:    "Network",
+	integration.CategoryServer:     "Servers and containers",
+	integration.CategoryMonitoring: "Monitoring",
+	integration.CategoryHome:       "Smart home and cameras",
+	integration.CategoryApps:       "Apps",
+	integration.CategoryInfo:       "News, weather and calendars",
+}
+
+// tiles splits a category section into its grid-card tiles (list items that
+// start at column 0 with "-   ").
+func tiles(body string) []string {
+	body = strings.ReplaceAll(body, "\r\n", "\n")
+	if i := strings.Index(body, "\n</div>"); i >= 0 {
+		body = body[:i]
+	}
+	var out []string
+	for _, part := range strings.Split(body, "\n-   ")[1:] {
+		out = append(out, part)
+	}
+	return out
+}
+
+// tileProblems lists what is wrong with the tile of one integration.
+func tileProblems(tile string, m integration.Manifest, imageExists func(string) bool) []string {
+	var ps []string
+	add := func(format string, a ...any) { ps = append(ps, m.ID+": "+fmt.Sprintf(format, a...)) }
+	lines := strings.Split(tile, "\n")
+	if !strings.HasPrefix(lines[0], "**[") || !strings.Contains(lines[0], "](integrations/"+m.ID+".md)") {
+		add("tile does not start with a link to integrations/%s.md: %q", m.ID, lines[0])
+	}
+	desc, guests := false, false
+	for _, l := range lines[1:] {
+		l = strings.TrimSpace(l)
+		switch {
+		case l == "" || l == "---" || strings.HasPrefix(l, "!["):
+		case strings.HasPrefix(l, "`"):
+		case strings.HasPrefix(l, "Guests:"):
+			guests = strings.TrimSpace(strings.TrimPrefix(l, "Guests:")) != ""
+		default:
+			desc = true
+		}
+	}
+	if !desc {
+		add("tile has no description line")
+	}
+	if !guests {
+		add("tile has no \"Guests:\" line")
+	}
+	if len(m.Cards) > 0 {
+		img := "](../images/cards/" + m.Cards[0].Type + ".png)"
+		if !strings.Contains(tile, img) {
+			add("tile does not show ../images/cards/%s.png", m.Cards[0].Type)
+		} else if !imageExists(m.Cards[0].Type) {
+			add("docs/images/cards/%s.png does not exist", m.Cards[0].Type)
+		}
+	}
+	for _, c := range m.Cards {
+		if !strings.Contains(tile, "`"+c.Type+"`") {
+			add("tile does not list `%s`", c.Type)
+		}
+	}
+	return ps
+}
+
+// TestIntegrationsCatalog: the overview has one section per category, in the
+// order of integration.Categories, each holding a grid of one tile per
+// built-in of that category (M16a AC4).
+func TestIntegrationsCatalog(t *testing.T) {
+	root := repoRoot(t)
+	b, err := os.ReadFile(filepath.Join(root, "docs", "user", "integrations.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, bodies := splitSections(string(b))
+	var want []string
+	for _, c := range integration.Categories {
+		title, ok := categoryTitles[c]
+		if !ok {
+			t.Fatalf("category %q has no title in the test", c)
+		}
+		want = append(want, title)
+	}
+	want = append(want, "Connections and secrets")
+	if len(names) < len(want) || !slices.Equal(names[:len(want)], want) {
+		t.Fatalf("## sections start %q, want %q", names, want)
+	}
+	imageExists := func(typ string) bool {
+		_, err := os.Stat(filepath.Join(root, "docs", "images", "cards", typ+".png"))
+		return err == nil
+	}
+	seen := map[string]bool{}
+	for _, c := range integration.Categories {
+		body := bodies[categoryTitles[c]]
+		if !strings.Contains(body, `<div class="grid cards" markdown>`) {
+			t.Errorf("%s: no <div class=\"grid cards\" markdown>", categoryTitles[c])
+		}
+		byID := map[string]string{}
+		for _, tile := range tiles(body) {
+			first, _, _ := strings.Cut(tile, "\n")
+			m := regexp.MustCompile(`\]\(integrations/([a-z0-9-]+)\.md\)`).FindStringSubmatch(first)
+			if m == nil {
+				t.Errorf("%s: a tile has no integration link: %q", categoryTitles[c], first)
+				continue
+			}
+			if _, dup := byID[m[1]]; dup || seen[m[1]] {
+				t.Errorf("%s: more than one tile", m[1])
+			}
+			byID[m[1]], seen[m[1]] = tile, true
+		}
+		for _, in := range builtin.All() {
+			m := in.Manifest()
+			if m.Category != c {
+				if _, wrong := byID[m.ID]; wrong {
+					t.Errorf("%s: tile is in %q, its category is %q", m.ID, categoryTitles[c], m.Category)
+				}
+				continue
+			}
+			tile, ok := byID[m.ID]
+			if !ok {
+				t.Errorf("%s: no tile in %q", m.ID, categoryTitles[c])
+				continue
+			}
+			for _, p := range tileProblems(tile, m, imageExists) {
+				t.Error(p)
+			}
+		}
+	}
+	for _, in := range builtin.All() {
+		if id := in.Manifest().ID; !seen[id] {
+			t.Errorf("%s: no tile", id)
+		}
+	}
+}
+
+func TestTileProblems(t *testing.T) {
+	m := integration.Manifest{ID: "x", Cards: []integration.CardSpec{{Type: "x.a"}, {Type: "x.b"}}}
+	yes := func(string) bool { return true }
+	good := "**[X](integrations/x.md)**\n\n    ---\n\n    Does things.\n\n    ![a](../images/cards/x.a.png)\n\n    `x.a` · `x.b`\n\n    Guests: see them\n"
+	if got := tileProblems(good, m, yes); len(got) != 0 {
+		t.Errorf("good tile: %q", got)
+	}
+	bad := "**[X](integrations/y.md)**\n\n    ---\n\n    `x.a`\n"
+	got := strings.Join(tileProblems(bad, m, yes), "\n")
+	for _, w := range []string{"does not start with a link", "no description", "no \"Guests:\"", "does not show", "does not list `x.b`"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("bad tile: no %q in\n%s", w, got)
+		}
+	}
+}
