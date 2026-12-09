@@ -91,7 +91,7 @@ func state(c container) string {
 		return "warning"
 	case "dead":
 		return "error"
-	case "created", "exited", "removing":
+	case "created", "exited":
 		return "stopped"
 	}
 	return "unknown"

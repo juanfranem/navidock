@@ -62,26 +62,30 @@ func (Docker) Manifest() integration.Manifest {
 				"url":        "Proxy address",
 				"urlHelp": "The address of a Docker socket proxy you run, with only containers allowed and POST off " +
 					"(for example Tecnativa's docker-socket-proxy with CONTAINERS=1). " +
-					"Never the Docker socket or the Docker daemon's own port.",
-				"proxy":          "Proxy",
-				"containers":     "Docker: containers",
-				"containersHelp": "Shows the Docker containers of a host with their state, running ones counted in the stat (running/total).",
-				"show":           "Show",
-				"showAll":        "All containers",
-				"showRunning":    "Only running",
+					"Never the Docker socket or the Docker daemon's own port. " +
+					"To start, stop and restart containers from the board keep POST=0 and add ALLOW_START=1, ALLOW_STOP=1 and ALLOW_RESTARTS=1 (the last also allows kill), in a proxy used by NaviDock alone. POST=1 also works but lets anything that reaches the proxy create and change containers.",
+				"proxy":      "Proxy",
+				"containers": "Docker: containers",
+				"containersHelp": "Shows the Docker containers of a host with their state, running ones counted in the stat (running/total). " +
+					"With login on, Allow actions ticked on the connection and the start/stop/restart permissions enabled on the proxy, signed-in users can also start, stop and restart them.",
+				"show":        "Show",
+				"showAll":     "All containers",
+				"showRunning": "Only running",
 			},
 			"es": {
 				"connection": "Proxy del socket de Docker",
 				"url":        "Dirección del proxy",
 				"urlHelp": "La dirección de un proxy del socket de Docker que ejecutas tú, con solo los contenedores permitidos y POST desactivado " +
 					"(por ejemplo docker-socket-proxy de Tecnativa con CONTAINERS=1). " +
-					"Nunca el socket de Docker ni el puerto propio del demonio de Docker.",
-				"proxy":          "Proxy",
-				"containers":     "Docker: contenedores",
-				"containersHelp": "Muestra los contenedores Docker de un equipo con su estado; la estadística cuenta los que están en marcha (en marcha/total).",
-				"show":           "Mostrar",
-				"showAll":        "Todos los contenedores",
-				"showRunning":    "Solo en marcha",
+					"Nunca el socket de Docker ni el puerto propio del demonio de Docker. " +
+					"Para iniciar, parar y reiniciar contenedores desde el tablero deja POST=0 y añade ALLOW_START=1, ALLOW_STOP=1 y ALLOW_RESTARTS=1 (el último también permite kill), en un proxy que use solo NaviDock. POST=1 también sirve, pero deja que cualquiera que llegue al proxy cree y modifique contenedores.",
+				"proxy":      "Proxy",
+				"containers": "Docker: contenedores",
+				"containersHelp": "Muestra los contenedores Docker de un equipo con su estado; la estadística cuenta los que están en marcha (en marcha/total). " +
+					"Con el acceso activado, «Permitir acciones» marcado en la conexión y los permisos de iniciar, parar y reiniciar activados en el proxy, los usuarios con sesión también pueden iniciarlos, pararlos y reiniciarlos.",
+				"show":        "Mostrar",
+				"showAll":     "Todos los contenedores",
+				"showRunning": "Solo en marcha",
 			},
 		},
 	}
@@ -199,7 +203,8 @@ func invalid(err error) error {
 }
 
 // containersValue maps the answer onto the `status` view: rows from
-// dockerapi, no links (a proxy has no web UI) and no container ids. The
+// dockerapi, no links (a proxy has no web UI); each row keeps its container id
+// as the target of start/stop/restart. The
 // summary row is the proxy's host name, `error` when containers exist and
 // none is running.
 func containersValue(body []byte, host, show string) (integration.Value, error) {
@@ -208,7 +213,7 @@ func containersValue(body []byte, host, show string) (integration.Value, error) 
 		return integration.Value{}, invalid(err)
 	}
 	for i := range rows {
-		rows[i].ID, rows[i].URL = "", ""
+		rows[i].URL = "" // the id stays: it is the action target (M17e), never shown
 	}
 	state := "ok"
 	if total > 0 && running == 0 {

@@ -83,12 +83,13 @@ func (Portainer) Manifest() integration.Manifest {
 				"environments":     "Portainer: environments",
 				"environmentsHelp": "Shows every Docker environment with its state and a link to it in Portainer; the stat is up/total.",
 				"containers":       "Portainer: containers",
-				"containersHelp":   "Shows the Docker containers of one environment with their state, running ones counted in the stat (running/total), each linked to its page in Portainer.",
-				"environment":      "Environment number",
-				"environmentHelp":  "The number of the environment: open it in Portainer and read it from the address bar (…/#!/2/docker/dashboard is environment 2).",
-				"show":             "Show",
-				"showAll":          "All containers",
-				"showRunning":      "Only running",
+				"containersHelp": "Shows the Docker containers of one environment with their state, running ones counted in the stat (running/total), each linked to its page in Portainer. " +
+					"With login on and Allow actions ticked on the connection, signed-in users can also start, stop and restart them.",
+				"environment":     "Environment number",
+				"environmentHelp": "The number of the environment: open it in Portainer and read it from the address bar (…/#!/2/docker/dashboard is environment 2).",
+				"show":            "Show",
+				"showAll":         "All containers",
+				"showRunning":     "Only running",
 			},
 			"es": {
 				"connection": "Servidor Portainer",
@@ -102,12 +103,13 @@ func (Portainer) Manifest() integration.Manifest {
 				"environments":     "Portainer: entornos",
 				"environmentsHelp": "Muestra cada entorno Docker con su estado y un enlace a él en Portainer; la estadística es activos/total.",
 				"containers":       "Portainer: contenedores",
-				"containersHelp":   "Muestra los contenedores Docker de un entorno con su estado; la estadística cuenta los que están en marcha (en marcha/total) y cada uno enlaza a su página en Portainer.",
-				"environment":      "Número de entorno",
-				"environmentHelp":  "El número del entorno: ábrelo en Portainer y léelo en la barra de direcciones (…/#!/2/docker/dashboard es el entorno 2).",
-				"show":             "Mostrar",
-				"showAll":          "Todos los contenedores",
-				"showRunning":      "Solo en marcha",
+				"containersHelp": "Muestra los contenedores Docker de un entorno con su estado; la estadística cuenta los que están en marcha (en marcha/total) y cada uno enlaza a su página en Portainer. " +
+					"Con el acceso activado y «Permitir acciones» marcado en la conexión, los usuarios con sesión también pueden iniciarlos, pararlos y reiniciarlos.",
+				"environment":     "Número de entorno",
+				"environmentHelp": "El número del entorno: ábrelo en Portainer y léelo en la barra de direcciones (…/#!/2/docker/dashboard es el entorno 2).",
+				"show":            "Mostrar",
+				"showAll":         "Todos los contenedores",
+				"showRunning":     "Solo en marcha",
 			},
 		},
 	}
@@ -304,8 +306,7 @@ func containersValue(body []byte, base *url.URL, o containersOptions) (integrati
 		return integration.Value{}, invalid(err)
 	}
 	for i := range rows {
-		rows[i].URL = uiLink(base, o.Environment, "containers/"+rows[i].ID)
-		rows[i].ID = ""
+		rows[i].URL = uiLink(base, o.Environment, "containers/"+rows[i].ID) // the id stays: the action target (M17e)
 	}
 	return statusValue(base.Hostname(), rows, countStat(running, total, base.Hostname()))
 }
