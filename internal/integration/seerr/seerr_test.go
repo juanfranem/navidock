@@ -481,6 +481,22 @@ func TestRecentUsersAreOptIn(t *testing.T) {
 	}
 }
 
+func TestRecentNeverShowsEmailAddresses(t *testing.T) {
+	u := newUpstream(t)
+	u.useList("requests-email.json")
+	v, err := New().Fetch(context.Background(), card(t, "seerr.recent", u.srv.URL, `{"connection":"c1","showUsers":true}`), env())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(v.Data), "@") {
+		t.Errorf("value holds an address: %s", v.Data)
+	}
+	got := items(t, v)
+	if len(got) != 3 || got[0].Summary != "" || got[1].Summary != "" || got[2].Summary != "Bob Example" {
+		t.Errorf("items = %+v", got)
+	}
+}
+
 func TestRecentAtMostLimit(t *testing.T) {
 	u := newUpstream(t)
 	v, err := New().Fetch(context.Background(), card(t, "seerr.recent", u.srv.URL, `{"connection":"c1","filter":"all","limit":2}`), env())
@@ -498,7 +514,6 @@ func TestRecentAtMostLimit(t *testing.T) {
 
 func TestRecentLinksOnlyFromIDs(t *testing.T) {
 	u := newUpstream(t)
-	u.useList("requests-all.json")
 	body := `{"results":[{"id":1,"status":1,"type":"movie","createdAt":"2026-03-01T00:00:00Z","media":{"tmdbId":1001}},` +
 		`{"id":2,"status":1,"type":"movie","createdAt":"2026-03-01T00:00:00Z","media":{"tmdbId":-5}},` +
 		`{"id":3,"status":1,"type":"book","createdAt":"2026-03-01T00:00:00Z","media":{"tmdbId":1001}}]}`

@@ -1,0 +1,13 @@
+{
+  "results": [
+    {"id": 3, "status": 1, "createdAt": "2026-03-03T07:15:00.000Z", "type": "movie",
+     "media": {"mediaType": "movie", "tmdbId": 1001},
+     "requestedBy": {"displayName": "carol@example.invalid", "email": "carol@example.invalid"}},
+    {"id": 2, "status": 1, "createdAt": "2026-03-02T07:15:00.000Z", "type": "tv",
+     "media": {"mediaType": "tv", "tmdbId": 2001},
+     "requestedBy": {"displayName": "Dave@Example.invalid", "email": "dave@example.invalid"}},
+    {"id": 1, "status": 1, "createdAt": "2026-03-01T07:15:00.000Z", "type": "movie",
+     "media": {"mediaType": "movie", "tmdbId": 1002},
+     "requestedBy": {"displayName": "Bob Example", "email": "bob@example.invalid"}}
+  ]
+}

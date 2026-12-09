@@ -275,6 +275,7 @@ type mediaRequest struct {
 	} `json:"media"`
 	RequestedBy struct {
 		DisplayName string `json:"displayName"`
+		Email       string `json:"email"`
 	} `json:"requestedBy"`
 }
 
@@ -289,6 +290,17 @@ func (m mediaRequest) kind() string {
 	return ""
 }
 
+// userName is the display name, or "" when Seerr has none: without a
+// username it falls back to the e-mail address, which must never reach the
+// board (so a name that is empty, equals the e-mail or contains "@" is dropped).
+func (m mediaRequest) userName() string {
+	n := strings.TrimSpace(m.RequestedBy.DisplayName)
+	if strings.Contains(n, "@") || strings.EqualFold(n, strings.TrimSpace(m.RequestedBy.Email)) {
+		return ""
+	}
+	return n
+}
+
 // tmdbID is the positive integer id, or 0.
 func (m mediaRequest) tmdbID() int64 {
 	id, err := strconv.ParseInt(string(m.Media.TmdbID), 10, 64)
@@ -298,8 +310,8 @@ func (m mediaRequest) tmdbID() int64 {
 	return id
 }
 
-// parseRequests reads the answer of GET /api/v1/request: at most limit
-// requests with a usable kind and id, in upstream order.
+// parseRequests reads the answer of GET /api/v1/request: the first
+// limit requests, in upstream order (kind and id are checked later).
 func parseRequests(body []byte, limit int) ([]mediaRequest, error) {
 	var r struct {
 		Results *[]mediaRequest `json:"results"`
@@ -392,7 +404,7 @@ func recent(ctx context.Context, env integration.Env, base *url.URL, o options) 
 			it.Time = ts.UTC().Format(time.RFC3339)
 		}
 		if o.ShowUsers {
-			it.Summary = strings.TrimSpace(m.RequestedBy.DisplayName)
+			it.Summary = m.userName()
 		}
 		if m.Status == 3 {
 			it.Level = "warning"

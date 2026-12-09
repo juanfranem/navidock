@@ -14,6 +14,7 @@ made up; no real data.
 - `requests-all.json`: every request: a 4K series, a declined movie, one without
   `tmdbId`, one whose title the fake server does not know (9999), one without
   `type`.
+- `requests-email.json`: users whose displayName is their e-mail address.
 - `requests-empty.json`, `requests-no-results.json`, `login-page.html`,
   `error-403.json`.
 - `movie-<id>.json`, `tv-<id>.json`: title lookups.

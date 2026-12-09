@@ -43,7 +43,7 @@ In Seerr, Jellyseerr or Overseerr, open **Settings → General** and copy the **
 | `limit` | How many requests to show, 1 to 10 | 5 |
 | `showUsers` | Show the name of the user who asked, as set in Seerr, when you hover the title | off |
 
-User names are opt-in: with `showUsers` off, the names are not even loaded into the card.
+User names are opt-in: with `showUsers` off, the names are not even loaded into the card. Some users have no name in Seerr and only an e-mail address: NaviDock never shows addresses, so those requests show no name.
 
 ## Refresh
 
