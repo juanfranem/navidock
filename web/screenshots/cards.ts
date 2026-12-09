@@ -50,7 +50,7 @@ test('every card type has a fixture', async ({ request }) => {
 	// (internal/docscheck) keeps this list honest through config.HostCardTypes.
 	const types = integrations
 		.flatMap((m) => m.cards.map((c) => c.type))
-		.concat('link', 'clock', 'note', 'bookmarks', 'search');
+		.concat('link', 'clock', 'countdown', 'note', 'bookmarks', 'search');
 	expect(types.filter((t) => !Object.hasOwn(fixtures, t))).toEqual([]);
 	expect(Object.keys(fixtures).filter((t) => !types.includes(t))).toEqual([]);
 });
@@ -140,6 +140,9 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 		} else if (type === 'clock') {
 			// Host cards have no value to wait for (ADR 0058).
 			await expect(page.getByTestId('clock-time')).toHaveText('11:00');
+			await idle(page);
+		} else if (type === 'countdown') {
+			await expect(page.getByTestId('countdown-value')).toBeVisible();
 			await idle(page);
 		} else if (type === 'note') {
 			await expect(page.getByTestId('note-text')).toBeVisible();
