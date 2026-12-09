@@ -28,7 +28,7 @@ What the official APIs really offer (and so how this differs from the first idea
 - Fixtures are handcrafted from https://github.com/nextcloud/serverinfo (README, `ApiController`, `SystemStatistics`, `ShareStatistics`) and https://docs.speedtest-tracker.dev/api (authorization, results); recorded in each `testdata/README.md`.
 
 ## Security considerations
-Static keys in a header only, injected by the host and bound to the connection's origin (ADR 0019, 0023); the packages never see them. GET only, bodies capped, no links built from responses. No new way of signing in. Nothing open for the maintainer.
+Static keys in a header only, injected by the host and bound to the connection's origin (ADR 0019, 0023); the packages never see them. GET only, bodies capped, no links built from responses. No new way of signing in. Nextcloud is a private integration (`Manifest.Private`): its cards show user activity and the number of pending app updates, so guests get `sign_in_required` and the card is not fetched for them. Speedtest Tracker stays public (speeds only). Nothing open for the maintainer.
 
 ## Risks / open questions
 - Speedtest unit assumption (above) is not stated in the docs; the tests lock the `_bits` field, and the user docs say Mbps.

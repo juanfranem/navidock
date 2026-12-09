@@ -27,19 +27,14 @@ type result struct {
 // second when given, else bytes per second × 8. Negative or non-finite
 // values are not speeds.
 func mbps(bits, bytes *float64) (float64, bool) {
-	var b float64
-	switch {
-	case bits != nil:
-		b = *bits
-	case bytes != nil:
-		b = *bytes * 8
-	default:
-		return 0, false
+	valid := func(b float64) bool { return b >= 0 && b <= 1e15 } // false for NaN too
+	if bits != nil && valid(*bits) {
+		return round(*bits/1e6, 2), true
 	}
-	if b < 0 || math.IsNaN(b) || math.IsInf(b, 0) || b > 1e15 {
-		return 0, false
+	if bytes != nil && valid(*bytes*8) {
+		return round(*bytes*8/1e6, 2), true
 	}
-	return round(b/1e6, 2), true
+	return 0, false
 }
 
 func (r result) download() (float64, bool) { return mbps(r.DownloadBits, r.Download) }
@@ -113,20 +108,30 @@ func historyValue(body []byte) (integration.Value, error) {
 	}
 	down := integration.ChartSeries{LabelKey: "download", Unit: "Mbps", Points: []integration.ChartPoint{}}
 	up := integration.ChartSeries{LabelKey: "upload", Unit: "Mbps", Points: []integration.ChartPoint{}}
-	// The list is newest first: walk it backwards for oldest first.
-	for _, r := range slices.Backward(list) {
+	// Sort by the results' own times (oldest first), not by the server's order.
+	type sample struct {
+		t      time.Time
+		d, u   float64
+		dk, uk bool
+	}
+	var samples []sample
+	for _, r := range list {
 		t, err := time.Parse(time.RFC3339, r.CreatedAt)
 		if err != nil {
 			continue
 		}
-		ts := t.UTC().Truncate(time.Second).Format(time.RFC3339)
-		d, okD := r.download()
-		u, okU := r.upload()
-		if !okD && !okU {
-			continue
+		s := sample{t: t.UTC().Truncate(time.Second)}
+		s.d, s.dk = r.download()
+		s.u, s.uk = r.upload()
+		if s.dk || s.uk {
+			samples = append(samples, s)
 		}
-		down.Points = append(down.Points, point(ts, d, okD))
-		up.Points = append(up.Points, point(ts, u, okU))
+	}
+	slices.SortStableFunc(samples, func(a, b sample) int { return a.t.Compare(b.t) })
+	for _, s := range samples {
+		ts := s.t.Format(time.RFC3339)
+		down.Points = append(down.Points, point(ts, s.d, s.dk))
+		up.Points = append(up.Points, point(ts, s.u, s.uk))
 	}
 	for _, s := range []*integration.ChartSeries{&down, &up} {
 		if n := len(s.Points); n > integration.MaxChartPoints {

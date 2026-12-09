@@ -180,6 +180,9 @@ func TestManifestIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := n.Manifest()
+	if !m.Private {
+		t.Error("nextcloud must be private: guests get sign_in_required")
+	}
 	if m.ID != "nextcloud" || len(m.Cards) != 2 {
 		t.Fatalf("manifest = %s %+v", m.ID, m.Cards)
 	}

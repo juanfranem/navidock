@@ -19,7 +19,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Paperless-ngx](integrations/paperless.md) | `paperless.stats`, `paperless.recent` | Paperless-ngx server | must sign in |
 | [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms` | Unraid server | see states, no buttons |
 | [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
-| [Nextcloud](integrations/nextcloud.md) | `nextcloud.stats`, `nextcloud.system` | Nextcloud server | see them |
+| [Nextcloud](integrations/nextcloud.md) | `nextcloud.stats`, `nextcloud.system` | Nextcloud server | must sign in |
 | [Speedtest Tracker](integrations/speedtest.md) | `speedtest.latest`, `speedtest.history` | Speedtest Tracker server | see them |
 
 ## Connections and secrets

@@ -47,4 +47,4 @@ NaviDock only reads. The token only opens the Server info numbers (counts and lo
 
 ## What guests see
 
-Guests see these cards. Guests never see the connection's address or token (see [Connections and secrets](../integrations.md#connections-and-secrets)).
+Guests must sign in to see these cards: how many people use your Nextcloud and which apps are out of date are private, so Nextcloud cards are only shown to signed-in users (everyone while login is off). Guests never see the cards or their numbers; they show "Sign in to see this card".

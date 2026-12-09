@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -299,8 +300,11 @@ func TestSpeedConversion(t *testing.T) {
 		{fl(901250000), fl(1), 901.25, true}, // bits win
 		{nil, fl(117875000), 943, true},
 		{nil, fl(12500000), 100, true},
-		{fl(1), nil, 0, true}, // 1 bit/s rounds to 0.00 Mbps
+		{fl(1), nil, 0, true},             // 1 bit/s rounds to 0.00 Mbps
+		{fl(-1), fl(12500000), 100, true}, // invalid bits fall back to bytes
+		{fl(math.NaN()), fl(12500000), 100, true},
 		{fl(-5), nil, 0, false},
+		{fl(-5), fl(-1), 0, false},
 		{nil, nil, 0, false},
 	}
 	for i, tt := range tests {
@@ -336,6 +340,52 @@ func TestHistory(t *testing.T) {
 	}
 	if !reflect.DeepEqual(d.Series, want) {
 		t.Errorf("series =\n%+v\nwant\n%+v", d.Series, want)
+	}
+}
+
+// TestHistoryOrder: the points follow their own times, whatever order the
+// server answers in.
+func TestHistoryOrder(t *testing.T) {
+	row := func(h int, mbps int) string {
+		return fmt.Sprintf(`{"download_bits":%d,"upload_bits":1000000,"created_at":"2025-01-15T%02d:00:00Z"}`, mbps*1000000, h)
+	}
+	orders := map[string][]string{
+		"oldest first": {row(1, 10), row(2, 20), row(3, 30)},
+		"shuffled":     {row(2, 20), row(3, 30), row(1, 10)},
+		"newest first": {row(3, 30), row(2, 20), row(1, 10)},
+	}
+	for name, rows := range orders {
+		t.Run(name, func(t *testing.T) {
+			u := newUpstream(t)
+			u.set(func(u *upstream) { u.body = []byte(`{"data":[` + strings.Join(rows, ",") + `]}`) })
+			v, err := fetch(t, "speedtest.history", u)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var d integration.ChartData
+			if err := json.Unmarshal(checked(t, "speedtest.history", v).Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			var got []float64
+			for _, p := range d.Series[0].Points {
+				got = append(got, *p.V)
+			}
+			if !reflect.DeepEqual(got, []float64{10, 20, 30}) {
+				t.Errorf("download = %v, want [10 20 30]", got)
+			}
+		})
+	}
+}
+
+func TestLatestInvalidBitsFallBackToBytes(t *testing.T) {
+	u := newUpstream(t)
+	u.set(func(u *upstream) { u.body = []byte(`{"download_bits": -1, "download": 12500000}`) })
+	v, err := fetch(t, "speedtest.latest", u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Stat == nil || v.Stat.Value != "100" {
+		t.Errorf("stat = %+v, want 100 Mbps", v.Stat)
 	}
 }
 
