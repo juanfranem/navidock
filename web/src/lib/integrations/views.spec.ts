@@ -87,6 +87,12 @@ describe('listTitle', () => {
 			'person'
 		);
 	});
+	it('translates a progress titleKey in the locale, else falls back to the title', () => {
+		const row = { title: 'qBittorrent', titleKey: 'label.person' };
+		expect(listTitle(row, manifest, 'es')).toBe('Persona');
+		expect(listTitle(row, manifest, 'en')).toBe('Person');
+		expect(listTitle({ title: 'qBittorrent' }, manifest, 'es')).toBe('qBittorrent');
+	});
 	it('drops a titleKey without a known check', () => {
 		expect(readList({ items: [{ title: 'person', titleKey: 'label.person' }] })).toEqual([
 			{ title: 'person' }
@@ -290,7 +296,8 @@ describe('readProgress (shared cases)', () => {
 	for (const c of progressCases) {
 		it(c.name, () => {
 			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
-			expect(readProgress(c.data)).toEqual(want);
+			const keys = new Set(c.keys ?? []);
+			expect(readProgress(c.data, (k) => keys.has(k))).toEqual(want);
 		});
 	}
 

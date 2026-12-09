@@ -79,7 +79,7 @@ func CheckValue(view string, stat bool, v Value) (Value, error) {
 
 // CheckValueWith is CheckValue for a card whose manifest has the English
 // texts texts: a `counts` labelKey must be one of their keys (ADR 0024), a
-// `list` titleKey too (ADR 0045).
+// `list` or `progress` titleKey too (ADR 0045, ADR 0071).
 func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (Value, error) {
 	return checkValue(view, stat, v, texts, false)
 }
@@ -106,7 +106,7 @@ func checkValue(view string, stat bool, v Value, texts map[string]string, remote
 	case "forecast":
 		out.Data, err = checkForecast(v.Data)
 	case "progress":
-		out.Data, err = checkProgress(v.Data)
+		out.Data, err = checkProgress(v.Data, texts)
 	case "status":
 		out.Data, err = checkStatus(v.Data)
 	case "entities":
@@ -319,7 +319,10 @@ func checkPosters(raw json.RawMessage) (json.RawMessage, error) {
 }
 
 type progressItem struct {
-	Title    string `json:"title"`
+	Title string `json:"title"`
+	// TitleKey is a key of the card's manifest texts that names the item in
+	// the reader's language; Title is the fallback (ADR 0045, ADR 0071).
+	TitleKey string `json:"titleKey,omitempty"`
 	Subtitle string `json:"subtitle,omitempty"`
 	Summary  string `json:"summary,omitempty"`
 	URL      string `json:"url,omitempty"`
@@ -332,8 +335,8 @@ type progressItem struct {
 }
 
 // checkProgress checks the `progress` view (ADR 0024): wrong optional
-// fields are dropped, items without a title skipped.
-func checkProgress(raw json.RawMessage) (json.RawMessage, error) {
+// fields are dropped (an unknown titleKey too), items without a title skipped.
+func checkProgress(raw json.RawMessage, texts map[string]string) (json.RawMessage, error) {
 	var in struct {
 		Items *[]struct {
 			progressItem
@@ -355,6 +358,9 @@ func checkProgress(raw json.RawMessage) (json.RawMessage, error) {
 		it.Title = cleanText(it.Title, 300)
 		if it.Title == "" {
 			continue
+		}
+		if _, known := texts[it.TitleKey]; !known {
+			it.TitleKey = ""
 		}
 		it.Subtitle = cleanText(it.Subtitle, 300)
 		it.Summary = cleanText(it.Summary, 500)
