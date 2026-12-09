@@ -111,6 +111,7 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	t.protected("/api/custom.css", customCSSHandler(opts.Config))
 	t.protected("/api/theme/import", themeImportHandler("NaviDock/"+opts.Version))
 	t.protected("/api/integrations", integrationsHandler(opts.Integrations))
+	t.protected("/api/integrations/aemet/municipalities", municipalitiesHandler())
 	values := opts.Values
 	if values == nil {
 		values = integration.NewFetcher(opts.Integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + opts.Version, Secrets: sec})

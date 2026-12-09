@@ -33,6 +33,8 @@ export interface Field {
 	maxItems?: number;
 	/** List of text: the form offers to fill it from a file (M7f). */
 	import?: 'youtube-takeout';
+	/** Text: the form searches the value by name in a built-in list (M13c). */
+	search?: 'aemet-municipality';
 	default?: unknown;
 }
 

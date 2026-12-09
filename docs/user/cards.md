@@ -5,7 +5,7 @@ Every card type NaviDock can show, with a picture of it, what it is for and its 
 Options marked "required" must be filled in. A card's **Style**, **Width** and **Height** work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks)
-- News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`openmeteo.forecast`](#openmeteoforecast)
+- News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms)
@@ -104,7 +104,30 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | Your AEMET account (the connection holding your key) | required |
-| `municipality` | The 5-digit INE code of the town, for example 28079 for Madrid | required |
+| `municipality` | The town, picked by name in the form; stored as its 5-digit INE code (28079 for Madrid) | required |
+
+## `aemet.hourly`
+
+![The AEMET hourly forecast card: one row per hour with the sky, the temperature and the chance of rain](../images/cards/aemet.hourly.png)
+
+**AEMET hourly forecast.** The next hours of the weather of a Spanish town, one row each. Setup: [AEMET forecast](integrations/aemet.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your AEMET account (the connection holding your key) | required |
+| `municipality` | The town, picked by name in the form; stored as its 5-digit INE code | required |
+| `hours` | How many hours to show, 12 to 48 | 24 |
+
+## `aemet.warnings`
+
+![The AEMET weather warnings card: active warnings with their level, phenomenon, zone and start](../images/cards/aemet.warnings.png)
+
+**AEMET weather warnings.** The active weather warnings of a region of Spain, most severe first. Setup: [AEMET forecast](integrations/aemet.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your AEMET account (the connection holding your key) | required |
+| `area` | The region, or all of Spain (`esp`), chosen from a list | required |
 
 ## `openmeteo.forecast`
 

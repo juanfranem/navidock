@@ -197,6 +197,9 @@ func checkDeclaration(f Field, p string, label labelCheck) *issue {
 	if f.Import != "" && (f.Import != ImportYouTubeTakeout || f.Type != FieldList || f.Items != FieldText) {
 		return newIssue(p+".import", CodeUnknownType, "import %q needs to be %q on a list of text", f.Import, ImportYouTubeTakeout)
 	}
+	if f.Search != "" && (f.Search != SearchAEMETMunicipality || f.Type != FieldText) {
+		return newIssue(p+".search", CodeUnknownType, "search %q needs to be %q on a text field", f.Search, SearchAEMETMunicipality)
+	}
 	if f.MaxLength < 0 || f.MaxLength > maxURLLength {
 		return newIssue(p+".maxLength", codeOutOfRange, "maxLength must be 1–2048")
 	}

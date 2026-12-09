@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>cap-severity-only</identifier>
+  <sender>webmaster@aemet.es</sender>
+  <sent>2026-12-07T10:15:32+01:00</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <scope>Public</scope>
+  <info>
+    <language>es-ES</language>
+    <category>Met</category>
+    <event>Aviso de viento</event>
+    <urgency>Immediate</urgency>
+    <severity>Severe</severity>
+    <certainty>Likely</certainty>
+    <effective>2026-12-07T10:15:32+01:00</effective>
+    <onset>2026-12-08T03:00:00+01:00</onset>
+    <expires>2026-12-08T21:00:00+01:00</expires>
+    <senderName>AEMET - Agencia Estatal de Meteorología</senderName>
+    <area><areaDesc>Estrecho</areaDesc><geocode><valueName>AEMET-Meteoalerta zona</valueName><value>711101</value></geocode></area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <event>English text</event>
+    <severity>Severe</severity>
+    <onset>2026-12-08T03:00:00+01:00</onset>
+    <expires>2026-12-08T21:00:00+01:00</expires>
+    <parameter><valueName>AEMET-Meteoalerta fenomeno</valueName><value>XX;English phenomenon</value></parameter>
+    <area><areaDesc>Estrecho</areaDesc></area>
+  </info>
+</alert>

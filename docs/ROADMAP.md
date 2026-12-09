@@ -77,7 +77,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M12e | Views: chart history kept by the host | M12d | done |
 | M13a | Home Assistant: cameras 🔒, sensor history, climate & covers (read-only) | M6d, M12d | todo |
 | M13b | Unraid: system info, shares, UPS & notifications 🔒 | M7c, M12e | todo |
-| M13c | AEMET: municipality search, hourly forecast & warnings | M4f | todo |
+| M13c | AEMET: municipality search, hourly forecast & warnings | M4f | done |
 | M13d | YouTube @handles, news thumbnails 🔒 & Frigate stats | M7e, M6c | todo |
 | M14a | Downloads: qBittorrent, Transmission & SABnzbd 🔒 | M5d | todo |
 | M14b | Network: Pi-hole & AdGuard Home 🔒 | M12d | todo |
