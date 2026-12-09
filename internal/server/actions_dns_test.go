@@ -101,6 +101,7 @@ func newDNSEnv(t *testing.T, login, sw bool) *dnsEnv {
 	e.h = New(opts)
 	if login {
 		e.cookie = enable(t, e.h, enableBody)
+		e.setSwitch(t, sw) // turning login on cleared it (issue #165)
 	}
 	return e
 }

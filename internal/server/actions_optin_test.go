@@ -70,6 +70,7 @@ func (optInFake) Act(ctx context.Context, card integration.Card, _, _ string, en
 type optInEnv struct {
 	*actionEnv
 	store    *config.Store
+	cat      *integration.Catalog
 	upstream *atomic.Int32
 	url      string
 }
@@ -114,6 +115,7 @@ func newOptInEnv(t *testing.T, login string, opts Options, sw bool) *optInEnv {
 		t.Fatal(err)
 	}
 	cat := integration.NewCatalog(reg)
+	e.cat = cat
 	e.store, err = config.Load(t.TempDir(), config.WithIntegrations(cat))
 	if err != nil {
 		t.Fatal(err)
@@ -133,6 +135,9 @@ func newOptInEnv(t *testing.T, login string, opts Options, sw bool) *optInEnv {
 		e.cookie = enable(t, e.h, enableBody)
 	case "guest":
 		e.cookie = enable(t, e.h, strings.Replace(enableBody, `"guestView":false`, `"guestView":true`, 1))
+	}
+	if login != "" {
+		e.setSwitch(t, sw) // turning login on cleared it (issue #165)
 	}
 	return e
 }

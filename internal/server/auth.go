@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/juanfranem/navidock/internal/auth"
@@ -119,6 +120,10 @@ type authHandlers struct {
 	secure  bool
 	proxies TrustedProxies
 	proxy   headerAuth
+	// cfg and writes let turning login on clear the "Allow actions"
+	// switches (issue #165); nil cfg skips it.
+	cfg    *config.Store
+	writes *sync.Mutex
 }
 
 func (a authHandlers) setCookie(w http.ResponseWriter, r *http.Request, token string) {
@@ -286,11 +291,36 @@ func (a authHandlers) settings(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, "invalid_settings", []config.Problem{{Path: "admin", Code: "required"}})
 			return
 		}
-		token, err := a.svc.Enable(a.proxies.clientIP(r), body.Admin.Username, body.Admin.Password, body.GuestView)
+		// Issue #165: switches set while login was off are not trusted. They
+		// are cleared first and saved, under the config write lock, then login
+		// is turned on; if that fails the previous document is put back.
+		var cleared []config.Connection
+		restore := func() error { return nil }
+		if a.cfg != nil {
+			a.writes.Lock()
+			defer a.writes.Unlock()
+			var err error
+			if cleared, restore, err = clearActionSwitches(a.cfg); err != nil {
+				slog.Error("clearing action switches", "err", err)
+				writeError(w, http.StatusInternalServerError, "internal", nil)
+				return
+			}
+		}
+		ip := a.proxies.clientIP(r)
+		token, err := a.svc.Enable(ip, body.Admin.Username, body.Admin.Password, body.GuestView)
 		if err != nil {
+			if a.svc.Settings().Enabled {
+				// Enable saved "login on" before it failed (the session write):
+				// login is on, so the old switches must stay off.
+				logClearedSwitches(cleared, "-", "none", ip)
+			} else if rerr := restore(); rerr != nil {
+				slog.Error("restoring action switches after a failed login enable: the switches stay off", "err", rerr)
+			}
 			writeAuthError(w, err, "invalid_settings", "admin.")
 			return
 		}
+		name, _ := a.svc.SessionUser(token)
+		logClearedSwitches(cleared, name, bySession, ip)
 		a.setCookie(w, r, token)
 	} else if err := a.svc.SetSettings(body.Enabled, body.GuestView); err != nil {
 		writeAuthError(w, err, "invalid_settings", "")

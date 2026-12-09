@@ -37,6 +37,9 @@ type connectionHandlers struct {
 	// secret, and by config saves from Replace to pruning, so a secret is
 	// never saved for a connection a concurrent save just removed.
 	writes *sync.Mutex
+	// canWrite is checked again once writes is held: the gate ran before the
+	// body was read, and login may have been turned on since.
+	canWrite func(*http.Request) bool
 }
 
 // stored returns the saved connection id.
@@ -138,6 +141,10 @@ func (h connectionHandlers) secret(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		h.writes.Lock()
 		defer h.writes.Unlock()
+		if h.canWrite != nil && !h.canWrite(r) {
+			writeUnauthenticated(w)
+			return
+		}
 	}
 	c, ok := h.stored(r.PathValue("id"))
 	if !ok {

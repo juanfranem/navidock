@@ -100,6 +100,11 @@ func newEngineEnv(t *testing.T, kind string, login, sw bool) *engineEnv {
 	e.h = New(opts)
 	if login {
 		e.cookie = enable(t, e.h, enableBody)
+		// Turning login on cleared the switch (issue #165): set it again.
+		_, etag := store.Get()
+		if _, _, err := store.Replace(etag, d); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return e
 }

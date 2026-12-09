@@ -97,6 +97,50 @@ func logActionSwitches(r *http.Request, before []byte, after config.Document, wh
 	}
 }
 
+// clearActionSwitches switches every connection's "Allow actions" off in one
+// config save. It runs when login goes from off to on (issue #165, ADR 0073
+// addendum): while login was off anyone could have set the switches, so none
+// is trusted afterwards. The caller holds writes, so no PUT /api/config
+// interleaves. It returns the connections that had it on and a func that
+// puts the previous document back (used when enabling login then fails).
+func clearActionSwitches(store *config.Store) (cleared []config.Connection, restore func() error, err error) {
+	body, etag := store.Get()
+	doc, err := config.Decode(bytes.NewReader(body))
+	if err != nil {
+		return nil, nil, err
+	}
+	for i, c := range doc.Connections {
+		if c.AllowActions {
+			cleared = append(cleared, c)
+			doc.Connections[i].AllowActions = false
+		}
+	}
+	if len(cleared) == 0 {
+		return nil, func() error { return nil }, nil
+	}
+	if _, _, err := store.Replace(etag, doc); err != nil {
+		return nil, nil, err
+	}
+	restore = func() error {
+		old, err := config.Decode(bytes.NewReader(body))
+		if err != nil {
+			return err
+		}
+		_, etag := store.Get()
+		_, _, err = store.Replace(etag, old)
+		return err
+	}
+	return cleared, restore, nil
+}
+
+// logClearedSwitches writes the audit line of each switch clearActionSwitches
+// turned off, naming the admin who turned login on.
+func logClearedSwitches(cleared []config.Connection, name, via, ip string) {
+	for _, c := range cleared {
+		slog.Info("connection actions", "connection", c.ID, "integration", c.Integration, "allowed", false, "reason", "login_on", "user", name, "via", via, "ip", ip)
+	}
+}
+
 // actionsEnabled is the second gate of an ActOptIn card (ADR 0073 Decision 3,
 // step 4b): the "Allow actions" switch of its single connection is on. A card
 // without a single connection has no switch to read and cannot act, and so

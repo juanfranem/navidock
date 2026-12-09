@@ -136,6 +136,7 @@ func newDownloadsEnv(t *testing.T, login bool, sw bool) *downloadsEnv {
 	e.h = New(opts)
 	if login {
 		e.cookie = enable(t, e.h, enableBody)
+		e.setSwitch(t, sw) // turning login on cleared it (issue #165)
 	}
 	return e
 }
