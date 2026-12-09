@@ -533,7 +533,7 @@ Integration cards show live data from your services; add them in edit mode with 
 
     ![The openmeteo.forecast card](../images/cards/openmeteo.forecast.png)
 
-    `openmeteo.forecast`
+    `openmeteo.forecast` · `openmeteo.air-quality`
 
     Guests: see it
 
@@ -623,7 +623,7 @@ The `aemet.forecast`, `aemet.hourly` and `aemet.warnings` cards, with an "AEMET 
 
 ## Open-Meteo forecast
 
-The `openmeteo.forecast` card, no connection and no key: see [Open-Meteo forecast](integrations/openmeteo.md).
+The `openmeteo.forecast` and `openmeteo.air-quality` cards, no connection and no key: see [Open-Meteo forecast](integrations/openmeteo.md).
 
 ## Calendar
 
