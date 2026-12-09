@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+	<!-- An invented album cover, drawn for the screenshots: tide rings. -->
+	<rect width="400" height="400" fill="#f1e7d3" />
+	<g fill="none" stroke="#2f6d8c" stroke-width="10">
+		<circle cx="200" cy="200" r="150" />
+		<circle cx="200" cy="200" r="115" />
+		<circle cx="200" cy="200" r="80" />
+	</g>
+	<circle cx="200" cy="200" r="45" fill="#c9433a" />
+	<rect x="0" y="360" width="400" height="40" fill="#2f6d8c" />
+</svg>

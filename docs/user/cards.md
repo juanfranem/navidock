@@ -6,7 +6,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
@@ -168,16 +168,29 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `kind` | What to show: everything, movies, episodes or music albums | everything |
 | `limit` | How many items to show | 10 |
 
+## `jellyfin.latest-posters`
+
+![The Jellyfin recently added (covers) card: a grid of movie and show posters and a square album cover, each with its title and when it was added](../images/cards/jellyfin.latest-posters.png)
+
+**Jellyfin: recently added (covers).** The newest items of your whole Jellyfin server as a grid of covers, each linking to Jellyfin. Only signed-in users see the covers; guests see the same tiles with the title where the cover would be. Setup: [Jellyfin](integrations/jellyfin.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Jellyfin server | required |
+| `kind` | What to show: everything, movies, episodes or music albums | everything |
+| `limit` | How many items to show, 1 to 20 | 12 |
+
 ## `jellyfin.now-playing`
 
-![The Jellyfin now playing card: two streams, each with its title, the app, a progress bar and its state](../images/cards/jellyfin.now-playing.png)
+![The Jellyfin now playing card: two streams, each with its cover, title, the app, a progress bar and its state](../images/cards/jellyfin.now-playing.png)
 
-**Jellyfin: now playing.** What your Jellyfin server is playing right now, with a progress bar. Setup: [Jellyfin](integrations/jellyfin.md).
+**Jellyfin: now playing.** What your Jellyfin server is playing right now, with a progress bar and a cover. Setup: [Jellyfin](integrations/jellyfin.md).
 
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Jellyfin server | required |
 | `showUsers` | Show who is watching and on which device; turn it on only if everyone who sees the board may know | off |
+| `covers` | Show the poster or album cover beside each stream; only signed-in users see it | on |
 
 ## `jellyfin.libraries`
 

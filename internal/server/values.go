@@ -87,6 +87,7 @@ func valuesHandler(cards *cardIndex, fetcher *integration.Fetcher, access action
 			if !writer {
 				// ADR 0050: no links to the connection for guests. Actions
 				// target item ids, so they are computed from the full value.
+				e.Value = dropCardImages(e.Value) // ADR 0064, for every card
 				for _, g := range c.guests {
 					e.Value = guestValue(e.Value, g.origin, g.name)
 				}

@@ -2,7 +2,7 @@
 
 A plugin card is drawn by one of NaviDock's own views: you choose a `view` in the card, and the card's `data` mapping fills it. This page shows every view a plugin can use, with a picture and the JSON value that produced the picture. The JSON is what your mapping must end up with after it has run on the service's answer ([Mapping](README.md#mapping)); the pictures are drawn from exactly these values.
 
-NaviDock cleans every value before showing it: texts are cut to their lengths and lose control characters, addresses must be `http` or `https`, times must be RFC 3339, and anything outside a view's vocabulary is dropped or makes the whole value `invalid_value`. Every key and limit is in the [reference](reference.md#views). A plugin cannot change how a view looks: it brings data, not markup, styles or images.
+NaviDock cleans every value before showing it: texts are cut to their lengths and lose control characters, addresses must be `http` or `https`, times must be RFC 3339, and anything outside a view's vocabulary is dropped or makes the whole value `invalid_value`. Every key and limit is in the [reference](reference.md#views). A plugin cannot change how a view looks: it brings data, not markup, styles or images. The `image` view and the `posters` view, and the `image` of an item, are for built-in integrations only, because they show pictures NaviDock fetches for the card itself.
 
 Each view can also fill the compact **Glance** style when the card sets `"stat": true` ([The stat](README.md#the-stat)).
 

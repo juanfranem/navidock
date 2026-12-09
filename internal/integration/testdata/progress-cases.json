@@ -52,9 +52,24 @@
   },
   {
     "name": "unknown item key",
-    "data": {"items": [{"title": "A", "image": "https://x.lan/p.jpg"}]},
+    "data": {"items": [{"title": "A", "cover": "https://x.lan/p.jpg"}]},
     "want": null,
     "read": [{"title": "A"}]
+  },
+  {
+    "name": "a card image reference and its shape are kept",
+    "data": {"items": [{"title": "Harbor Lights", "image": "card-image:4f1c0a0b0c0d0e0f1011121314151617", "shape": "poster"}, {"title": "Album", "image": "card-image:9a0b", "shape": "square"}]},
+    "want": {"items": [{"title": "Harbor Lights", "image": "card-image:4f1c0a0b0c0d0e0f1011121314151617", "shape": "poster"}, {"title": "Album", "image": "card-image:9a0b", "shape": "square"}]}
+  },
+  {
+    "name": "an image that is not a card image reference is dropped, the item stays",
+    "data": {"items": [{"title": "A", "image": "https://x.lan/p.jpg"}, {"title": "B", "image": "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"}, {"title": "C", "image": "card-image:.."}, {"title": "D", "image": "/api/cards/c1/image?target=x"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}]}
+  },
+  {
+    "name": "an unknown shape is omitted",
+    "data": {"items": [{"title": "A", "shape": "wide"}, {"title": "B", "shape": "Poster"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}]}
   },
   {
     "name": "missing items",
