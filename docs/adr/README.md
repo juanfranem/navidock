@@ -65,3 +65,4 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0069](0069-session-json-header-logout.md) | Session sign-in completed for Pi-hole v6: JSON login, session in a header, best-effort logout |
 | [0070](0070-integration-categories.md) | Integration categories (`Manifest.Category`, built-ins only) for the docs overview and menu |
 | [0071](0071-merged-downloads-card.md) | One downloads card over several download clients: no service "kind" in the contract, a shared `Read` per client, upload in the stat label, `titleKey` on `progress` items |
+| [0072](0072-merged-dns-card.md) | One DNS card over Pi-hole and AdGuard Home: ADR 0071 applies; public card, `list` view with a warning row per failed server, one server per product |
