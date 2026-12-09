@@ -57,6 +57,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see recently added and libraries; must sign in for now playing
 
+-   **[Now playing (Jellyfin, Plex, Emby)](integrations/nowplaying.md)**
+
+    ---
+
+    What your Jellyfin, Plex and Emby servers are playing right now, in one list that names the server of each stream.
+
+    ![The nowplaying.sessions card](../images/cards/nowplaying.sessions.png)
+
+    `nowplaying.sessions`
+
+    Guests: must sign in
+
 -   **[Tautulli](integrations/tautulli.md)**
 
     ---
@@ -596,6 +608,10 @@ The `audiobookshelf.latest`, `audiobookshelf.libraries` and `audiobookshelf.in-p
 ## Plex
 
 The `plex.now-playing`, `plex.latest` and `plex.libraries` cards, with a "Plex server" connection and a Plex token, which reaches your whole Plex account: see [Plex](integrations/plex.md).
+
+## Now playing (Jellyfin, Plex, Emby)
+
+The `nowplaying.sessions` card, which uses the Jellyfin, Plex and Emby connections you already made: see [Now playing (Jellyfin, Plex, Emby)](integrations/nowplaying.md).
 
 ## Transmission
 

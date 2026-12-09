@@ -33,6 +33,7 @@ nav = [
         { "Emby" = "user/integrations/emby.md" },
         { "Audiobookshelf" = "user/integrations/audiobookshelf.md" },
         { "Plex" = "user/integrations/plex.md" },
+        { "Now playing (Jellyfin, Plex, Emby)" = "user/integrations/nowplaying.md" },
         { "Tautulli" = "user/integrations/tautulli.md" },
         { "Seerr (Jellyseerr, Overseerr)" = "user/integrations/seerr.md" },
       ] },
