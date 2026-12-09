@@ -35,6 +35,21 @@ describe('getCatalog', () => {
 		]);
 	});
 
+	it('keeps the category of a manifest and drops a non-string one (M16c)', async () => {
+		const m = { version: '1', contract: 1, cards: [card], i18n: {} };
+		const got = await getCatalog(
+			json({
+				contract: 1,
+				integrations: [
+					{ id: 'a', category: 'media', ...m },
+					{ id: 'b', category: 7, ...m },
+					{ id: 'c', ...m }
+				]
+			})
+		);
+		expect(got?.map((x) => x.category)).toEqual(['media', undefined, undefined]);
+	});
+
 	it('keeps the remoteImages flag of a card type only when it is true (ADR 0067)', async () => {
 		const got = await getCatalog(
 			json({
