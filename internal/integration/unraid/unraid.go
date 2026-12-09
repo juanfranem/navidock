@@ -67,7 +67,7 @@ func (Unraid) Manifest() integration.Manifest {
 			{
 				// 15 s: one cheap query while somebody looks (M13b1).
 				Type: "unraid.system", LabelKey: "system", View: "gauge",
-				TTL: 15 * time.Second, W: 2, H: 2,
+				TTL: 15 * time.Second, W: 2, H: 3,
 				Fields: []integration.Field{
 					{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: "systemHelp", Required: true},
 				},
@@ -120,7 +120,7 @@ func (Unraid) Manifest() integration.Manifest {
 				"urlHelp":    "La dirección en la que acaba tu navegador al abrir la interfaz web de Unraid, p. ej. https://tower.local o https://192-168-1-10.<hash>.myunraid.net. Necesita Unraid 7.2 o posterior (o el plugin Unraid Connect).",
 				"key":        "Clave de la API",
 				"keyHelp": "Crea una clave de solo lectura: en el terminal de Unraid ejecuta " + keyCommand +
-					" — o en la interfaz web: Settings → Management Access → API Keys → Create, llámala navidock y dale solo lectura (READ_ANY) de Array, Disk, Docker, VMs e Info. Tarjetas: Array necesita ARRAY:READ_ANY y DISK:READ_ANY, Docker DOCKER:READ_ANY, VMs VMS:READ_ANY, Sistema y Carga INFO:READ_ANY (ya está en el comando) y Recursos compartidos necesita SHARE:READ_ANY, que el comando no incluye: añádelo a los permisos si quieres esa tarjeta. Si a la clave le falta un permiso, la tarjeta dice cuál. DOCKER:UPDATE_ANY y VMS:UPDATE_ANY (acceso de actualización a Docker y VMs) solo hacen falta para los botones Iniciar y Detener de contenedores y máquinas virtuales, que solo aparecen a usuarios con la sesión iniciada y con el inicio de sesión activado; deja la clave de solo lectura si no los quieres. NaviDock acepta cualquier clave: una clave con más permisos puede hacer más si se filtra.",
+					" — o en la interfaz web: Settings → Management Access → API Keys → Create, llámala navidock y dale solo lectura (READ_ANY) de Array, Disk, Docker, VMs e Info. Tarjetas: Array necesita ARRAY:READ_ANY y DISK:READ_ANY, Docker DOCKER:READ_ANY, VMs VMS:READ_ANY, Sistema y Carga INFO:READ_ANY (ya incluido) y Recursos compartidos necesita SHARE:READ_ANY, que no está incluido: añádelo a los permisos si quieres esa tarjeta. Si a la clave le falta un permiso, la tarjeta dice cuál. DOCKER:UPDATE_ANY y VMS:UPDATE_ANY (acceso de actualización a Docker y VMs) solo hacen falta para los botones Iniciar y Detener de contenedores y máquinas virtuales, que solo aparecen a usuarios con la sesión iniciada y con el inicio de sesión activado; deja la clave de solo lectura si no los quieres. NaviDock acepta cualquier clave: una clave con más permisos puede hacer más si se filtra.",
 				"array":                      "Unraid: array",
 				"server":                     "Servidor Unraid",
 				"cardHelp":                   "Muestra el estado del array, su espacio usado y cada disco de paridad, datos y caché con su estado, espacio usado y temperatura.",
@@ -129,7 +129,7 @@ func (Unraid) Manifest() integration.Manifest {
 				"vms":                        "Unraid: máquinas virtuales",
 				"vmsHelp":                    "Muestra cada máquina virtual con su estado; la estadística es en marcha/total.",
 				"system":                     "Unraid: sistema",
-				"systemHelp":                 "Muestra la CPU y la memoria en uso como dos medidores redondos, y cuánto tiempo lleva encendido el servidor. Necesita el permiso INFO:READ_ANY.",
+				"systemHelp":                 "Muestra la CPU y la memoria en uso como dos medidores redondos, y el tiempo que lleva encendido el servidor. Necesita el permiso INFO:READ_ANY.",
 				"load":                       "Unraid: historial de CPU y memoria",
 				"loadHelp":                   "Dibuja la CPU y la memoria en uso a lo largo del tiempo; la estadística es la CPU ahora. NaviDock guarda el historial en memoria mientras hay un tablero abierto con esta tarjeta: tiene huecos mientras nadie mira y empieza vacío tras un reinicio. Necesita el permiso INFO:READ_ANY.",
 				"shares":                     "Unraid: recursos compartidos",

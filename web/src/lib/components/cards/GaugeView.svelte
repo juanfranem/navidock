@@ -12,7 +12,7 @@
 	 * icon, so it is never told by colour alone. In a narrow card each meter is
 	 * one row: small ring, label, then the text. The list scrolls inside the
 	 * card (by keyboard too); its bottom edge fades. `upSince` (ADR 0068) adds
-	 * a line under the meters, counted from `now`, with the boot time in its
+	 * a line under the meters (outside their scrolling frame), counted from `now`, with the boot time in its
 	 * title.
 	 */
 	let {
@@ -85,13 +85,13 @@
 				</span>
 			</div>
 		{/each}
-		{#if upSince}
-			<p class="uptime" title={bootTime} data-testid="gauge-uptime">
-				{$t('gauge.upFor', { duration: uptime(upSince, now || Date.now(), $locale) })}
-			</p>
-		{/if}
 	</div>
 </div>
+{#if upSince}
+	<p class="uptime" title={bootTime} data-testid="gauge-uptime">
+		{$t('gauge.upFor', { duration: uptime(upSince, now || Date.now(), $locale) })}
+	</p>
+{/if}
 
 <style>
 	/* The layout follows the card's width, not the window's. */
@@ -164,8 +164,9 @@
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
+	/* Under the scrolling meters, so it is always in view. */
 	.uptime {
-		grid-column: 1 / -1;
+		flex-shrink: 0;
 		margin: 0;
 		color: var(--muted);
 		font-size: 0.75rem;

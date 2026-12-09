@@ -232,7 +232,7 @@ func TestManifestIsValid(t *testing.T) {
 		{"unraid.array", "status", true, time.Minute, 2, 3},
 		{"unraid.docker", "status", true, time.Minute, 2, 3},
 		{"unraid.vms", "status", true, time.Minute, 2, 3},
-		{"unraid.system", "gauge", false, 15 * time.Second, 2, 2},
+		{"unraid.system", "gauge", false, 15 * time.Second, 2, 3},
 		{"unraid.load", "chart", true, time.Minute, 2, 2},
 		{"unraid.shares", "status", true, 5 * time.Minute, 2, 3},
 	} {
