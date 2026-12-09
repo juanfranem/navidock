@@ -188,6 +188,8 @@ func (f *Fetcher) clientFor(conn *Connection, sec *boundSecret, wait time.Durati
 	switch {
 	case sec != nil && sec.signin != nil:
 		base = signInTransport{base: userAgent{base: base, ua: f.userAgent}, s: sec.signin}
+	case sec != nil && sec.basic != nil:
+		base = basicTransport{base: userAgent{base: base, ua: f.userAgent}, b: sec.basic}
 	case sec != nil:
 		base = secretTransport{base: base, secret: *sec}
 	}
@@ -704,12 +706,17 @@ type boundSecret struct {
 	// signin is set for a secret of kind "session": the host signs in with it
 	// and sends the session instead of the secret.
 	signin *signIn
+	// basic is set for a secret of kind "basic": the host adds the header.
+	basic *basicAuth
 }
 
 // carriedBy reports whether a marshalled value echoes the secret or a session
 // sent with it.
 func (b *boundSecret) carriedBy(value []byte) bool {
 	if carriesSecret(value, b.secret.Value) {
+		return true
+	}
+	if b.basic != nil && carriesSecret(value, b.basic.cred) {
 		return true
 	}
 	if b.spec.In == SecretInAddress {
@@ -748,7 +755,7 @@ func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) 
 	}
 	s, ok := f.secrets.Secret(conn.ID)
 	bound := ok && s.BoundToSpec(integrationID, rule.source, *conn, rule.spec)
-	if ok && !bound && (rule.spec.In == SecretInSession || rule.spec.In == SecretInAddress) {
+	if ok && !bound && (rule.spec.In == SecretInSession || rule.spec.In == SecretInBasic || rule.spec.In == SecretInAddress) {
 		// A password saved for another address, integration or TLS choice is
 		// never dropped silently into bare requests: the user types it again
 		// (ADR 0062 threat table).
@@ -764,12 +771,22 @@ func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) 
 	return b, nil
 }
 
-// attachSignIn gives b its sign-in when its spec is a session. Sign-in with a
-// password is for built-ins only (ADR 0062 Decision 7): a secret of an
-// integration that has a source (every plugin has one) is never bound, and
-// "basic" is not built yet; both fail with missing_secret and send nothing.
+// attachSignIn gives b its sign-in when its spec is a session or Basic.
+// Sign-in with a password is for built-ins only (ADR 0062 Decision 7): a
+// secret of an integration that has a source (every plugin has one) is never
+// bound; it fails with missing_secret and sends nothing.
 func (f *Fetcher) attachSignIn(b *boundSecret, integrationID, source string, conn Connection, store *signInStore, forced, test bool) error {
 	switch b.spec.In {
+	case SecretInBasic:
+		if source != "" {
+			return &Error{Code: CodeMissingSecret}
+		}
+		ba, err := newBasicAuth(integrationID, b.spec, conn, b.secret, store, f.now)
+		if err != nil {
+			return err
+		}
+		ba.forced, ba.test, ba.budget = forced, test, f.budget
+		b.basic = ba
 	case SecretInSession:
 		if source != "" {
 			return &Error{Code: CodeMissingSecret}
@@ -780,8 +797,6 @@ func (f *Fetcher) attachSignIn(b *boundSecret, integrationID, source string, con
 		}
 		si.forced, si.test, si.budget = forced, test, f.budget
 		b.signin = si
-	case SecretInBasic:
-		return &Error{Code: CodeMissingSecret}
 	}
 	return nil
 }
@@ -920,6 +935,9 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 	}
 	if bound != nil && bound.signin != nil {
 		bound.signin.testPassed()
+	}
+	if bound != nil && bound.basic != nil {
+		bound.basic.testPassed()
 	}
 	return nil
 }

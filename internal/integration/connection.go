@@ -215,6 +215,8 @@ func checkSecret(s SecretSpec, fields []Field, label labelCheck) []issue {
 		}
 	case SecretInSession:
 		out = append(out, checkSession(s, fields, p)...)
+	case SecretInBasic:
+		out = append(out, checkBasic(s, fields, p)...)
 	case SecretInAddress:
 		if s.Name != "" {
 			add(newIssue(p+".name", codeInvalidFormat, "name is not used by an address secret"))
@@ -229,17 +231,34 @@ func checkSecret(s SecretSpec, fields []Field, label labelCheck) []issue {
 			add(newIssue(p+".optional", codeInvalidFormat, "an address secret cannot be optional"))
 		}
 	default:
-		add(newIssue(p+".in", codeInvalidFormat, "in must be header, query, session or address"))
+		add(newIssue(p+".in", codeInvalidFormat, "in must be header, query, basic, session or address"))
 	}
 	add(checkAffix(p+".prefix", "prefix", s.Prefix))
 	add(checkAffix(p+".suffix", "suffix", s.Suffix))
-	if s.In != SecretInSession {
-		if s.UserField != "" {
-			add(newIssue(p+".userField", codeInvalidFormat, "userField is for session secrets only"))
-		}
-		if s.Session != nil {
-			add(newIssue(p+".session", codeInvalidFormat, "session is for session secrets only"))
-		}
+	if s.In != SecretInSession && s.In != SecretInBasic && s.UserField != "" {
+		add(newIssue(p+".userField", codeInvalidFormat, "userField is for basic and session secrets only"))
+	}
+	if s.In != SecretInSession && s.Session != nil {
+		add(newIssue(p+".session", codeInvalidFormat, "session is for session secrets only"))
+	}
+	return out
+}
+
+// checkBasic checks a secret of kind "basic" (ADR 0062 Decision 1): the host
+// builds the header, so only the user name field may be named.
+func checkBasic(s SecretSpec, fields []Field, p string) []issue {
+	var out []issue
+	if s.Name != "" {
+		out = append(out, *newIssue(p+".name", codeInvalidFormat, "name is not used by a basic secret"))
+	}
+	if s.Prefix != "" {
+		out = append(out, *newIssue(p+".prefix", codeInvalidFormat, "prefix is for header secrets only"))
+	}
+	if s.Suffix != "" {
+		out = append(out, *newIssue(p+".suffix", codeInvalidFormat, "suffix is for header secrets only"))
+	}
+	if s.UserField != "" && !slices.ContainsFunc(fields, func(f Field) bool { return f.Key == s.UserField && f.Type == FieldText }) {
+		out = append(out, *newIssue(p+".userField", codeInvalidFormat, "userField %q must name a text field of the connection", s.UserField))
 	}
 	return out
 }

@@ -12,6 +12,8 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Jellyfin](integrations/jellyfin.md) | `jellyfin.latest`, `jellyfin.now-playing`, `jellyfin.libraries` | Jellyfin server | see them |
 | [qBittorrent](integrations/qbittorrent.md) | `qbittorrent.torrents` | qBittorrent server | must sign in |
 | [Plex](integrations/plex.md) | `plex.now-playing`, `plex.latest`, `plex.libraries` | Plex server (its token reaches your whole Plex account) | see recently added and libraries; must sign in for now playing |
+| [Transmission](integrations/transmission.md) | `transmission.torrents` | Transmission server | must sign in |
+| [SABnzbd](integrations/sabnzbd.md) | `sabnzbd.queue` | SABnzbd server | must sign in |
 | [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health`, `sonarr.wanted`, `sonarr.disk` | Sonarr server | see them |
 | [Radarr](integrations/radarr.md) | `radarr.queue`, `radarr.calendar`, `radarr.health`, `radarr.wanted`, `radarr.disk` | Radarr server | see them |
 | [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health`, `lidarr.wanted`, `lidarr.disk` | Lidarr server | see them |
@@ -21,7 +23,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md) | `seerr.requests`, `seerr.recent` | Seerr server | must sign in |
 | [Immich](integrations/immich.md) | `immich.stats`, `immich.storage` | Immich server | see them |
 | [Paperless-ngx](integrations/paperless.md) | `paperless.stats`, `paperless.recent` | Paperless-ngx server | must sign in |
-| [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms` | Unraid server | see states, no buttons |
+| [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms`, `unraid.system`, `unraid.load`, `unraid.ups`; `unraid.shares` and `unraid.notifications` need sign-in | Unraid server | see states, no buttons; not shares or notifications |
 | [Proxmox VE](integrations/proxmox.md) | `proxmox.nodes`, `proxmox.guests` | Proxmox VE server | see the guests, nodes need sign-in |
 | [Portainer](integrations/portainer.md) | `portainer.environments`, `portainer.containers` | Portainer server | see them |
 | [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
@@ -39,7 +41,7 @@ A card's form then asks which connection to use, plus the card's own options:
 ![The form of a Jellyfin "now playing" card: the server, whether to show user names, style and size](../images/card-form.png)
 
 - **Keys are write-only.** A key (API key, token) is typed once and kept in `secrets.json` in the data directory (readable only by NaviDock), never in `config.json` and never in an export. The web UI never shows it again: a saved key shows as **Saved · Replace · Remove**.
-- **Passwords:** a few services (qBittorrent) have no key, so the connection asks for a user name and a password. NaviDock signs in with them itself, keeps the session only in memory (never on disk) and sends it only to the connection's own address. The password is write-only like a key.
+- **Passwords:** a few services (qBittorrent, Transmission) have no key, so the connection asks for a user name and a password. NaviDock signs in with them itself (qBittorrent: it keeps the session only in memory, never on disk; Transmission: it sends them as HTTP Basic) and sends them only to the connection's own address. The password is write-only like a key.
 - **A key only goes to the address it was saved for.** NaviDock adds it to requests to that connection's address (scheme, host and port) and nowhere else, not even after a redirect to another address. If you change the connection's address, its cards show "Key missing" until you type the key again ("Saved for another address — enter it again").
 - **Test** (in the connection's form) makes one cheap request with the typed or saved key and says "Connection works" or what failed, e.g. "The service rejected the key (wrong or expired)".
 - **Plain http:** a connection address starting with `http://` while a key is set shows "The key will be sent unencrypted". Fine inside your home network; use `https://` for anything that crosses the internet.
@@ -79,6 +81,14 @@ The `qbittorrent.torrents` card, with a "qBittorrent server" connection that sig
 
 The `plex.now-playing`, `plex.latest` and `plex.libraries` cards, with a "Plex server" connection and a Plex token, which reaches your whole Plex account: see [Plex](integrations/plex.md).
 
+## Transmission
+
+The `transmission.torrents` card, with a "Transmission server" connection that sends a user name and password as HTTP Basic: see [Transmission](integrations/transmission.md).
+
+## SABnzbd
+
+The `sabnzbd.queue` card, with a "SABnzbd server" connection and its API key: see [SABnzbd](integrations/sabnzbd.md).
+
 ## Sonarr
 
 The `sonarr.queue`, `sonarr.calendar`, `sonarr.health`, `sonarr.wanted` and `sonarr.disk` cards, with a "Sonarr server" connection: see [Sonarr](integrations/sonarr.md).
@@ -112,7 +122,7 @@ The `paperless.stats` and `paperless.recent` cards, with a "Paperless-ngx server
 
 ## Unraid
 
-The `unraid.array`, `unraid.docker` and `unraid.vms` cards, with an "Unraid server" connection: see [Unraid](integrations/unraid.md).
+The array, Docker, VMs, system, history, shares, UPS and notifications cards, with an "Unraid server" connection: see [Unraid](integrations/unraid.md).
 
 ## Proxmox VE
 

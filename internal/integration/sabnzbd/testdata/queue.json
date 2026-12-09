@@ -1,0 +1,10 @@
+{"queue": {"version": "4.3.2", "paused": false, "pause_int": "0", "kbpersec": "5120.00", "speed": "5.0 M", "mbleft": "4200.0", "mb": "6000.0", "noofslots_total": 7, "noofslots": 7, "status": "Downloading", "timeleft": "0:12:34",
+  "slots": [
+    {"index": 0, "nzo_id": "SABnzbd_nzo_aaaa1", "filename": "Example.Show.S01E01.1080p", "status": "Downloading", "percentage": "42", "timeleft": "0:12:34", "mb": "3000.0", "mbleft": "1740.0", "cat": "tv", "priority": "Normal"},
+    {"index": 1, "nzo_id": "SABnzbd_nzo_aaaa2", "filename": "Another.Release.2160p", "status": "Downloading", "percentage": "90", "timeleft": "1:02:03:04", "mb": "1000.0", "mbleft": "100.0", "cat": "movies", "priority": "Normal"},
+    {"index": 2, "nzo_id": "SABnzbd_nzo_aaaa3", "filename": "Zero.Eta.Release", "status": "Extracting", "percentage": "99", "timeleft": "0:00:00", "mb": "10.0", "mbleft": "0.1", "cat": "*", "priority": "Normal"},
+    {"index": 3, "nzo_id": "SABnzbd_nzo_aaaa4", "filename": "Waiting.Release", "status": "Queued", "percentage": "0", "timeleft": "0:00:00", "mb": "500.0", "mbleft": "500.0", "cat": "*", "priority": "Low"},
+    {"index": 4, "nzo_id": "SABnzbd_nzo_aaaa5", "filename": "Failed.Release", "status": "Failed", "percentage": "10", "timeleft": "0:00:00", "mb": "500.0", "mbleft": "450.0", "cat": "*", "priority": "Normal"},
+    {"index": 5, "nzo_id": "SABnzbd_nzo_aaaa6", "filename": "Paused.Release", "status": "Paused", "percentage": "55", "timeleft": "0:00:00", "mb": "500.0", "mbleft": "225.0", "cat": "*", "priority": "Normal"},
+    {"index": 6, "nzo_id": "SABnzbd_nzo_aaaa7", "filename": "Future.State.Release", "status": "SomethingNew", "percentage": "5", "timeleft": "0:10:00", "mb": "500.0", "mbleft": "475.0", "cat": "*", "priority": "Normal"}
+  ]}}
