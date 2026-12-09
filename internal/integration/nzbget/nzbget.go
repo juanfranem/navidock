@@ -25,6 +25,10 @@ import (
 
 const mib = 1 << 20
 
+// maxETA caps the estimate so a huge size over a tiny rate cannot overflow
+// the duration.
+const maxETA = 10 * 365 * 24 * time.Hour
+
 // NZBGet implements integration.Integration and ConnectionTester.
 type NZBGet struct{}
 
@@ -159,11 +163,15 @@ func Read(ctx context.Context, conn *integration.Connection, env integration.Env
 			continue
 		}
 		it := downloads.Item{Title: g.NZBName, State: state}
-		if g.FileSizeMB > 0 {
-			it.Progress = downloads.Percent((g.FileSizeMB - g.RemainingSizeMB) / g.FileSizeMB)
+		// Held-back par2 files are counted in both sizes by NZBGet but are
+		// not downloaded unless needed; its web UI leaves them out.
+		total := g.FileSizeMB - g.PausedSizeMB
+		remaining := max(g.RemainingSizeMB-g.PausedSizeMB, 0)
+		if total > 0 {
+			it.Progress = downloads.Percent((total - remaining) / total)
 		}
-		if g.Status == "DOWNLOADING" && state == "active" && rate > 0 && g.RemainingSizeMB > 0 {
-			secs := int64(g.RemainingSizeMB * mib / rate)
+		if g.Status == "DOWNLOADING" && state == "active" && rate > 0 && remaining > 0 {
+			secs := int64(min(remaining*mib/rate, maxETA.Seconds()))
 			it.ETA = q.Now.Add(time.Duration(secs) * time.Second).UTC().Format(time.RFC3339)
 		}
 		items = append(items, it)
@@ -241,6 +249,7 @@ type group struct {
 	Status          string  `json:"Status"`
 	FileSizeMB      float64 `json:"FileSizeMB"`
 	RemainingSizeMB float64 `json:"RemainingSizeMB"`
+	PausedSizeMB    float64 `json:"PausedSizeMB"`
 }
 
 // stateOf maps a group's status onto the `progress` states (ADR 0024);

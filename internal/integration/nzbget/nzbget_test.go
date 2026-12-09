@@ -423,3 +423,47 @@ func TestRead(t *testing.T) {
 		t.Errorf("snapshot down %v up %v, %d items", snap.Down, snap.Up, len(snap.Items))
 	}
 }
+
+// Held-back par2 files (PausedSizeMB) are in RemainingSizeMB but are not
+// downloaded unless needed, so progress and ETA leave them out, as NZBGet's
+// web UI does. A huge size over a tiny rate must not overflow the ETA.
+func TestProgressAndETA(t *testing.T) {
+	tests := []struct {
+		name         string
+		file, remain float64
+		paused       float64
+		rate         string
+		progress     int64
+		eta          time.Duration // 0: none
+	}{
+		{"par2 held back", 1000, 600, 200, "5242880", 50, 80 * time.Second},
+		{"no paused size", 1000, 580, 0, "5242880", 42, 116 * time.Second},
+		{"all of it held back", 100, 100, 100, "5242880", -1, 0},
+		{"paused above remaining", 1000, 100, 300, "5242880", 100, 0},
+		{"huge size, tiny rate", 1e15, 1e15, 0, "1", 0, 10 * 365 * 24 * time.Hour},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t)
+			r.f.needAuth = false
+			r.f.status = `{"version":"1.1","result":{"DownloadRate":` + tc.rate + `,"DownloadPaused":false}}`
+			r.f.groups = fmt.Sprintf(`{"version":"1.1","result":[{"NZBName":"x","Status":"DOWNLOADING","FileSizeMB":%g,"RemainingSizeMB":%g,"PausedSizeMB":%g}]}`, tc.file, tc.remain, tc.paused)
+			conn := r.conn
+			snap, err := Read(t.Context(), &conn, integration.Env{HTTP: r.srv.Client()}, downloads.Query{Show: "all", Limit: 50, Now: r.now})
+			if err != nil || len(snap.Items) != 1 {
+				t.Fatalf("err %v, %d items", err, len(snap.Items))
+			}
+			it := snap.Items[0]
+			if (it.Progress == nil) != (tc.progress < 0) || it.Progress != nil && *it.Progress != tc.progress {
+				t.Errorf("progress %v, want %d (-1: none)", it.Progress, tc.progress)
+			}
+			want := ""
+			if tc.eta > 0 {
+				want = r.now.Add(tc.eta).Format(time.RFC3339)
+			}
+			if it.ETA != want {
+				t.Errorf("eta %q, want %q", it.ETA, want)
+			}
+		})
+	}
+}
