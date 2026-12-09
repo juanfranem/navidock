@@ -17,7 +17,7 @@ func TestBuiltinCategories(t *testing.T) {
 		integration.CategoryMonitoring: {"uptimekuma", "glances", "ntfy", "gotify", "scrutiny", "gatus", "healthchecks"},
 		integration.CategoryHome:       {"homeassistant", "frigate"},
 		integration.CategoryApps:       {"immich", "paperless", "nextcloud"},
-		integration.CategoryInfo:       {"news", "youtube", "aemet", "openmeteo", "github", "calendar", "agenda"},
+		integration.CategoryInfo:       {"news", "youtube", "aemet", "openmeteo", "github", "images", "calendar", "agenda"},
 	}
 	want := map[string]integration.Category{}
 	for c, ids := range groups {

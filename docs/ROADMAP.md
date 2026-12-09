@@ -124,7 +124,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M20b | Widgets: air quality & UV (Open-Meteo) | M11d | done |
 | M20c | Widgets: countdown & world clocks | M11a | done |
 | M20d | Widgets: embedded page (iframe) 🔒 | M1e | todo |
-| M20e | Widgets: releases of container images | M20a | todo |
+| M20e | Widgets: releases of container images | M20a | done ([spec](specs/m20e-image-releases.md)) |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).
@@ -310,7 +310,7 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 
 ### M20 — Widgets without a service
 - **M20a** ([spec](specs/m20a-releases.md), done) Releases: the latest release of up to 10 chosen GitHub repositories, with the date (fixed origin `api.github.com`, optional token as a header secret, rate-limited; same outbound rules as YouTube). Container images split off to M20e.
-- **M20e** Releases of container images (Docker Hub / GHCR tags): needs a decision on what "latest" means for free-form tags and on registry auth; designed before building.
+- **M20e** ([spec](specs/m20e-image-releases.md), doing) Releases of container images: the newest version tag of up to 10 public Docker Hub or GHCR images, card `images.releases` (two fixed origins, no account; ADR 0074). "Newest" is the highest stable version-looking tag, variants and pre-releases ranked or skipped by fixed rules (ADR 0075). Registry tokens (private images) are an open security question in the spec.
 - **M20b** ([spec](specs/m20b-air-quality.md), done): air quality & UV from Open-Meteo's air-quality API (no key): card `openmeteo.air-quality` (`list` + `stat`, European AQI and UV bands as text, PM2.5, PM10).
 - **M20c** ([spec](specs/m20c-countdown-world-clocks.md), done) Countdown to a date (`countdown` card), and a clock card with up to 6 cities (`clock.zones`).
 - **M20d 🔒** Embedded page: an iframe of a user URL. Widens `frame-src` in the Content-Security-Policy, so which addresses are allowed is a maintainer decision.

@@ -166,6 +166,48 @@
 			}
 		}
 	},
+	"images.releases": {
+		"h": 3,
+		"options": {
+			"images": [
+				"nginx",
+				"linuxserver/sonarr",
+				"ghcr.io/home-assistant/home-assistant",
+				"acme/private-app"
+			]
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "nginx",
+							"url": "https://hub.docker.com/_/nginx",
+							"source": "1.27.3",
+							"time": "@now-4d"
+						},
+						{
+							"title": "linuxserver/sonarr",
+							"url": "https://hub.docker.com/r/linuxserver/sonarr",
+							"source": "4.0.11.2680-ls263",
+							"time": "@now-2d"
+						},
+						{
+							"title": "ghcr.io/home-assistant/home-assistant",
+							"url": "https://ghcr.io/home-assistant/home-assistant",
+							"source": "2024.12.2"
+						},
+						{
+							"title": "acme/private-app",
+							"url": "https://hub.docker.com/r/acme/private-app",
+							"source": "—",
+							"level": "warning"
+						}
+					]
+				}
+			}
+		}
+	},
 	"aemet.forecast": {
 		"h": 3,
 		"options": { "connection": "conn", "municipality": "28079" },
