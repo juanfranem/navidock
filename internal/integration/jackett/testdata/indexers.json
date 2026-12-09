@@ -1,0 +1,7 @@
+[
+  {"id": "examplehub", "name": "Example Hub", "description": "A fictional public tracker", "type": "public", "configured": true, "site_link": "https://example-hub.invalid/", "language": "en-US", "last_error": ""},
+  {"id": "zeta-tracker", "name": "Zeta Tracker", "type": "private", "configured": true, "site_link": "https://zeta.invalid/", "language": "en-US", "last_error": "An exception occurred while processing the request: The operation has timed out"},
+  {"id": "alpha-tracker", "name": "Alpha Tracker", "type": "semi-private", "configured": true, "site_link": "https://alpha.invalid/", "language": "es-ES", "last_error": null},
+  {"id": "broken-one", "name": "Broken One", "type": "public", "configured": true, "site_link": "https://broken.invalid/", "language": "en-US", "last_error": "Cloudflare protection detected"},
+  {"id": "not-set-up", "name": "Not Set Up", "type": "public", "configured": false, "last_error": ""}
+]
