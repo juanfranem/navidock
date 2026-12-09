@@ -51,7 +51,8 @@ nav = [
         { "qBittorrent" = "user/integrations/qbittorrent.md" },
         { "Transmission" = "user/integrations/transmission.md" },
         { "SABnzbd" = "user/integrations/sabnzbd.md" },
-        { "Downloads (qBittorrent, Transmission, SABnzbd)" = "user/integrations/downloads.md" },
+        { "NZBGet" = "user/integrations/nzbget.md" },
+        { "Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)" = "user/integrations/downloads.md" },
       ] },
       { "Network" = [
         { "Pi-hole" = "user/integrations/pihole.md" },
@@ -64,6 +65,7 @@ nav = [
         { "Proxmox VE" = "user/integrations/proxmox.md" },
         { "Portainer" = "user/integrations/portainer.md" },
         { "Docker" = "user/integrations/docker.md" },
+        { "What's Up Docker" = "user/integrations/wud.md" },
       ] },
       { "Monitoring" = [
         { "Uptime Kuma" = "user/integrations/uptimekuma.md" },
@@ -72,6 +74,7 @@ nav = [
         { "Gotify" = "user/integrations/gotify.md" },
         { "Gatus" = "user/integrations/gatus.md" },
         { "Healthchecks" = "user/integrations/healthchecks.md" },
+        { "Scrutiny" = "user/integrations/scrutiny.md" },
       ] },
       { "Smart home and cameras" = [
         { "Home Assistant" = "user/integrations/homeassistant.md" },

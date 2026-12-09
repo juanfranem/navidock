@@ -113,11 +113,11 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19a1 | New integrations: Emby | M14d | done ([spec](specs/m19a1-emby.md)) |
 | M19a2 | New integrations: Navidrome | M14d | todo |
 | M19a3 | New integrations: Audiobookshelf | M14d | done ([spec](specs/m19a3-audiobookshelf.md)) |
-| M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | todo |
+| M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet); Deluge waits on #180 |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
 | M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
 | M19e1 | New integrations: Beszel, Gatus, Healthchecks | M14e2 | done (Gatus, Healthchecks; [spec](specs/m19e1-beszel-gatus-healthchecks.md)); Beszel blocked (needs maintainer) #183 |
-| M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | todo |
+| M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | done ([spec](specs/m19e2-scrutiny-wud.md)) |
 | M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
 | M19g | New integrations: ntfy & Gotify notifications | M4d3 | done |
 | M20a | Widgets: releases of GitHub repos | M11a | done |
@@ -300,7 +300,7 @@ Homarr's widgets read any service of a kind. We already merge several connection
 ### M19 — New integrations
 Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows the `new-integration` skill, read-only first.
 - **M19a1** Emby (latest, now playing, libraries; Jellyfin-like API). **M19a2** Navidrome (now playing, counts). **M19a3** Audiobookshelf (libraries, listening stats). (M19a was split so each PR holds one integration.)
-- **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only).
+- **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only). NZBGet shipped (also in the merged downloads card, [spec](specs/m19b-nzbget-deluge.md)); Deluge waits for the maintainer's answer on issue #180.
 - **M19c** Jackett (indexer status) and Tdarr (transcode queue and saved space).
 - **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid).
 - **M19e1** Beszel (systems grid), Gatus and Healthchecks (check status).

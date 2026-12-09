@@ -95,6 +95,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Uptime Kuma](docs/user/integrations/uptimekuma.md), [Glances](docs/user/integrations/glances.md) | monitors of a status page; CPU, memory, swap, load, history and disks |
 | [ntfy](docs/user/integrations/ntfy.md), [Gotify](docs/user/integrations/gotify.md) | the latest notifications of a topic or server (signed-in users only) |
 | [Gatus](docs/user/integrations/gatus.md), [Healthchecks](docs/user/integrations/healthchecks.md) | up/down state of endpoints and checks (signed-in users only) |
+| [Scrutiny](docs/user/integrations/scrutiny.md), [What's Up Docker](docs/user/integrations/wud.md) | disk SMART health and temperature; containers with a newer image (signed-in users only) |
 | [Tautulli](docs/user/integrations/tautulli.md) | Plex activity, history, recently added with covers |
 | [Pi-hole](docs/user/integrations/pihole.md) | summary, blocked share, 24-hour activity |
 | [AdGuard Home](docs/user/integrations/adguard.md) | DNS queries and blocked, protection state, activity chart |

@@ -237,7 +237,19 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: must sign in
 
--   **[Downloads (qBittorrent, Transmission, SABnzbd)](integrations/downloads.md)**
+-   **[NZBGet](integrations/nzbget.md)**
+
+    ---
+
+    The downloads in NZBGet's queue, with progress and when they finish.
+
+    ![The nzbget.queue card](../images/cards/nzbget.queue.png)
+
+    `nzbget.queue`
+
+    Guests: must sign in
+
+-   **[Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)](integrations/downloads.md)**
 
     ---
 
@@ -357,6 +369,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see it
 
+-   **[What's Up Docker](integrations/wud.md)**
+
+    ---
+
+    Which of your containers have a newer image, with the version they run and the one available.
+
+    ![The wud.updates card](../images/cards/wud.updates.png)
+
+    `wud.updates`
+
+    Guests: need sign-in
+
 </div>
 
 ## Monitoring
@@ -432,6 +456,15 @@ Integration cards show live data from your services; add them in edit mode with 
     ![The healthchecks.checks card](../images/cards/healthchecks.checks.png)
 
     `healthchecks.checks`
+-   **[Scrutiny](integrations/scrutiny.md)**
+
+    ---
+
+    The SMART health and temperature of your disks, read from your Scrutiny server.
+
+    ![The scrutiny.disks card](../images/cards/scrutiny.disks.png)
+
+    `scrutiny.disks`
 
     Guests: need sign-in
 
@@ -621,7 +654,7 @@ A card's form then asks which connection to use, plus the card's own options:
 ![The form of a Jellyfin "now playing" card: the server, whether to show user names, style and size](../images/card-form.png)
 
 - **Keys are write-only.** A key (API key, token) is typed once and kept in `secrets.json` in the data directory (readable only by NaviDock), never in `config.json` and never in an export. The web UI never shows it again: a saved key shows as **Saved · Replace · Remove**.
-- **Passwords:** a few services (qBittorrent, Pi-hole, Transmission, AdGuard Home, and Glances when it has a password) have no key, so the connection asks for a password (and a user name where the service has one). NaviDock signs in with it itself and sends it only to the connection's own address. qBittorrent and Pi-hole give a session, which NaviDock keeps only in memory (never on disk); where the service limits sessions (Pi-hole) it signs the session out when it drops it. For Transmission, AdGuard Home and Glances NaviDock sends the user name and password as HTTP Basic. The password is write-only like a key.
+- **Passwords:** a few services (qBittorrent, Pi-hole, Transmission, NZBGet, AdGuard Home, and Glances when it has a password) have no key, so the connection asks for a password (and a user name where the service has one). NaviDock signs in with it itself and sends it only to the connection's own address. qBittorrent and Pi-hole give a session, which NaviDock keeps only in memory (never on disk); where the service limits sessions (Pi-hole) it signs the session out when it drops it. For Transmission, NZBGet, AdGuard Home and Glances NaviDock sends the user name and password as HTTP Basic. The password is write-only like a key.
 - **Secret addresses:** a calendar published as a private iCal address has no separate key: the whole address is the secret, because anyone who has it can read the calendar. It is typed once in the connection, kept like a key (never in `config.json` or an export, never shown again, only fetched by NaviDock's server) and stays bound to the connection and its integration. Only the Calendar integration uses one.
 - **A key only goes to the address it was saved for.** NaviDock adds it to requests to that connection's address (scheme, host and port) and nowhere else, not even after a redirect to another address. If you change the connection's address, its cards show "Key missing" until you type the key again ("Saved for another address — enter it again").
 - **Test** (in the connection's form) makes one cheap request with the typed or saved key and says "Connection works" or what failed, e.g. "The service rejected the key (wrong or expired)".
@@ -715,9 +748,13 @@ The `transmission.torrents` card, with a "Transmission server" connection that s
 
 The `sabnzbd.queue` card, with a "SABnzbd server" connection and its API key: see [SABnzbd](integrations/sabnzbd.md).
 
-## Downloads (qBittorrent, Transmission, SABnzbd)
+## NZBGet
 
-The `downloads.queue` card, which uses the qBittorrent, Transmission and SABnzbd connections you already made: see [Downloads (qBittorrent, Transmission, SABnzbd)](integrations/downloads.md).
+The `nzbget.queue` card, with an "NZBGet server" connection that sends a user name and password as HTTP Basic: see [NZBGet](integrations/nzbget.md).
+
+## Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)
+
+The `downloads.queue` card, which uses the qBittorrent, Transmission, SABnzbd and NZBGet connections you already made: see [Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)](integrations/downloads.md).
 
 ## Sonarr
 
@@ -825,3 +862,10 @@ The `gatus.endpoints` card, with a "Gatus server" connection and an optional acc
 ## Healthchecks
 
 The `healthchecks.checks` card, with a "Healthchecks project" connection and a read-only API key: see [Healthchecks](integrations/healthchecks.md).
+## Scrutiny
+
+The `scrutiny.disks` card, with a "Scrutiny server" connection (the address, no key): see [Scrutiny](integrations/scrutiny.md).
+
+## What's Up Docker
+
+The `wud.updates` card, with a "What's Up Docker server" connection that sends a user name and password as HTTP Basic when WUD has Basic authentication on: see [What's Up Docker](integrations/wud.md).

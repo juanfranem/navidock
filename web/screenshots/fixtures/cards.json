@@ -2670,6 +2670,31 @@
 			}
 		}
 	},
+	"nzbget.queue": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Example.Show.S01E01.1080p",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "Another.Release.2160p",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+1h"
+						},
+						{ "title": "Waiting.Release.720p", "state": "queued", "progress": 0 }
+					]
+				}
+			}
+		}
+	},
 	"downloads.queue": {
 		"h": 4,
 		"connections": ["qbittorrent", "transmission", "sabnzbd"],
@@ -2906,6 +2931,42 @@
 						}
 					]
 				}
+			}
+		}
+	},
+	"scrutiny.disks": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "name": "ExampleDrive 4TB (sdb)", "state": "error", "temp": 41 },
+						{ "name": "Sample SSD 500GB (nvme0n1)", "state": "warning", "temp": 52 },
+						{ "name": "Parity (sda)", "state": "ok", "temp": 34 },
+						{ "name": "Data 1 (sdc)", "state": "ok", "temp": 36 }
+					]
+				}
+			}
+		}
+	},
+	"wud.updates": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Home Assistant",
+							"source": "2024.1.0 → 2024.2.1",
+							"summary": "home-assistant/home-assistant"
+						},
+						{ "title": "mariadb", "source": "latest", "summary": "library/mariadb" },
+						{ "title": "nginx", "source": "1.24.0 → 1.25.3", "summary": "library/nginx" }
+					]
+				},
+				"stat": { "value": "3" }
 			}
 		}
 	},
