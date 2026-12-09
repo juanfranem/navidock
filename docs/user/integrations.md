@@ -34,7 +34,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Pi-hole](integrations/pihole.md) | `pihole.summary`, `pihole.blocked`, `pihole.activity` | Pi-hole server | see them |
 | [AdGuard Home](integrations/adguard.md) | `adguard.summary`, `adguard.blocked`, `adguard.activity` | AdGuard Home server | see them |
 | [Uptime Kuma](integrations/uptimekuma.md) | `uptimekuma.monitors` | Uptime Kuma status page (address and slug) | see it |
-| [Glances](integrations/glances.md) | `glances.system`, `glances.history`, `glances.disks` | Glances server | see them |
+| [Glances](integrations/glances.md) | `glances.system`, `glances.history`, `glances.disks` | Glances server | see system and history; disks need sign-in |
 
 ## Connections and secrets
 Most integrations talk to a service of yours. You describe that service once as a **connection** (**Edit** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.

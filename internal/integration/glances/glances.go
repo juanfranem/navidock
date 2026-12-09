@@ -74,7 +74,8 @@ func (Glances) Manifest() integration.Manifest {
 			TTL: time.Minute, W: 2, H: 2, Fields: server("historyHelp"),
 		}, {
 			Type: "glances.disks", LabelKey: "disks", View: "status",
-			TTL: 5 * time.Minute, W: 2, H: 2, Fields: server("disksHelp"),
+			// Mount points can reveal share, user or backup names (ADR 0065).
+			TTL: 5 * time.Minute, W: 2, H: 2, Private: true, Fields: server("disksHelp"),
 		}},
 		I18n: map[string]map[string]string{
 			"en": { //nolint:gosec // G101: UI texts, not credentials
@@ -158,6 +159,7 @@ func target(c *integration.Connection) (*url.URL, string, error) {
 	if version != "4" && version != "5" {
 		return nil, "", &integration.Error{Code: integration.CodeInvalidOptions, Err: errors.New("unknown API version")}
 	}
+	u.User = nil
 	u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
 	u.Path = strings.TrimRight(u.Path, "/")
 	u.RawPath = strings.TrimRight(u.RawPath, "/")

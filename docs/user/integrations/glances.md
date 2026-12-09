@@ -64,4 +64,4 @@ None to set: Glances has one password for everything. NaviDock only reads: it se
 
 ## What guests see
 
-Guests see these cards. Guests never see the connection's address, user name or password, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)). The cards hold only percentages, sizes and the mount points of your disks.
+Guests see `glances.system` and `glances.history`, which hold only percentages. Sign in to see this card applies to `glances.disks`: the mount points of your disks can reveal the names of shares, users or backups, so guests get "sign in to see this" and NaviDock does not ask Glances for them. Guests never see the connection's address, user name or password, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)).

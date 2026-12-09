@@ -90,4 +90,5 @@ Both allow `InsecureTLS`. `slug` must match `^[A-Za-z0-9_-]{1,64}$`; anything el
 - The Uptime Kuma page is `uptimekuma.md`, not `uptime-kuma.md`: the docs test names each page after the integration id.
 - A status page without a title shows its slug in the summary row.
 - A Glances card whose requests all failed returns the first error in request order; a missing number leaves its gauge or series out, and with none left the card is `invalid_response`.
+- Review decisions: `glances.disks` is a private card (ADR 0065), because mount points can reveal share, user or backup names; guests get `sign_in_required` and no fs request is sent. Both `target()` functions drop user info typed in the address, so only the host adds credentials.
 - Screenshot fixtures take an optional `connectionOptions` for connections with a required field besides the address (the slug).

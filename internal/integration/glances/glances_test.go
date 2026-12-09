@@ -252,7 +252,7 @@ func TestManifestIsValid(t *testing.T) {
 	}
 	for _, cs := range m.Cards {
 		w := want[cs.Type]
-		if cs.View != w.view || cs.TTL != w.ttl || cs.W != w.w || cs.H != w.h || cs.Stat {
+		if cs.View != w.view || cs.TTL != w.ttl || cs.W != w.w || cs.H != w.h || cs.Stat || cs.Private != (cs.Type == "glances.disks") {
 			t.Errorf("card %s = %+v", cs.Type, cs)
 		}
 		if got := len(integration.ValidateOptions(cs.Fields, json.RawMessage(`{"connection":"c1"}`), "options")); got != 0 {
@@ -796,6 +796,34 @@ func TestNotConfigured(t *testing.T) {
 		t.Fatal("no error")
 	} else if cd, _ := errCode(err); cd != integration.CodeNotConfigured {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// An address with user info sends no Authorization header, with no saved
+// password: only the host adds credentials.
+func TestAddressUserInfoIsDropped(t *testing.T) {
+	f := newFake(t)
+	f.needAuth = false
+	withInfo := strings.Replace(f.srv.URL, "http://", "http://ana:hunter2@", 1)
+	opts, _ := json.Marshal(map[string]string{"url": withInfo, "apiVersion": "5"})
+	c := integration.Connection{Options: opts}
+	env := integration.Env{HTTP: outbound.NewClient(outbound.Options{Timeout: 5 * time.Second, NoLocalAfterPublic: true})}
+	for _, typ := range []string{"glances.system", "glances.disks"} {
+		if _, err := New().Fetch(t.Context(), integration.Card{Type: typ, Options: json.RawMessage(`{}`), Connection: &c}, env); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := New().TestConnection(t.Context(), c, env); err != nil {
+		t.Fatal(err)
+	}
+	reqs := f.requests()
+	if len(reqs) == 0 {
+		t.Fatal("no request")
+	}
+	for _, q := range reqs {
+		if q.auth != "" {
+			t.Errorf("a credential from the address was sent: %+v", q)
+		}
 	}
 }
 

@@ -63,7 +63,7 @@ func (UptimeKuma) Manifest() integration.Manifest {
 				"url":          "Server address",
 				"urlHelp":      "The address you open Uptime Kuma at, e.g. http://192.168.1.10:3001 or https://status.example.com, including the sub-path if it sits behind a reverse proxy.",
 				"slug":         "Status page slug",
-				"slugHelp":     "Create a status page with the monitors you want and type its slug: the part after /status/ in the status page address. The page is public in Uptime Kuma anyway.", //nolint:misspell // Spanish text
+				"slugHelp":     "Create a status page with the monitors you want and type its slug: the part after /status/ in the status page address. The page is public in Uptime Kuma anyway.",
 				"server":       "Uptime Kuma status page",
 				"monitors":     "Uptime Kuma: monitors",
 				"monitorsHelp": "Shows the monitors of the status page as up or down. Only the monitors on that page are shown. Uptime Kuma keeps its answers for a few minutes, so a change can take that long to show.",
@@ -116,6 +116,7 @@ func target(c *integration.Connection) (*url.URL, string, error) {
 	if !slugOK(o.Slug) {
 		return nil, "", &integration.Error{Code: integration.CodeInvalidOptions, Err: errors.New("the status page slug has characters that are not allowed")}
 	}
+	u.User = nil
 	u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
 	u.Path = strings.TrimRight(u.Path, "/")
 	u.RawPath = strings.TrimRight(u.RawPath, "/")

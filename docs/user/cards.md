@@ -838,7 +838,7 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 
 ![The Glances disks card: one row per file system with how full it is](../images/cards/glances.disks.png)
 
-**Glances: disks.** How full each file system of a host is, one row per mount point. Setup: [Glances](integrations/glances.md).
+**Glances: disks.** How full each file system of a host is, one row per mount point. Only signed-in users see this card. Setup: [Glances](integrations/glances.md).
 
 | Option | Meaning | Default |
 |---|---|---|

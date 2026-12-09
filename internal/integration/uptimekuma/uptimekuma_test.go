@@ -410,6 +410,22 @@ func TestTestConnection(t *testing.T) {
 	}
 }
 
+// An address with user info sends no Authorization header (the fake fails the
+// test on any).
+func TestAddressUserInfoIsDropped(t *testing.T) {
+	u := newUpstream(t)
+	withInfo := strings.Replace(u.srv.URL, "http://", "http://ana:hunter2@", 1)
+	if _, err := New().Fetch(context.Background(), card(t, withInfo, "homelab", `{"connection":"c1"}`), env()); err != nil {
+		t.Fatal(err)
+	}
+	if err := New().TestConnection(context.Background(), conn(t, withInfo, "homelab"), env()); err != nil {
+		t.Fatal(err)
+	}
+	if len(u.requests()) != 3 {
+		t.Fatalf("requests = %+v", u.requests())
+	}
+}
+
 // The host adds no credential to an Uptime Kuma connection, and the same
 // fetch works through the host's fetcher.
 func TestThroughHost(t *testing.T) {
