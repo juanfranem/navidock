@@ -22,10 +22,10 @@ func TestSeerrCardsArePrivate(t *testing.T) {
 	var hits atomic.Int32
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
-		switch {
-		case r.URL.Path == "/api/v1/request/count":
+		switch r.URL.Path {
+		case "/api/v1/request/count":
 			_, _ = w.Write([]byte(`{"pending":4}`))
-		case r.URL.Path == "/api/v1/request":
+		case "/api/v1/request":
 			_, _ = w.Write([]byte(`{"results":[]}`))
 		default:
 			http.NotFound(w, r)

@@ -44,8 +44,8 @@ Overseerr and Jellyseerr merged into **Seerr** in 2025; the API paths are the sa
 - [x] AC5: With `showUsers` off the value holds no user name anywhere (asserted on the JSON); with it on `summary` is the display name. Items without `tmdbId` or whose title request answers `404` are left out; the value passes `CheckValueWith`; at most `limit` items.
 - [x] AC6: Errors (Fetch and Test): `401`/`403` → `upstream_unauthorized`; `404`, `5xx` → `upstream_status`; body over 1 MiB, non-JSON, `request/count` without `pending`, or a list without `results` → `invalid_response`; every request is a `GET`.
 - [x] AC7: Guests get `sign_in_required` for both cards and nothing is fetched for them.
-- [ ] AC8: Docs: `docs/user/integrations/seerr.md` (named "Seerr (Jellyseerr, Overseerr)", what to type, the admin key sees everyone's requests, user names are opt-in, signed-in only, refresh rate, no posters and why), overview row, gallery entries with screenshots, nav; docs tests and the strict build pass.
-- [ ] AC9: Playwright against a local fake Seerr: add the connection (Test works, key not in `/api/config`), add both cards, see counts and the list in en and es.
+- [x] AC8: Docs: `docs/user/integrations/seerr.md` (named "Seerr (Jellyseerr, Overseerr)", what to type, the admin key sees everyone's requests, user names are opt-in, signed-in only, refresh rate, no posters and why), overview row, gallery entries with screenshots, nav; docs tests and the strict build pass.
+- [x] AC9: Playwright against a local fake Seerr: add the connection (Test works, key not in `/api/config`), add both cards, see counts and the list in en and es.
 
 ## Design notes
 - Package `internal/integration/seerr`, modelled on `paperless` (URL connection, `get` helper, `ReadBody` cap 1 MiB per answer).
