@@ -48,7 +48,7 @@ func (Transmission) Manifest() integration.Manifest {
 		"username":     "User name",
 		"usernameHelp": "The RPC user. Leave it empty if Transmission lets this address in without a password.",
 		"password":     "Password",
-		"passwordHelp": "The RPC password. NaviDock sends it as HTTP Basic to this address only, and only reads. A refused password is never sent again by itself (fix it and press Test), and at most 4 wrong ones go to this server (cards and Test together) in 2 hours. Leave it empty if Transmission lets this address in without a password.",
+		"passwordHelp": "The RPC password. NaviDock sends it as HTTP Basic to this address only, and only reads. After a refusal nothing more is sent until you fix the password and press Test (a few requests already on their way may still be refused). Leave it empty if Transmission lets this address in without a password.",
 		"torrents":     "Transmission: torrents",
 		"torrentsHelp": "Shows the torrents being downloaded with their progress, state, speed and time left; the stat is the current download speed.",
 	} {
@@ -62,7 +62,7 @@ func (Transmission) Manifest() integration.Manifest {
 		"username":     "Usuario",
 		"usernameHelp": "El usuario del RPC. Déjalo vacío si Transmission deja entrar a esta dirección sin contraseña.",
 		"password":     "Contraseña",
-		"passwordHelp": "La contraseña del RPC. NaviDock la envía como HTTP Basic solo a esta dirección, y solo lee. Una contraseña rechazada no se vuelve a enviar por sí sola (corrígela y pulsa Probar), y como máximo 4 erróneas llegan a este servidor (tarjetas y Probar juntos) en 2 horas. Déjala vacía si Transmission deja entrar a esta dirección sin contraseña.",
+		"passwordHelp": "La contraseña del RPC. NaviDock la envía como HTTP Basic solo a esta dirección, y solo lee. Tras un rechazo no se envía nada más hasta que corrijas la contraseña y pulses Probar (unas pocas peticiones que ya iban de camino aún pueden ser rechazadas). Déjala vacía si Transmission deja entrar a esta dirección sin contraseña.",
 		"torrents":     "Transmission: torrents",
 		"torrentsHelp": "Muestra los torrents que se están descargando con su progreso, estado, velocidad y tiempo restante; la estadística es la velocidad de descarga actual.",
 	} {

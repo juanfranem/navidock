@@ -608,7 +608,7 @@ func TestBasicTestConnection(t *testing.T) {
 			t.Fatalf("saved Test: %+v", info)
 		}
 		_ = b
-		if r.fr.budget.reserve(r.conn.Origin, r.clk.now()) != true {
+		if r.fr.budget.reserve(r.conn.Origin, "k-new", r.clk.now()) != true {
 			t.Fatal("the budget has no slot left for the next probe")
 		}
 	})

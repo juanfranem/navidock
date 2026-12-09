@@ -63,9 +63,9 @@ func TestLoginBudgetForgetsOrigins(t *testing.T) {
 	b := newLoginBudget()
 	now := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
 	for i := range 200 {
-		b.reserve(fmt.Sprintf("http://host%d.example", i), now)
+		b.reserve(fmt.Sprintf("http://host%d.example", i), "k", now)
 	}
-	b.reserve("http://last.example", now.Add(refusalWindow+time.Second))
+	b.reserve("http://last.example", "k", now.Add(refusalWindow+time.Second))
 	if len(b.spent) != 1 {
 		t.Fatalf("%d origins kept", len(b.spent))
 	}

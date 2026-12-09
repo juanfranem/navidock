@@ -97,7 +97,8 @@ type SecretSpec struct {
 const (
 	SecretInHeader = "header"
 	SecretInQuery  = "query"
-	// SecretInBasic is HTTP Basic (ADR 0062, built in M14a2): not accepted yet.
+	// SecretInBasic is HTTP Basic (ADR 0062): the host builds the header from
+	// the user name field and the secret; built-ins only.
 	SecretInBasic = "basic"
 	// SecretInSession is a login that answers a session the host sends back
 	// (ADR 0062): built-ins only.

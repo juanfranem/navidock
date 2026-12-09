@@ -189,22 +189,29 @@ func (s *signInStore) mayKeep(key string, forced bool) bool {
 // origin, shared by the cards' sign-ins and every Test. A slot is taken before
 // a login is sent and given back only when the login worked (or, for a card,
 // ended in something that is not a refusal), so logins in parallel cannot
-// pass it.
+// pass it. Each slot remembers the credential (session key) that took it: a
+// success clears only the refusals of that same credential, never another
+// service's on the same origin, while the limit stays per origin.
 type loginBudget struct {
 	mu    sync.Mutex
-	spent map[string][]time.Time
+	spent map[string][]slot
 }
 
-func newLoginBudget() *loginBudget { return &loginBudget{spent: map[string][]time.Time{}} }
+type slot struct {
+	at  time.Time
+	key string
+}
 
-// reserve takes a slot of origin at now; false when none is left.
-func (b *loginBudget) reserve(origin string, now time.Time) bool {
+func newLoginBudget() *loginBudget { return &loginBudget{spent: map[string][]slot{}} }
+
+// reserve takes a slot of origin for key at now; false when none is left.
+func (b *loginBudget) reserve(origin, key string, now time.Time) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	// Origins with nothing left in the window are forgotten, so Tests naming
 	// many origins cannot grow the map.
 	for o, taken := range b.spent {
-		if kept := slices.DeleteFunc(taken, func(t time.Time) bool { return now.Sub(t) >= refusalWindow }); len(kept) == 0 {
+		if kept := slices.DeleteFunc(taken, func(t slot) bool { return now.Sub(t.at) >= refusalWindow }); len(kept) == 0 {
 			delete(b.spent, o)
 		} else {
 			b.spent[o] = kept
@@ -214,25 +221,29 @@ func (b *loginBudget) reserve(origin string, now time.Time) bool {
 	if len(taken) >= refusalBudget {
 		return false
 	}
-	b.spent[origin] = append(taken, now)
+	b.spent[origin] = append(taken, slot{now, key})
 	return true
 }
 
-// release gives back the slot taken at at.
-func (b *loginBudget) release(origin string, at time.Time) {
+// release gives back the slot key took at at.
+func (b *loginBudget) release(origin, key string, at time.Time) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	taken := b.spent[origin]
-	if i := slices.IndexFunc(taken, at.Equal); i >= 0 {
+	if i := slices.IndexFunc(taken, func(t slot) bool { return t.key == key && t.at.Equal(at) }); i >= 0 {
 		b.spent[origin] = slices.Delete(taken, i, i+1)
 	}
 }
 
-// clear forgets what origin spent: a login worked.
-func (b *loginBudget) clear(origin string) {
+// clear forgets what key spent at origin: its credential worked.
+func (b *loginBudget) clear(origin, key string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	delete(b.spent, origin)
+	if kept := slices.DeleteFunc(b.spent[origin], func(t slot) bool { return t.key == key }); len(kept) == 0 {
+		delete(b.spent, origin)
+	} else {
+		b.spent[origin] = kept
+	}
 }
 
 // signIn is what one fetch (or test) needs to sign in and keep a session for
@@ -476,7 +487,7 @@ func (s *signIn) mayLogin(now time.Time) error {
 		}
 		return errLoginTooSoon
 	}
-	if !s.budget.reserve(s.origin, now) {
+	if !s.budget.reserve(s.origin, s.key, now) {
 		if s.test {
 			return &Error{Code: CodeUpstreamRateLimited, Err: errors.New("too many wrong passwords")}
 		}
@@ -515,7 +526,7 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 			s.signedIn = true
 			s.mu.Unlock()
 		} else {
-			s.budget.clear(s.origin)
+			s.budget.clear(s.origin, s.key)
 		}
 		sess.lastUsed = now
 		if keep {
@@ -547,11 +558,11 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 			g.err = &Error{Code: CodeUpstreamRateLimited, Status: http.StatusTooManyRequests}
 		}
 		if !s.test {
-			s.budget.release(s.origin, call.reserved)
+			s.budget.release(s.origin, s.key, call.reserved)
 		}
 	default:
 		if !s.test {
-			s.budget.release(s.origin, call.reserved)
+			s.budget.release(s.origin, s.key, call.reserved)
 		}
 	}
 	if l, ok := st.lastLogin[s.key]; ok {
@@ -570,7 +581,7 @@ func (s *signIn) testPassed() {
 	ok := s.signedIn
 	s.mu.Unlock()
 	if ok {
-		s.budget.clear(s.origin)
+		s.budget.clear(s.origin, s.key)
 	}
 }
 

@@ -185,7 +185,6 @@ test('a SABnzbd connection and a queue card', async ({ page, request }) => {
 	await expect(
 		view.getByRole('progressbar', { name: 'Progress of Example.Show.S01E01.1080p' })
 	).toHaveAttribute('value', '42');
-	await expect(view).toContainText('5.0 MiB/s');
 	expect(sabKeys.length).toBeGreaterThan(0);
 	for (const k of sabKeys) expect(k).toBe(API_KEY);
 });

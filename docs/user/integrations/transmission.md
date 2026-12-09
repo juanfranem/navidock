@@ -12,11 +12,11 @@ The torrents you are downloading, with progress, speed and when they finish. Add
 
 ## Connect
 
-Add a "Transmission server" in **Connections** with the address of its web interface (NaviDock adds `/transmission/rpc` itself, unless the address already ends in `/rpc`; a sub-path behind a reverse proxy is kept), and the user name and password of the RPC. To type the password, see [Connections and secrets](../integrations.md#connections-and-secrets). If Transmission lets your network in without a password, leave both empty.
+Add a "Transmission server" in **Connections** with the address of its web interface (NaviDock adds `/transmission/rpc` itself, unless the address already ends in `/rpc`; a sub-path behind a reverse proxy is kept), and the user name and password of the RPC. To type the password, see [Connections and secrets](../integrations.md#connections-and-secrets). If Transmission lets your network in without a password, leave both empty; if it requires one and none is saved, the card shows "refused the credentials".
 
 NaviDock sends the user name and password as HTTP Basic, only to the connection's own address and never after a redirect to another one. It is not kept anywhere but the secrets file, like a key.
 
-A refused password is not retried: after Transmission answers 401 the card keeps saying so and NaviDock does not send that password again by itself, however long you wait. To try again, fix the password and press **Test**: with a new password typed in the form, or with the saved one, it asks once and, when it works, the card follows. Saving a new password also starts fresh. NaviDock also sends at most 4 refused passwords to one server, cards and **Test** together, within 2 hours; when they are spent, **Test** says there were too many wrong passwords and waits until the oldest one is 2 hours old.
+A refused password is not retried: after Transmission answers 401 the card keeps saying so and NaviDock does not send that password again by itself, however long you wait. To try again, fix the password and press **Test**: with a new password typed in the form, or with the saved one, it asks once and, when it works, the card follows. Saving a new password also starts fresh. A few requests already on their way when the password is changed on the daemon may still be refused. NaviDock also keeps the refused passwords it sends to one server, cards and **Test** together, to 4 within 2 hours; when they are spent, **Test** says there were too many wrong passwords and waits until the oldest one is 2 hours old.
 
 ## Key permissions
 

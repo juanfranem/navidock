@@ -74,6 +74,10 @@ type basicAuth struct {
 	// signedIn: a request started by this Test, to see if the password is
 	// right, was accepted.
 	signedIn bool
+	// accepted: this fetch or Test already saw the service accept the password
+	// (a 2xx), so its other requests are not probes. It matters for a Test on a
+	// connection no card uses, whose result is not stored.
+	accepted bool
 }
 
 // newBasicAuth builds the Basic sign-in of connection conn with secret sec.
@@ -102,7 +106,7 @@ func (b *basicAuth) testPassed() {
 	ok := b.signedIn
 	b.mu.Unlock()
 	if ok {
-		b.budget.clear(b.origin)
+		b.budget.clear(b.origin, b.key)
 	}
 }
 
@@ -164,13 +168,13 @@ func (b *basicAuth) admit(ctx context.Context) (*loginCall, error) {
 				return nil, &Error{Code: CodeUpstreamUnauthorized}
 			}
 		}
-		if _, ok := st.verified[b.key]; ok {
+		if _, ok := st.verified[b.key]; ok || b.sawAccepted() {
 			st.mu.Unlock()
 			return nil, nil
 		}
 		call := st.flights[b.key]
 		if call == nil {
-			if !b.budget.reserve(b.origin, now) {
+			if !b.budget.reserve(b.origin, b.key, now) {
 				st.mu.Unlock()
 				if b.test {
 					return nil, &Error{Code: CodeUpstreamRateLimited, Err: errors.New("too many wrong passwords")}
@@ -191,17 +195,24 @@ func (b *basicAuth) admit(ctx context.Context) (*loginCall, error) {
 	}
 }
 
+func (b *basicAuth) sawAccepted() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.accepted
+}
+
 // finish records how a request that carried the header ended: a 401 is a
-// refusal and closes the gate; any other answer below 500, except a 429,
-// means the service took the password; a network error, a 5xx and a 429 say
-// nothing about it. probe is what admit returned.
+// refusal and closes the gate; only a 2xx proves the password; any other
+// answer (a 3xx, 403, 404, Transmission's 409, a 429, a 5xx, a network error)
+// says nothing about it, and the probe's own slot is given back. probe is
+// what admit returned.
 func (b *basicAuth) finish(probe *loginCall, status int, err error) {
 	kind := loginOther
 	switch {
 	case err != nil:
 	case status == http.StatusUnauthorized:
 		kind = loginRefused
-	case status < 500 && status != http.StatusTooManyRequests:
+	case status >= 200 && status < 300:
 		kind = loginOK
 	}
 	st := b.store
@@ -211,14 +222,14 @@ func (b *basicAuth) finish(probe *loginCall, status int, err error) {
 	keep := st.mayKeep(b.key, b.forced)
 	switch kind {
 	case loginOK:
-		if probe != nil {
-			if b.test {
-				b.mu.Lock()
-				b.signedIn = true
-				b.mu.Unlock()
-			} else {
-				b.budget.clear(b.origin)
-			}
+		b.mu.Lock()
+		b.accepted = true
+		if probe != nil && b.test {
+			b.signedIn = true
+		}
+		b.mu.Unlock()
+		if probe != nil && !b.test {
+			b.budget.clear(b.origin, b.key)
 		}
 		if keep {
 			st.verified[b.key] = now
@@ -228,7 +239,7 @@ func (b *basicAuth) finish(probe *loginCall, status int, err error) {
 		if probe == nil {
 			// The password worked before and is refused now: it counts like any
 			// other refusal.
-			b.budget.reserve(b.origin, now)
+			b.budget.reserve(b.origin, b.key, now)
 		}
 		if keep {
 			g := st.gates[b.key]
@@ -241,8 +252,11 @@ func (b *basicAuth) finish(probe *loginCall, status int, err error) {
 			delete(st.verified, b.key)
 		}
 	default:
-		if probe != nil && !b.test {
-			b.budget.release(b.origin, probe.reserved)
+		// Not a refusal and not a proof. A Test keeps the slot only after a
+		// failure of its own (a network error, a 5xx, a 429); an answer that is
+		// merely not a 2xx costs nothing.
+		if probe != nil && (!b.test || err == nil && status < 500 && status != http.StatusTooManyRequests) {
+			b.budget.release(b.origin, b.key, probe.reserved)
 		}
 	}
 	if probe != nil {
