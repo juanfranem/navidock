@@ -2414,6 +2414,34 @@
 			}
 		}
 	},
+	"dns.summary": {
+		"h": 3,
+		"connections": ["pihole", "adguard"],
+		"options": {
+			"pihole": "pihole",
+			"adguard": "adguard"
+		},
+		"result": {
+			"value": {
+				"stat": { "value": "21.1", "unit": "%" },
+				"data": {
+					"items": [
+						{ "title": "Total", "titleKey": "total", "source": "30687 · 6490 · 21.1 %" },
+						{
+							"title": "Pi-hole",
+							"source": "18342 · 4021 · 21.9 %",
+							"url": "http://pi.home.lan/admin/"
+						},
+						{
+							"title": "AdGuard Home",
+							"source": "12345 · 2469 · 20.0 %",
+							"url": "http://dns.home.lan:3000/#"
+						}
+					]
+				}
+			}
+		}
+	},
 	"uptimekuma.monitors": {
 		"h": 3,
 		"connectionOptions": { "slug": "homelab" },
