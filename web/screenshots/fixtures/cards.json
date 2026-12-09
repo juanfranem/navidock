@@ -682,6 +682,8 @@
 					"items": [
 						{
 							"title": "Harbor Lights",
+							"image": "card-image:poster-harbor",
+							"shape": "poster",
 							"subtitle": "S01E04 · The Night Ferry",
 							"state": "active",
 							"progress": 64,
@@ -689,6 +691,8 @@
 						},
 						{
 							"title": "Copper & Pine",
+							"image": "card-image:poster-ferry",
+							"shape": "poster",
 							"subtitle": "S03E07 · Sawdust",
 							"state": "paused",
 							"progress": 30
@@ -713,18 +717,24 @@
 					"items": [
 						{
 							"title": "Harbor Lights",
+							"image": "card-image:poster-harbor",
+							"shape": "poster",
 							"source": "S01E04 · The Night Ferry",
 							"time": "@now+5h",
 							"url": "http://shows.home.lan:8989/series/harbor-lights"
 						},
 						{
 							"title": "The Quiet Orbit",
+							"image": "card-image:poster-lantern",
+							"shape": "poster",
 							"source": "S02E01 · Liftoff",
 							"time": "@now+1d",
 							"url": "http://shows.home.lan:8989/series/the-quiet-orbit"
 						},
 						{
 							"title": "Copper & Pine",
+							"image": "card-image:poster-ferry",
+							"shape": "poster",
 							"source": "S03E07 · Sawdust",
 							"time": "@now+2d",
 							"url": "http://shows.home.lan:8989/series/copper-and-pine"
@@ -778,6 +788,61 @@
 							"source": "Sonarr · S03E07 · Sawdust",
 							"time": "@now+4d",
 							"url": "http://sonarr.home.lan:8080/series/copper-and-pine"
+						}
+					]
+				}
+			}
+		}
+	},
+	"sonarr.wanted": {
+		"h": 1,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "1234"
+				},
+				"data": {
+					"items": [
+						{
+							"labelKey": "missing",
+							"value": 1234
+						},
+						{
+							"labelKey": "cutoffUnmet",
+							"value": 56
+						}
+					]
+				}
+			}
+		}
+	},
+	"sonarr.disk": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"name": "/tv",
+							"state": "ok",
+							"usage": {
+								"used": 1556925644800,
+								"total": 2147483648000
+							}
+						},
+						{
+							"name": "/anime",
+							"state": "warning",
+							"usage": {
+								"used": 2018634629120,
+								"total": 2147483648000
+							}
 						}
 					]
 				}
@@ -881,12 +946,21 @@
 					"items": [
 						{
 							"title": "Metropolis",
+							"image": "card-image:poster-lantern",
+							"shape": "poster",
 							"subtitle": "1927",
 							"state": "active",
 							"progress": 64,
 							"eta": "@now+12m"
 						},
-						{ "title": "The General", "subtitle": "1926", "state": "queued", "progress": 0 },
+						{
+							"title": "The General",
+							"image": "card-image:poster-ferry",
+							"shape": "poster",
+							"subtitle": "1926",
+							"state": "queued",
+							"progress": 0
+						},
 						{ "title": "Nosferatu", "subtitle": "1922", "state": "paused", "progress": 18 }
 					]
 				}
@@ -902,21 +976,82 @@
 					"items": [
 						{
 							"title": "The Last Lighthouse",
+							"image": "card-image:poster-lantern",
+							"shape": "poster",
 							"source": "Digital release",
 							"time": "@day+1",
 							"url": "http://movies.home.lan:7878/movie/the-last-lighthouse"
 						},
 						{
 							"title": "Paper Moon Rising",
+							"image": "card-image:poster-harbor",
+							"shape": "poster",
 							"source": "In cinemas",
 							"time": "@day+3",
 							"url": "http://movies.home.lan:7878/movie/paper-moon-rising"
 						},
 						{
 							"title": "Salt Road",
+							"image": "card-image:poster-ferry",
+							"shape": "poster",
 							"source": "Physical release",
 							"time": "@day+6",
 							"url": "http://movies.home.lan:7878/movie/salt-road"
+						}
+					]
+				}
+			}
+		}
+	},
+	"radarr.wanted": {
+		"h": 1,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "87"
+				},
+				"data": {
+					"items": [
+						{
+							"labelKey": "missing",
+							"value": 87
+						},
+						{
+							"labelKey": "cutoffUnmet",
+							"value": 12
+						}
+					]
+				}
+			}
+		}
+	},
+	"radarr.disk": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"name": "/movies",
+							"state": "ok",
+							"usage": {
+								"used": 3328599654400,
+								"total": 4294967296000
+							}
+						},
+						{
+							"name": "/4k",
+							"state": "warning",
+							"usage": {
+								"used": 3972844748800,
+								"total": 4294967296000
+							}
 						}
 					]
 				}
@@ -954,12 +1089,21 @@
 					"items": [
 						{
 							"title": "Tide Tables",
+							"image": "card-image:album-tides",
+							"shape": "square",
 							"subtitle": "Harbor Choir",
 							"state": "active",
 							"progress": 55,
 							"eta": "@now+8m"
 						},
-						{ "title": "Copper Hours", "subtitle": "Pine & Co", "state": "queued", "progress": 0 }
+						{
+							"title": "Copper Hours",
+							"image": "card-image:album-tides",
+							"shape": "square",
+							"subtitle": "Pine & Co",
+							"state": "queued",
+							"progress": 0
+						}
 					]
 				}
 			}
@@ -974,15 +1118,74 @@
 					"items": [
 						{
 							"title": "Night Ferry",
+							"image": "card-image:album-tides",
+							"shape": "square",
 							"source": "Harbor Choir",
 							"time": "@day+2",
 							"url": "http://music.home.lan:8686/artist/harbor-choir"
 						},
 						{
 							"title": "Sawdust",
+							"image": "card-image:album-tides",
+							"shape": "square",
 							"source": "Pine & Co",
 							"time": "@day+5",
 							"url": "http://music.home.lan:8686/artist/pine-and-co"
+						}
+					]
+				}
+			}
+		}
+	},
+	"lidarr.wanted": {
+		"h": 1,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "342"
+				},
+				"data": {
+					"items": [
+						{
+							"labelKey": "missing",
+							"value": 342
+						},
+						{
+							"labelKey": "cutoffUnmet",
+							"value": 41
+						}
+					]
+				}
+			}
+		}
+	},
+	"lidarr.disk": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"name": "Music",
+							"state": "ok",
+							"usage": {
+								"used": 665719930880,
+								"total": 1073741824000
+							}
+						},
+						{
+							"name": "Audiobooks",
+							"state": "ok",
+							"usage": {
+								"used": 150323855360,
+								"total": 536870912000
+							}
 						}
 					]
 				}

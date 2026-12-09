@@ -212,6 +212,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `connection` | The Sonarr server | required |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the poster beside each item | on |
 
 ## `sonarr.calendar`
 
@@ -224,6 +225,27 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `connection` | The Sonarr server | required |
 | `days` | How many days ahead to look | 7 |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the poster beside each item | on |
+
+## `sonarr.wanted`
+
+![The Sonarr wanted card: two numbers, how many items are missing and how many are below the quality cutoff](../images/cards/sonarr.wanted.png)
+
+**Sonarr: wanted.** How many monitored episodes are missing and how many are below the quality cutoff. Setup: [Sonarr](integrations/sonarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Sonarr server | required |
+
+## `sonarr.disk`
+
+![The Sonarr disk space card: one row per root folder with a bar showing how full it is, one of them nearly full](../images/cards/sonarr.disk.png)
+
+**Sonarr: disk space.** How full each root folder is. Setup: [Sonarr](integrations/sonarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Sonarr server | required |
 
 ## `sonarr.health`
 
@@ -245,6 +267,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `connection` | The Radarr server | required |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the poster beside each item | on |
 
 ## `radarr.calendar`
 
@@ -258,6 +281,27 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `days` | How many days ahead to look | 7 |
 | `limit` | How many items to show | 10 |
 | `release` | Which release dates count: any, in cinemas, digital or physical | any |
+| `covers` | Show the poster beside each item | on |
+
+## `radarr.wanted`
+
+![The Radarr wanted card: two numbers, how many items are missing and how many are below the quality cutoff](../images/cards/radarr.wanted.png)
+
+**Radarr: wanted.** How many monitored movies are missing and how many are below the quality cutoff. Setup: [Radarr](integrations/radarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Radarr server | required |
+
+## `radarr.disk`
+
+![The Radarr disk space card: one row per root folder with a bar showing how full it is, one of them nearly full](../images/cards/radarr.disk.png)
+
+**Radarr: disk space.** How full each root folder is. Setup: [Radarr](integrations/radarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Radarr server | required |
 
 ## `radarr.health`
 
@@ -279,6 +323,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `connection` | The Lidarr server | required |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the album cover beside each item | on |
 
 ## `lidarr.calendar`
 
@@ -291,6 +336,27 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `connection` | The Lidarr server | required |
 | `days` | How many days ahead to look | 7 |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the album cover beside each item | on |
+
+## `lidarr.wanted`
+
+![The Lidarr wanted card: two numbers, how many items are missing and how many are below the quality cutoff](../images/cards/lidarr.wanted.png)
+
+**Lidarr: wanted.** How many monitored albums are missing and how many are below the quality cutoff. Setup: [Lidarr](integrations/lidarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Lidarr server | required |
+
+## `lidarr.disk`
+
+![The Lidarr disk space card: one row per root folder with a bar showing how full it is, one of them nearly full](../images/cards/lidarr.disk.png)
+
+**Lidarr: disk space.** How full each root folder is. Setup: [Lidarr](integrations/lidarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Lidarr server | required |
 
 ## `lidarr.health`
 
