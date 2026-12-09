@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -8,7 +9,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"context"
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/integrationtest"
