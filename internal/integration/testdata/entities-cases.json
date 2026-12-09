@@ -205,6 +205,13 @@
           "status": "ok",
           "kind": "sensor",
           "icon": "cover"
+        },
+        {
+          "id": "a.o",
+          "name": "o",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "camera"
         }
       ]
     },
@@ -307,6 +314,13 @@
           "status": "ok",
           "kind": "sensor",
           "icon": "cover"
+        },
+        {
+          "id": "a.o",
+          "name": "o",
+          "status": "ok",
+          "kind": "sensor",
+          "icon": "camera"
         }
       ]
     }
