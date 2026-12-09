@@ -7,6 +7,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/agenda"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
+	"github.com/juanfranem/navidock/internal/integration/audiobookshelf"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
 	"github.com/juanfranem/navidock/internal/integration/calendar"
 	"github.com/juanfranem/navidock/internal/integration/dnssummary"
@@ -53,6 +54,7 @@ func All() []integration.Integration {
 		tautulli.New(),
 		proxmox.New(), portainer.New(),
 		plex.New(), emby.New(),
+		audiobookshelf.New(),
 		transmission.New(), sabnzbd.New(), downloadqueue.New(),
 		pihole.New(),
 		docker.New(),

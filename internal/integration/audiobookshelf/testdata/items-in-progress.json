@@ -1,0 +1,9 @@
+{
+  "libraryItems": [
+    {"id": "li_book_a", "media": {"metadata": {"title": "The Lantern Road", "authorName": "Ada Example"}, "duration": 36000}},
+    {"id": "li_pod_a", "media": {"metadata": {"title": "Tiny Radio", "author": "Radio Example"}},
+     "recentEpisode": {"id": "ep_one", "title": "Episode 12: Static"}},
+    {"id": "li_book_done", "media": {"metadata": {"title": "Already Finished"}}},
+    {"id": "li_book_new", "media": {"metadata": {"title": "No Progress Row"}}}
+  ]
+}

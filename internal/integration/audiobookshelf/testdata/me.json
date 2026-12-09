@@ -1,0 +1,8 @@
+{
+  "id": "root", "username": "listener", "type": "user",
+  "mediaProgress": [
+    {"id": "li_book_a", "libraryItemId": "li_book_a", "progress": 0.425, "isFinished": false, "currentTime": 15300},
+    {"id": "li_pod_a-ep_one", "libraryItemId": "li_pod_a", "episodeId": "ep_one", "progress": 0.9, "isFinished": false},
+    {"id": "li_book_done", "libraryItemId": "li_book_done", "progress": 1, "isFinished": true}
+  ]
+}
