@@ -15,3 +15,17 @@ func TestArrUpcomingIsBuiltIn(t *testing.T) {
 		}
 	}
 }
+
+// M18a: the Downloads card's integration is compiled in, next to the clients
+// whose connections it reads (ADR 0071).
+func TestDownloadsIsBuiltIn(t *testing.T) {
+	ids := map[string]bool{}
+	for _, in := range All() {
+		ids[in.Manifest().ID] = true
+	}
+	for _, id := range []string{"downloads", "qbittorrent", "transmission", "sabnzbd"} {
+		if !ids[id] {
+			t.Errorf("%s is not in All()", id)
+		}
+	}
+}
