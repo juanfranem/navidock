@@ -23,7 +23,8 @@ const gotifyApps = read('gotify', 'applications.json');
 
 let server: http.Server;
 let base: string;
-let seen: { path: string; search: string; auth?: string; key?: string }[] = [];
+let seen: { path: string; search: string; auth?: string | string[]; key?: string | string[] }[] =
+	[];
 
 test.beforeAll(async () => {
 	server = http.createServer((req, res) => {
