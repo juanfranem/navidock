@@ -167,14 +167,14 @@ test('a Downloads card added through the form shows the three clients together',
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	await page
 		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Downloads (qBittorrent, Transmission, SABnzbd)' })
+		.getByRole('button', { name: 'Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)' })
 		.click();
 	const form = page.getByRole('dialog', {
-		name: 'New card: Downloads (qBittorrent, Transmission, SABnzbd)'
+		name: 'New card: Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)'
 	});
 	// At least one client is needed.
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(form.locator('.error')).toHaveText(['required', 'required', 'required']);
+	await expect(form.locator('.error')).toHaveText(['required', 'required', 'required', 'required']);
 	const server = (name: RegExp) => form.getByRole('combobox', { name });
 	await server(/^qbittorrent/i).selectOption({ label: 'Torrents' });
 	await server(/^transmission/i).selectOption({ label: 'Seedbox' });
@@ -274,7 +274,7 @@ test.describe('in Spanish', () => {
 		await page.goto('/');
 		const view = page.locator('[data-view="progress"]');
 		await expect(view.getByRole('heading')).toHaveText(
-			'Descargas (qBittorrent, Transmission, SABnzbd)'
+			'Descargas (qBittorrent, Transmission, SABnzbd, NZBGet)'
 		);
 		await expect(view.getByRole('listitem').nth(0)).toContainText('SABnzbd no responde');
 	});

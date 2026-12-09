@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast) · [`openmeteo.air-quality`](#openmeteoair-quality) · [`github.releases`](#githubreleases)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`emby.latest`](#embylatest) · [`emby.now-playing`](#embynow-playing) · [`emby.libraries`](#embylibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`audiobookshelf.latest`](#audiobookshelflatest) · [`audiobookshelf.libraries`](#audiobookshelflibraries) · [`audiobookshelf.in-progress`](#audiobookshelfin-progress) · [`navidrome.now-playing`](#navidromenow-playing) · [`navidrome.library`](#navidromelibrary) · [`navidrome.recent`](#navidromerecent) · [`nowplaying.sessions`](#nowplayingsessions) · [`tdarr.queue`](#tdarrqueue) · [`tdarr.savings`](#tdarrsavings) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`jackett.summary`](#jackettsummary) · [`jackett.indexers`](#jackettindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`ntfy.messages`](#ntfymessages) · [`gotify.messages`](#gotifymessages) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
+- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`wud.updates`](#wudupdates) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`ntfy.messages`](#ntfymessages) · [`gotify.messages`](#gotifymessages) · [`scrutiny.disks`](#scrutinydisks) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
 
 ## Card styles
 
@@ -437,17 +437,29 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `connection` | The SABnzbd server | required |
 | `limit` | How many items to show | 10 |
 
+## `nzbget.queue`
+
+![The NZBGet queue card: three downloads with a progress bar and when they finish](../images/cards/nzbget.queue.png)
+
+**NZBGet: queue.** The downloads in NZBGet's queue (downloading and processing first, then queued, paused; the most complete first within each), with progress, state, when each ends and the current download speed. Setup: [NZBGet](integrations/nzbget.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The NZBGet server | required |
+| `limit` | How many items to show | 10 |
+
 ## `downloads.queue`
 
 ![The Downloads card: torrents and Usenet downloads from three clients in one list, each row naming its client](../images/cards/downloads.queue.png)
 
-**Downloads (qBittorrent, Transmission, SABnzbd).** What the clients you choose are downloading, in one list, most relevant first; each row starts its second line with the client's name. The number is the total download speed, with the total upload speed beside it. If one client does not answer, its row at the top says so and the others are still shown. Setup: [Downloads (qBittorrent, Transmission, SABnzbd)](integrations/downloads.md).
+**Downloads (qBittorrent, Transmission, SABnzbd, NZBGet).** What the clients you choose are downloading, in one list, most relevant first; each row starts its second line with the client's name. The number is the total download speed, with the total upload speed beside it. If one client does not answer, its row at the top says so and the others are still shown. Setup: [Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)](integrations/downloads.md).
 
 | Option | Meaning | Default |
 |---|---|---|
 | `qbittorrent` | The qBittorrent server, or "Not used" | not used |
 | `transmission` | The Transmission server, or "Not used" | not used |
 | `sabnzbd` | The SABnzbd server, or "Not used" | not used |
+| `nzbget` | The NZBGet server, or "Not used" | not used |
 | `show` | Downloads in progress, or all torrents | downloading |
 | `limit` | How many items to show | 10 |
 
@@ -999,6 +1011,16 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `connection` | The Docker socket proxy | required |
 | `show` | `all` containers or only the `running` ones | all |
 
+## `wud.updates`
+
+![The What's Up Docker card: containers with a newer image, each with its image and the current and new version](../images/cards/wud.updates.png)
+
+**What's Up Docker: updates.** The containers that have a newer image, with the version they run and the one available, and how many there are. Only signed-in users see this card. Setup: [What's Up Docker](integrations/wud.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The What's Up Docker server | required |
+
 ## `nextcloud.stats`
 
 ![The Nextcloud usage card: four big numbers, active users, files, shares and apps with updates](../images/cards/nextcloud.stats.png)
@@ -1104,6 +1126,16 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `connection` | The Gotify server | required |
 | `appId` | The number of one app, to show only its messages | all apps |
 | `limit` | How many messages to show, 1 to 20 | 10 |
+
+## `scrutiny.disks`
+
+![The Scrutiny disks card: one row per disk with its health and temperature](../images/cards/scrutiny.disks.png)
+
+**Scrutiny: disks.** Every disk Scrutiny watches with its SMART health (OK, warning or error) and its temperature, failing disks first. Only signed-in users see this card. Setup: [Scrutiny](integrations/scrutiny.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Scrutiny server | required |
 
 ## `tautulli.activity`
 
