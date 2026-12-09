@@ -138,3 +138,13 @@ All tests use `httptest` servers; none touches the network.
 - **C.** API key only. No session sign-in for qBittorrent at all, but 5.1 and older (still shipped by stable distributions) are not supported.
 
 M14a1 can ship as B and gain A later without a format change.
+
+## Addendum (M19a2) — `in: "subsonic"`, decided by the maintainer in #167: A
+
+Navidrome speaks the Subsonic API, where every request carries `u` (user name), `s` (a salt) and `t` = md5(password + salt) with a new salt each time. No existing mode can build that, so `in` gains a fourth host-side value:
+
+- **What the host does.** For a request to the connection's own origin, `subsonicTransport` (`internal/integration/signin_subsonic.go`) adds `u` from the `userField` connection field, `s` = 8 bytes from `crypto/rand` as 16 hex characters, new for every request, and `t` = hex md5(password + `s`). md5 is used only because the protocol demands it. Any `u`, `s` or `t` the integration wrote is replaced.
+- **What stays true.** The integration never sees the password, and the password never goes on the wire (only the token and the salt do). Requests to another origin, redirect hops included, carry none of the three; the response's `Request` points at the integration's own request. The binding rules are those of `basic` (origin, integration, source, `insecureTls`): a secret saved elsewhere gives `missing_secret` and no request.
+- **Rules.** Built-ins only (the loader refuses `in: "subsonic"` like `basic`/`session`, and a sourced integration gets `missing_secret`). `userField` is required; `name`, `prefix`, `suffix`, `optional` and `session` are refused. No gate or budget: Subsonic answers a wrong password with HTTP 200 and an error code in the body, so the integration maps codes 40/41 itself.
+- **Known gap.** Over plain http the token and salt can be read and replayed for that one salt-token pair by anyone on the path; the password cannot be recovered from them except by guessing.
+- Tests: `internal/integration/signin_subsonic_test.go`, `signin_subsonic_plugin_test.go`.

@@ -8,7 +8,7 @@ The user connects a Navidrome server (Subsonic API) and adds cards for what is p
 - Out: cover art, playback control, other Subsonic servers as a tested target.
 
 ## Acceptance criteria
-Blocked: not started until the open security question below is answered.
+Decided by the maintainer in #167: A (host-side secret mode `subsonic`, ADR 0062 addendum).
 - [ ] AC1: Connection test (`ping`) works and maps Subsonic errors (code 40/41 wrong credentials, 70 not found) onto integration errors.
 - [ ] AC2: `navidrome.now-playing` shows entries, user names left out unless `showUsers`.
 - [ ] AC3: `navidrome.library` shows artist, album and song counts.
@@ -20,7 +20,7 @@ Blocked: not started until the open security question below is answered.
 Subsonic auth is `u=<user>&t=md5(password+salt)&s=<salt>&v=1.16.1&c=navidock&f=json`, with a fresh salt per request. The salt and token depend on the password, and the host injects a secret as-is (header, query, session sign-in via POST, `address`). None of the existing modes can build `t` and `s`. `Fetch` must never see the secret (new-integration skill, section 4).
 
 ## Security considerations
-Open question (needs the maintainer): how does the password become a Subsonic token?
+Decided by the maintainer in #167: A. The options were:
 
 - **A. New host-side secret mode `In: "subsonic"` (built-ins only, like `session`/`address`).** The secret is the password, `UserField` names the user field; the host adds `u`, `t`, `s` (crypto/rand salt, 16 bytes hex, md5 only because the protocol demands it) to every request to the connection's origin. The integration never sees the password and the password never goes on the wire. Cost: a small change in the host (`SecretSpec`, fetcher, validation, ADR 0062 addendum).
 - **B. Legacy `p=enc:<hex>` or `p=<password>` via the existing `In: "query"` mode.** No host change, user in options. The password (reversible) travels in every URL, so it lands in proxy and server logs. Navidrome accepts it but it is the weaker option.
