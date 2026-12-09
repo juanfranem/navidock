@@ -5,6 +5,7 @@
 	import type { Connection } from '#lib/config/types.js';
 	import FormDialog from '#lib/edit/FormDialog.svelte';
 	import type { Editor, SecretChange } from '#lib/edit/editor.svelte.js';
+	import { sessionState } from '#lib/auth/session.svelte.js';
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
 	import { canonicalOptions, defaultOptions } from './fields.js';
 	import SchemaForm from './SchemaForm.svelte';
@@ -77,6 +78,8 @@
 	let values = $state(initialValues(manifest, value?.options));
 	// svelte-ignore state_referenced_locally
 	let insecureTls = $state(value?.insecureTls === true);
+	// svelte-ignore state_referenced_locally
+	let allowActions = $state(value?.allowActions === true);
 	let touched = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -89,6 +92,7 @@
 		const m = manifests.find((x) => x.id === next);
 		if (m) values = initialValues(m);
 		insecureTls = false;
+		allowActions = false;
 		result = null;
 	}
 
@@ -133,6 +137,7 @@
 			integration,
 			name: name.trim(),
 			...(insecure ? { insecureTls: true } : {}),
+			...(spec.actionSwitch && allowActions ? { allowActions: true } : {}),
 			options: canonicalOptions(spec.fields, options)
 		};
 	}
@@ -293,6 +298,17 @@
 		</label>
 		{#if insecureTls}
 			<p class="hint warning" id="conn-tls-warning">{$t('form.insecureTlsWarning')}</p>
+		{/if}
+	{/if}
+
+	{#if spec.actionSwitch}
+		<label class="check">
+			<input type="checkbox" bind:checked={allowActions} aria-describedby="conn-actions-help" />
+			{$t('form.allowActions')}
+		</label>
+		<p class="hint" id="conn-actions-help">{$t('form.allowActionsHelp')}</p>
+		{#if allowActions && !sessionState.current.enabled}
+			<p class="hint warning" role="note">{$t('form.allowActionsNeedsLogin')}</p>
 		{/if}
 	{/if}
 

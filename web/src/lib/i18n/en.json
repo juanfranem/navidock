@@ -459,5 +459,9 @@
 	"actions.error.rate_limited": "Too fast, try again in a second",
 	"actions.error.action_not_allowed": "This action is not allowed",
 	"actions.error.login_required": "Turn on login to use this action",
-	"actions.error.unauthenticated": "Sign in to use this action"
+	"actions.error.unauthenticated": "Sign in to use this action",
+	"actions.error.actions_disabled": "Actions are turned off for this connection",
+	"form.allowActions": "Allow actions",
+	"form.allowActionsHelp": "Lets signed-in users run actions on this service from its cards (start, stop and similar). Off by default.",
+	"form.allowActionsNeedsLogin": "Actions also need login turned on. Until then, no one can use them."
 }
