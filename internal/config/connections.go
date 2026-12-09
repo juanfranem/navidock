@@ -60,6 +60,10 @@ func (v *validator) connections(conns []Connection, types integrationTypes) {
 			case len(opts) > MaxExternalOptions:
 				v.add(p+".options", CodeTooLong)
 			}
+			// Only built-ins can offer the switch (ADR 0073 Decision 1).
+			if c.AllowActions {
+				v.add(p+".allowActions", CodeInvalidFormat)
+			}
 		case spec == nil:
 			v.add(p+".integration", CodeUnknownType)
 		default:
@@ -72,6 +76,9 @@ func (v *validator) connections(conns []Connection, types integrationTypes) {
 			}
 			if c.InsecureTLS && !spec.InsecureTLS {
 				v.add(p+".insecureTls", CodeInvalidFormat)
+			}
+			if c.AllowActions && !spec.ActionSwitch {
+				v.add(p+".allowActions", CodeInvalidFormat)
 			}
 		}
 	}

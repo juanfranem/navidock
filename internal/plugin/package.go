@@ -270,6 +270,9 @@ func builtinsOnly(m integration.Manifest) []Problem {
 		if c.Testable {
 			add("manifest.connection.testable")
 		}
+		if c.ActionSwitch {
+			add("manifest.connection.actionSwitch")
+		}
 		if sec := c.Secret; sec != nil {
 			if sec.In == integration.SecretInBasic || sec.In == integration.SecretInSession || sec.In == integration.SecretInAddress {
 				add("manifest.connection.secret.in")

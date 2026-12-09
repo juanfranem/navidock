@@ -510,6 +510,19 @@ A card's form then asks which connection to use, plus the card's own options:
 - **Network:** NaviDock's server makes these requests, not your browser. Addresses in your own network (private LAN IPs, `.local`/`.lan` names) work; link-local and cloud-metadata addresses such as `169.254.169.254` are refused.
 - **Guests** never see the address or options of a connection, nor the "Connections" button. In the cards they see, links to the connection's server and to addresses in your network are removed, and the server's address in a text shows as the connection's name (network IPs as "…"); titles, counts and states stay. A card whose connection was deleted or whose key is missing says so instead of showing data.
 
+## Actions
+
+A few cards can do something to the service, not only show it: start or stop a container, for example. Who may do it depends on the integration:
+
+- **Home Assistant:** anyone who may change the dashboard (everyone while login is off).
+- **Unraid:** signed-in users only, so login has to be on.
+- **Integrations with an "Allow actions" switch:** the connection has an **Allow actions** checkbox (off by default) in **Edit** → **Connections**. Actions then need login turned on, a signed-in user *and* the checkbox. Guests never see the controls, and with the checkbox off nobody gets them: NaviDock's server refuses the request (`actions_disabled`) and sends nothing to the service.
+- **Plugins** never run actions and have no switch.
+
+Stopping or restarting asks for confirmation first.
+
+The log keeps two kinds of line, never with a key or an address: `card action` for each action (card, connection, target, action, user, how they signed in, result), and `connection actions` when a saved dashboard turns a connection's switch on or off (connection, integration, `allowed`, user). So the log says who opened the switch.
+
 ## News
 
 The `news.feed` card, no connection: see [News](integrations/news.md).

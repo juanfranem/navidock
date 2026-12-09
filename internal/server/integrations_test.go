@@ -116,7 +116,7 @@ func TestIntegrationsCatalogServesConnections(t *testing.T) {
 		got[id] = string(m["connection"])
 	}
 	want := `{"labelKey":"conn","fields":[{"key":"url","type":"url","labelKey":"url","required":true}],"urlField":"url",` +
-		`"insecureTls":true,"secret":{"labelKey":"apiKey","in":"header","name":"X-Api-Key"},"testable":true}`
+		`"insecureTls":true,"secret":{"labelKey":"apiKey","in":"header","name":"X-Api-Key"},"testable":true,"actionSwitch":false}`
 	if got["fake"] != want {
 		t.Errorf("fake connection\n got %s\nwant %s", got["fake"], want)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -349,5 +350,50 @@ func TestActDeadlineCoversTheSlotWait(t *testing.T) {
 	}
 	if acted.Load() {
 		t.Error("the action ran without a slot")
+	}
+}
+
+// optInActor is connActor with the ActOptIn policy.
+type optInActor struct{ connActor }
+
+func (optInActor) ActionPolicy() ActionPolicy { return ActOptIn }
+
+func TestRegistryMarksActionSwitch(t *testing.T) {
+	m := connManifest()
+	m.Connection.ActionSwitch = true // declared: ignored
+	read := connManifest()
+	read.ID, read.Cards[0].Type = "read", "read.card"
+	write := connManifest()
+	write.ID, write.Cards[0].Type = "write", "write.card"
+	opt := connManifest()
+	opt.ID, opt.Cards[0].Type = "opt", "opt.card"
+	plug := connManifest()
+	plug.ID, plug.Cards[0].Type = "plug", "plug.card"
+	plug.Connection.ActionSwitch = true
+	reg, err := NewRegistryWithPlugins(
+		[]Integration{connFake{m: m}, connFake{m: read}, connActor{connFake: connFake{m: write}}, optInActor{connActor{connFake: connFake{m: opt}}}},
+		[]Integration{optInActor{connActor{connFake: connFake{m: plug}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, m := range reg.Manifests() {
+		got[m.ID] = m.Connection.ActionSwitch
+	}
+	want := map[string]bool{"demo": false, "read": false, "write": false, "opt": true, "plug": false}
+	if !maps.Equal(got, want) {
+		t.Fatalf("actionSwitch = %v, want %v", got, want)
+	}
+}
+
+func TestRegistryRefusesOptInWithoutConnection(t *testing.T) {
+	m := goodManifest()
+	m.ID, m.Cards[0].Type = "opt", "opt.card"
+	if _, err := NewRegistry(optInActor{connActor{connFake: connFake{m: m}}}); err == nil {
+		t.Fatal("built-in ActOptIn actor without a connection registered")
+	}
+	// A plugin cannot act, so it is not refused (it just gets no switch).
+	if _, err := NewRegistryWithPlugins(nil, []Integration{optInActor{connActor{connFake: connFake{m: m}}}}); err != nil {
+		t.Fatalf("plugin refused: %v", err)
 	}
 }

@@ -105,6 +105,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 | `insecureTls` | boolean | yes | no | `true` offers the user a switch to skip certificate checks for this connection (self-signed certificates). Only requests to the connection's own address skip them. |
 | `secret` | object | yes | no | A secret the user types (API key, token), see [Secret](#secret). |
 | `testable` | boolean | built-ins only | — | Set by NaviDock for integrations with a **Test** button. Plugin connections have none. |
+| `actionSwitch` | boolean | built-ins only | — | Set by NaviDock for built-in integrations whose connection has the **Allow actions** switch (ADR 0073). Not available to plugins: a manifest that declares it is refused, and plugins never act. |
 
 ## Secret
 

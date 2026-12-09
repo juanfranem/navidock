@@ -101,11 +101,11 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M16a | Docs: integration catalog page (categories, card pictures, filter) | M10c | done |
 | M16b | Docs: one header template for every integration page | M16a | done |
 | M16c | Add-card picker grouped by category, with search (UI) | M16a | done |
-| M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | blocked (needs maintainer) #157 |
-| M17b | Actions: pause/resume downloads 🔒 | M17a | blocked (needs maintainer) #157 |
-| M17c | Actions: pause DNS blocking for a while 🔒 | M17a | blocked (needs maintainer) #157 |
-| M17d | Actions: approve/decline Seerr requests 🔒 | M17a | blocked (needs maintainer) #157 |
-| M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | blocked (needs maintainer) #157 |
+| M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | done |
+| M17b | Actions: pause/resume downloads 🔒 | M17a | todo |
+| M17c | Actions: pause DNS blocking for a while 🔒 | M17a | todo |
+| M17d | Actions: approve/decline Seerr requests 🔒 | M17a | todo |
+| M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | todo |
 | M18a | Cards across services: one downloads card 🏛 | M12c | done |
 | M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | done |
 | M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | done ([spec](specs/m18c-merged-calendar.md)) |
@@ -281,8 +281,12 @@ Compared on 2026-12-09 with [Homarr](https://github.com/homarr-labs/homarr) (~95
 - **M16c — Add-card picker by category** ([spec](specs/m16c-add-card-picker.md)): **+ Add card** groups card types by the same categories, with a search box and the integration logo; i18n `en`/`es`.
 
 ### M17 — Actions 🔒🏛
-Today only Home Assistant and Unraid have buttons. Write actions open a new reach on the user's services, so **M17a** is designed first (architect + `needs-maintainer` issue): a per-connection "Allow actions" switch, off by default, which users may press (admin only? any signed-in user?), guests never, confirmation for destructive ones, and an audit line in the log. Then one milestone per family, reusing the action contract of M6b/M7d:
-- **M17b** pause/resume a torrent or the whole queue (qBittorrent, Transmission, SABnzbd); **M17c** pause DNS blocking for 5 min/30 min/until resumed and resume (Pi-hole, AdGuard Home); **M17d** approve/decline pending Seerr requests; **M17e** start/stop/restart containers (Docker socket proxy with `POST` allowed only if the user enables it, Portainer).
+Today only Home Assistant and Unraid have buttons. Write actions open a new reach on the user's services, so the rules were asked first and answered by the maintainer in [#157](https://github.com/juanfranem/navidock/issues/157) (A A A B A, [ADR 0073](adr/0073-action-permissions.md)):
+- **Q1 = A**: a new "Allow actions" switch on each connection, off by default, only for the new families; Home Assistant and Unraid keep working as today. **Q2 = A**: the new actions are for signed-in users only, and only while login is on (login off: no buttons), like Unraid; guests never. **Q3 = A**: no action that loses data (pause/resume, pause/resume DNS blocking, approve/decline, start/stop/restart; no delete).
+- **M17a — the shared mechanism** ([spec](specs/m17a-action-permissions.md)): `connections[].allowActions` (schema v14), the `ActOptIn` action policy, refusal in the action route (`login_required`, `401`, `actions_disabled`) with nothing sent upstream, no `actions` in the values of callers who may not act, audit lines for each action and for each change of the switch, the switch in the connection dialog, one list of actions that ask for confirmation.
+
+Then one milestone per family, reusing the action contract of M6b/M7d, all with the `ActOptIn` policy:
+- **M17b** pause/resume a torrent or the whole queue (qBittorrent, Transmission, SABnzbd; on the single-client cards, not on the merged `downloads.queue`); **M17c** pause DNS blocking for 5 min/30 min/until resumed and resume (Pi-hole, AdGuard Home; one action name per duration); **M17d** approve/decline pending Seerr requests (**Q5 = A**: allowed under Q1/Q2, **decline asks for confirmation**); **M17e** start/stop/restart containers through Portainer and through Docker (**Q4 = B**: Docker only works when the user has enabled `POST` on a socket proxy used by NaviDock alone; the Docker docs page warns that `POST` lets anything that reaches the proxy create and change containers).
 
 ### M18 — Cards across services
 Homarr's widgets read any service of a kind. We already merge several connections in `arr.upcoming` (ADR 0060); extend that.

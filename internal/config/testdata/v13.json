@@ -1,0 +1,24 @@
+{
+  "version": 13,
+  "connections": [
+    {"id": "nas", "integration": "fake", "name": "NAS", "insecureTls": true, "options": {"url": "https://nas.lan"}}
+  ],
+  "boards": [
+    {
+      "id": "home",
+      "slug": "home",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "main",
+          "title": "Main",
+          "span": 1,
+          "cards": [
+            {"id": "s", "type": "search", "w": 1, "h": 1, "options": {}},
+            {"id": "cnt", "type": "fake.counter", "w": 2, "h": 1, "variant": "stat", "options": {"label": "Count", "count": 4}}
+          ]
+        }
+      ]
+    }
+  ]
+}

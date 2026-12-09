@@ -17,6 +17,8 @@ export interface Connection {
 	integration: string;
 	name: string;
 	insecureTls?: boolean;
+	/** The "Allow actions" switch (ADR 0073); only where the integration offers it. */
+	allowActions?: boolean;
 	options: Record<string, unknown>;
 }
 
