@@ -713,10 +713,12 @@ func (b *boundSecret) carriedBy(value []byte) bool {
 		return true
 	}
 	if b.spec.In == SecretInAddress {
-		// A calendar file may name its own address: its path and query alone
-		// are as good as the whole (ADR 0063 Decision 4).
-		if pq := pathAndQuery(b.secret.Value); len(pq) >= minEchoedAddressPart && carriesSecret(value, pq) {
-			return true
+		// A calendar file may name its own address, or a piece of it: the
+		// path and query, any segment or query value (ADR 0063 Decision 4).
+		for _, part := range addressParts(b.secret.Value) {
+			if carriesSecret(value, part) {
+				return true
+			}
 		}
 	}
 	if b.signin != nil {
@@ -1026,17 +1028,43 @@ func (f *Fetcher) Act(ctx context.Context, reg *Registry, card Card, actor Actor
 // looked for in values besides the whole address.
 const minEchoedAddressPart = 16
 
-// pathAndQuery returns the path and query of an address, "" if it has none.
-func pathAndQuery(address string) string {
+// addressParts returns the pieces of an address looked for in values besides
+// the whole address, each of at least minEchoedAddressPart bytes: its path and
+// query, every path segment and every query value, as written and
+// percent-decoded.
+func addressParts(address string) []string {
 	u, err := url.Parse(address)
 	if err != nil {
-		return ""
+		return nil
 	}
-	pq := u.EscapedPath()
+	pq := strings.TrimPrefix(u.EscapedPath(), "/")
 	if u.RawQuery != "" {
 		pq += "?" + u.RawQuery
 	}
-	return strings.TrimPrefix(pq, "/")
+	raw := []string{pq}
+	for seg := range strings.SplitSeq(u.EscapedPath(), "/") {
+		raw = append(raw, seg)
+	}
+	for pair := range strings.SplitSeq(u.RawQuery, "&") {
+		_, v, _ := strings.Cut(pair, "=")
+		raw = append(raw, v)
+	}
+	var out []string
+	add := func(p string) {
+		if len(p) >= minEchoedAddressPart && !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	for _, p := range raw {
+		add(p)
+		if d, err := url.PathUnescape(p); err == nil {
+			add(d)
+		}
+		if d, err := url.QueryUnescape(p); err == nil {
+			add(d)
+		}
+	}
+	return out
 }
 
 // injected returns sec when the host adds it to requests (a header, a query

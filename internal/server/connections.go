@@ -204,9 +204,11 @@ func normalizeAddress(v string) (address, string) {
 	}
 	v, _, _ = strings.Cut(v, "#")
 	u, err := url.Parse(v)
-	if err != nil || u.User != nil || u.Opaque != "" || !strings.HasPrefix(v, u.Scheme+"://") {
+	if err != nil || u.User != nil || u.Opaque != "" || !strings.HasPrefix(strings.ToLower(v), u.Scheme+"://") {
 		return address{}, config.CodeInvalidURL
 	}
+	// The scheme is compared without case and stored in lower case.
+	v = u.Scheme + v[len(u.Scheme):]
 	switch u.Scheme {
 	case "https", "http":
 	case "webcal", "webcals":

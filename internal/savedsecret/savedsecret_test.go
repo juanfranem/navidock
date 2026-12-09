@@ -25,6 +25,10 @@ func TestPlacementIsDerivedFromTheStore(t *testing.T) {
 		{"two addresses", func(s *secrets.Store) { set(s, "c1", "cal", address); set(s, "c2", "cal", address) }, integration.SecretInAddress},
 		{"key only", func(s *secrets.Store) { set(s, "c1", "cal", header) }, ""},
 		{"unknown placement", func(s *secrets.Store) { set(s, "c1", "cal", secrets.Placement{}) }, ""},
+		{"address and an entry with no recorded placement", func(s *secrets.Store) {
+			set(s, "c1", "cal", secrets.Placement{})
+			set(s, "c2", "cal", address)
+		}, integration.SecretInAmbiguous},
 		{"mixed", func(s *secrets.Store) { set(s, "c1", "cal", address); set(s, "c2", "cal", header) }, integration.SecretInAmbiguous},
 		{"addresses of another integration do not count", func(s *secrets.Store) { set(s, "c1", "cal", header); set(s, "c2", "other", address) }, ""},
 	}

@@ -146,6 +146,18 @@ func TestResolveConnectionOfAnAddressSpec(t *testing.T) {
 	}
 }
 
+func TestResolveConnectionRefusesAnEmptyOriginExceptForAddresses(t *testing.T) {
+	spec := addrManifest("demo").Connection
+	spec.Secret = &SecretSpec{LabelKey: "s.label", In: SecretInHeader, Name: "X-Key"}
+	if _, err := ResolveConnection(spec, "c1", json.RawMessage(`{}`), false); err == nil {
+		t.Fatal("a spec with neither urlField, origin nor address secret resolved")
+	}
+	spec.Secret = nil
+	if _, err := ResolveConnection(spec, "c1", json.RawMessage(`{}`), false); err == nil {
+		t.Fatal("a spec without a secret and an origin resolved")
+	}
+}
+
 func TestReadAddressSendsOneGet(t *testing.T) {
 	var got seen
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -527,7 +539,39 @@ func TestValueThatEchoesAnAddressIsRefused(t *testing.T) {
 		{"see " + url.PathEscape(pq), true},
 		{"see " + lowerHex(url.QueryEscape(pq)), true},
 		{"see dav/short", false},
+		{"see " + addrToken, true},
+		{"see u=" + addrToken, true},
+		{"see user@gmail.com", false}, // the account alone is too short to look for
+		{"see dav/" + addrToken + "/", true},
+		{"see " + url.QueryEscape(addrToken), true},
 		{"see cal.example", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.title, func(t *testing.T) {
+			fr := addrFetcher(t, secretMap{"c1": addrSecret(addr)}, func(context.Context, Card, Env) (Value, error) {
+				b, _ := json.Marshal(map[string]any{"items": []map[string]string{{"title": tt.title}}})
+				return Value{Data: b}, nil
+			})
+			res := fetchNow(t, fr, connCard(addrConn("c1")))
+			if got := errCode(res) == CodeInvalidValue; got != tt.bad {
+				t.Fatalf("code %q, refused = %v, want %v", errCode(res), got, tt.bad)
+			}
+		})
+	}
+}
+
+func TestValueThatEchoesADecodedPartOfAnAddressIsRefused(t *testing.T) {
+	addr := "https://cal.example/ical/user%40gmail.com/" + addrToken + "/basic.ics?key=abcdefghijklmnop1&x=short"
+	tests := []struct {
+		title string
+		bad   bool
+	}{
+		{"see ical/user@gmail.com/" + addrToken + "/basic.ics", true}, // decoded path
+		{"see " + addrToken, true},                                    // one segment
+		{"see abcdefghijklmnop1", true},                               // one query value
+		{"see user@gmail.com", false},                                 // shorter than 16 bytes
+		{"see user%40gmail.com", true},                                // the escaped segment is exactly 16 bytes
+		{"see short", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.title, func(t *testing.T) {

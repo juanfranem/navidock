@@ -379,6 +379,10 @@ func ResolveConnection(spec *ConnectionSpec, id string, options json.RawMessage,
 	if err != nil {
 		return Connection{}, err
 	}
+	// An empty origin is for address specs only (ADR 0063 Decision 3).
+	if spec.URLField == "" && spec.Origin == "" && (spec.Secret == nil || spec.Secret.In != SecretInAddress) {
+		return Connection{}, fmt.Errorf("connection %s: no origin", id)
+	}
 	origin := spec.Origin
 	if spec.URLField != "" {
 		var values map[string]json.RawMessage

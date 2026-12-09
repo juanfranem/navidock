@@ -182,6 +182,8 @@ func TestAddressSecretIsCheckedAndNormalised(t *testing.T) {
 		{"http as typed", "http://radicale.lan:5232/u/cal.ics", "http://radicale.lan:5232/u/cal.ics", ""},
 		{"webcal", "webcal://cal.example/p/x.ics", "https://cal.example/p/x.ics", ""},
 		{"webcals", "webcals://cal.example/p/x.ics", "https://cal.example/p/x.ics", ""},
+		{"upper-case https", "HTTPS://cal.example/P/x.ics", "https://cal.example/P/x.ics", ""},
+		{"mixed-case webcal", "Webcal://cal.example/p/x.ics", "https://cal.example/p/x.ics", ""},
 		{"fragment dropped", "https://cal.example/p/x.ics#frag", "https://cal.example/p/x.ics", ""},
 		{"empty", "", "", config.CodeRequired},
 		{"too long", "https://cal.example/" + strings.Repeat("a", 2048), "", config.CodeTooLong},
