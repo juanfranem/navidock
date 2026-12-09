@@ -26,9 +26,9 @@ How many DNS queries AdGuard Home answered and blocked, whether its protection i
 
 Add an "AdGuard Home server" in **Connections** with the address you open AdGuard Home at (a sub-path behind a reverse proxy is kept), and the user name and password of its web interface. To type the password, see [Connections and secrets](../integrations.md#connections-and-secrets). If no users are set up in AdGuard Home, leave both empty. **Test** reads the server's status, so it also tells you whether the password works.
 
-NaviDock sends the user name and password as HTTP Basic, only to the connection's own address and never after a redirect to another one. It is kept only in the secrets file, like a key. With plain `http://` the password crosses your network unencrypted: fine inside your home, use `https://` for anything else.
+NaviDock sends the user name and password as HTTP Basic, only to the connection's own address and never after a redirect to another one. The password is kept only in the secrets file, like a key. With plain `http://` the password crosses your network unencrypted: fine inside your home, use `https://` for anything else.
 
-**AdGuard Home blocks an address for a while after several wrong passwords.** NaviDock therefore does not retry a refused password: after AdGuard Home answers 401 the cards keep saying so and nothing more is sent, however long you wait. To try again, fix the password and press **Test**; saving a new password also starts fresh. NaviDock also limits the refused passwords it sends to one server, cards and **Test** together, to 4 within 2 hours.
+**AdGuard Home blocks an address for a while after several wrong passwords.** NaviDock therefore does not retry a refused password: after AdGuard Home answers 401 the cards keep saying so and nothing more is sent, however long you wait. Old AdGuard Home versions (before about v0.107.64) answer a wrong password with 403 instead: there NaviDock cannot tell it was refused and sends it again on every refresh, so keep AdGuard Home up to date. To try again, fix the password and press **Test**; saving a new password also starts fresh. NaviDock also limits the refused passwords it sends to one server, cards and **Test** together, to 4 within 2 hours.
 
 ## Key permissions
 
