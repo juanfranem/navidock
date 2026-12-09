@@ -34,6 +34,28 @@ describe('getCatalog', () => {
 		]);
 	});
 
+	it('keeps the remoteImages flag of a card type only when it is true (ADR 0067)', async () => {
+		const got = await getCatalog(
+			json({
+				contract: 1,
+				integrations: [
+					{
+						id: 'demo',
+						version: '1',
+						contract: 1,
+						cards: [
+							{ ...card, type: 'demo.a', remoteImages: true },
+							{ ...card, type: 'demo.b', remoteImages: 'yes' },
+							{ ...card, type: 'demo.c' }
+						],
+						i18n: { en: { news: 'News' } }
+					}
+				]
+			})
+		);
+		expect(got![0].cards.map((c) => c.remoteImages)).toEqual([true, undefined, undefined]);
+	});
+
 	it('drops bad manifests and cards', async () => {
 		const got = await getCatalog(
 			json({
