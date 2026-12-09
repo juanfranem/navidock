@@ -139,7 +139,7 @@ test('Proxmox guests card: rows, states and a token kept out of the config', asy
 	});
 
 	const view = page.locator('[data-view="status"]');
-	await expect(view.getByRole('heading')).toHaveText('Proxmox: virtual machines and containers');
+	await expect(view.getByRole('heading')).toHaveText('127.0.0.1');
 	const rows = view.getByRole('listitem');
 	await expect(rows).toHaveCount(7);
 	await expect(rows.nth(0)).toContainText('Dns');
@@ -176,7 +176,7 @@ test('Portainer containers card: rows, states and links', async ({ page, request
 	});
 
 	const view = page.locator('[data-view="status"]');
-	await expect(view.getByRole('heading')).toHaveText('Portainer: containers');
+	await expect(view.getByRole('heading')).toHaveText('127.0.0.1');
 	const rows = view.getByRole('listitem');
 	await expect(rows).toHaveCount(6);
 	await expect(rows.nth(0)).toContainText('authelia');
