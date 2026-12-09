@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/savedsecret"
 	"github.com/juanfranem/navidock/internal/secrets"
 )
 
@@ -68,8 +70,14 @@ func resolve(reg *integration.Registry, c config.Connection) (integration.Connec
 // (integration.Secret.BoundTo; ADR 0019 Q4 = A, ADR 0023 #75).
 func boundSecret(store *secrets.Store, reg *integration.Registry, integrationID string, conn integration.Connection) (integration.Secret, bool) {
 	source, bindable := reg.SecretSource(integrationID)
-	s, ok := store.Secret(conn.ID)
-	if !bindable || !ok || !s.BoundTo(integrationID, source, conn) {
+	// The placement it was saved under comes from savedsecret: an address is
+	// used only as an address and a key never as one (ADR 0063 Decision 3).
+	s, ok := savedsecret.Source{Store: store}.Secret(conn.ID)
+	var spec *integration.SecretSpec
+	if m, _, found := reg.Integration(integrationID); found && m.Connection != nil {
+		spec = m.Connection.Secret
+	}
+	if !bindable || !ok || !s.BoundToSpec(integrationID, source, conn, spec) {
 		return integration.Secret{}, false
 	}
 	return s, true
@@ -80,6 +88,10 @@ type secretState struct {
 	Set       bool       `json:"set"`
 	Matches   *bool      `json:"matches,omitempty"`
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+	// PlainHTTP is true for a saved address that starts with http://, so the
+	// plain-http warning stays visible after saving; the address itself and its
+	// host are never served (ADR 0063 Decision 5).
+	PlainHTTP bool `json:"plainHttp,omitempty"`
 }
 
 func (h connectionHandlers) state(c config.Connection) secretState {
@@ -92,7 +104,13 @@ func (h connectionHandlers) state(c config.Connection) secretState {
 	_, bound := boundSecret(h.secrets, reg, c.Integration, conn)
 	matches := resolved && spec != nil && bound
 	at := info.UpdatedAt
-	return secretState{Set: true, Matches: &matches, UpdatedAt: &at}
+	st := secretState{Set: true, Matches: &matches, UpdatedAt: &at}
+	if matches && spec.In == integration.SecretInAddress {
+		if s, ok := (savedsecret.Source{Store: h.secrets}).Secret(c.ID); ok {
+			st.PlainHTTP = strings.HasPrefix(s.Value, "http://")
+		}
+	}
+	return st
 }
 
 // secret serves GET, PUT and DELETE /api/connections/{id}/secret.
@@ -147,13 +165,61 @@ func (h connectionHandlers) secret(w http.ResponseWriter, r *http.Request) {
 		}
 		// The origin, source and placement come from the stored connection
 		// and the installed integration, never from the client.
-		if err := h.secrets.SetFrom(c.ID, c.Integration, source, conn.Origin, conn.InsecureTLS, secrets.PlacementOf(spec), *body.Value); err != nil {
+		value, origin, placement := *body.Value, conn.Origin, secrets.PlacementOf(spec)
+		if spec.In == integration.SecretInAddress {
+			addr, code := normalizeAddress(value)
+			if code != "" {
+				writeError(w, http.StatusUnprocessableEntity, "invalid_secret", []config.Problem{{Path: "value", Code: code}})
+				return
+			}
+			// The address is its own destination: its origin is what the
+			// store keeps beside it, and the placement says it is an address.
+			value, origin, placement = addr.value, addr.origin, secrets.Placement{In: integration.SecretInAddress}
+		}
+		if err := h.secrets.SetFrom(c.ID, c.Integration, source, origin, conn.InsecureTLS, placement, value); err != nil {
 			slog.Error("saving a connection secret", "err", err)
 			writeError(w, http.StatusInternalServerError, "internal", nil)
 			return
 		}
 		writeJSON(w, http.StatusOK, h.state(c))
 	}
+}
+
+// maxAddressBytes caps an address secret (ADR 0063 Decision 2).
+const maxAddressBytes = 2048
+
+// address is a checked and normalised address secret.
+type address struct{ value, origin string }
+
+// normalizeAddress checks an address secret and returns it as it is stored,
+// or a problem code (ADR 0063 Decision 2): webcal(s):// becomes https://, a
+// fragment is dropped, and no user name or password is accepted. The value is
+// never repeated in an answer.
+func normalizeAddress(v string) (address, string) {
+	switch {
+	case len(v) > maxAddressBytes:
+		return address{}, config.CodeTooLong
+	case strings.ContainsFunc(v, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }):
+		return address{}, config.CodeInvalidFormat
+	}
+	v, _, _ = strings.Cut(v, "#")
+	u, err := url.Parse(v)
+	if err != nil || u.User != nil || u.Opaque != "" || !strings.HasPrefix(v, u.Scheme+"://") {
+		return address{}, config.CodeInvalidURL
+	}
+	switch u.Scheme {
+	case "https", "http":
+	case "webcal", "webcals":
+		v = "https" + v[len(u.Scheme):]
+		u.Scheme = "https"
+	default:
+		return address{}, config.CodeInvalidURL
+	}
+	origin, ok := integration.Origin(u)
+	if !ok {
+		return address{}, config.CodeInvalidURL
+	}
+	return address{value: v, origin: origin}, ""
 }
 
 // checkSecret returns the problem code of a secret value, "" when valid.
@@ -210,6 +276,15 @@ func (h connectionHandlers) test(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, "invalid_secret", []config.Problem{{Path: "secret", Code: code}})
 			return
 		}
+		typed, in := *body.Secret, ""
+		if spec.In == integration.SecretInAddress {
+			addr, code := normalizeAddress(typed)
+			if code != "" {
+				writeError(w, http.StatusUnprocessableEntity, "invalid_secret", []config.Problem{{Path: "secret", Code: code}})
+				return
+			}
+			typed, in = addr.value, integration.SecretInAddress
+		}
 		// A typed secret goes only to the draft's own origin.
 		// Its source is the integration's, so a plugin's typed password is
 		// refused where a built-in's is signed in (ADR 0062 Decision 7).
@@ -218,7 +293,7 @@ func (h connectionHandlers) test(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, "no_secret", nil)
 			return
 		}
-		secret = &integration.Secret{Integration: draft.Integration, Source: source, Origin: conn.Origin, InsecureTLS: conn.InsecureTLS, Value: *body.Secret}
+		secret = &integration.Secret{Integration: draft.Integration, Source: source, Origin: conn.Origin, InsecureTLS: conn.InsecureTLS, Value: typed, In: in}
 	default:
 		// A saved secret is used only while the draft keeps its binding, so
 		// this route cannot send it to another server.

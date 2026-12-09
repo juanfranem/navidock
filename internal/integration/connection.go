@@ -120,9 +120,22 @@ func checkConnection(c ConnectionSpec, label labelCheck) []issue {
 			add(newIssue(fmt.Sprintf("%s.fields[%d].type", p, j), CodeUnknownType, "field %q: no connection field inside a connection", f.Key))
 		}
 	}
+	address := c.Secret != nil && c.Secret.In == SecretInAddress
 	switch {
+	case address:
+		// ADR 0063 Decision 1: the secret is the destination, so the spec names
+		// no other one and cannot skip certificate checks (ADR 0019 Q6 = A).
+		if c.URLField != "" {
+			add(newIssue(p+".urlField", codeInvalidFormat, "an address secret takes no urlField"))
+		}
+		if c.Origin != "" {
+			add(newIssue(p+".origin", codeInvalidFormat, "an address secret takes no origin"))
+		}
+		if c.InsecureTLS {
+			add(newIssue(p+".insecureTls", codeInvalidFormat, "insecureTls is not allowed with an address secret"))
+		}
 	case c.URLField == "" && c.Origin == "":
-		add(newIssue(p, codeRequired, "needs urlField or origin"))
+		add(newIssue(p, codeRequired, "needs urlField, origin or an address secret"))
 	case c.URLField != "" && c.Origin != "":
 		add(newIssue(p+".origin", codeInvalidFormat, "urlField and origin are exclusive"))
 	case c.URLField != "":
@@ -202,8 +215,21 @@ func checkSecret(s SecretSpec, fields []Field, label labelCheck) []issue {
 		}
 	case SecretInSession:
 		out = append(out, checkSession(s, fields, p)...)
+	case SecretInAddress:
+		if s.Name != "" {
+			add(newIssue(p+".name", codeInvalidFormat, "name is not used by an address secret"))
+		}
+		if s.Prefix != "" {
+			add(newIssue(p+".prefix", codeInvalidFormat, "prefix is for header secrets only"))
+		}
+		if s.Suffix != "" {
+			add(newIssue(p+".suffix", codeInvalidFormat, "suffix is for header secrets only"))
+		}
+		if s.Optional {
+			add(newIssue(p+".optional", codeInvalidFormat, "an address secret cannot be optional"))
+		}
 	default:
-		add(newIssue(p+".in", codeInvalidFormat, "in must be header, query or session"))
+		add(newIssue(p+".in", codeInvalidFormat, "in must be header, query, session or address"))
 	}
 	add(checkAffix(p+".prefix", "prefix", s.Prefix))
 	add(checkAffix(p+".suffix", "suffix", s.Suffix))

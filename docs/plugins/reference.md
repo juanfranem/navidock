@@ -112,7 +112,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 |---|---|---|---|---|
 | `labelKey` | text | yes | yes | Key of the secret's label in **Connections**. |
 | `helpKey` | text | yes | no | Key of a hint, e.g. where to create the key. |
-| `in` | text | yes | yes | `"header"` or `"query"`. The values `"basic"` and `"session"` (a password the host signs in with) are for built-in integrations only: a package that sets either is refused with `unsupported_feature`. |
+| `in` | text | yes | yes | `"header"` or `"query"`. The values `"basic"` and `"session"` (a password the host signs in with) and `"address"` (the whole address is the secret, for example a private calendar link) are for built-in integrations only: a package that sets any of them is refused with `unsupported_feature`. |
 | `name` | text | yes | yes | The header name (an RFC 9110 token, not one of the [denied headers](#denied-headers) except `Authorization`) or the query parameter (`A-Z`, `a-z`, digits, `_`, `.`, `-`, up to 64). |
 | `prefix` | text | yes | no | Header only: text before the secret, e.g. `"Bearer "`. Up to 32 printable ASCII characters. |
 | `suffix` | text | yes | no | Header only: text after the secret. Up to 32 printable ASCII characters. |
