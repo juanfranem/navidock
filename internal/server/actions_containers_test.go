@@ -17,12 +17,6 @@ import (
 	"github.com/juanfranem/navidock/internal/secrets"
 )
 
-const (
-	ctrRunning = "aaaaaaaaaaaa"
-	ctrStopped = "bbbbbbbbbbbb"
-	ctrPaused  = "cccccccccccc"
-)
-
 // engineUpstream is a fake Docker Engine (behind a proxy or Portainer's Docker
 // proxy) with one running, one stopped and one paused container; the writes
 // are recorded and a non-GET answers 204.

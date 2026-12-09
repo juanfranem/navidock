@@ -28,7 +28,11 @@ To find an environment's number, open it in Portainer and read the address bar: 
 
 ## Key permissions
 
-NaviDock only reads, but the token acts with the rights of the user who created it, and Portainer Community Edition has no read-only role. Create the token for a user that has access only to the environments you want on the board (add the user to a team with access to just those), because a token with more rights could do more if it leaks. NaviDock sends only `GET` requests: the environment list and the container list of an environment. The token does not expire unless you set an expiry; remove it in Portainer if it leaks.
+NaviDock only reads, unless you tick **Allow actions** on the connection (see below). The token acts with the rights of the user who created it, and Portainer Community Edition has no read-only role. Create the token for a user that has access only to the environments you want on the board (add the user to a team with access to just those), because a token with more rights could do more if it leaks. NaviDock sends `GET` requests: the environment list and the container list of an environment. The token does not expire unless you set an expiry; remove it in Portainer if it leaks.
+
+### Start, stop and restart containers
+
+Tick **Allow actions** on the connection (**Edit** → **Connections**) and turn login on: signed-in users then get **Start** on stopped containers and **Stop** and **Restart** on running ones, on the "Portainer: containers" card. Stop and restart ask for confirmation first; start does not. NaviDock sends one `POST` to Portainer's Docker proxy (`/api/endpoints/<environment>/docker/containers/<id>/start`, `stop` or `restart`) for a container the card is showing, nothing else: no create, remove or kill. Paused and dead containers offer nothing. With the checkbox off, or login off, no controls appear and the server refuses the request. See [Actions](../integrations.md#actions).
 
 A wrong or removed token shows "The service refused the credentials". An environment number that does not exist shows "The service answered with error 404"; one that your user cannot see may show that or "The service refused the credentials" (Portainer answers 403).
 

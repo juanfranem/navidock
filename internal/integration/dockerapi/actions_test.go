@@ -2,6 +2,7 @@ package dockerapi
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -88,7 +89,8 @@ func TestPostStatuses(t *testing.T) {
 		err := Post(context.Background(), integration.Env{HTTP: srv.Client()}, u, tt.perm)
 		srv.Close()
 		code := ""
-		if e, ok := err.(*integration.Error); ok {
+		var e *integration.Error
+		if errors.As(err, &e) {
 			code = e.Code
 			if e.Permission != "" && e.Permission != tt.perm {
 				t.Errorf("permission %q", e.Permission)
