@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest';
 import en from '#lib/i18n/en.json';
 import es from '#lib/i18n/es.json';
 import {
+	ACTIVITIES,
 	ICONS,
 	STATE_KEYS,
 	entityStat,
 	entityValue,
+	formatPosition,
 	formatState,
+	formatTarget,
 	readEntities,
 	stateText,
 	type Entity
@@ -54,11 +57,18 @@ describe('shared entities cases', () => {
 describe('vocabularies', () => {
 	it('match the Go lists and every state word has a text in every language', () => {
 		expect(STATE_KEYS).toHaveLength(22);
-		expect(ICONS).toHaveLength(14);
+		expect(ICONS).toHaveLength(16);
+		expect(ACTIVITIES).toHaveLength(8);
 		for (const k of STATE_KEYS) {
 			expect(Object.hasOwn(en, `entities.state.${k}`)).toBe(true);
 			expect(Object.hasOwn(es, `entities.state.${k}`)).toBe(true);
 		}
+		for (const k of ACTIVITIES) {
+			expect(Object.hasOwn(en, `entities.activity.${k}`)).toBe(true);
+			expect(Object.hasOwn(es, `entities.activity.${k}`)).toBe(true);
+		}
+		expect(en['entities.target']).toBe('target');
+		expect(es['entities.target']).toBe('objetivo');
 		for (const k of [
 			'entities.unavailable',
 			'entities.notFound',
@@ -90,6 +100,28 @@ describe('formatState', () => {
 		['2026-12-07', 'en', '2026-12-07']
 	])('%j in %s → %j', (state, locale, want) => {
 		expect(formatState(state, locale)).toBe(want);
+	});
+});
+
+describe('formatTarget and formatPosition', () => {
+	const e = (x: Partial<Entity>): Entity => ({
+		id: 'climate.x',
+		name: 'X',
+		status: 'ok',
+		kind: 'sensor',
+		icon: 'thermostat',
+		...x
+	});
+	it('formats the target with the unit in the locale', () => {
+		expect(formatTarget(e({ target: 22.5, unit: '°C' }), 'es')).toBe('22,5 °C');
+		expect(formatTarget(e({ target: 22, unit: '°C' }), 'en')).toBe('22 °C');
+		expect(formatTarget(e({ target: 22 }), 'en')).toBe('22');
+		expect(formatTarget(e({}), 'en')).toBe('');
+	});
+	it('formats the position as a percent in the locale', () => {
+		expect(formatPosition(e({ position: 40 }), 'en')).toBe('40%');
+		expect(formatPosition(e({ position: 40 }), 'es').replace(/\s/g, ' ')).toBe('40 %');
+		expect(formatPosition(e({}), 'en')).toBe('');
 	});
 });
 

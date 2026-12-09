@@ -2,7 +2,13 @@
 	import { switchAction } from '#lib/api/actions.js';
 	import type { ActionName, CardActions } from '#lib/api/integrations.js';
 	import { locale, t } from '#lib/i18n/index.js';
-	import { entityValue, type Entities, type Entity } from '#lib/integrations/entities.js';
+	import {
+		entityValue,
+		formatPosition,
+		formatTarget,
+		type Entities,
+		type Entity
+	} from '#lib/integrations/entities.js';
 	import EntityIcon from './EntityIcon.svelte';
 
 	/**
@@ -62,11 +68,30 @@
 			{#each entities.items as e, i (i)}
 				{@const value = entityValue(e, $locale, $t)}
 				{@const acts = actionsOf(e)}
+				{@const target = formatTarget(e, $locale)}
+				{@const position = formatPosition(e, $locale)}
 				{@const name = e.status === 'not_found' ? e.id : e.name}
 				<li class="row" data-status={e.status} data-testid="entity">
 					<EntityIcon name={e.icon} open={isOpen(e)} />
 					<span class="name" title={fullName(e)}>{name}</span>
-					<span class="value" title={value}>{value}</span>
+					<span
+						class="value"
+						title={[value, target && `→ ${target}`, position && `· ${position}`]
+							.filter(Boolean)
+							.join(' ')}
+					>
+						{value}{#if target}
+							<span aria-hidden="true">→</span><span class="sr-only">
+								{$t('entities.target')}
+							</span>
+							{target}{/if}{#if position}
+							· {position}{/if}
+					</span>
+					{#if e.activity}
+						<span class="activity" data-testid="entity-activity">
+							{$t(`entities.activity.${e.activity}`)}
+						</span>
+					{/if}
 					{#each BUTTONS.filter((a) => acts.includes(a)) as a (a)}
 						<button
 							type="button"
@@ -205,6 +230,23 @@
 		color: var(--muted);
 		white-space: nowrap;
 		text-overflow: ellipsis;
+	}
+	.activity {
+		flex-shrink: 0;
+		padding: 0 0.375rem;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		color: var(--muted);
+		font-size: 0.6875rem;
+		white-space: nowrap;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	/* Unavailable or missing: muted text, still readable (WCAG AA). */
 	[data-status='unavailable'] .name,

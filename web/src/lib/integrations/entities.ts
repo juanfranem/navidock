@@ -47,13 +47,27 @@ export const ICONS = [
 	'lock',
 	'person',
 	'fan',
-	'cover'
+	'cover',
+	'thermostat',
+	'camera'
+] as const;
+/** What a thermostat is doing (ADR 0068). */
+export const ACTIVITIES = [
+	'heating',
+	'cooling',
+	'idle',
+	'drying',
+	'fan',
+	'preheating',
+	'defrosting',
+	'off'
 ] as const;
 
 export type EntityStatus = (typeof STATUSES)[number];
 export type EntityKind = (typeof KINDS)[number];
 export type StateKey = (typeof STATE_KEYS)[number];
 export type EntityIcon = (typeof ICONS)[number];
+export type Activity = (typeof ACTIVITIES)[number];
 
 export interface Entity {
 	id: string;
@@ -66,6 +80,9 @@ export interface Entity {
 	unit?: string;
 	icon: EntityIcon;
 	changedAt?: string;
+	target?: number;
+	activity?: Activity;
+	position?: number;
 }
 
 export interface Entities {
@@ -110,6 +127,16 @@ function row(v: unknown): Entity | null {
 		if (oneOf(STATE_KEYS, v.stateKey)) e.stateKey = v.stateKey;
 		const unit = text(v.unit, 16);
 		if (unit) e.unit = unit;
+		if (typeof v.target === 'number' && Number.isFinite(v.target) && Math.abs(v.target) <= 1e15)
+			e.target = v.target;
+		if (oneOf(ACTIVITIES, v.activity)) e.activity = v.activity;
+		if (
+			typeof v.position === 'number' &&
+			Number.isInteger(v.position) &&
+			v.position >= 0 &&
+			v.position <= 100
+		)
+			e.position = v.position;
 	}
 	const changedAt = utc(v.changedAt);
 	if (changedAt) e.changedAt = changedAt;
@@ -136,6 +163,19 @@ export function formatState(state: string, locale: string): string {
 	const n = NUMBER.test(s) ? Number(s) : NaN;
 	if (!Number.isFinite(n)) return s;
 	return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
+}
+
+/** The target temperature in the locale with the row's unit, e.g. "22 °C". */
+export function formatTarget(e: Entity, locale: string): string {
+	if (e.target === undefined) return '';
+	const n = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(e.target);
+	return e.unit ? `${n} ${e.unit}` : n;
+}
+
+/** A cover's opening in the locale, e.g. "40%". */
+export function formatPosition(e: Entity, locale: string): string {
+	if (e.position === undefined) return '';
+	return new Intl.NumberFormat(locale, { style: 'percent' }).format(e.position / 100);
 }
 
 type Translate = (key: MessageKey) => string;
