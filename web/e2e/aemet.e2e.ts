@@ -51,6 +51,7 @@ test('an AEMET connection with its key and a forecast card', async ({ page, requ
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
+	await form.getByLabel('Service').selectOption({ label: 'AEMET OpenData account' });
 	await expect(form).toContainText('AEMET OpenData account');
 	await expect(form).toContainText('Keys expire after 3 months');
 	await expect(form.getByLabel('Skip TLS certificate verification')).toHaveCount(0);

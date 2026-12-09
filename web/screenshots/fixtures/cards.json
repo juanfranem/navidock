@@ -1436,7 +1436,7 @@
 		}
 	},
 	"adguard.summary": {
-		"h": 2,
+		"h": 3,
 		"options": { "connection": "conn" },
 		"result": {
 			"value": {
@@ -1466,7 +1466,7 @@
 		}
 	},
 	"adguard.activity": {
-		"h": 2,
+		"h": 3,
 		"options": { "connection": "conn", "series": "both" },
 		"result": {
 			"value": {
