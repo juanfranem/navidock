@@ -22,7 +22,7 @@ import (
 // transportOwn are headers Go's transport adds itself.
 var transportOwn = map[string]bool{"Accept-Encoding": true, "Connection": true}
 
-const addrToken ="private-TOKENTOKEN1234567890"
+const addrToken = "private-TOKENTOKEN1234567890"
 
 // addrManifest is connManifest with id and a connection whose secret is an
 // address: no urlField, no origin, no fields.
@@ -400,7 +400,7 @@ func TestAddressFollowsThreeRedirectsAndNotAFourth(t *testing.T) {
 	if errCode(res) != CodeUpstreamStatus {
 		t.Fatalf("a fourth redirect: code %q, want upstream_status", errCode(res))
 	}
-	codeOnlyError(t, r.err)
+	_ = codeOnlyError(t, r.err)
 }
 
 func TestAddressNeverGoesFromHTTPSDownToHTTP(t *testing.T) {
@@ -429,7 +429,7 @@ func TestAddressNeverGoesFromHTTPSDownToHTTP(t *testing.T) {
 	if res := fetchNow(t, fr, connCard(addrConn("c1"))); errCode(res) != CodeBlockedAddress {
 		t.Fatalf("https to http: code %q, want blocked_address", errCode(res))
 	}
-	codeOnlyError(t, r.err)
+	_ = codeOnlyError(t, r.err)
 	if n := len(plain.get()); n != 0 {
 		t.Fatalf("the http server saw %d requests", n)
 	}
@@ -444,7 +444,7 @@ func TestAddressRedirectsIntoTheLocalNetworkAndMetadataAreBlocked(t *testing.T) 
 		if res := fetchNow(t, fr, connCard(addrConn("c1"))); errCode(res) != CodeBlockedAddress {
 			t.Fatalf("%s: code %q, want blocked_address", path, errCode(res))
 		}
-		codeOnlyError(t, r.err)
+		_ = codeOnlyError(t, r.err)
 	}
 	if n := len(seenB.get()); n != 0 {
 		t.Fatalf("the local server saw %d requests", n)

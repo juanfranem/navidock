@@ -35,6 +35,7 @@ ADR 0019 Q4 = A stops a shared or tampered config from sending a saved secret to
 > an address secret is used only while the stored connection is of the integration (and source) it was saved for, **and** that integration's secret spec says `in: "address"`, **and** the entry was saved as an address.
 
 - A token saved as a header or query secret is never read as an address, and an address is never sent as a header or a query parameter, whatever the config or a later version of the integration says. `integration.Secret` gains `In` (the placement recorded at save); an entry without one is never an address.
+- The secrets store is unchanged and does not hand out the placement of one entry, so the binding is checked where the server reads the store: `internal/savedsecret` wraps it and sets `Secret.In` from the placements the store records for the entry's integration and source (`address` only when all are addresses, `ambiguous` when kinds are mixed, which is used as neither).
 - `GET …/secret` answers `{"set", "matches", "updatedAt"}` as today; `matches` is false when the rule above fails, and the panel then says the address must be entered again. There is no "saved for another address" case.
 - `Connection.Origin` is `""` for such a connection; no code may use it as a destination. `ResolveConnection` allows the empty origin only for address specs.
 - An imported config brings the connection (id, name) and no address: its cards show `missing_secret` until the address is typed, as keys do today.

@@ -23,7 +23,7 @@ type AddrSeen struct{ Card, Env string }
 
 // Manifest implements integration.Integration.
 func (Addr) Manifest() integration.Manifest {
-	big := 4 << 20
+	zero, big := 0, 4<<20
 	texts := map[string]string{"conn": "Address", "secret": "Address", "help": "The private address.", "card": "Reader", "connection": "Connection", "max": "Limit"}
 	return integration.Manifest{
 		ID: "addr", Version: "1.0.0", Contract: integration.ContractVersion, Private: true,
@@ -31,7 +31,7 @@ func (Addr) Manifest() integration.Manifest {
 			Type: "addr.read", LabelKey: "card", View: "list", TTL: 10 * time.Minute, W: 1, H: 1,
 			Fields: []integration.Field{
 				{Key: "connection", Type: integration.FieldConnection, LabelKey: "connection", Required: true},
-				{Key: "max", Type: integration.FieldNumber, LabelKey: "max", Max: &big},
+				{Key: "max", Type: integration.FieldNumber, LabelKey: "max", Min: &zero, Max: &big},
 			},
 		}},
 		I18n: map[string]map[string]string{"en": texts, "es": texts},
