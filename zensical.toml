@@ -91,6 +91,7 @@ nav = [
         { "AEMET forecast" = "user/integrations/aemet.md" },
         { "Open-Meteo forecast" = "user/integrations/openmeteo.md" },
         { "GitHub releases" = "user/integrations/github.md" },
+        { "Container image releases" = "user/integrations/images.md" },
         { "Calendar" = "user/integrations/calendar.md" },
         { "Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant)" = "user/integrations/agenda.md" },
       ] },

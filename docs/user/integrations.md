@@ -609,6 +609,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: must sign in
 
+-   **[Container image releases](integrations/images.md)**
+
+    ---
+
+    The newest version of up to 10 public Docker Hub or GHCR images, to know when the images you run have an update.
+
+    ![The images.releases card](../images/cards/images.releases.png)
+
+    `images.releases`
+
+    Guests: see it
+
 -   **[Calendar (Upcoming events)](integrations/calendar.md)**
 
     ---
@@ -702,6 +714,10 @@ The `openmeteo.forecast` and `openmeteo.air-quality` cards, no connection and no
 ## GitHub releases
 
 The `github.releases` card, with a "GitHub" connection whose access token is optional: see [GitHub releases](integrations/github.md).
+
+## Container image releases
+
+The `images.releases` card, no connection and no key: see [Container image releases](integrations/images.md).
 
 ## Calendar
 

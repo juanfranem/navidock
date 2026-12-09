@@ -15,7 +15,7 @@ See on the board the newest version tag (and, for Docker Hub, its date) of up to
 - [x] AC5: the value is a `list`, one row per entry in the order typed: title the entry as typed, `source` the chosen tag (plain text, cut), `time` per AC3/AC4; `url` built from the validated entry only (`https://hub.docker.com/_/{name}`, `https://hub.docker.com/r/{ns}/{name}`, `https://ghcr.io/{path}`), never from a response. Passes `CheckValueWith`.
 - [x] AC6: an entry that fails (404, 429, invalid body, token refused, no version tag) while others succeed is a row with `level` `warning` and `source` `—`; when every entry fails the card fails with the first error mapped as usual (429 → `upstream_rate_limited`); each body capped at 1 MiB; control characters stripped; at most 3 images fetched at a time.
 - [x] AC7: manifest valid (registry test): no connection, not private, TTL 6 h, card size like `github.releases`; strings in `en` and `es` for every key (test), help text says which names are accepted and that only public images work.
-- [ ] AC8: docs: integration page (accepted names, the "newest tag" rule in plain words with examples, limits), tile in the Information category, card gallery entry, picker lists; docs tests cover the card.
+- [x] AC8: docs: integration page (accepted names, the "newest tag" rule in plain words with examples, limits), tile in the Information category, card gallery entry, picker lists; docs tests cover the card.
 - [ ] AC9: Playwright: adding the card with canned `/api/values` shows one row per image with its tag.
 
 ## Design notes
