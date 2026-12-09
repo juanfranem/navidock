@@ -199,7 +199,7 @@ func (a AEMET) hourly(ctx context.Context, env integration.Env, o options) (inte
 	if err != nil {
 		return integration.Value{}, err
 	}
-	d, stat, err := parseHourly(body, charset, hours)
+	d, stat, err := parseHourly(body, charset, hours, env.Now(), o.Municipality)
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -216,15 +216,29 @@ func (a AEMET) warnings(ctx context.Context, env integration.Env, o options) (in
 	}
 	datos, err := a.locate(ctx, env, warningsPath, o.Area)
 	if err != nil {
+		// AEMET answers 404 "no data" when nothing is in force.
+		var e *integration.Error
+		if errors.As(err, &e) && e.Code == integration.CodeUpstreamStatus && e.Status == http.StatusNotFound {
+			return warningsValue(nil, 0)
+		}
 		return integration.Value{}, err
 	}
 	body, _, err := data(ctx, env, datos, maxArchiveBytes)
 	if err != nil {
 		return integration.Value{}, err
 	}
-	items, err := parseWarnings(body, env.Now())
+	items, total, err := parseWarnings(body, env.Now())
 	if err != nil {
 		return integration.Value{}, err
+	}
+	return warningsValue(items, total)
+}
+
+// warningsValue is the value of the warnings card: the items (at most
+// maxWarnings) and the number of active warnings.
+func warningsValue(items []warningItem, total int) (integration.Value, error) {
+	if items == nil {
+		items = []warningItem{}
 	}
 	raw, err := json.Marshal(struct {
 		Items []warningItem `json:"items"`
@@ -232,7 +246,7 @@ func (a AEMET) warnings(ctx context.Context, env integration.Env, o options) (in
 	if err != nil {
 		return integration.Value{}, err
 	}
-	return integration.Value{Stat: &integration.Stat{Value: strconv.Itoa(len(items))}, Data: raw}, nil
+	return integration.Value{Stat: &integration.Stat{Value: strconv.Itoa(total)}, Data: raw}, nil
 }
 
 // TestConnection implements integration.ConnectionTester: step 1 for Madrid.

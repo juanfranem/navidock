@@ -25,6 +25,8 @@ const (
 	maxEntries      = 400
 	maxEntryBytes   = 256 << 10
 	maxUnpackedSize = 4 << 20
+	// maxWarnings keeps the value well under the host's 64 KiB limit.
+	maxWarnings = 50
 )
 
 // warningsAreas are the areas the AEMET API takes, with the English names of
@@ -68,6 +70,7 @@ func unpack(body []byte) ([][]byte, error) {
 	counted := &io.LimitedReader{R: src, N: maxUnpackedSize + 1}
 	tr := tar.NewReader(counted)
 	var files [][]byte
+	kept := 0
 	for n := 0; ; n++ {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -78,6 +81,10 @@ func unpack(body []byte) ([][]byte, error) {
 		}
 		if n == maxEntries {
 			return nil, invalid(errors.New("too many files in the archive"))
+		}
+		if sparse(h) {
+			// Sparse entries unpack into zeros the stream limit never sees.
+			return nil, invalid(errors.New("sparse file in the archive"))
 		}
 		if h.Typeflag != tar.TypeReg || !strings.HasSuffix(strings.ToLower(h.Name), ".xml") {
 			continue
@@ -92,12 +99,28 @@ func unpack(body []byte) ([][]byte, error) {
 		if len(b) > maxEntryBytes {
 			return nil, invalid(errors.New("file too large in the archive"))
 		}
+		if kept += len(b); kept > maxUnpackedSize {
+			return nil, invalid(errors.New("archive too large once unpacked"))
+		}
 		files = append(files, b)
 	}
 	if counted.N <= 0 {
 		return nil, invalid(errors.New("archive too large once unpacked"))
 	}
 	return files, nil
+}
+
+// sparse reports whether the entry is a sparse file, GNU style or PAX.
+func sparse(h *tar.Header) bool {
+	if h.Typeflag == tar.TypeGNUSparse {
+		return true
+	}
+	for k := range h.PAXRecords {
+		if strings.HasPrefix(k, "GNU.sparse.") {
+			return true
+		}
+	}
+	return false
 }
 
 // The fields of a CAP 1.2 alert this card uses (namespaces are ignored).
@@ -221,14 +244,16 @@ func wall(s string) (string, time.Time, bool) {
 
 // parseWarnings reads the CAP files of a tar and returns the warnings that
 // have not expired at now, merged by phenomenon, level and period, the most
-// severe and earliest first, as `list` data.
-func parseWarnings(body []byte, now time.Time) ([]warningItem, error) {
+// severe and earliest first, at most maxWarnings of them, and how many there
+// are. An archive without alert files is no warnings; one whose alert files
+// all fail to parse is an invalid answer.
+func parseWarnings(body []byte, now time.Time) ([]warningItem, int, error) {
 	files, err := unpack(body)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if len(files) == 0 {
-		return nil, invalid(errors.New("no alerts in the archive"))
+		return nil, 0, nil
 	}
 	merged := map[string]*warning{}
 	var order []string
@@ -286,7 +311,7 @@ func parseWarnings(body []byte, now time.Time) ([]warningItem, error) {
 		}
 	}
 	if parsed == 0 {
-		return nil, invalid(errors.New("no readable alert in the archive"))
+		return nil, 0, invalid(errors.New("no readable alert in the archive"))
 	}
 	list := make([]*warning, 0, len(order))
 	for _, k := range order {
@@ -298,6 +323,10 @@ func parseWarnings(body []byte, now time.Time) ([]warningItem, error) {
 		}
 		return list[i].onset.Before(list[j].onset)
 	})
+	total := len(list)
+	if len(list) > maxWarnings {
+		list = list[:maxWarnings]
+	}
 	out := make([]warningItem, 0, len(list))
 	for _, w := range list {
 		it := warningItem{Title: w.phenomenon, Level: w.level, Summary: w.span}
@@ -312,7 +341,7 @@ func parseWarnings(body []byte, now time.Time) ([]warningItem, error) {
 		}
 		out = append(out, it)
 	}
-	return out, nil
+	return out, total, nil
 }
 
 // warningItem is one item of the warnings `list`.

@@ -23,6 +23,8 @@ A user picks the AEMET municipality by name instead of typing a 5-digit code, an
 - The `list` view shows `title` and `source` (+ relative `time`) but only shows `summary` as a tooltip, so the hourly rows carry "14:00 . 15 C . 40 %" in `source` and a `titleKey` (`cond.*`) as title; warnings use the title (AEMET's Spanish phenomenon text), the zone as source, the start as time and the exact period as the tooltip summary.
 - A manifest text `empty` words an integration's empty list ("No active warnings").
 - AEMET hourly API shape (periods "00".."23" per day, chance of rain in ranges such as "0107") and the CAP XML shape are from the OpenData docs and CAP 1.2; the swagger descriptions do not spell the payloads out, so fixtures are handcrafted from those.
+- Hourly rows start at the current hour of the municipality (Spain mainland +1/+2, Canary Islands +0/+1, European summer-time rule computed in code because the time zone database may be missing on Windows and in the scratch image); the stat is the first remaining hour.
+- Warnings: an archive with no alert files, or AEMET's 404 "no data", is an empty list; the list is cut at 50 (the stat keeps the real count); PAX/GNU sparse entries are refused.
 - Warnings archive limits: 4 MiB as sent, 400 entries, 256 KiB per file, 4 MiB unpacked (a gzip-compressed archive is accepted and bounded the same way); in memory only.
 
 ## Design notes

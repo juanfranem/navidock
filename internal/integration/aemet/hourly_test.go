@@ -7,9 +7,13 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
+
+// hourlyNow is 20:00 in Madrid on the first day of the fixture (winter time).
+var hourlyNow = time.Date(2026, 12, 7, 19, 0, 0, 0, time.UTC)
 
 func hourlyCard(t *testing.T, a AEMET, opts map[string]any) integration.Card {
 	t.Helper()
@@ -21,7 +25,7 @@ func fetchHourly(t *testing.T, u *upstream, opts map[string]any) (integration.Va
 	t.Helper()
 	a := u.aemet()
 	u.daily = "hourly-utf8.json"
-	v, err := a.Fetch(context.Background(), hourlyCard(t, a, opts), env())
+	v, err := a.Fetch(context.Background(), hourlyCard(t, a, opts), envAt(hourlyNow))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +114,7 @@ func TestHourlyEncodingAndErrors(t *testing.T) {
 	u.contentType = "text/plain;charset=ISO-8859-15"
 	a := u.aemet()
 	u.daily = "hourly-latin1.json"
-	v, err := a.Fetch(context.Background(), hourlyCard(t, a, map[string]any{}), env())
+	v, err := a.Fetch(context.Background(), hourlyCard(t, a, map[string]any{}), envAt(hourlyNow))
 	if err != nil || v.Stat.Label != "Cádiz" {
 		t.Fatalf("latin1: %v %+v", err, v.Stat)
 	}
@@ -126,7 +130,7 @@ func TestHourlyEncodingAndErrors(t *testing.T) {
 		u := newUpstream(t)
 		u.step1, u.status = tt.fixture, tt.status
 		a := u.aemet()
-		if _, err := a.Fetch(context.Background(), hourlyCard(t, a, map[string]any{}), env()); code(err) != tt.code {
+		if _, err := a.Fetch(context.Background(), hourlyCard(t, a, map[string]any{}), envAt(hourlyNow)); code(err) != tt.code {
 			t.Errorf("%s: err = %v, want %s", tt.name, err, tt.code)
 		}
 		if _, paths := u.seen(); len(paths) != 1 || !strings.HasSuffix(paths[0], "/horaria/11012") {
@@ -136,13 +140,13 @@ func TestHourlyEncodingAndErrors(t *testing.T) {
 	u = newUpstream(t)
 	u.daily = "step1-404.json" // an object, not an array
 	a = u.aemet()
-	if _, err := a.Fetch(context.Background(), hourlyCard(t, a, map[string]any{}), env()); code(err) != integration.CodeInvalidResponse {
+	if _, err := a.Fetch(context.Background(), hourlyCard(t, a, map[string]any{}), envAt(hourlyNow)); code(err) != integration.CodeInvalidResponse {
 		t.Errorf("not an array: err = %v", err)
 	}
 	u = newUpstream(t)
 	u.raw = []byte(`[{"nombre":"X","prediccion":{"dia":[{"fecha":"2026-12-07T00:00:00","temperatura":[{"value":"","periodo":"01"}]}]}}]`)
 	a = u.aemet()
-	if _, err := a.Fetch(context.Background(), hourlyCard(t, a, map[string]any{}), env()); code(err) != integration.CodeInvalidResponse {
+	if _, err := a.Fetch(context.Background(), hourlyCard(t, a, map[string]any{}), envAt(hourlyNow)); code(err) != integration.CodeInvalidResponse {
 		t.Errorf("no temperatures: err = %v", err)
 	}
 }
@@ -159,5 +163,66 @@ func TestChanceAt(t *testing.T) {
 	}
 	if _, ok := chanceAt(ps, 15); ok {
 		t.Error("hour 15 has a range with no number: want none")
+	}
+}
+
+// Hours before the current one (in the municipality's time zone) are left
+// out, and the stat is the first hour that remains.
+func TestHourlySkipsPastHours(t *testing.T) {
+	fixed := func(now time.Time, muni string) (hourlyData, *integration.Stat, error) {
+		body := fixture(t, "hourly-utf8.json")
+		return parseHourly(body, "", 12, now, muni)
+	}
+	// 21:30 in Madrid (20:30 UTC in winter): 20:00 is past.
+	d, stat, err := fixed(time.Date(2026, 12, 7, 20, 30, 0, 0, time.UTC), "11012")
+	if err != nil || len(d.Items) != 12 || !strings.HasPrefix(d.Items[0].Source, "21:00") {
+		t.Fatalf("items %+v, err %v", d.Items, err)
+	}
+	if stat.Value != "15" || stat.Condition != "clear" {
+		t.Errorf("stat = %+v, want the 21:00 hour", stat)
+	}
+	// The same instant in the Canary Islands (UTC in winter) is 20:30: 20:00 stays.
+	d, _, err = fixed(time.Date(2026, 12, 7, 20, 30, 0, 0, time.UTC), "35016")
+	if err != nil || !strings.HasPrefix(d.Items[0].Source, "20:00") {
+		t.Fatalf("canary: %+v, err %v", d.Items, err)
+	}
+	// 00:30 on the next day in Madrid: the first day is gone, and the day
+	// that is now first has no date in front of its hours.
+	d, _, err = fixed(time.Date(2026, 12, 7, 23, 30, 0, 0, time.UTC), "11012")
+	if err != nil || !strings.HasPrefix(d.Items[0].Source, "00:00") || !strings.HasPrefix(d.Items[1].Source, "01:00") {
+		t.Fatalf("after the first day: %+v, err %v", d.Items, err)
+	}
+	// Nothing left once the whole forecast is in the past.
+	if _, _, err := fixed(time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC), "11012"); code(err) != integration.CodeInvalidResponse {
+		t.Errorf("past forecast: err = %v", err)
+	}
+	// Through a fetch, with the clock of the environment.
+	u := newUpstream(t)
+	u.daily = "hourly-utf8.json"
+	b := u.aemet()
+	v, err := b.Fetch(context.Background(), hourlyCard(t, b, map[string]any{"hours": 12}), envAt(time.Date(2026, 12, 7, 20, 30, 0, 0, time.UTC)))
+	if err != nil || v.Stat.Value != "15" {
+		t.Fatalf("fetch: %v %+v", err, v.Stat)
+	}
+}
+
+func TestMadridOffset(t *testing.T) {
+	for _, tt := range []struct {
+		at   time.Time
+		muni string
+		want int
+	}{
+		{time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC), "28079", 1},
+		{time.Date(2026, 7, 15, 12, 0, 0, 0, time.UTC), "28079", 2},
+		{time.Date(2026, 3, 29, 0, 59, 0, 0, time.UTC), "28079", 1}, // before 01:00 UTC on the last Sunday
+		{time.Date(2026, 3, 29, 1, 0, 0, 0, time.UTC), "28079", 2},
+		{time.Date(2026, 10, 25, 0, 59, 0, 0, time.UTC), "28079", 2},
+		{time.Date(2026, 10, 25, 1, 0, 0, 0, time.UTC), "28079", 1},
+		{time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC), "38038", 0},
+		{time.Date(2026, 7, 15, 12, 0, 0, 0, time.UTC), "35016", 1},
+	} {
+		if got := localOffsetHours(tt.at, tt.muni); got != tt.want {
+			t.Errorf("%s %s: offset %d, want %d", tt.at, tt.muni, got, tt.want)
+		}
 	}
 }

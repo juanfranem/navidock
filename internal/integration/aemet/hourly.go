@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -80,8 +81,36 @@ func chanceAt(ps []period, h int) (int, bool) {
 	return 0, false
 }
 
-// parseHourly maps AEMET's hourly forecast to the next `hours` hours.
-func parseHourly(body []byte, charset string, hours int) (hourlyData, *integration.Stat, error) {
+// localOffsetHours is the offset from UTC, in whole hours, of the municipality
+// at the given instant: Spain's mainland, Balearic Islands, Ceuta and Melilla
+// follow Central European Time (+1, +2 in summer), the Canary Islands
+// (provinces 35 and 38) Western European Time (+0, +1). European summer time
+// runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last
+// Sunday of October. It is computed here because the time zone database is
+// not always on the machine (Windows, the scratch image) and is not worth
+// embedding for two rules.
+func localOffsetHours(at time.Time, municipality string) int {
+	base := 1
+	if strings.HasPrefix(municipality, "35") || strings.HasPrefix(municipality, "38") {
+		base = 0
+	}
+	at = at.UTC()
+	if at.Before(lastSundayUTC(at.Year(), time.March)) || !at.Before(lastSundayUTC(at.Year(), time.October)) {
+		return base
+	}
+	return base + 1
+}
+
+// lastSundayUTC is 01:00 UTC on the last Sunday of the month.
+func lastSundayUTC(year int, month time.Month) time.Time {
+	last := time.Date(year, month+1, 0, 1, 0, 0, 0, time.UTC)
+	return last.AddDate(0, 0, -int(last.Weekday()))
+}
+
+// parseHourly maps AEMET's hourly forecast to the next `hours` hours: the
+// hours before the current one (as the municipality's clock says at now) are
+// left out, and the stat is the first hour that remains.
+func parseHourly(body []byte, charset string, hours int, now time.Time, municipality string) (hourlyData, *integration.Stat, error) {
 	text, err := decode(body, charset)
 	if err != nil {
 		return hourlyData{}, nil, err
@@ -97,6 +126,8 @@ func parseHourly(body []byte, charset string, hours int) (hourlyData, *integrati
 	out := hourlyData{Items: []hourItem{}}
 	var stat *integration.Stat
 	firstDay := ""
+	local := now.UTC().Add(time.Duration(localOffsetHours(now, municipality)) * time.Hour)
+	today, thisHour := local.Format("2006-01-02"), local.Hour()
 days:
 	for _, d := range f.Prediccion.Dia {
 		if len(d.Fecha) < 10 {
@@ -112,6 +143,9 @@ days:
 			temp, okT := number(p.text())
 			if !ok || !okT {
 				continue
+			}
+			if date < today || (date == today && h < thisHour) {
+				continue // an hour that is over
 			}
 			if len(out.Items) == hours {
 				break days

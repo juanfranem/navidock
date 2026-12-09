@@ -14,13 +14,13 @@ The weather of a Spanish town (daily and hourly forecast) and the weather warnin
 
 ![The AEMET hourly forecast card: one row per hour with the sky, the temperature and the chance of rain](../../images/cards/aemet.hourly.png)
 
-`aemet.hourly`: The next 12 to 48 hours (24 by default), one row per hour with the sky, the temperature and the chance of rain in %, for example "14:00 · 15 °C · 40 %"; the compact style shows the current temperature. ([in the gallery](../cards.md#aemethourly))
+`aemet.hourly`: The next 12 to 48 hours (24 by default), starting with the current hour in the town's own time (the Canary Islands keep their local time), one row per hour with the sky, the temperature and the chance of rain in %, for example "14:00 · 15 °C · 40 %"; the compact style shows the current temperature. ([in the gallery](../cards.md#aemethourly))
 
 ### AEMET weather warnings
 
 ![The AEMET weather warnings card: active warnings with their level, phenomenon, zone and start](../../images/cards/aemet.warnings.png)
 
-`aemet.warnings`: The active and upcoming warnings of one region (or all of Spain), most severe first. AEMET's yellow, orange and red levels show as the information, warning and error markers; each row names the phenomenon, the zone ("+1" when the same warning covers more zones) and when it starts, and hovering it shows the exact period. The texts come from AEMET in Spanish whatever the language of NaviDock. The compact style shows how many warnings are active; the card says so when there are none. ([in the gallery](../cards.md#aemetwarnings))
+`aemet.warnings`: The active and upcoming warnings of one region (or all of Spain), most severe first. AEMET's yellow, orange and red levels show as the information, warning and error markers; each row names the phenomenon, the zone ("+1" when the same warning covers more zones) and when it starts, and hovering it shows the exact period. The texts come from AEMET in Spanish whatever the language of NaviDock. At most 50 warnings are listed. The compact style shows how many warnings are active; the card says so when there are none. ([in the gallery](../cards.md#aemetwarnings))
 
 ## Connect
 
