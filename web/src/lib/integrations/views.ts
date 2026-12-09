@@ -6,6 +6,8 @@ import type { MessageKey } from '#lib/i18n/index.js';
 import { integrationText } from './text.js';
 
 export interface ListItem {
+	/** The item's target for host actions (M17d); never shown. */
+	id?: string;
 	title: string;
 	/** A key of the card's manifest texts naming the item (ADR 0045). */
 	titleKey?: string;
@@ -168,6 +170,8 @@ export function readList(
 	for (const raw of data.items) {
 		if (!isObject(raw) || !str(raw.title)) continue;
 		const item: ListItem = { title: raw.title as string };
+		const id = str(raw.id);
+		if (id && ITEM_ID.test(id)) item.id = id;
 		const key = str(raw.titleKey);
 		if (key && known(key)) item.titleKey = key;
 		for (const k of ['url', 'source', 'time', 'summary'] as const) {

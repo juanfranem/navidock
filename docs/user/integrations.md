@@ -583,7 +583,9 @@ The download clients ([qBittorrent](integrations/qbittorrent.md), [Transmission]
 
 [Pi-hole](integrations/pihole.md) and [AdGuard Home](integrations/adguard.md) use it for **Pause 5 min**, **Pause 30 min**, **Pause until resumed** and **Resume blocking** on their "blocked" card only (never on the merged [DNS](integrations/dns.md) card).
 
-Stopping or restarting asks for confirmation first; pausing and resuming downloads or DNS blocking does not.
+[Seerr](integrations/seerr.md) (and Jellyseerr, Overseerr) uses it for **Approve** and **Decline** on each pending request of its "recent requests" card.
+
+Stopping, restarting or declining a request asks for confirmation first; pausing and resuming downloads or DNS blocking, and approving a request, does not.
 
 The log keeps two kinds of line, never with a key or an address: `card action` for each action (card, connection, target, action, user, how they signed in, result), and `connection actions` when a saved dashboard turns a connection's switch on or off (connection, integration, `allowed`, user). So the log says who opened the switch.
 
