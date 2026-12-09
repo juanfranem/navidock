@@ -42,13 +42,13 @@ The array, the Docker containers, the virtual machines, the CPU and memory, the 
 
 ### Unraid: UPS
 
-![The Unraid UPS card: round meters for the battery charge and the load, with the estimated runtime under them](../../images/cards/unraid.ups.png)
+![The Unraid UPS card: two round meters: the battery charge at 100 % and the load at 31 % with 186 W in the middle](../../images/cards/unraid.ups.png)
 
 `unraid.ups`: Round meters for the battery charge and the load of your UPS (the load shows the power in watts in the middle when Unraid reports it), and the estimated runtime in minutes with the UPS status ("Online", "On Battery") as the stat. The battery meter turns yellow while the UPS runs on battery or from 50 % down, and red at 20 % or less, when the status says "Low Battery" or when Unraid says the battery needs replacing; the load meter turns yellow from 80 % and red from 95 %. Unraid's API reports one UPS: if it lists several, the first is shown. The card needs Unraid's built-in UPS service (apcupsd). A UPS that only the NUT plugin reads is not visible to Unraid's API, and neither is a server without a UPS: the card shows "Nothing to show yet". Needs the `CONFIG:READ_ANY` permission (see the note under [Key permissions](#key-permissions)). ([in the gallery](../cards.md#unraidups))
 
 ### Unraid: notifications
 
-![The Unraid notifications card: four unread notifications, newest first, with an alert, two warnings and an information level badge](../../images/cards/unraid.notifications.png)
+![The Unraid notifications card: four unread notifications, newest first, with an error, two warnings and a notice icon](../../images/cards/unraid.notifications.png)
 
 `unraid.notifications`: The unread notifications of your Unraid server, newest first, each with its text and a level badge (information, warning or alert); the compact style shows how many are unread. Choose **All unread** or **Warnings and alerts only**, and how many to show (1 to 20, 10 by default). NaviDock only reads them: it never archives or marks a notification as read, so they stay unread in Unraid until you deal with them there. **Only signed-in users see this card** (everyone while login is off). Needs the `NOTIFICATIONS:READ_ANY` permission. ([in the gallery](../cards.md#unraidnotifications))
 

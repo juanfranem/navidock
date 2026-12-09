@@ -160,8 +160,8 @@ func TestNotificationsTextIsCleanedAndCapped(t *testing.T) {
 	u := newUpstream(t)
 	n := map[string]string{
 		"title":       "T\u0007itle " + strings.Repeat("t", 400),
-		"subject":     "<img src=x onerror=alert(1)> ‮subject\x00 " + strings.Repeat("s", 400),
-		"description": "line1\nline2\u0085‭ " + strings.Repeat("d", 700),
+		"subject":     "<img src=x onerror=alert(1)> " + string(rune(0x202e)) + "subject\x00 " + strings.Repeat("s", 400),
+		"description": "line1\nline2\u0085" + string(rune(0x202d)) + " " + strings.Repeat("d", 700),
 		"importance":  "INFO",
 	}
 	raw, _ := json.Marshal(map[string]any{"data": map[string]any{"notifications": map[string]any{

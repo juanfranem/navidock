@@ -552,7 +552,7 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 
 ## `unraid.ups`
 
-![The Unraid UPS card: round meters for the battery charge and the load, with the estimated runtime under them](../images/cards/unraid.ups.png)
+![The Unraid UPS card: two round meters: the battery charge at 100 % and the load at 31 % with 186 W in the middle](../images/cards/unraid.ups.png)
 
 **Unraid: UPS.** The battery charge and the load of the UPS your Unraid server reports, as round meters, with the estimated runtime. Needs Unraid's built-in UPS service. Setup: [Unraid](integrations/unraid.md).
 
@@ -562,7 +562,7 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 
 ## `unraid.notifications`
 
-![The Unraid notifications card: four unread notifications, newest first, with an alert, two warnings and an information level badge](../images/cards/unraid.notifications.png)
+![The Unraid notifications card: four unread notifications, newest first, with an error, two warnings and a notice icon](../images/cards/unraid.notifications.png)
 
 **Unraid: notifications.** The unread notifications of your Unraid server, newest first, with their importance. Only signed-in users see it. Setup: [Unraid](integrations/unraid.md).
 
