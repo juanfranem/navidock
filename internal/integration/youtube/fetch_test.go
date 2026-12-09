@@ -67,11 +67,20 @@ type upstream struct {
 	running  atomic.Int32
 	peak     atomic.Int32
 	delay    time.Duration
+	// off is another host, where the consent redirect of a handle page goes.
+	off     *httptest.Server
+	offHits atomic.Int32
 }
 
 func newUpstream(t *testing.T) *upstream {
 	t.Helper()
 	u := &upstream{}
+	u.off = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u.offHits.Add(1)
+		b, _ := os.ReadFile("testdata/consent.html")
+		_, _ = w.Write(b)
+	}))
+	t.Cleanup(u.off.Close)
 	files := map[string]string{chanA: "channel.xml", chanB: "channel-b.xml", playlist: "playlist.xml", idHTML: "not-a-feed.html", idNotAtom: "not-atom.xml"}
 	u.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		n := u.running.Add(1)
@@ -86,6 +95,10 @@ func newUpstream(t *testing.T) *upstream {
 		u.requests = append(u.requests, r)
 		u.mu.Unlock()
 		time.Sleep(u.delay)
+		if strings.HasPrefix(r.URL.Path, "/@") {
+			u.servePage(t, w, r)
+			return
+		}
 		if r.URL.Path != "/feeds/videos.xml" {
 			http.NotFound(w, r)
 			return
