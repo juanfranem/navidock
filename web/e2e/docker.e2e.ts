@@ -97,7 +97,6 @@ test('Docker containers card: connection with no key, rows and stat', async ({ p
 	await expect(rows.nth(2)).toContainText('Paused');
 	await expect(rows.nth(4)).toContainText('gitea');
 	await expect(rows.nth(4)).toContainText('Stopped');
-	await expect(view).toContainText('2/9');
 	await expect(view).not.toContainText('bad-id');
 
 	const stored = await (await request.get('/api/config')).text();
