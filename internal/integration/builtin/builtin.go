@@ -32,6 +32,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/nzbget"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
+	"github.com/juanfranem/navidock/internal/integration/peanut"
 	"github.com/juanfranem/navidock/internal/integration/pihole"
 	"github.com/juanfranem/navidock/internal/integration/plex"
 	"github.com/juanfranem/navidock/internal/integration/portainer"
@@ -67,7 +68,7 @@ func All() []integration.Integration {
 		plex.New(), emby.New(),
 		audiobookshelf.New(), jackett.New(), tdarr.New(),
 		ntfy.New(), gotify.New(),
-		gatus.New(), healthchecks.New(),
+		gatus.New(), healthchecks.New(), peanut.New(),
 		transmission.New(), sabnzbd.New(), nzbget.New(), downloadqueue.New(),
 		pihole.New(),
 		docker.New(),

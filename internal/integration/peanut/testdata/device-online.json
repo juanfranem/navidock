@@ -1,0 +1,8 @@
+{
+  "device.model": "Example UPS 700",
+  "ups.status": "OL CHRG",
+  "battery.charge": "100",
+  "battery.runtime": "1800",
+  "ups.load": "25",
+  "ups.realpower": "150.4"
+}

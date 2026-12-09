@@ -1,0 +1,17 @@
+[
+  {
+    "peanut.device_id": "ups",
+    "device.model": "Example UPS 700",
+    "ups.model": "Example UPS 700",
+    "ups.status": "OL CHRG",
+    "battery.charge": "100",
+    "battery.runtime": 1800,
+    "ups.load": "25",
+    "ups.realpower": "150.4"
+  },
+  {
+    "peanut.device_id": "second",
+    "ups.status": "OB",
+    "battery.charge": 10
+  }
+]
