@@ -135,7 +135,7 @@ func texts() (en, es map[string]string) {
 		"imagesHelp": "Add each image as nginx, linuxserver/jellyfin, docker.io/linuxserver/jellyfin or ghcr.io/owner/name, with no tag. Only public images on Docker Hub and GitHub (ghcr.io) work. Up to 10.",
 	}
 	es = map[string]string{
-		"card":       "Versiones de imágenes de contenedor",
+		"card":       "Lanzamientos de imágenes de contenedor",
 		"images":     "Imágenes",
 		"imagesHelp": "Añade cada imagen como nginx, linuxserver/jellyfin, docker.io/linuxserver/jellyfin o ghcr.io/propietario/nombre, sin etiqueta. Solo funcionan imágenes públicas de Docker Hub y de GitHub (ghcr.io). Hasta 10.",
 	}
