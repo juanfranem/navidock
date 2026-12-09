@@ -401,7 +401,7 @@ func (f *Fetcher) fetchImage(reg *Registry, card Card, imager Imager, target str
 	case <-ctx.Done():
 		return Image{}, fmt.Errorf("%w: %w", errNoSlot, ctx.Err())
 	}
-	client := f.clientFor(card.Connection, sec, 0)
+	client := f.clientFor(card.Connection, injected(sec), 0)
 	defer client.CloseIdleConnections()
 	// Image endpoints do not redirect; a 3xx is an upstream_status error.
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }

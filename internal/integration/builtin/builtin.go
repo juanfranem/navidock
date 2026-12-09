@@ -15,6 +15,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/nextcloud"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
+	"github.com/juanfranem/navidock/internal/integration/plex"
 	"github.com/juanfranem/navidock/internal/integration/portainer"
 	"github.com/juanfranem/navidock/internal/integration/prowlarr"
 	"github.com/juanfranem/navidock/internal/integration/proxmox"
@@ -39,5 +40,6 @@ func All() []integration.Integration {
 		arrupcoming.New(), seerr.New(),
 		tautulli.New(),
 		proxmox.New(), portainer.New(),
+		plex.New(),
 	}
 }

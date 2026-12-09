@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -464,6 +465,9 @@ func (f *Fetcher) fetch(key string, spec CardSpec, impl Integration, card Card, 
 	env, closeAll := f.env(card.Connection, sec, 0)
 	defer closeAll()
 	env.Recorder = f.recorder(key, spec.TTL)
+	if targets := addressTargets(card.Connection, sec, conns); len(targets) > 0 {
+		env.ReadAddress = f.addressReader(targets)
+	}
 	if len(conns) > 0 {
 		var closeConns func()
 		env.ClientFor, closeConns = f.clientsFor(conns)
@@ -515,6 +519,9 @@ type boundConn struct {
 	conn Connection
 	sec  *boundSecret
 	err  error
+	// address: the connection's secret is an address (ADR 0063), read with
+	// Env.ReadAddress and never injected into its client.
+	address bool
 }
 
 type boundConns map[string]boundConn
@@ -549,7 +556,7 @@ func (f *Fetcher) bindAll(spec CardSpec, card Card, rules secretRule) (boundConn
 			return nil, &Error{Code: CodeInvalidOptions, Err: fmt.Errorf("connection %q does not fit its field", key)}
 		}
 		sec, err := f.bind(conn.Integration, rule, &conn)
-		out[key] = boundConn{conn: conn, sec: sec, err: err}
+		out[key] = boundConn{conn: conn, sec: sec, err: err, address: rule.spec != nil && rule.spec.In == SecretInAddress}
 	}
 	return out, nil
 }
@@ -573,7 +580,7 @@ func (f *Fetcher) clientsFor(conns boundConns) (func(string) (*http.Client, erro
 		if cl := clients[key]; cl != nil {
 			return cl, nil
 		}
-		cl := f.clientFor(&c.conn, c.sec, 0)
+		cl := f.clientFor(&c.conn, injected(c.sec), 0)
 		clients[key] = cl
 		return cl, nil
 	}
@@ -627,6 +634,7 @@ func lowerHex(s string) string {
 // env builds what one fetch or test gets: a client for conn with sec
 // injected, NewHTTP making more of the same, and a func closing them all.
 func (f *Fetcher) env(conn *Connection, sec *boundSecret, wait time.Duration) (Env, func()) {
+	sec = injected(sec)
 	clients := []*http.Client{f.clientFor(conn, sec, wait)}
 	var mu sync.Mutex
 	newHTTP := func() *http.Client {
@@ -704,6 +712,15 @@ func (b *boundSecret) carriedBy(value []byte) bool {
 	if carriesSecret(value, b.secret.Value) {
 		return true
 	}
+	if b.spec.In == SecretInAddress {
+		// A calendar file may name its own address, or a piece of it: the
+		// path and query, any segment or query value (ADR 0063 Decision 4).
+		for _, part := range addressParts(b.secret.Value) {
+			if carriesSecret(value, part) {
+				return true
+			}
+		}
+	}
 	if b.signin != nil {
 		for _, v := range b.signin.values() {
 			if carriesSecret(value, v) {
@@ -730,13 +747,14 @@ func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) 
 		return nil, missing
 	}
 	s, ok := f.secrets.Secret(conn.ID)
-	if ok && !s.BoundTo(integrationID, rule.source, *conn) && rule.spec.In == SecretInSession {
+	bound := ok && s.BoundToSpec(integrationID, rule.source, *conn, rule.spec)
+	if ok && !bound && (rule.spec.In == SecretInSession || rule.spec.In == SecretInAddress) {
 		// A password saved for another address, integration or TLS choice is
 		// never dropped silently into bare requests: the user types it again
 		// (ADR 0062 threat table).
 		return nil, &Error{Code: CodeMissingSecret}
 	}
-	if !ok || !s.BoundTo(integrationID, rule.source, *conn) {
+	if !bound {
 		return nil, missing
 	}
 	b := &boundSecret{spec: *rule.spec, secret: s}
@@ -894,6 +912,9 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 	}()
 	env, closeAll := f.env(&conn, bound, 0)
 	defer closeAll()
+	if targets := addressTargets(&conn, bound, nil); len(targets) > 0 {
+		env.ReadAddress = f.addressReader(targets)
+	}
 	if err := tester.TestConnection(ctx, conn, env); err != nil {
 		return errorInfo(err, f.now())
 	}
@@ -1001,4 +1022,160 @@ func (f *Fetcher) Act(ctx context.Context, reg *Registry, card Card, actor Actor
 		return errorInfo(err, f.now())
 	}
 	return nil
+}
+
+// minEchoedAddressPart is the shortest path-and-query part of an address
+// looked for in values besides the whole address.
+const minEchoedAddressPart = 16
+
+// addressParts returns the pieces of an address looked for in values besides
+// the whole address, each of at least minEchoedAddressPart bytes: its path and
+// query, every path segment and every query value, as written and
+// percent-decoded.
+func addressParts(address string) []string {
+	u, err := url.Parse(address)
+	if err != nil {
+		return nil
+	}
+	pq := strings.TrimPrefix(u.EscapedPath(), "/")
+	if u.RawQuery != "" {
+		pq += "?" + u.RawQuery
+	}
+	raw := []string{pq}
+	for seg := range strings.SplitSeq(u.EscapedPath(), "/") {
+		raw = append(raw, seg)
+	}
+	for pair := range strings.SplitSeq(u.RawQuery, "&") {
+		_, v, _ := strings.Cut(pair, "=")
+		raw = append(raw, v)
+	}
+	var out []string
+	add := func(p string) {
+		if len(p) >= minEchoedAddressPart && !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	for _, p := range raw {
+		add(p)
+		if d, err := url.PathUnescape(p); err == nil {
+			add(d)
+		}
+		if d, err := url.QueryUnescape(p); err == nil {
+			add(d)
+		}
+	}
+	return out
+}
+
+// injected returns sec when the host adds it to requests (a header, a query
+// parameter or a session) and nil for an address secret, which only
+// Env.ReadAddress uses: the other clients of its card carry no secret.
+func injected(sec *boundSecret) *boundSecret {
+	if sec != nil && sec.spec.In == SecretInAddress {
+		return nil
+	}
+	return sec
+}
+
+// addrTarget is one address connection a card may read: its secret, or the
+// error that keeps it from being read (no usable secret).
+type addrTarget struct {
+	sec *boundSecret
+	err error
+}
+
+// addressTargets lists the address connections of a card: its single
+// connection and the connections of a card with several (ADR 0060).
+func addressTargets(conn *Connection, sec *boundSecret, conns boundConns) map[string]addrTarget {
+	out := map[string]addrTarget{}
+	if conn != nil && sec != nil && sec.spec.In == SecretInAddress {
+		out[conn.ID] = addrTarget{sec: sec}
+	}
+	for _, c := range conns {
+		if c.address {
+			out[c.conn.ID] = addrTarget{sec: c.sec, err: c.err}
+		}
+	}
+	return out
+}
+
+// addressHeaders are the only request headers an address fetch sends on any
+// hop besides the transport's own.
+var addressHeaders = map[string]bool{"Accept": true, "Accept-Language": true, "User-Agent": true}
+
+// addressReader is Env.ReadAddress over targets.
+func (f *Fetcher) addressReader(targets map[string]addrTarget) func(context.Context, string, AddressRequest) ([]byte, error) {
+	return func(ctx context.Context, connID string, req AddressRequest) ([]byte, error) {
+		t, ok := targets[connID]
+		switch {
+		case !ok:
+			return nil, &Error{Code: CodeNotConfigured}
+		case t.err != nil:
+			return nil, codeOnly(t.err, f.now())
+		case t.sec == nil:
+			return nil, &Error{Code: CodeMissingSecret}
+		}
+		return f.readAddress(ctx, t.sec.secret.Value, req)
+	}
+}
+
+// codeOnly keeps the code and status of err and drops the cause: Go's errors
+// print the URL they were about (ADR 0063 Decision 4).
+func codeOnly(err error, at time.Time) *Error {
+	info := errorInfo(err, at)
+	return &Error{Code: info.Code, Status: info.Status}
+}
+
+// readAddress is one address fetch (ADR 0063 Decision 4): a GET on a client of
+// its own, redirects checked more strictly than other requests, the body
+// alone as the answer and errors that are codes only.
+func (f *Fetcher) readAddress(ctx context.Context, address string, req AddressRequest) ([]byte, error) {
+	if len(req.Accept) > 200 || strings.ContainsFunc(req.Accept, func(r rune) bool { return r < 0x20 || r > 0x7e }) {
+		return nil, &Error{Code: CodeNotConfigured}
+	}
+	limit := req.MaxBytes
+	if limit <= 0 || limit > MaxAddressBody {
+		limit = MaxAddressBody
+	}
+	client := f.clientFor(nil, nil, 0)
+	defer client.CloseIdleConnections()
+	follow := client.CheckRedirect
+	client.CheckRedirect = func(r *http.Request, via []*http.Request) error {
+		if err := follow(r, via); err != nil {
+			return err
+		}
+		// Never from https down to http, on any earlier hop either.
+		if r.URL.Scheme != "https" && slices.ContainsFunc(via, func(v *http.Request) bool { return v.URL.Scheme == "https" }) {
+			return outbound.ErrBlocked
+		}
+		for name := range r.Header {
+			if !addressHeaders[http.CanonicalHeaderKey(name)] {
+				r.Header.Del(name)
+			}
+		}
+		return nil
+	}
+	hr, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return nil, &Error{Code: CodeMissingSecret}
+	}
+	if req.Accept != "" {
+		hr.Header.Set("Accept", req.Accept)
+	}
+	resp, err := client.Do(hr)
+	if err != nil {
+		return nil, codeOnly(err, f.now())
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if err := StatusError(resp.StatusCode); err != nil {
+		return nil, err
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, codeOnly(err, f.now())
+	}
+	if int64(len(body)) > limit {
+		return nil, &Error{Code: CodeInvalidResponse}
+	}
+	return body, nil
 }

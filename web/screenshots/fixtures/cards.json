@@ -1914,5 +1914,103 @@
 				}
 			}
 		}
+	},
+	"plex.now-playing": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "Plex for Android",
+							"state": "active",
+							"progress": 25,
+							"eta": "@now+90m",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Harbor Lights",
+							"subtitle": "S02E05 · The Fog Bell · Plex Web",
+							"state": "paused",
+							"progress": 40,
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Low Tide",
+							"subtitle": "Sand Choir · Plexamp",
+							"state": "active",
+							"progress": 25,
+							"eta": "@now+2m",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						}
+					]
+				}
+			}
+		}
+	},
+	"plex.latest": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Harbor Lights",
+							"subtitle": "S02E05",
+							"time": "@now-2h",
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Tide Tables",
+							"subtitle": "Sand Choir",
+							"time": "@now-5h",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						},
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "2025",
+							"time": "@now-1d",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Night Ferry",
+							"subtitle": "2019",
+							"time": "@now-2d",
+							"image": "card-image:poster-ferry",
+							"shape": "poster"
+						},
+						{
+							"title": "Lantern Collection",
+							"time": "@now-3d",
+							"shape": "poster"
+						}
+					]
+				}
+			}
+		}
+	},
+	"plex.libraries": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "label": "Movies", "value": 1284 },
+						{ "label": "TV Shows", "value": 96 },
+						{ "label": "Music", "value": 412 }
+					]
+				}
+			}
+		}
 	}
 }

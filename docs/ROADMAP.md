@@ -69,7 +69,10 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M11b | Widgets: bookmarks group card | M11a | done |
 | M11c | Widgets: web search card 🔒 | M11a | done |
 | M11d | Widgets: Open-Meteo forecast (no key) | M4f | done |
-| M11e | Widgets: calendar from an iCal URL 🔒 | M4e | todo |
+| M11e1 | Widgets: secret addresses (host mechanism for the calendar) 🔒 | M4e | done |
+| M11e2 | Widgets: calendar from an iCal URL, single events 🔒 | M11e1 | todo |
+| M11e3 | Widgets: calendar, repeating events & time zones | M11e2 | todo |
+| M11e4 | Widgets: calendar, up to 5 calendars 🔒 | M11e2, M12c | todo |
 | M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | done |
 | M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | done |
 | M12c | Media: one "upcoming" card across the \*arr apps 🏛 | M5e | done |
@@ -88,7 +91,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | todo |
 | M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | done |
 | M14c2 | Media: Tautulli | M12a | done |
-| M14d | Media: Plex 🔒 | M12a, M13a1 | todo |
+| M14d | Media: Plex 🔒 | M12a, M13a1 | done |
 | M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | done |
 | M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | todo |
 | M14f | Server: Docker through a socket proxy 🔒 | M14e1 | todo |
@@ -209,7 +212,7 @@ Today the only card without an integration is the link card.
 - **M11b — Bookmarks group** ([spec](specs/m11b-bookmarks.md), done): several links in one card.
 - **M11c — Web search 🔒**: a search box that opens the chosen engine in the browser. Sends typed text to another site: which engines and whether custom URLs are allowed is a maintainer decision.
 - **M11d — Open-Meteo forecast** ([spec](specs/m11d-open-meteo.md), done): forecast for any place without a key (fixed origin, `forecast` view + `stat`); AEMET stays for Spain.
-- **M11e — Calendar from an iCal URL 🔒**: upcoming events of 1–5 `.ics` addresses (`list` view), with the news outbound rules (M4-Q3, Q5); in-house parser of the needed subset.
+- **M11e — Calendar from an iCal URL 🔒** ([spec](specs/m11e-ical-calendar.md), ADR 0063), split in four (M11e1 secret addresses, M11e2 the calendar with single events, M11e3 repeating events, M11e4 several calendars): upcoming events of 1–5 `.ics` addresses (`list` view), with the news outbound rules (M4-Q3, Q5); in-house parser of the needed subset.
 
 ## M12 — Artwork & new views 🏛
 - **M12a — `posters` view & Jellyfin artwork 🔒**: a grid-of-covers view and covers on `jellyfin.latest` / `now-playing` through the M6d image route. Reopens M5-Q1 (#60): images of a public integration shown to guests need an answer.
