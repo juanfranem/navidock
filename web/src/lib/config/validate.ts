@@ -1,10 +1,12 @@
 // Client-side mirror of internal/config/validate.go (ADR 0004), used to give
 // inline form errors before saving. The server stays the authority; the
 // shared table in testdata/cases.json keeps both sides in sync.
+import { targetInstant } from '#lib/components/cards/countdown.js';
 import { SEARCH_ENGINES, SEARCH_SLOT } from './searchEngines.js';
 import type {
 	BookmarksOptions,
 	ClockOptions,
+	CountdownOptions,
 	LinkOptions,
 	NoteOptions,
 	SearchOptions
@@ -87,17 +89,58 @@ const TIME_ZONE = /^[A-Za-z0-9_+/-]+$/;
  * Same rules as the server. The server checks a time zone by shape only;
  * pass the browser's check as knownZone to also refuse names it does not know.
  */
+function zoneProblem(
+	zone: string,
+	required: boolean,
+	knownZone?: (zone: string) => boolean
+): string | undefined {
+	if (zone === '') return required ? 'required' : undefined;
+	if (bytes(zone) > 64) return 'too_long';
+	if (!TIME_ZONE.test(zone)) return 'invalid_format';
+	if (knownZone && !knownZone(zone)) return 'unknown_time_zone';
+	return undefined;
+}
+
+/**
+ * Problems of a clock card by path: 'timeZone', 'hour', 'label', 'zones',
+ * 'zones[1].timeZone', 'zones[1].label', and '' for unknown fields.
+ */
 export function validateClock(
 	o: ClockOptions,
 	knownZone?: (zone: string) => boolean
-): FieldProblems<'timeZone' | 'hour' | 'label'> {
-	const p: FieldProblems<'timeZone' | 'hour' | 'label'> = {};
-	const zone = o.timeZone ?? '';
-	if (bytes(zone) > 64) p.timeZone = 'too_long';
-	else if (zone !== '' && !TIME_ZONE.test(zone)) p.timeZone = 'invalid_format';
-	else if (zone !== '' && knownZone && !knownZone(zone)) p.timeZone = 'unknown_time_zone';
+): Record<string, string> {
+	const p: Record<string, string | undefined> = {};
+	const zones = o.zones ?? [];
+	p.timeZone = zoneProblem(o.timeZone ?? '', false, knownZone);
+	if (zones.length > 0 && (o.timeZone ?? '') !== '') p.timeZone ??= 'invalid_format';
 	if (o.hour !== undefined && !['auto', '12', '24'].includes(o.hour)) p.hour = 'invalid_format';
 	p.label = text(o.label ?? '', false, 60);
+	if (zones.length > 6) p.zones = 'too_many';
+	zones.forEach((z, i) => {
+		p[`zones[${i}].timeZone`] = zoneProblem(z.timeZone ?? '', true, knownZone);
+		p[`zones[${i}].label`] = text(z.label ?? '', false, 60);
+		if (Object.keys(z).some((k) => k !== 'timeZone' && k !== 'label')) p[''] = 'unknown_field';
+	});
+	return compact(p) as Record<string, string>;
+}
+
+const COUNTDOWN_KEYS = ['title', 'target', 'timeZone'];
+
+/** Same rule as Go's time.Parse("2006-01-02T15:04"): a real date and time. */
+export function targetProblem(target: string): string | undefined {
+	if (target === '') return 'required';
+	return targetInstant(target, 'UTC') === null ? 'invalid_format' : undefined;
+}
+
+export function validateCountdown(
+	o: CountdownOptions,
+	knownZone?: (zone: string) => boolean
+): FieldProblems<'title' | 'target' | 'timeZone' | ''> {
+	const p: FieldProblems<'title' | 'target' | 'timeZone' | ''> = {};
+	if (Object.keys(o).some((k) => !COUNTDOWN_KEYS.includes(k))) p[''] = 'unknown_field';
+	p.title = text(o.title ?? '', false, 60);
+	p.target = targetProblem(o.target ?? '');
+	p.timeZone = zoneProblem(o.timeZone ?? '', false, knownZone);
 	return compact(p);
 }
 

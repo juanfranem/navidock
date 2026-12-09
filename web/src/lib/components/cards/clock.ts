@@ -49,6 +49,27 @@ export function formatClock(now: Date, o: ClockOptions, lang: string): ClockFace
 	}
 }
 
+export interface ZoneRow {
+	label: string;
+	timeZone: string;
+	/** Null when the browser does not know the zone. */
+	face: ClockFace | null;
+}
+
+/** "America/Buenos_Aires" is shown as "Buenos Aires". */
+function cityName(zone: string): string {
+	return (zone.split('/').pop() ?? zone).replaceAll('_', ' ');
+}
+
+/** The rows of a world clock: one per city, in the order configured. */
+export function formatZones(now: Date, o: ClockOptions, lang: string): ZoneRow[] {
+	return (o.zones ?? []).map((z) => ({
+		label: z.label || cityName(z.timeZone),
+		timeZone: z.timeZone,
+		face: formatClock(now, { ...o, timeZone: z.timeZone }, lang)
+	}));
+}
+
 /** Milliseconds until the next second (or minute) boundary, never 0. */
 export function nextTickDelay(nowMs: number, showSeconds: boolean): number {
 	const period = showSeconds ? 1000 : 60_000;

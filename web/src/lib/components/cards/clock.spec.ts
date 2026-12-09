@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatClock, isTimeZone, nextTickDelay, startTicking } from './clock.js';
+import { formatClock, formatZones, isTimeZone, nextTickDelay, startTicking } from './clock.js';
 
 // 2026-03-08 14:05:09 UTC: a Sunday.
 const NOW = new Date(Date.UTC(2026, 2, 8, 14, 5, 9, 250));
@@ -54,6 +54,43 @@ describe('formatClock', () => {
 
 	it('unknown zone gives null', () => {
 		expect(formatClock(NOW, { timeZone: 'Mars/Olympus' }, 'en')).toBeNull();
+	});
+});
+
+describe('formatZones', () => {
+	it('one row per city with its label or the zone city name', () => {
+		const rows = formatZones(
+			NOW,
+			{
+				hour: '24',
+				zones: [
+					{ timeZone: 'Europe/Madrid', label: 'Home' },
+					{ timeZone: 'America/Argentina/Buenos_Aires' },
+					{ timeZone: 'Asia/Tokyo' }
+				]
+			},
+			'en'
+		);
+		expect(rows.map((r) => [r.label, r.face?.time])).toEqual([
+			['Home', '15:05'],
+			['Buenos Aires', '11:05'],
+			['Tokyo', '23:05']
+		]);
+	});
+
+	it('keeps the date unless it is turned off', () => {
+		const o = { zones: [{ timeZone: 'UTC' }] };
+		expect(formatZones(NOW, o, 'en')[0].face!.date).toContain('Sunday');
+		expect(formatZones(NOW, { ...o, showDate: false }, 'en')[0].face!.date).toBe('');
+	});
+
+	it('an unknown zone is a row without a face', () => {
+		const rows = formatZones(NOW, { zones: [{ timeZone: 'Mars/Olympus' }] }, 'en');
+		expect(rows).toEqual([{ label: 'Olympus', timeZone: 'Mars/Olympus', face: null }]);
+	});
+
+	it('no zones, no rows', () => {
+		expect(formatZones(NOW, {}, 'en')).toEqual([]);
 	});
 });
 
