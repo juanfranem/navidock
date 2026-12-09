@@ -1,6 +1,8 @@
 # Upcoming (Sonarr, Radarr, Lidarr)
 
-One list of what is coming from your Sonarr, Radarr and Lidarr. Add its card in edit mode with **+ Add card**; its options are also in the [card gallery](../cards.md#arrupcoming).
+**Category:** [Media management (\*arr)](../integrations.md#media-management-arr)
+
+One list of what is coming from your Sonarr, Radarr and Lidarr. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 

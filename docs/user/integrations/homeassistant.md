@@ -1,5 +1,7 @@
 # Home Assistant
 
+**Category:** [Smart home and cameras](../integrations.md#smart-home-and-cameras)
+
 The state of your Home Assistant entities, with a few controls, and the picture of your cameras. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -31,7 +33,7 @@ The state of your Home Assistant entities, with a few controls, and the picture 
 
 ## Connect
 
-Add a "Home Assistant" connection in **Connections** with its address (e.g. `http://homeassistant.local:8123`; a sub-path behind a reverse proxy works) and a long-lived access token from your Home Assistant profile → Security. To type the token, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Home Assistant" connection in **Connections** with its address (e.g. `http://homeassistant.local:8123`; a sub-path behind a reverse proxy works) and a long-lived access token from your Home Assistant profile → Security. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

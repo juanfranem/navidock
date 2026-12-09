@@ -1,5 +1,7 @@
 # Glances
 
+**Category:** [Monitoring](../integrations.md#monitoring)
+
 How busy a server is, read from its Glances: CPU, memory, swap and load as gauges, their last hours as a chart, and how full each disk is. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -24,7 +26,7 @@ How busy a server is, read from its Glances: CPU, memory, swap and load as gauge
 
 ## Connect
 
-Add a "Glances server" in **Connections** with the address of Glances' web server (by default port `61208`, for example `http://192.168.1.10:61208`; a sub-path behind a reverse proxy works) and the **API version**: API 5 for current Glances, API 4 for Glances 4.x. A wrong version makes the cards say the service answered with an error (404).
+Add a "Glances server" in **Connections** with the address of Glances' web server (by default port `61208`, for example `http://192.168.1.10:61208`; a sub-path behind a reverse proxy works) and the **API version**: API 5 for current Glances, API 4 for Glances 4.x. A wrong version makes the cards say the service answered with an error (404). See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 Glances is open unless it was started with `--password`. If it was, type the password; the user name is `glances` unless you started Glances with another one. If it is open, leave the password empty. To type the password, see [Connections and secrets](../integrations.md#connections-and-secrets).
 

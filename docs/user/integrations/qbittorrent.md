@@ -1,6 +1,8 @@
 # qBittorrent
 
-The torrents you are downloading, with progress, speed and when they finish. Add its card in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+**Category:** [Downloads](../integrations.md#downloads)
+
+The torrents you are downloading, with progress, speed and when they finish. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
@@ -12,7 +14,7 @@ The torrents you are downloading, with progress, speed and when they finish. Add
 
 ## Connect
 
-Add a "qBittorrent server" in **Connections** with the address you open qBittorrent's Web UI at, and the user name and password you sign in to the Web UI with. To type the password, see [Connections and secrets](../integrations.md#connections-and-secrets). Test makes a real sign-in.
+Add a "qBittorrent server" in **Connections** with the address you open qBittorrent's Web UI at, and the user name and password you sign in to the Web UI with. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares. Test makes a real sign-in.
 
 qBittorrent has no key for this: NaviDock signs in like a browser does and keeps the session only in memory, never on disk. It is sent only to the connection's own address and is dropped when you change the password, the address or the connection.
 

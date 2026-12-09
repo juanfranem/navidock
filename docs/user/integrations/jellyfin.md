@@ -1,5 +1,7 @@
 # Jellyfin
 
+**Category:** [Media](../integrations.md#media)
+
 What is new, what is playing and how big your libraries are on your Jellyfin server. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -30,7 +32,7 @@ What is new, what is playing and how big your libraries are on your Jellyfin ser
 
 ## Connect
 
-Add a "Jellyfin server" in **Connections** with the address you open Jellyfin at (a sub-path such as `/jellyfin` behind a reverse proxy works) and an API key from Jellyfin's Dashboard → API Keys. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Jellyfin server" in **Connections** with the address you open Jellyfin at (a sub-path such as `/jellyfin` behind a reverse proxy works) and an API key from Jellyfin's Dashboard → API Keys. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

@@ -1,5 +1,7 @@
 # Pi-hole
 
+**Category:** [Network](../integrations.md#network)
+
 How your [Pi-hole](https://pi-hole.net/) is doing: today's DNS queries and how many were blocked, whether blocking is on, and the last 24 hours as a chart. Pi-hole version 6 or later; version 5 is not supported. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -24,7 +26,7 @@ How your [Pi-hole](https://pi-hole.net/) is doing: today's DNS queries and how m
 
 ## Connect
 
-Add a "Pi-hole server" in **Connections** with the address you open Pi-hole at, **without** `/admin` (for example `http://192.168.1.2` or `http://pi.hole`), and its password. To type the password, see [Connections and secrets](../integrations.md#connections-and-secrets). Test makes a real sign-in.
+Add a "Pi-hole server" in **Connections** with the address you open Pi-hole at, **without** `/admin` (for example `http://192.168.1.2` or `http://pi.hole`), and its password. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares. Test makes a real sign-in.
 
 - **No password on Pi-hole:** leave the password empty.
 - **Password:** you can type the web interface password. Better, create an **app password** for NaviDock: in Pi-hole open **Settings** → **Web interface / API** → **Configure app password**. It signs in like the password but you can revoke it without changing your own.

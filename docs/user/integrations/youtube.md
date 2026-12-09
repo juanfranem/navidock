@@ -1,5 +1,7 @@
 # YouTube
 
+**Category:** [News, weather and calendars](../integrations.md#news-weather-and-calendars)
+
 The newest videos of your channels and playlists, from YouTube's public feeds. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards

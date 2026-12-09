@@ -1,6 +1,8 @@
 # Docker
 
-The Docker containers of a host with their state, for a setup without Portainer or Unraid. NaviDock reads them through a **Docker socket proxy** that you run: a small container that answers only the requests you allow. NaviDock never mounts the Docker socket and never talks to the Docker daemon itself. Add the card in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+**Category:** [Servers and containers](../integrations.md#servers-and-containers)
+
+The Docker containers of a host with their state, for a setup without Portainer or Unraid. NaviDock reads them through a **Docker socket proxy** that you run: a small container that answers only the requests you allow. NaviDock never mounts the Docker socket and never talks to the Docker daemon itself. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
@@ -12,7 +14,7 @@ The Docker containers of a host with their state, for a setup without Portainer 
 
 ## Connect
 
-Run a socket proxy next to NaviDock, then add a "Docker socket proxy" in **Connections** with its address (for example `http://docker-proxy:2375`). There is no key to type. Only `http://` and `https://` addresses are accepted: NaviDock cannot be pointed at a socket file or a `unix://` address.
+Run a socket proxy next to NaviDock, then add a "Docker socket proxy" in **Connections** with its address (for example `http://docker-proxy:2375`). There is no key to type. Only `http://` and `https://` addresses are accepted: NaviDock cannot be pointed at a socket file or a `unix://` address. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 This Compose file runs NaviDock and the [Tecnativa docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) (the [LinuxServer one](https://docs.linuxserver.io/images/docker-socket-proxy/) takes the same variables):
 

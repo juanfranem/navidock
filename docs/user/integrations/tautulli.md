@@ -1,5 +1,7 @@
 # Tautulli
 
+**Category:** [Media](../integrations.md#media)
+
 What your Plex server is playing now, what was watched last and what was added recently, read through Tautulli. NaviDock never needs a Plex token: it only talks to Tautulli, which already knows your Plex server. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -24,7 +26,7 @@ What your Plex server is playing now, what was watched last and what was added r
 
 ## Connect
 
-Add a "Tautulli server" in **Connections** with the address you open Tautulli at (a sub-path set as Tautulli's HTTP root works) and its API key. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets). **Test** asks Tautulli for its version, so it also tells you whether the key works.
+Add a "Tautulli server" in **Connections** with the address you open Tautulli at (a sub-path set as Tautulli's HTTP root works) and its API key. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares. **Test** asks Tautulli for its version, so it also tells you whether the key works.
 
 You need Tautulli 2.18 or later: NaviDock sends the key in a header, never in the address, so it does not end up in logs. You do not need a Plex token or any Plex account here; Tautulli already holds it.
 

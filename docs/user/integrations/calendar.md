@@ -1,6 +1,8 @@
 # Calendar (Upcoming events)
 
-The next events of a calendar you publish as a private iCal (`.ics`) address, as Google Calendar, iCloud, Nextcloud, Outlook and Fastmail offer. Add its card in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+**Category:** [News, weather and calendars](../integrations.md#news-weather-and-calendars)
+
+The next events of a calendar you publish as a private iCal (`.ics`) address, as Google Calendar, iCloud, Nextcloud, Outlook and Fastmail offer. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
@@ -30,7 +32,7 @@ Anything else (hourly rules, "the last weekday of the month", a week or day of t
 
 ## Connect
 
-Add a "Calendar (iCal address)" connection in **Connections**, give it a name (it tells your calendars apart) and paste the private address of the calendar:
+Add a "Calendar (iCal address)" connection in **Connections**, give it a name (it tells your calendars apart) and paste the private address of the calendar: See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 - **Google Calendar:** the calendar's settings, under "Integrate calendar", have a "Secret address in iCal format".
 - **iCloud:** share the calendar as a public calendar and copy its link (a `webcal://` address is fine).
