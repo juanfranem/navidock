@@ -10,6 +10,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Home Assistant entities](integrations/homeassistant.md) | `homeassistant.entities` | Home Assistant | see states, no controls |
 | [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera` | Frigate | must sign in |
 | [Jellyfin](integrations/jellyfin.md) | `jellyfin.latest`, `jellyfin.now-playing`, `jellyfin.libraries` | Jellyfin server | see them |
+| [Plex](integrations/plex.md) | `plex.now-playing`, `plex.latest`, `plex.libraries` | Plex server (its token reaches your whole Plex account) | see recently added and libraries; must sign in for now playing |
 | [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health` | Sonarr server | see them |
 | [Radarr](integrations/radarr.md) | `radarr.queue`, `radarr.calendar`, `radarr.health` | Radarr server | see them |
 | [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health` | Lidarr server | see them |
@@ -63,6 +64,10 @@ The `frigate.events` and `frigate.camera` cards, with a "Frigate" connection: se
 ## Jellyfin
 
 The `jellyfin.latest`, `jellyfin.now-playing` and `jellyfin.libraries` cards, with a "Jellyfin server" connection: see [Jellyfin](integrations/jellyfin.md).
+
+## Plex
+
+The `plex.now-playing`, `plex.latest` and `plex.libraries` cards, with a "Plex server" connection and a Plex token, which reaches your whole Plex account: see [Plex](integrations/plex.md).
 
 ## Sonarr
 

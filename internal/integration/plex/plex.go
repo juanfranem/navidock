@@ -118,7 +118,7 @@ func (Plex) Manifest() integration.Manifest {
 				"libraries":     "Plex: libraries",
 				"librariesHelp": "Shows how much each library of the server holds: movies, shows, music artists… Hidden libraries are left out.",
 			},
-			"es": {
+			"es": { //nolint:gosec // texts that say "token", not a credential
 				"connection": "Servidor Plex",
 				"url":        "Dirección del servidor",
 				"urlHelp":    "La dirección de tu propio servidor Plex Media Server, p. ej. http://192.168.1.10:32400 o su dirección https que acaba en .plex.direct:32400. NaviDock nunca usa plex.tv.",
@@ -140,7 +140,7 @@ func (Plex) Manifest() integration.Manifest {
 				"kindMusic":     "Álbumes de música",
 				"limit":         "Elementos mostrados",
 				"libraries":     "Plex: bibliotecas",
-				"librariesHelp": "Muestra el número de elementos de cada biblioteca del servidor: películas, series, artistas de música… Las bibliotecas ocultas no se muestran.",
+				"librariesHelp": "Muestra el número de elementos de cada biblioteca del servidor: películas, series, música… Las bibliotecas ocultas no se muestran.",
 			},
 		},
 	}
@@ -264,13 +264,12 @@ func (Plex) TestConnection(ctx context.Context, conn integration.Connection, env
 // window is the X-Plex-Container-Start and -Size of a paged request.
 type window struct{ start, size int }
 
-// guarded is a client like c that refuses to follow a redirect that leaves the
-// server's own scheme and host: the token is bound to that origin by the
-// host, and nothing may be requested anywhere else (plex.tv least of all).
-func guarded(c *http.Client, base *url.URL) *http.Client {
-	g := *c
-	prev := c.CheckRedirect
-	g.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+// redirectGuard is a CheckRedirect that refuses to follow a redirect that
+// leaves the server's own scheme and host: the token is bound to that origin
+// by the host, and nothing may be requested anywhere else (plex.tv least of
+// all). It then defers to the host's own policy, prev.
+func redirectGuard(prev func(*http.Request, []*http.Request) error, base *url.URL) func(*http.Request, []*http.Request) error {
+	return func(req *http.Request, via []*http.Request) error {
 		if blockedHost(req.URL.Hostname()) || req.URL.Scheme != base.Scheme || !strings.EqualFold(req.URL.Host, base.Host) {
 			return blocked("redirect leaves the server's address")
 		}
@@ -282,7 +281,6 @@ func guarded(c *http.Client, base *url.URL) *http.Client {
 		}
 		return nil
 	}
-	return &g
 }
 
 // get asks u as JSON and decodes the MediaContainer of a 2xx answer into v.
@@ -301,7 +299,9 @@ func get(ctx context.Context, env integration.Env, u *url.URL, w *window, v any)
 		req.Header.Set("X-Plex-Container-Start", strconv.Itoa(w.start))
 		req.Header.Set("X-Plex-Container-Size", strconv.Itoa(w.size))
 	}
-	resp, err := guarded(env.HTTP, u).Do(req)
+	client := *env.HTTP // a copy: only its redirect policy changes
+	client.CheckRedirect = redirectGuard(client.CheckRedirect, u)
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}

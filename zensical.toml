@@ -33,6 +33,7 @@ nav = [
       { "Home Assistant" = "user/integrations/homeassistant.md" },
       { "Frigate" = "user/integrations/frigate.md" },
       { "Jellyfin" = "user/integrations/jellyfin.md" },
+      { "Plex" = "user/integrations/plex.md" },
       { "Sonarr" = "user/integrations/sonarr.md" },
       { "Radarr" = "user/integrations/radarr.md" },
       { "Lidarr" = "user/integrations/lidarr.md" },
