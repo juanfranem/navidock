@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Unraid Community Applications template (docs/user/install.md#unraid).
+     Checked by scripts/check-unraid-template.sh in CI. No <Shell>: the image is distroless. -->
+<Container version="2">
+  <Name>NaviDock</Name>
+  <Repository>ghcr.io/juanfranem/navidock:1</Repository>
+  <Registry>https://github.com/juanfranem/navidock/pkgs/container/navidock</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <!-- Unraid shares are owned by nobody:users (99:100); the image's own user is 65532. -->
+  <ExtraParams>--user 99:100</ExtraParams>
+  <Icon>https://raw.githubusercontent.com/juanfranem/navidock/main/docs/assets/logo.png</Icon>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Overview>NaviDock is a self-hosted, lightweight dashboard for your homelab. Shortcuts with online checks, and live cards for your services: Unraid (array, containers, VMs), Home Assistant, Jellyfin, Plex, the *arr apps, Pi-hole, download clients, weather, calendars, feeds and more. Everything is configured from the web panel; it keeps its data in one folder and needs no database.&#xD;
+&#xD;
+Login is off at first: anyone who can reach NaviDock can view and change the dashboard. Turn it on in the web panel before exposing NaviDock beyond your home network.</Overview>
+  <Support>https://github.com/juanfranem/navidock/issues</Support>
+  <Project>https://github.com/juanfranem/navidock</Project>
+  <ReadMe>https://github.com/juanfranem/navidock/blob/main/docs/user/install.md#unraid</ReadMe>
+  <TemplateURL>https://raw.githubusercontent.com/juanfranem/navidock/main/templates/navidock.xml</TemplateURL>
+  <Category>Tools:Utilities Network:Management</Category>
+  <ExtraSearchTerms>dashboard homepage startpage homelab heimdall homarr dashy</ExtraSearchTerms>
+  <Changes>See https://github.com/juanfranem/navidock/blob/main/CHANGELOG.md</Changes>
+  <License>MIT</License>
+  <Screenshot>https://raw.githubusercontent.com/juanfranem/navidock/main/docs/images/dashboard-dark.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/juanfranem/navidock/main/docs/images/dashboard-light.png</Screenshot>
+  <Config Name="WebUI port" Target="8080" Default="8080" Mode="tcp" Description="Host port for the web interface. Change only this host side; the container always listens on 8080." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/navidock" Mode="rw" Description="Dashboard, users, sessions, connection secrets and plugins. Keep it and back it up: deleting it loses everything." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/navidock</Config>
+  <Config Name="Allowed host names" Target="NAVIDOCK_ALLOWED_HOSTS" Default="" Mode="" Description="Comma-separated names you open NaviDock by, besides IP addresses and localhost, e.g. tower.local,navidock.home.lan. Other names are refused." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Secure cookies" Target="NAVIDOCK_SECURE_COOKIES" Default="false|true" Mode="" Description="Set to true when you open NaviDock through an HTTPS reverse proxy." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="Trusted proxies" Target="NAVIDOCK_TRUSTED_PROXIES" Default="" Mode="" Description="Comma-separated IPs or CIDRs of your own reverse proxies only (e.g. 172.17.0.5). Their forwarded headers and auth header are believed. Leave empty if you do not use a reverse proxy." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Auth header" Target="NAVIDOCK_AUTH_HEADER" Default="" Mode="" Description="Header in which a trusted proxy passes the signed-in user, e.g. Remote-User. Needs Trusted proxies. Leave empty otherwise." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+</Container>
