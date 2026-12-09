@@ -16,5 +16,9 @@ You verify NaviDock's UI visually and functionally. You do not modify source cod
    - Switch language (en/es) and theme (light/dark) where relevant; look for untranslated strings, overflow, unreadable contrast.
    - Basic accessibility: keyboard navigation reaches controls, visible focus, images/icons have labels.
 
+## Keep your context small
+- Check text, structure and console through the page snapshot / accessibility tree or page text; they cost far less than images.
+- Save screenshots to files and open an image only when the check is visual (layout, overflow, contrast). Never dump whole pages or logs into the conversation.
+
 ## Output
 Per flow: `pass` / `fail`, what you saw, and the screenshot paths. List every console error. End with `VERDICT: pass` or `VERDICT: fail`.

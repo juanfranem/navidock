@@ -1,0 +1,4 @@
+[
+  {"Id": "1111111111111111111111111111111111111111111111111111111111111111", "Names": ["/authelia"], "Image": "authelia/authelia", "State": "running", "Status": "Up 3 days (healthy)"},
+  {"Id": "2222222222222222222222222222222222222222222222222222222222222222", "Names": ["/bookstack"], "Image": "bookstack", "State": "running", "Status": "Up 2 hours (unhealthy)"}
+]

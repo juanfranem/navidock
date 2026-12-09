@@ -25,7 +25,7 @@ Use the `milestone` skill (`.claude/skills/milestone/SKILL.md`). **Every session
 5. PR → `pr-reviewer` agent (+ `security-reviewer` when the trigger list applies) → fix → CI green → squash-merge yourself.
 6. Update the roadmap, report briefly, continue with the next milestone.
 
-**Autopilot:** the skill creates `.claude/autopilot` (git-ignored); while it exists a Stop hook keeps the turn going from milestone to milestone. Never end a turn with a question or wait for "ok" outside the STOP list below: choose, record the choice, continue. When everything left is blocked on `needs-maintainer` issues, `scripts/wait-maintainer.sh` waits in the background and wakes the session when one is answered. To pause, tell Claude "pausa" (or delete `.claude/autopilot`).
+**Autopilot:** the skill creates `.claude/autopilot` (git-ignored) and a hook binds it to that session; while it exists a Stop hook keeps that session going from milestone to milestone (other sessions in the checkout are not held). Never end a turn with a question or wait for "ok" outside the STOP list below: choose, record the choice, continue. When everything left is blocked on `needs-maintainer` issues, `scripts/wait-maintainer.sh` waits in the background and wakes the session when one is answered. To pause, tell Claude "pausa" (or delete `.claude/autopilot`).
 
 ## When to STOP and ask the maintainer
 Only for **security and authentication** decisions: login/sessions, how integration secrets are stored, running or loading third-party plugin code, CORS/proxying to user URLs, loading remote CSS/themes. Ask through a GitHub issue labelled `needs-maintainer` (so it can be answered from the phone), then move on to the next independent milestone instead of waiting.
@@ -37,6 +37,13 @@ Everything else (architecture, dependencies, UI design) you decide; record non-t
 - Go: table-driven tests, `go test ./... -race`. Frontend: Vitest for logic, Playwright for key flows.
 - No secrets anywhere in the repo. `.env*` files are never read or committed.
 - A config schema bump (`config.CurrentVersion`) also bumps `SCHEMA_VERSION` in `web/e2e/helpers.ts`; tests never repeat the number.
+
+## Context and token use
+Every step re-sends the whole conversation, so what enters it is paid many times.
+- Find with Grep/Glob, then Read only the lines you need (`offset`/`limit`); prefer them over `cat`/`grep`/`find`/`ls` in Bash. Don't re-read a file you just edited.
+- Filter long command output to failures; never paste whole logs or diffs. A lot to read goes to an `Explore` agent (`haiku`) that returns a summary.
+- Only the session that owns a PR waits for its CI; agents never poll (`sleep`, `gh run watch`, monitors).
+- Where an `rtk` hook rewrites Bash commands (the maintainer's machine: `rtk --version` works), write them already rewritten, or auto mode rejects each one once: prefix `rtk` (`rtk git status`, `rtk go test ./...`, `rtk make lint`, `rtk gh pr view 1`, `rtk grep`, `rtk ls`), `cat f` → `rtk read f`, `npx prettier` → `rtk prettier`. Unsure: `rtk hook check "<cmd>"`. `cd`, `python`, `sed`, `tail` stay as they are.
 
 ## Conventions
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`).

@@ -118,7 +118,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 | `suffix` | text | yes | no | Header only: text after the secret. Up to 32 printable ASCII characters. |
 | `optional` | boolean | yes | no | Requests go out without a secret when none is saved, instead of failing with `missing_secret`. |
 | `userField` | text | built-ins only | — | Key of a text field holding the user name that goes with a password secret. |
-| `session` | object | built-ins only | — | How the host signs in with a password and keeps the session. Plugins use a key in a header or the query. |
+| `session` | object | built-ins only | — | How the host signs in with a password and keeps the session: `login` (a form or JSON body to a fixed path), `value` (the session id from a cookie or from a JSON pointer in the answer), `send` (a cookie or a header), `expired` (statuses meaning "sign in again"), `referer` and `logout` (a `DELETE` that frees the session when the host drops it). Plugins use a key in a header or the query; a package that sets any of these is refused. |
 
 ## Fetch
 

@@ -3,10 +3,12 @@ package builtin
 
 import (
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/adguard"
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
 	"github.com/juanfranem/navidock/internal/integration/calendar"
+	"github.com/juanfranem/navidock/internal/integration/docker"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/immich"
@@ -16,16 +18,19 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/nextcloud"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
+	"github.com/juanfranem/navidock/internal/integration/pihole"
 	"github.com/juanfranem/navidock/internal/integration/plex"
 	"github.com/juanfranem/navidock/internal/integration/portainer"
 	"github.com/juanfranem/navidock/internal/integration/prowlarr"
 	"github.com/juanfranem/navidock/internal/integration/proxmox"
 	"github.com/juanfranem/navidock/internal/integration/qbittorrent"
 	"github.com/juanfranem/navidock/internal/integration/radarr"
+	"github.com/juanfranem/navidock/internal/integration/sabnzbd"
 	"github.com/juanfranem/navidock/internal/integration/seerr"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
 	"github.com/juanfranem/navidock/internal/integration/speedtest"
 	"github.com/juanfranem/navidock/internal/integration/tautulli"
+	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/youtube"
 )
@@ -42,6 +47,10 @@ func All() []integration.Integration {
 		tautulli.New(),
 		proxmox.New(), portainer.New(),
 		plex.New(),
+		transmission.New(), sabnzbd.New(),
+		pihole.New(),
+		docker.New(),
+		adguard.New(),
 		calendar.New(),
 	}
 }

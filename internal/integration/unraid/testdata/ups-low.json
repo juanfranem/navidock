@@ -1,0 +1,13 @@
+{
+  "data": {
+    "upsDevices": [
+      {
+        "name": "Back-UPS ES 700G",
+        "model": "Back-UPS ES 700G",
+        "status": "Low Battery",
+        "battery": { "chargeLevel": 15, "estimatedRuntime": 300, "health": "Replace" },
+        "power": { "loadPercentage": 96, "currentPower": 480.4 }
+      }
+    ]
+  }
+}

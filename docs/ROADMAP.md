@@ -70,31 +70,31 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M11c | Widgets: web search card 🔒 | M11a | done |
 | M11d | Widgets: Open-Meteo forecast (no key) | M4f | done |
 | M11e1 | Widgets: secret addresses (host mechanism for the calendar) 🔒 | M4e | done |
-| M11e2 | Widgets: calendar from an iCal URL, single events 🔒 | M11e1 | todo |
+| M11e2 | Widgets: calendar from an iCal URL, single events 🔒 | M11e1 | done |
 | M11e3 | Widgets: calendar, repeating events & time zones | M11e2 | todo |
 | M11e4 | Widgets: calendar, up to 5 calendars 🔒 | M11e2, M12c | todo |
 | M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | done |
-| M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | todo |
+| M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | done |
 | M12c | Media: one "upcoming" card across the \*arr apps 🏛 | M5e | done |
 | M12d | Views: `chart` (sparkline) & `gauge` | M4c | done |
 | M12e | Views: chart history kept by the host | M12d | done |
 | M13a1 | Home Assistant: camera entities 🔒 | M6d | done |
 | M13a2 | Home Assistant: sensor history, climate & covers (read-only) | M6d, M12d | done |
 | M13b1 | Unraid: system, load & shares 🔒 | M7c, M12e | done |
-| M13b2 | Unraid: UPS & notifications 🔒 | M13a1, M13b1 | todo |
+| M13b2 | Unraid: UPS & notifications 🔒 | M13a1, M13b1 | done |
 | M13c | AEMET: municipality search, hourly forecast & warnings | M4f | done |
 | M13d1 | News thumbnails 🔒 | M7e | done |
 | M13d2 | YouTube @handles & Frigate stats | M7e, M6c | done |
 | M14a1 | Downloads: host sign-in with a session & qBittorrent 🔒 | M5d | done |
-| M14a2 | Downloads: Basic sign-in, Transmission & SABnzbd 🔒 | M14a1 | todo |
-| M14b1 | Network: Pi-hole v6 🔒 | M12d, M14a1 | todo |
-| M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | todo |
+| M14a2 | Downloads: Basic sign-in, Transmission & SABnzbd 🔒 | M14a1 | done |
+| M14b1 | Network: Pi-hole v6 🔒 | M12d, M14a1 | done |
+| M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | done |
 | M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | done |
 | M14c2 | Media: Tautulli | M12a | done |
 | M14d | Media: Plex 🔒 | M12a, M13a1 | done |
 | M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | done |
 | M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | todo |
-| M14f | Server: Docker through a socket proxy 🔒 | M14e1 | todo |
+| M14f | Server: Docker through a socket proxy 🔒 | M14e1 | done |
 | M14g1 | Apps: Immich & Paperless-ngx | M12d | done |
 | M14g2 | Apps: Nextcloud & Speedtest Tracker | M12d | done |
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |

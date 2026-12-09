@@ -8,7 +8,8 @@
     {
       "id": 201,
       "movieId": 1,
-      "movie": {"id": 1, "title": "Lantern Bay", "originalTitle": "Lantern Bay", "sortTitle": "lantern bay", "status": "released", "year": 2026, "tmdbId": 915001, "titleSlug": "915001", "monitored": true, "hasFile": false},
+      "movie": {"id": 1, "title": "Lantern Bay", "originalTitle": "Lantern Bay", "sortTitle": "lantern bay", "status": "released", "year": 2026, "tmdbId": 915001, "titleSlug": "915001", "monitored": true, "hasFile": false,
+        "images": [{"coverType": "poster", "url": "REMOTE_BASE/MediaCover/1/poster.jpg", "remoteUrl": "REMOTE_BASE/t/p/original/lantern.jpg"}, {"coverType": "fanart", "url": "REMOTE_BASE/MediaCover/1/fanart.jpg", "remoteUrl": "REMOTE_BASE/fanart/1.jpg"}]},
       "languages": [{"id": 1, "name": "English"}],
       "quality": {"quality": {"id": 7, "name": "Bluray-1080p", "source": "bluray", "resolution": 1080, "modifier": "none"}, "revision": {"version": 1, "real": 0, "isRepack": false}},
       "customFormats": [],

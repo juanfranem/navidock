@@ -165,7 +165,14 @@ type listItem struct {
 	// with CardSpec.RemoteImages only, an https image (ADR 0067; see
 	// IsRemoteImageURL).
 	Image string `json:"image,omitempty"`
+	// Shape is the proportions of a card image reference's cover (ADR 0064);
+	// absent or "wide" is the 96x54 thumbnail.
+	Shape string `json:"shape,omitempty"`
 }
+
+// ListShapes is the vocabulary of the `shape` of `list` items (ADR 0064):
+// Shapes plus "wide", the 16:9 thumbnail. Anything else is dropped.
+var ListShapes = []string{"poster", "square", "wide"}
 
 // ThumbnailPattern is one of the two images a `list` item may carry (M7e): a
 // YouTube thumbnail of a well-formed video id, the exact form the maintainer
@@ -218,6 +225,11 @@ func checkList(raw json.RawMessage, texts map[string]string, remoteImages bool) 
 			remoteImages && IsRemoteImageURL(it.Image)
 		if !keep {
 			it.Image = ""
+		}
+		// A shape sizes the card's own artwork only: a thumbnail or a remote
+		// picture keeps the default frame.
+		if !CardImagePattern.MatchString(it.Image) || !slices.Contains(ListShapes, it.Shape) {
+			it.Shape = ""
 		}
 		items = append(items, it)
 	}

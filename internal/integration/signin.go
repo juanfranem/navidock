@@ -65,8 +65,11 @@ func SessionKey(integrationID string, conn Connection) string {
 }
 
 type session struct {
+	// name is the cookie name or the header name the session is sent under.
 	name, value string
 	lastUsed    time.Time
+	// out is how to log the session out; nil when the spec has no logout.
+	out *logoutTarget
 }
 
 // gate is the credential gate of one session key (ADR 0062 Decision 3). A
@@ -105,9 +108,14 @@ type signInStore struct {
 	gates     map[string]*gate
 	flights   map[string]*loginCall
 	lastLogin map[string]lastLogin
+	// verified are the Basic keys whose password the service accepted, and when
+	// it last did (signin_basic.go).
+	verified map[string]time.Time
 	// live are the keys of the connections cards use now, as of the last
 	// retain; nil before the first one.
 	live map[string]bool
+	// logouts frees sessions the store drops while the service may hold them.
+	logouts *logoutQueue
 }
 
 func newSignInStore() *signInStore {
@@ -116,6 +124,8 @@ func newSignInStore() *signInStore {
 		gates:     map[string]*gate{},
 		flights:   map[string]*loginCall{},
 		lastLogin: map[string]lastLogin{},
+		logouts:   newLogoutQueue(),
+		verified:  map[string]time.Time{},
 	}
 }
 
@@ -124,8 +134,9 @@ func (s *signInStore) retain(live map[string]bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.live = maps.Clone(live)
-	for k := range s.sessions {
+	for k, v := range s.sessions {
 		if !live[k] {
+			s.logouts.send(v)
 			delete(s.sessions, k)
 		}
 	}
@@ -139,6 +150,11 @@ func (s *signInStore) retain(live map[string]bool) {
 			delete(s.lastLogin, k)
 		}
 	}
+	for k := range s.verified {
+		if !live[k] {
+			delete(s.verified, k)
+		}
+	}
 }
 
 // sweep drops sessions unused for sessionIdle, waits that ended long ago and
@@ -146,7 +162,13 @@ func (s *signInStore) retain(live map[string]bool) {
 func (s *signInStore) sweep(now time.Time) {
 	for k, v := range s.sessions {
 		if now.Sub(v.lastUsed) > sessionIdle {
+			s.logouts.send(v)
 			delete(s.sessions, k)
+		}
+	}
+	for k, at := range s.verified {
+		if now.Sub(at) > sessionIdle {
+			delete(s.verified, k)
 		}
 	}
 	for k, g := range s.gates {
@@ -175,22 +197,29 @@ func (s *signInStore) mayKeep(key string, forced bool) bool {
 // origin, shared by the cards' sign-ins and every Test. A slot is taken before
 // a login is sent and given back only when the login worked (or, for a card,
 // ended in something that is not a refusal), so logins in parallel cannot
-// pass it.
+// pass it. Each slot remembers the credential (session key) that took it: a
+// success clears only the refusals of that same credential, never another
+// service's on the same origin, while the limit stays per origin.
 type loginBudget struct {
 	mu    sync.Mutex
-	spent map[string][]time.Time
+	spent map[string][]slot
 }
 
-func newLoginBudget() *loginBudget { return &loginBudget{spent: map[string][]time.Time{}} }
+type slot struct {
+	at  time.Time
+	key string
+}
 
-// reserve takes a slot of origin at now; false when none is left.
-func (b *loginBudget) reserve(origin string, now time.Time) bool {
+func newLoginBudget() *loginBudget { return &loginBudget{spent: map[string][]slot{}} }
+
+// reserve takes a slot of origin for key at now; false when none is left.
+func (b *loginBudget) reserve(origin, key string, now time.Time) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	// Origins with nothing left in the window are forgotten, so Tests naming
 	// many origins cannot grow the map.
 	for o, taken := range b.spent {
-		if kept := slices.DeleteFunc(taken, func(t time.Time) bool { return now.Sub(t) >= refusalWindow }); len(kept) == 0 {
+		if kept := slices.DeleteFunc(taken, func(t slot) bool { return now.Sub(t.at) >= refusalWindow }); len(kept) == 0 {
 			delete(b.spent, o)
 		} else {
 			b.spent[o] = kept
@@ -200,25 +229,29 @@ func (b *loginBudget) reserve(origin string, now time.Time) bool {
 	if len(taken) >= refusalBudget {
 		return false
 	}
-	b.spent[origin] = append(taken, now)
+	b.spent[origin] = append(taken, slot{now, key})
 	return true
 }
 
-// release gives back the slot taken at at.
-func (b *loginBudget) release(origin string, at time.Time) {
+// release gives back the slot key took at at.
+func (b *loginBudget) release(origin, key string, at time.Time) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	taken := b.spent[origin]
-	if i := slices.IndexFunc(taken, at.Equal); i >= 0 {
+	if i := slices.IndexFunc(taken, func(t slot) bool { return t.key == key && t.at.Equal(at) }); i >= 0 {
 		b.spent[origin] = slices.Delete(taken, i, i+1)
 	}
 }
 
-// clear forgets what origin spent: a login worked.
-func (b *loginBudget) clear(origin string) {
+// clear forgets what key spent at origin: its credential worked.
+func (b *loginBudget) clear(origin, key string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	delete(b.spent, origin)
+	if kept := slices.DeleteFunc(b.spent[origin], func(t slot) bool { return t.key == key }); len(kept) == 0 {
+		delete(b.spent, origin)
+	} else {
+		b.spent[origin] = kept
+	}
 }
 
 // signIn is what one fetch (or test) needs to sign in and keep a session for
@@ -229,10 +262,12 @@ type signIn struct {
 	// origin is the origin the secret is bound to; loginURL is on it.
 	origin   string
 	loginURL string
-	user     string
-	password string
-	spec     SessionSpec
-	now      func() time.Time
+	// logoutURL is the address of the logout request, "" without a logout.
+	logoutURL string
+	user      string
+	password  string
+	spec      SessionSpec
+	now       func() time.Time
 	// forced is a Test with the saved secret: it signs in even while a refusal
 	// gate is closed (never a 429's), and its result updates the gate.
 	forced bool
@@ -240,8 +275,15 @@ type signIn struct {
 	// against the budget, and a worked login is cleared when the Test passes.
 	test   bool
 	budget *loginBudget
+	// typed: a Test with a secret that is not saved yet; its store is its own
+	// and its session is logged out when the Test ends.
+	typed bool
 
 	mu sync.Mutex
+	// orphans are sessions a Test got that no store kept: logged out when it ends.
+	orphans []*session
+	// finished: the Test ended; a login still in flight logs its own session out.
+	finished bool
 	// signedIn: a login started by this sign-in was accepted.
 	signedIn bool
 	// seen are the session values this fetch sent, for the echo check.
@@ -264,10 +306,16 @@ func newSignIn(integrationID string, spec SecretSpec, conn Connection, sec Secre
 		return nil, &Error{Code: CodeNotConfigured, Err: errors.New("no address to sign in at")}
 	}
 	u.User, u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = nil, "", false, "", ""
-	u.Path = strings.TrimRight(u.Path, "/") + spec.Session.Login.Path
+	prefix := strings.TrimRight(u.Path, "/")
+	u.Path = prefix + spec.Session.Login.Path
 	u.RawPath = ""
 	if o, ok := Origin(u); !ok || o != conn.Origin || o != sec.Origin {
 		return nil, &Error{Code: CodeMissingSecret}
+	}
+	loginURL, logoutURL := u.String(), ""
+	if spec.Session.Logout != nil {
+		u.Path = prefix + spec.Session.Logout.Path
+		logoutURL = u.String()
 	}
 	var user string
 	if spec.UserField != "" {
@@ -280,7 +328,7 @@ func newSignIn(integrationID string, spec SecretSpec, conn Connection, sec Secre
 	keyed.SecretRev = sec.Rev
 	return &signIn{
 		store: store, key: SessionKey(integrationID, keyed), origin: conn.Origin,
-		loginURL: u.String(), user: user, password: sec.Value, spec: *spec.Session, now: now,
+		loginURL: loginURL, logoutURL: logoutURL, user: user, password: sec.Value, spec: *spec.Session, now: now,
 	}, nil
 }
 
@@ -351,7 +399,11 @@ func (t signInTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 // own request, which never carried the session.
 func (t signInTransport) send(r *http.Request, sess session) (*http.Response, error) {
 	sent := r.Clone(r.Context())
-	sent.Header.Set("Cookie", sess.name+"="+sess.value)
+	if t.s.spec.Send.In == "header" {
+		setSessionHeader(sent.Header, sess.name, sess.value)
+	} else {
+		sent.Header.Set("Cookie", sess.name+"="+sess.value)
+	}
 	if t.s.spec.Referer {
 		sent.Header.Set("Referer", t.s.origin+"/")
 		sent.Header.Set("Origin", t.s.origin)
@@ -462,7 +514,7 @@ func (s *signIn) mayLogin(now time.Time) error {
 		}
 		return errLoginTooSoon
 	}
-	if !s.budget.reserve(s.origin, now) {
+	if !s.budget.reserve(s.origin, s.key, now) {
 		if s.test {
 			return &Error{Code: CodeUpstreamRateLimited, Err: errors.New("too many wrong passwords")}
 		}
@@ -501,12 +553,26 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 			s.signedIn = true
 			s.mu.Unlock()
 		} else {
-			s.budget.clear(s.origin)
+			s.budget.clear(s.origin, s.key)
 		}
 		sess.lastUsed = now
-		if keep {
+		// A Test that already ended (its caller went away mid-login) has no one
+		// left to log the session out, and its typed store is thrown away.
+		s.mu.Lock()
+		ended := s.finished
+		if s.test && !ended && !keep {
+			// No store keeps it: the Test logs it out when it ends.
+			s.orphans = append(s.orphans, sess)
+		}
+		s.mu.Unlock()
+		switch {
+		case keep && (!s.typed || !ended):
 			st.sessions[s.key] = sess
 			delete(st.gates, s.key)
+		case s.test && !ended:
+		default:
+			// Nothing will keep the session: free it now.
+			st.logouts.send(sess)
 		}
 		// The waiters get their own copy: the stored session is written
 		// (lastUsed) under st.mu, and they read theirs without it.
@@ -533,11 +599,11 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 			g.err = &Error{Code: CodeUpstreamRateLimited, Status: http.StatusTooManyRequests}
 		}
 		if !s.test {
-			s.budget.release(s.origin, call.reserved)
+			s.budget.release(s.origin, s.key, call.reserved)
 		}
 	default:
 		if !s.test {
-			s.budget.release(s.origin, call.reserved)
+			s.budget.release(s.origin, s.key, call.reserved)
 		}
 	}
 	if l, ok := st.lastLogin[s.key]; ok {
@@ -556,7 +622,7 @@ func (s *signIn) testPassed() {
 	ok := s.signedIn
 	s.mu.Unlock()
 	if ok {
-		s.budget.clear(s.origin)
+		s.budget.clear(s.origin, s.key)
 	}
 }
 
@@ -564,12 +630,15 @@ func (s *signIn) testPassed() {
 // failed login, never followed. The password is only in the body.
 func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *session, kind loginKind, wait time.Duration, err error) {
 	l := s.spec.Login
-	form := url.Values{l.User: {s.user}, l.Password: {s.password}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.loginURL, strings.NewReader(form.Encode()))
+	body, contentType, err := loginBody(l, s.user, s.password)
 	if err != nil {
 		return nil, loginOther, 0, &Error{Code: CodeNotConfigured}
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.loginURL, strings.NewReader(body))
+	if err != nil {
+		return nil, loginOther, 0, &Error{Code: CodeNotConfigured}
+	}
+	req.Header.Set("Content-Type", contentType)
 	if s.spec.Referer {
 		req.Header.Set("Referer", s.origin+"/")
 		req.Header.Set("Origin", s.origin)
@@ -580,9 +649,23 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 		return nil, loginOther, 0, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxLoginBody))
+	var answer []byte
+	if s.spec.Value.From == "json" {
+		answer, _ = io.ReadAll(io.LimitReader(resp.Body, maxJSONLoginBody+1))
+	} else {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxLoginBody))
+	}
 	switch st := resp.StatusCode; {
 	case st == http.StatusOK || st == http.StatusNoContent:
+		if s.spec.Value.From == "json" {
+			// A missing, null, non-string, malformed or oversized session id is a
+			// refusal, as a login without a cookie is (ADR 0069).
+			value, ok := jsonSessionValue(answer, s.spec.Value.Pointer)
+			if !ok {
+				return nil, loginRefused, 0, &Error{Code: CodeUpstreamUnauthorized}
+			}
+			return &session{name: s.spec.Send.Name, value: value, out: s.logoutTarget(base, value)}, loginOK, 0, nil
+		}
 		name, value, found, ok := sessionCookie(resp.Header.Values("Set-Cookie"), s.spec.Value.Names)
 		switch {
 		case !found:
@@ -591,7 +674,7 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 		case !ok:
 			return nil, loginOther, 0, &Error{Code: CodeInvalidResponse, Err: errors.New("malformed session value")}
 		}
-		return &session{name: name, value: value}, loginOK, 0, nil
+		return &session{name: name, value: value, out: s.logoutTarget(base, value)}, loginOK, 0, nil
 	case st >= 300 && st < 400:
 		return nil, loginOther, 0, &Error{Code: CodeInvalidResponse, Err: errors.New("login answered with a redirect")}
 	case st == http.StatusUnauthorized || st == http.StatusForbidden:

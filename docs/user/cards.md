@@ -6,9 +6,9 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
+- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity)
 
 ## Card styles
 
@@ -248,6 +248,29 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `connection` | The Plex server | required |
 
+## `transmission.torrents`
+
+![The Transmission card: three torrents with a progress bar, their speed and when they finish](../images/cards/transmission.torrents.png)
+
+**Transmission: torrents.** The unfinished downloads (downloading first, then error, warning, queued, paused, done; the most complete first within each), with progress, state and the total download speed. Setup: [Transmission](integrations/transmission.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Transmission server | required |
+| `show` | Downloads in progress, or all torrents | downloading |
+| `limit` | How many items to show | 10 |
+
+## `sabnzbd.queue`
+
+![The SABnzbd queue card: three downloads with a progress bar and when they finish](../images/cards/sabnzbd.queue.png)
+
+**SABnzbd: queue.** The downloads in SABnzbd's queue, in its own order, with progress, state, when each ends and the total download speed. Setup: [SABnzbd](integrations/sabnzbd.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The SABnzbd server | required |
+| `limit` | How many items to show | 10 |
+
 ## `sonarr.queue`
 
 ![The Sonarr queue card: episodes being downloaded with a progress bar and when they finish](../images/cards/sonarr.queue.png)
@@ -258,6 +281,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `connection` | The Sonarr server | required |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the poster beside each item | on |
 
 ## `sonarr.calendar`
 
@@ -270,6 +294,27 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `connection` | The Sonarr server | required |
 | `days` | How many days ahead to look | 7 |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the poster beside each item | on |
+
+## `sonarr.wanted`
+
+![The Sonarr wanted card: two numbers, how many items are missing and how many are below the quality cutoff](../images/cards/sonarr.wanted.png)
+
+**Sonarr: wanted.** How many monitored episodes are missing and how many are below the quality cutoff. Setup: [Sonarr](integrations/sonarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Sonarr server | required |
+
+## `sonarr.disk`
+
+![The Sonarr disk space card: one row per root folder with a bar showing how full it is, one of them nearly full](../images/cards/sonarr.disk.png)
+
+**Sonarr: disk space.** How full each root folder is. Setup: [Sonarr](integrations/sonarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Sonarr server | required |
 
 ## `sonarr.health`
 
@@ -291,6 +336,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `connection` | The Radarr server | required |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the poster beside each item | on |
 
 ## `radarr.calendar`
 
@@ -304,6 +350,27 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `days` | How many days ahead to look | 7 |
 | `limit` | How many items to show | 10 |
 | `release` | Which release dates count: any, in cinemas, digital or physical | any |
+| `covers` | Show the poster beside each item | on |
+
+## `radarr.wanted`
+
+![The Radarr wanted card: two numbers, how many items are missing and how many are below the quality cutoff](../images/cards/radarr.wanted.png)
+
+**Radarr: wanted.** How many monitored movies are missing and how many are below the quality cutoff. Setup: [Radarr](integrations/radarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Radarr server | required |
+
+## `radarr.disk`
+
+![The Radarr disk space card: one row per root folder with a bar showing how full it is, one of them nearly full](../images/cards/radarr.disk.png)
+
+**Radarr: disk space.** How full each root folder is. Setup: [Radarr](integrations/radarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Radarr server | required |
 
 ## `radarr.health`
 
@@ -325,6 +392,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 |---|---|---|
 | `connection` | The Lidarr server | required |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the album cover beside each item | on |
 
 ## `lidarr.calendar`
 
@@ -337,6 +405,27 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `connection` | The Lidarr server | required |
 | `days` | How many days ahead to look | 7 |
 | `limit` | How many items to show | 10 |
+| `covers` | Show the album cover beside each item | on |
+
+## `lidarr.wanted`
+
+![The Lidarr wanted card: two numbers, how many items are missing and how many are below the quality cutoff](../images/cards/lidarr.wanted.png)
+
+**Lidarr: wanted.** How many monitored albums are missing and how many are below the quality cutoff. Setup: [Lidarr](integrations/lidarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Lidarr server | required |
+
+## `lidarr.disk`
+
+![The Lidarr disk space card: one row per root folder with a bar showing how full it is, one of them nearly full](../images/cards/lidarr.disk.png)
+
+**Lidarr: disk space.** How full each root folder is. Setup: [Lidarr](integrations/lidarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Lidarr server | required |
 
 ## `lidarr.health`
 
@@ -654,6 +743,39 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `environment` | The number of the environment, as in Portainer's address bar | required |
 | `show` | `all` containers or only the `running` ones | all |
 
+## `unraid.ups`
+
+![The Unraid UPS card: two round meters: the battery charge at 100 % and the load at 31 % with 186 W in the middle](../images/cards/unraid.ups.png)
+
+**Unraid: UPS.** The battery charge and the load of the UPS your Unraid server reports, as round meters, with the estimated runtime. Needs Unraid's built-in UPS service. Setup: [Unraid](integrations/unraid.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Unraid server | required |
+
+## `unraid.notifications`
+
+![The Unraid notifications card: four unread notifications, newest first, with an error, two warnings and a notice icon](../images/cards/unraid.notifications.png)
+
+**Unraid: notifications.** The unread notifications of your Unraid server, newest first, with their importance. Only signed-in users see it. Setup: [Unraid](integrations/unraid.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Unraid server | required |
+| `show` | All unread notifications, or warnings and alerts only | all unread |
+| `limit` | How many to show (1 to 20) | 10 |
+
+## `docker.containers`
+
+![The Docker containers card: containers of one host, most running, one unhealthy, one paused and one stopped](../images/cards/docker.containers.png)
+
+**Docker: containers.** The Docker containers of a host with their state, read through a Docker socket proxy you run. Setup: [Docker](integrations/docker.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Docker socket proxy | required |
+| `show` | `all` containers or only the `running` ones | all |
+
 ## `nextcloud.stats`
 
 ![The Nextcloud usage card: four big numbers, active users, files, shares and apps with updates](../images/cards/nextcloud.stats.png)
@@ -729,3 +851,65 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `connection` | The Tautulli server | required |
 | `kind` | What to show: everything, movies, TV shows or music | everything |
 | `limit` | How many items to show, 1 to 24 | 12 |
+
+## `pihole.summary`
+
+![The Pi-hole summary card: today's queries, blocked, cached and forwarded counts, with the share blocked](../images/cards/pihole.summary.png)
+
+**Pi-hole: summary.** Today's DNS queries, how many were blocked, cached and forwarded, the unique domains, the active clients and the size of the blocklist; the Glance style shows the share blocked. Setup: [Pi-hole](integrations/pihole.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Pi-hole server | required |
+
+## `pihole.blocked`
+
+![The Pi-hole blocked card: a ring showing the share of today's queries that were blocked](../images/cards/pihole.blocked.png)
+
+**Pi-hole: blocked.** A ring with the share of today's queries that were blocked, and whether blocking is on. Setup: [Pi-hole](integrations/pihole.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Pi-hole server | required |
+
+## `pihole.activity`
+
+![The Pi-hole activity card: two lines, queries and blocked, over the last 24 hours](../images/cards/pihole.activity.png)
+
+**Pi-hole: activity.** The last 24 hours of queries and blocked queries as small lines. Setup: [Pi-hole](integrations/pihole.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Pi-hole server | required |
+| `series` | Queries and blocked, only queries or only blocked | both |
+
+## `adguard.summary`
+
+![The AdGuard Home summary card: the share of blocked queries and the counts of queries, blocked, safe browsing, parental control, safe search and the average time](../images/cards/adguard.summary.png)
+
+**AdGuard Home: summary.** The DNS queries AdGuard Home answered and how many it blocked, replaced by safe browsing, parental control and safe search, and the average time to answer in milliseconds; the compact style shows the share of blocked queries. Setup: [AdGuard Home](integrations/adguard.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The AdGuard Home server | required |
+
+## `adguard.blocked`
+
+![The AdGuard Home blocked card: a ring showing the percentage of blocked queries](../images/cards/adguard.blocked.png)
+
+**AdGuard Home: blocked.** The share of blocked queries as a ring; a warning when protection is off or paused, an error when AdGuard Home is not running. Setup: [AdGuard Home](integrations/adguard.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The AdGuard Home server | required |
+
+## `adguard.activity`
+
+![The AdGuard Home activity card: a chart of the queries and the blocked queries over time](../images/cards/adguard.activity.png)
+
+**AdGuard Home: activity.** The queries and the blocked queries over time as a chart, one point per hour or day depending on AdGuard Home's statistics setting. Setup: [AdGuard Home](integrations/adguard.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The AdGuard Home server | required |
+| `series` | Which lines: queries and blocked, queries only, or blocked only | both |

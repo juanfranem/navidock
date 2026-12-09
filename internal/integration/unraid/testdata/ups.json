@@ -1,0 +1,20 @@
+{
+  "data": {
+    "upsDevices": [
+      {
+        "name": "Back-UPS ES 700G",
+        "model": "Back-UPS ES 700G",
+        "status": "Online",
+        "battery": { "chargeLevel": 100, "estimatedRuntime": 3600, "health": "Good" },
+        "power": { "loadPercentage": 25, "currentPower": 150.5 }
+      },
+      {
+        "name": "Second UPS",
+        "model": "Other",
+        "status": "On Battery",
+        "battery": { "chargeLevel": 10, "estimatedRuntime": 60, "health": "Good" },
+        "power": { "loadPercentage": 99, "currentPower": 10 }
+      }
+    ]
+  }
+}

@@ -98,7 +98,8 @@ type SecretSpec struct {
 const (
 	SecretInHeader = "header"
 	SecretInQuery  = "query"
-	// SecretInBasic is HTTP Basic (ADR 0062, built in M14a2): not accepted yet.
+	// SecretInBasic is HTTP Basic (ADR 0062): the host builds the header from
+	// the user name field and the secret; built-ins only.
 	SecretInBasic = "basic"
 	// SecretInSession is a login that answers a session the host sends back
 	// (ADR 0062): built-ins only.
@@ -123,6 +124,16 @@ type SessionSpec struct {
 	// Referer makes the host set Referer and Origin to the connection's origin
 	// on the login and on session requests.
 	Referer bool `json:"referer,omitempty"`
+	// Logout, when set, makes the host free a session it drops while the
+	// service may still hold it (ADR 0069).
+	Logout *SessionLogout `json:"logout,omitempty"`
+}
+
+// SessionLogout is the logout request: always a DELETE to the connection's
+// address plus Path, carrying the session the way Send says.
+type SessionLogout struct {
+	// Path follows the rules of SessionLogin.Path.
+	Path string `json:"path"`
 }
 
 // SessionLogin is the login request: always a POST to the connection's
@@ -130,25 +141,31 @@ type SessionSpec struct {
 type SessionLogin struct {
 	// Path starts with "/", without ".", ".." or empty segments, query or fragment.
 	Path string `json:"path"`
-	// Body is "form" (only one built).
+	// Body is "form" or "json" (ADR 0069).
 	Body string `json:"body"`
-	// User and Password are the names of the form parameters.
-	User     string `json:"user"`
+	// User and Password are the names of the form parameters or JSON members.
+	// User is required with a secret's userField and absent without one.
+	User     string `json:"user,omitempty"`
 	Password string `json:"password"`
 }
 
 // SessionValue says where the session is in the login answer.
 type SessionValue struct {
-	// From is "cookie" (only one built): the first Set-Cookie whose name is in Names.
+	// From is "cookie" (the first Set-Cookie whose name is in Names) or "json"
+	// (the string Pointer names in the login answer).
 	From string `json:"from"`
-	// Names are exact cookie names or prefixes ending in "*".
-	Names []string `json:"names"`
+	// Names are exact cookie names or prefixes ending in "*" (cookie only).
+	Names []string `json:"names,omitempty"`
+	// Pointer is an RFC 6901 JSON pointer (json only).
+	Pointer string `json:"pointer,omitempty"`
 }
 
 // SessionSend says how the host sends the session back.
 type SessionSend struct {
-	// In is "cookie" (only one built), under the name the server gave.
+	// In is "cookie" (under the name the server gave) or "header".
 	In string `json:"in"`
+	// Name is the header name, for "header".
+	Name string `json:"name,omitempty"`
 }
 
 // ConnectionTester is implemented by integrations whose connection can be
