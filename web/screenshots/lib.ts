@@ -183,7 +183,8 @@ async function quiet(page: Page) {
 }
 
 export async function shoot(page: Page, name: string, fullPage = false) {
-	mkdirSync(OUT, { recursive: true });
+	// `name` may hold a sub-directory.
+	mkdirSync(path.dirname(path.join(OUT, name)), { recursive: true });
 	await quiet(page);
 	await page.screenshot({
 		path: path.join(OUT, name),

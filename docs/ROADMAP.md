@@ -64,7 +64,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M10a | Docs: card gallery with a screenshot of every card | M9b | done |
 | M10b | Docs: card styles & views gallery for plugin authors | M10a | done |
 | M10c | Docs: one page per integration | M10a | done |
-| M10d | Docs: example dashboards to import | M10a | todo |
+| M10d | Docs: example dashboards to import | M10a | done |
 | M11a | Widgets: clock/date & note cards | M4c | done |
 | M11b | Widgets: bookmarks group card | M11a | done |
 | M11c | Widgets: web search card 🔒 | M11a | todo |

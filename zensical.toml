@@ -22,6 +22,7 @@ nav = [
     { "Install" = "user/install.md" },
     { "Configuration" = "user/configuration.md" },
     { "Dashboards" = "user/dashboards.md" },
+    { "Example dashboards" = "user/examples.md" },
     { "Themes" = "user/themes.md" },
     { "Card gallery" = "user/cards.md" },
     { "Integrations" = [
