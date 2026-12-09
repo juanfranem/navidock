@@ -11,6 +11,7 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera`, `frigate.stats` | Frigate | must sign in |
 | [Jellyfin](integrations/jellyfin.md) | `jellyfin.latest`, `jellyfin.now-playing`, `jellyfin.libraries` | Jellyfin server | see them |
 | [qBittorrent](integrations/qbittorrent.md) | `qbittorrent.torrents` | qBittorrent server | must sign in |
+| [Plex](integrations/plex.md) | `plex.now-playing`, `plex.latest`, `plex.libraries` | Plex server (its token reaches your whole Plex account) | see recently added and libraries; must sign in for now playing |
 | [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health` | Sonarr server | see them |
 | [Radarr](integrations/radarr.md) | `radarr.queue`, `radarr.calendar`, `radarr.health` | Radarr server | see them |
 | [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health` | Lidarr server | see them |
@@ -21,9 +22,12 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Immich](integrations/immich.md) | `immich.stats`, `immich.storage` | Immich server | see them |
 | [Paperless-ngx](integrations/paperless.md) | `paperless.stats`, `paperless.recent` | Paperless-ngx server | must sign in |
 | [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms` | Unraid server | see states, no buttons |
+| [Proxmox VE](integrations/proxmox.md) | `proxmox.nodes`, `proxmox.guests` | Proxmox VE server | see the guests, nodes need sign-in |
+| [Portainer](integrations/portainer.md) | `portainer.environments`, `portainer.containers` | Portainer server | see them |
 | [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
 | [Nextcloud](integrations/nextcloud.md) | `nextcloud.stats`, `nextcloud.system` | Nextcloud server | must sign in |
 | [Speedtest Tracker](integrations/speedtest.md) | `speedtest.latest`, `speedtest.history` | Speedtest Tracker server | see them |
+| [Tautulli](integrations/tautulli.md) | `tautulli.activity`, `tautulli.history`, `tautulli.recently-added` | Tautulli server | must sign in |
 
 ## Connections and secrets
 Most integrations talk to a service of yours. You describe that service once as a **connection** (**Edit** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.
@@ -71,6 +75,10 @@ The `jellyfin.latest`, `jellyfin.now-playing` and `jellyfin.libraries` cards, wi
 
 The `qbittorrent.torrents` card, with a "qBittorrent server" connection that signs in with a user name and password: see [qBittorrent](integrations/qbittorrent.md).
 
+## Plex
+
+The `plex.now-playing`, `plex.latest` and `plex.libraries` cards, with a "Plex server" connection and a Plex token, which reaches your whole Plex account: see [Plex](integrations/plex.md).
+
 ## Sonarr
 
 The `sonarr.queue`, `sonarr.calendar` and `sonarr.health` cards, with a "Sonarr server" connection: see [Sonarr](integrations/sonarr.md).
@@ -106,6 +114,14 @@ The `paperless.stats` and `paperless.recent` cards, with a "Paperless-ngx server
 
 The `unraid.array`, `unraid.docker` and `unraid.vms` cards, with an "Unraid server" connection: see [Unraid](integrations/unraid.md).
 
+## Proxmox VE
+
+The `proxmox.nodes` and `proxmox.guests` cards, with a "Proxmox VE server" connection: see [Proxmox VE](integrations/proxmox.md).
+
+## Portainer
+
+The `portainer.environments` and `portainer.containers` cards, with a "Portainer server" connection: see [Portainer](integrations/portainer.md).
+
 ## YouTube
 
 The `youtube.videos` card, no connection, account or key: see [YouTube](integrations/youtube.md).
@@ -117,3 +133,7 @@ The `nextcloud.stats` and `nextcloud.system` cards, with a "Nextcloud server" co
 ## Speedtest Tracker
 
 The `speedtest.latest` and `speedtest.history` cards, with a "Speedtest Tracker server" connection: see [Speedtest Tracker](integrations/speedtest.md).
+
+## Tautulli
+
+The `tautulli.activity`, `tautulli.history` and `tautulli.recently-added` cards, with a "Tautulli server" connection: see [Tautulli](integrations/tautulli.md).

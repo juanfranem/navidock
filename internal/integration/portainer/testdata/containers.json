@@ -1,0 +1,8 @@
+[
+  {"Id": "1111111111111111111111111111111111111111111111111111111111111111", "Names": ["/authelia"], "Image": "authelia/authelia", "State": "running", "Status": "Up 3 days (healthy)"},
+  {"Id": "2222222222222222222222222222222222222222222222222222222222222222", "Names": ["/bookstack"], "Image": "bookstack", "State": "running", "Status": "Up 2 hours (unhealthy)"},
+  {"Id": "3333333333333333", "Names": ["/cadvisor"], "Image": "cadvisor", "State": "paused", "Status": "Up 5 hours (Paused)"},
+  {"Id": "444444444444", "Names": ["/db-1"], "Image": "postgres", "State": "restarting", "Status": "Restarting (1) 5 seconds ago"},
+  {"Id": "555555555555", "Names": ["/gitea"], "Image": "gitea", "State": "exited", "Status": "Exited (0) 2 days ago"},
+  {"Id": "666666666666", "Names": ["/old-proxy"], "Image": "traefik", "State": "dead", "Status": "Dead"}
+]

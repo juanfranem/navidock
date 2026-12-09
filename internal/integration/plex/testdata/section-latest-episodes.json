@@ -1,0 +1,35 @@
+{
+	"MediaContainer": {
+		"size": 2,
+		"totalSize": 640,
+		"offset": 0,
+		"librarySectionID": 2,
+		"Metadata": [
+			{
+				"ratingKey": "201",
+				"key": "/library/metadata/201",
+				"type": "episode",
+				"title": "The Fog Bell",
+				"grandparentRatingKey": "200",
+				"grandparentTitle": "Harbor Lights",
+				"grandparentThumb": "/library/metadata/200/thumb/1760000200",
+				"parentTitle": "Season 2",
+				"parentIndex": 2,
+				"index": 5,
+				"thumb": "/library/metadata/201/thumb/1760000201",
+				"addedAt": 1760000500
+			},
+			{
+				"ratingKey": "202",
+				"key": "/library/metadata/202",
+				"type": "episode",
+				"title": "Low Water",
+				"grandparentTitle": "Harbor Lights",
+				"grandparentThumb": "/library/metadata/200/thumb/1760000200",
+				"parentIndex": 2,
+				"index": 4,
+				"addedAt": 1759500000
+			}
+		]
+	}
+}

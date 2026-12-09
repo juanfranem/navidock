@@ -58,6 +58,11 @@ func (h *fakeHA) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
+	if r.URL.Path == "/api/config" && r.Method == http.MethodGet {
+		// Asked once per fetch of a card with a climate entity (M13a2).
+		_, _ = w.Write([]byte(`{"unit_system":{"temperature":"°C"}}`))
+		return
+	}
 	if id, ok := strings.CutPrefix(r.URL.Path, "/api/states/"); ok && r.Method == http.MethodGet {
 		h.mu.Lock()
 		st, found := h.states[id]

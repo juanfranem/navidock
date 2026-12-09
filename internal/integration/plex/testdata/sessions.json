@@ -1,0 +1,47 @@
+{
+	"MediaContainer": {
+		"size": 3,
+		"Metadata": [
+			{
+				"sessionKey": "11",
+				"ratingKey": "101",
+				"type": "movie",
+				"title": "The Lantern Keeper",
+				"year": 2025,
+				"thumb": "/library/metadata/101/thumb/1760000101",
+				"duration": 7200000,
+				"viewOffset": 1800000,
+				"User": { "id": "1", "title": "alice", "thumb": "https://plex.tv/users/0123456789abcdef/avatar?c=1" },
+				"Player": { "product": "Plex for Android", "title": "Living Room TV", "state": "playing", "address": "192.168.1.50" }
+			},
+			{
+				"sessionKey": "12",
+				"ratingKey": "201",
+				"type": "episode",
+				"title": "The Fog Bell",
+				"grandparentTitle": "Harbor Lights",
+				"grandparentThumb": "/library/metadata/200/thumb/1760000200",
+				"parentIndex": 2,
+				"index": 5,
+				"duration": 1500000,
+				"viewOffset": 600000,
+				"User": { "id": "2", "title": "bob" },
+				"Player": { "product": "Plex Web", "title": "Chrome", "state": "paused" }
+			},
+			{
+				"sessionKey": "13",
+				"ratingKey": "401",
+				"type": "track",
+				"title": "Low Tide",
+				"grandparentTitle": "The Paper Moons",
+				"parentTitle": "Quiet Tides",
+				"parentThumb": "/library/metadata/301/thumb/1760000301",
+				"thumb": "/library/metadata/401/thumb/1760000401",
+				"duration": 200000,
+				"viewOffset": 50000,
+				"User": { "id": "1", "title": "alice" },
+				"Player": { "product": "Plexamp", "title": "Phone", "state": "buffering" }
+			}
+		]
+	}
+}

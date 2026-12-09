@@ -15,6 +15,14 @@ The state of your Home Assistant entities, with a few controls, and the picture 
 - While login is off anyone who can reach NaviDock can use these controls, so **never expose NaviDock to the internet without turning login on** (see [Login](../login.md)); with login on only signed-in users can, never guests.
 - Each action is written to the log with who did it, and a card accepts at most one action per second.
 
+**Thermostats and covers.** A `climate.*` entity shows its measured temperature, its target and what it is doing, for example "21.5 °C → 22 °C" and "Heating" (the unit is the one your Home Assistant is set to). A `cover.*` entity shows how far open it is, for example "Open · 40 %". Both are read-only: nothing here switches or sets anything. Only the single target temperature is shown, not a heat/cool range, and a climate row never becomes the compact style's number.
+
+### Home Assistant history
+
+![The Home Assistant history card: one small temperature line over the last day with its last value](../../images/cards/homeassistant.history.png)
+
+`homeassistant.history`: A small line for each of up to four numeric sensors over the last hours (1 to 48, 24 by default), drawn from Home Assistant's own history, with the last reading beside it. Only numeric sensors are drawn: a moment when a sensor was unavailable or unknown is a gap in the line, and a sensor whose states are words (such as "on") has no line. The history you can see depends on how long Home Assistant keeps it (its recorder keeps 10 days by default). A sensor that is not in the answer shows its entity id and a dash. If the answer is very large (a sensor that reports many times a second over 48 hours) the card says the answer was not valid: choose fewer hours. ([in the gallery](../cards.md#homeassistanthistory))
+
 ### Home Assistant camera
 
 ![The Home Assistant camera card: the latest picture of one camera, a front yard with a house](../../images/cards/homeassistant.camera.png)
@@ -27,7 +35,7 @@ Add a "Home Assistant" connection in **Connections** with its address (e.g. `htt
 
 ## Key permissions
 
-**Use a dedicated Home Assistant user that is not an administrator**: the token can do anything that user can, though NaviDock only uses it to read the card's entities, switch the ones listed under Controls and fetch the snapshot of the camera on a camera card. Camera snapshots need the Home Assistant user to be allowed to see that camera.
+**Use a dedicated Home Assistant user that is not an administrator**: the token can do anything that user can, though NaviDock only uses it to read the card's entities (and the history of the sensors on a history card, and your unit settings when a climate entity is on a card), switch the ones listed under Controls and fetch the snapshot of the camera on a camera card. Camera snapshots need the Home Assistant user to be allowed to see that camera.
 
 ## Options
 
@@ -37,6 +45,14 @@ Add a "Home Assistant" connection in **Connections** with its address (e.g. `htt
 |---|---|---|
 | `connection` | Your Home Assistant | required |
 | `entities` | Entity ids, one per line, for example `sensor.living_room_temperature`, up to 20 | required |
+
+### `homeassistant.history`
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your Home Assistant | required |
+| `entities` | Entity ids of numeric sensors, one per line, for example `sensor.living_room_temperature`, from one to four | required |
+| `hours` | How many hours back the lines go, 1 to 48 | 24 |
 
 ### `homeassistant.camera`
 
@@ -50,8 +66,9 @@ Add a "Home Assistant" connection in **Connections** with its address (e.g. `htt
 | Card | Refreshed |
 |---|---|
 | `homeassistant.entities` | every 15 seconds while the board is open |
+| `homeassistant.history` | every 5 minutes while the board is open |
 | `homeassistant.camera` | every 10 minutes for the card's data; the snapshot itself is reloaded every 10 seconds while the page is visible |
 
 ## What guests see
 
-Guests see the states of the entities card, without controls. The camera card is for signed-in users only: it shows "Sign in to see this card" to guests, who never get the camera's name, its entity id or its picture. Guests never see the connection's address or key, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)).
+Guests see the states of the entities card, without controls, and the lines of the history card (nothing a guest could not already watch as current states). The camera card is for signed-in users only: it shows "Sign in to see this card" to guests, who never get the camera's name, its entity id or its picture. Guests never see the connection's address or key, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)).
