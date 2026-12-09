@@ -7,20 +7,11 @@
 			"icon": "ICON:router",
 			"status": true
 		},
-		"status": {
-			"state": "up",
-			"code": 200,
-			"latencyMs": 3,
-			"checkedAt": "@now"
-		}
+		"status": { "state": "up", "code": 200, "latencyMs": 3, "checkedAt": "@now" }
 	},
 	"clock": {
 		"h": 2,
-		"options": {
-			"timeZone": "Europe/Madrid",
-			"hour": "24",
-			"label": "Madrid"
-		}
+		"options": { "timeZone": "Europe/Madrid", "hour": "24", "label": "Madrid" }
 	},
 	"note": {
 		"h": 2,
@@ -34,45 +25,21 @@
 		"options": {
 			"title": "Media",
 			"links": [
-				{
-					"label": "Jellyfin",
-					"url": "http://jellyfin.home.lan:8096",
-					"icon": "🎬"
-				},
-				{
-					"label": "Photos",
-					"url": "http://photos.home.lan",
-					"icon": "ICON:photos"
-				},
-				{
-					"label": "Files",
-					"url": "http://files.home.lan",
-					"icon": "ICON:files"
-				},
-				{
-					"label": "Router",
-					"url": "http://192.168.1.1",
-					"icon": "ICON:router"
-				},
-				{
-					"label": "Sonarr",
-					"url": "http://sonarr.home.lan:8989"
-				}
+				{ "label": "Jellyfin", "url": "http://jellyfin.home.lan:8096", "icon": "🎬" },
+				{ "label": "Photos", "url": "http://photos.home.lan", "icon": "ICON:photos" },
+				{ "label": "Files", "url": "http://files.home.lan", "icon": "ICON:files" },
+				{ "label": "Router", "url": "http://192.168.1.1", "icon": "ICON:router" },
+				{ "label": "Sonarr", "url": "http://sonarr.home.lan:8989" }
 			]
 		}
 	},
 	"search": {
 		"h": 1,
-		"options": {
-			"engine": "brave",
-			"placeholder": "Search with Brave"
-		}
+		"options": { "engine": "brave", "placeholder": "Search with Brave" }
 	},
 	"news.feed": {
 		"h": 4,
-		"options": {
-			"sources": ["https://news.example.com/feed.xml"]
-		},
+		"options": { "sources": ["https://news.example.com/feed.xml"] },
 		"result": {
 			"value": {
 				"data": {
@@ -111,19 +78,10 @@
 	},
 	"openmeteo.forecast": {
 		"h": 3,
-		"options": {
-			"name": "Madrid",
-			"latitude": "40.4168",
-			"longitude": "-3.7038"
-		},
+		"options": { "name": "Madrid", "latitude": "40.4168", "longitude": "-3.7038" },
 		"result": {
 			"value": {
-				"stat": {
-					"value": "13",
-					"unit": "°C",
-					"label": "Madrid",
-					"condition": "partly-cloudy"
-				},
+				"stat": { "value": "13", "unit": "°C", "label": "Madrid", "condition": "partly-cloudy" },
 				"data": {
 					"place": "Madrid",
 					"days": [
@@ -134,34 +92,10 @@
 							"max": 13,
 							"precipProb": 10
 						},
-						{
-							"date": "@day+1",
-							"condition": "clear",
-							"min": 2,
-							"max": 12,
-							"precipProb": 0
-						},
-						{
-							"date": "@day+2",
-							"condition": "rain",
-							"min": 6,
-							"max": 11,
-							"precipProb": 80
-						},
-						{
-							"date": "@day+3",
-							"condition": "showers",
-							"min": 5,
-							"max": 10,
-							"precipProb": 60
-						},
-						{
-							"date": "@day+4",
-							"condition": "cloudy",
-							"min": 3,
-							"max": 9,
-							"precipProb": 20
-						}
+						{ "date": "@day+1", "condition": "clear", "min": 2, "max": 12, "precipProb": 0 },
+						{ "date": "@day+2", "condition": "rain", "min": 6, "max": 11, "precipProb": 80 },
+						{ "date": "@day+3", "condition": "showers", "min": 5, "max": 10, "precipProb": 60 },
+						{ "date": "@day+4", "condition": "cloudy", "min": 3, "max": 9, "precipProb": 20 }
 					]
 				}
 			}
@@ -169,10 +103,7 @@
 	},
 	"aemet.forecast": {
 		"h": 3,
-		"options": {
-			"connection": "conn",
-			"municipality": "28079"
-		},
+		"options": { "connection": "conn", "municipality": "28079" },
 		"result": {
 			"value": {
 				"data": {
@@ -186,27 +117,9 @@
 							"max": 13,
 							"precipProb": 10
 						},
-						{
-							"date": "@day+1",
-							"condition": "clear",
-							"min": 2,
-							"max": 12,
-							"precipProb": 0
-						},
-						{
-							"date": "@day+2",
-							"condition": "rain",
-							"min": 6,
-							"max": 11,
-							"precipProb": 80
-						},
-						{
-							"date": "@day+3",
-							"condition": "cloudy",
-							"min": 5,
-							"max": 10,
-							"precipProb": 30
-						}
+						{ "date": "@day+1", "condition": "clear", "min": 2, "max": 12, "precipProb": 0 },
+						{ "date": "@day+2", "condition": "rain", "min": 6, "max": 11, "precipProb": 80 },
+						{ "date": "@day+3", "condition": "cloudy", "min": 5, "max": 10, "precipProb": 30 }
 					]
 				}
 			}
@@ -214,51 +127,22 @@
 	},
 	"aemet.hourly": {
 		"h": 4,
-		"options": {
-			"connection": "conn",
-			"municipality": "28079",
-			"hours": 24
-		},
+		"options": { "connection": "conn", "municipality": "28079", "hours": 24 },
 		"result": {
 			"value": {
-				"stat": {
-					"value": "9",
-					"unit": "°C",
-					"label": "Madrid",
-					"condition": "clear"
-				},
+				"stat": { "value": "9", "unit": "°C", "label": "Madrid", "condition": "clear" },
 				"data": {
 					"items": [
-						{
-							"title": "Clear",
-							"titleKey": "cond.clear",
-							"source": "18:00 · 9 °C · 0 %"
-						},
-						{
-							"title": "Clear",
-							"titleKey": "cond.clear",
-							"source": "19:00 · 8 °C · 0 %"
-						},
+						{ "title": "Clear", "titleKey": "cond.clear", "source": "18:00 · 9 °C · 0 %" },
+						{ "title": "Clear", "titleKey": "cond.clear", "source": "19:00 · 8 °C · 0 %" },
 						{
 							"title": "Partly cloudy",
 							"titleKey": "cond.partly-cloudy",
 							"source": "20:00 · 7 °C · 5 %"
 						},
-						{
-							"title": "Cloudy",
-							"titleKey": "cond.cloudy",
-							"source": "21:00 · 7 °C · 20 %"
-						},
-						{
-							"title": "Rain",
-							"titleKey": "cond.rain",
-							"source": "22:00 · 6 °C · 60 %"
-						},
-						{
-							"title": "Rain",
-							"titleKey": "cond.rain",
-							"source": "23:00 · 6 °C · 70 %"
-						}
+						{ "title": "Cloudy", "titleKey": "cond.cloudy", "source": "21:00 · 7 °C · 20 %" },
+						{ "title": "Rain", "titleKey": "cond.rain", "source": "22:00 · 6 °C · 60 %" },
+						{ "title": "Rain", "titleKey": "cond.rain", "source": "23:00 · 6 °C · 70 %" }
 					]
 				}
 			}
@@ -266,15 +150,10 @@
 	},
 	"aemet.warnings": {
 		"h": 3,
-		"options": {
-			"connection": "conn",
-			"area": "72"
-		},
+		"options": { "connection": "conn", "area": "72" },
 		"result": {
 			"value": {
-				"stat": {
-					"value": "3"
-				},
+				"stat": { "value": "3" },
 				"data": {
 					"items": [
 						{
@@ -303,9 +182,7 @@
 	},
 	"jellyfin.latest": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -335,9 +212,7 @@
 		}
 	},
 	"jellyfin.latest-posters": {
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -387,9 +262,7 @@
 	},
 	"jellyfin.now-playing": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -420,29 +293,15 @@
 	},
 	"jellyfin.libraries": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
 					"items": [
-						{
-							"label": "Movies",
-							"value": 412
-						},
-						{
-							"label": "Shows",
-							"value": 86
-						},
-						{
-							"label": "Music",
-							"value": 1204
-						},
-						{
-							"label": "Books",
-							"value": 230
-						}
+						{ "label": "Movies", "value": 412 },
+						{ "label": "Shows", "value": 86 },
+						{ "label": "Music", "value": 1204 },
+						{ "label": "Books", "value": 230 }
 					]
 				}
 			}
@@ -450,9 +309,7 @@
 	},
 	"youtube.videos": {
 		"h": 4,
-		"options": {
-			"channels": ["UCaaaaaaaaaaaaaaaaaaaaaa"]
-		},
+		"options": { "channels": ["UCaaaaaaaaaaaaaaaaaaaaaa"] },
 		"result": {
 			"value": {
 				"data": {
@@ -488,52 +345,34 @@
 	},
 	"unraid.array": {
 		"h": 4,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
 					"summary": {
 						"name": "tower",
 						"state": "ok",
-						"usage": {
-							"used": 7600000000000,
-							"total": 12000000000000
-						}
+						"usage": { "used": 7600000000000, "total": 12000000000000 }
 					},
 					"items": [
-						{
-							"name": "parity",
-							"state": "ok",
-							"temp": 34
-						},
+						{ "name": "parity", "state": "ok", "temp": 34 },
 						{
 							"name": "disk1",
 							"state": "ok",
 							"temp": 33,
-							"usage": {
-								"used": 3100000000000,
-								"total": 4000000000000
-							}
+							"usage": { "used": 3100000000000, "total": 4000000000000 }
 						},
 						{
 							"name": "disk2",
 							"state": "ok",
 							"temp": 35,
-							"usage": {
-								"used": 2900000000000,
-								"total": 4000000000000
-							}
+							"usage": { "used": 2900000000000, "total": 4000000000000 }
 						},
 						{
 							"name": "cache",
 							"state": "ok",
 							"temp": 41,
-							"usage": {
-								"used": 210000000000,
-								"total": 500000000000
-							}
+							"usage": { "used": 210000000000, "total": 500000000000 }
 						}
 					]
 				}
@@ -542,16 +381,11 @@
 	},
 	"unraid.docker": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
-					"summary": {
-						"name": "tower",
-						"state": "ok"
-					},
+					"summary": { "name": "tower", "state": "ok" },
 					"items": [
 						{
 							"id": "c1",
@@ -571,16 +405,8 @@
 							"state": "running",
 							"url": "http://movies.home.lan:7878"
 						},
-						{
-							"id": "c4",
-							"name": "wiki",
-							"state": "paused"
-						},
-						{
-							"id": "c5",
-							"name": "backup",
-							"state": "stopped"
-						}
+						{ "id": "c4", "name": "wiki", "state": "paused" },
+						{ "id": "c5", "name": "backup", "state": "stopped" }
 					]
 				}
 			}
@@ -588,32 +414,15 @@
 	},
 	"unraid.vms": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
-					"summary": {
-						"name": "tower",
-						"state": "ok"
-					},
+					"summary": { "name": "tower", "state": "ok" },
 					"items": [
-						{
-							"id": "v1",
-							"name": "Windows 11",
-							"state": "running"
-						},
-						{
-							"id": "v2",
-							"name": "Home Assistant",
-							"state": "running"
-						},
-						{
-							"id": "v3",
-							"name": "Debian test",
-							"state": "stopped"
-						}
+						{ "id": "v1", "name": "Windows 11", "state": "running" },
+						{ "id": "v2", "name": "Home Assistant", "state": "running" },
+						{ "id": "v3", "name": "Debian test", "state": "stopped" }
 					]
 				}
 			}
@@ -866,9 +675,7 @@
 	},
 	"sonarr.queue": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -899,9 +706,7 @@
 	},
 	"sonarr.calendar": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -932,16 +737,10 @@
 	"arr.upcoming": {
 		"h": 4,
 		"connections": ["sonarr", "radarr", "lidarr"],
-		"options": {
-			"sonarr": "sonarr",
-			"radarr": "radarr",
-			"lidarr": "lidarr"
-		},
+		"options": { "sonarr": "sonarr", "radarr": "radarr", "lidarr": "lidarr" },
 		"result": {
 			"value": {
-				"stat": {
-					"value": "6"
-				},
+				"stat": { "value": "6" },
 				"data": {
 					"items": [
 						{
@@ -987,9 +786,7 @@
 	},
 	"sonarr.health": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1072,16 +869,12 @@
 					]
 				}
 			},
-			"actions": {
-				"light.porch": ["toggle", "turn_on", "turn_off"]
-			}
+			"actions": { "light.porch": ["toggle", "turn_on", "turn_off"] }
 		}
 	},
 	"radarr.queue": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1093,18 +886,8 @@
 							"progress": 64,
 							"eta": "@now+12m"
 						},
-						{
-							"title": "The General",
-							"subtitle": "1926",
-							"state": "queued",
-							"progress": 0
-						},
-						{
-							"title": "Nosferatu",
-							"subtitle": "1922",
-							"state": "paused",
-							"progress": 18
-						}
+						{ "title": "The General", "subtitle": "1926", "state": "queued", "progress": 0 },
+						{ "title": "Nosferatu", "subtitle": "1922", "state": "paused", "progress": 18 }
 					]
 				}
 			}
@@ -1112,9 +895,7 @@
 	},
 	"radarr.calendar": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1144,9 +925,7 @@
 	},
 	"radarr.health": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1168,9 +947,7 @@
 	},
 	"lidarr.queue": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1182,12 +959,7 @@
 							"progress": 55,
 							"eta": "@now+8m"
 						},
-						{
-							"title": "Copper Hours",
-							"subtitle": "Pine & Co",
-							"state": "queued",
-							"progress": 0
-						}
+						{ "title": "Copper Hours", "subtitle": "Pine & Co", "state": "queued", "progress": 0 }
 					]
 				}
 			}
@@ -1195,9 +967,7 @@
 	},
 	"lidarr.calendar": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1221,9 +991,7 @@
 	},
 	"lidarr.health": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1240,9 +1008,7 @@
 	},
 	"prowlarr.health": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1259,21 +1025,13 @@
 	},
 	"prowlarr.indexers": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
 					"items": [
-						{
-							"label": "Enabled",
-							"value": 14
-						},
-						{
-							"label": "Paused after failures",
-							"value": 1
-						}
+						{ "label": "Enabled", "value": 14 },
+						{ "label": "Paused after failures", "value": 1 }
 					]
 				}
 			}
@@ -1281,9 +1039,7 @@
 	},
 	"bazarr.health": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1300,27 +1056,14 @@
 	},
 	"bazarr.wanted": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
 					"items": [
-						{
-							"label": "Episodes",
-							"value": 12,
-							"url": "http://subs.home.lan:6767/wanted/series"
-						},
-						{
-							"label": "Movies",
-							"value": 3,
-							"url": "http://subs.home.lan:6767/wanted/movies"
-						},
-						{
-							"label": "Providers paused",
-							"value": 1
-						}
+						{ "label": "Episodes", "value": 12, "url": "http://subs.home.lan:6767/wanted/series" },
+						{ "label": "Movies", "value": 3, "url": "http://subs.home.lan:6767/wanted/movies" },
+						{ "label": "Providers paused", "value": 1 }
 					]
 				}
 			}
@@ -1328,25 +1071,14 @@
 	},
 	"immich.stats": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
 					"items": [
-						{
-							"labelKey": "stats.photos",
-							"value": 12345
-						},
-						{
-							"labelKey": "stats.videos",
-							"value": 321
-						},
-						{
-							"labelKey": "stats.library",
-							"value": 1200
-						}
+						{ "labelKey": "stats.photos", "value": 12345 },
+						{ "labelKey": "stats.videos", "value": 321 },
+						{ "labelKey": "stats.library", "value": 1200 }
 					]
 				}
 			}
@@ -1354,29 +1086,18 @@
 	},
 	"immich.storage": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
-					"items": [
-						{
-							"labelKey": "storage.disk",
-							"percent": 40,
-							"value": 819.2,
-							"unit": "GiB"
-						}
-					]
+					"items": [{ "labelKey": "storage.disk", "percent": 40, "value": 819.2, "unit": "GiB" }]
 				}
 			}
 		}
 	},
 	"paperless.stats": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1391,18 +1112,9 @@
 							"value": 7,
 							"url": "http://server.home.lan:8080/documents?tags__id__all=3"
 						},
-						{
-							"labelKey": "stats.correspondents",
-							"value": 31
-						},
-						{
-							"labelKey": "stats.tags",
-							"value": 42
-						},
-						{
-							"labelKey": "stats.types",
-							"value": 9
-						}
+						{ "labelKey": "stats.correspondents", "value": 31 },
+						{ "labelKey": "stats.tags", "value": 42 },
+						{ "labelKey": "stats.types", "value": 9 }
 					]
 				}
 			}
@@ -1410,10 +1122,7 @@
 	},
 	"paperless.recent": {
 		"h": 3,
-		"options": {
-			"connection": "conn",
-			"limit": 5
-		},
+		"options": { "connection": "conn", "limit": 5 },
 		"result": {
 			"value": {
 				"data": {
@@ -1440,9 +1149,7 @@
 	},
 	"frigate.events": {
 		"h": 4,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1472,62 +1179,26 @@
 	},
 	"homeassistant.camera": {
 		"h": 3,
-		"options": {
-			"connection": "conn",
-			"entity": "camera.front_yard"
-		},
-		"result": {
-			"value": {
-				"data": {
-					"target": "camera.front_yard",
-					"alt": "Front yard"
-				}
-			}
-		}
+		"options": { "connection": "conn", "entity": "camera.front_yard" },
+		"result": { "value": { "data": { "target": "camera.front_yard", "alt": "Front yard" } } }
 	},
 	"frigate.camera": {
 		"h": 3,
-		"options": {
-			"connection": "conn",
-			"camera": "front_yard"
-		},
-		"result": {
-			"value": {
-				"data": {
-					"target": "front_yard",
-					"alt": "Front yard"
-				}
-			}
-		}
+		"options": { "connection": "conn", "camera": "front_yard" },
+		"result": { "value": { "data": { "target": "front_yard", "alt": "Front yard" } } }
 	},
 	"nextcloud.stats": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
-				"stat": {
-					"value": "5"
-				},
+				"stat": { "value": "5" },
 				"data": {
 					"items": [
-						{
-							"labelKey": "activeUsers",
-							"value": 5
-						},
-						{
-							"labelKey": "files",
-							"value": 708860
-						},
-						{
-							"labelKey": "shares",
-							"value": 31
-						},
-						{
-							"labelKey": "appUpdates",
-							"value": 2
-						}
+						{ "labelKey": "activeUsers", "value": 5 },
+						{ "labelKey": "files", "value": 708860 },
+						{ "labelKey": "shares", "value": 31 },
+						{ "labelKey": "appUpdates", "value": 2 }
 					]
 				}
 			}
@@ -1535,9 +1206,7 @@
 	},
 	"nextcloud.system": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1549,17 +1218,8 @@
 							"unit": "GiB",
 							"level": "warning"
 						},
-						{
-							"labelKey": "swap",
-							"percent": 3,
-							"value": 0.1,
-							"unit": "GiB"
-						},
-						{
-							"labelKey": "cpu",
-							"percent": 21,
-							"value": 0.85
-						}
+						{ "labelKey": "swap", "percent": 3, "value": 0.1, "unit": "GiB" },
+						{ "labelKey": "cpu", "percent": 21, "value": 0.85 }
 					]
 				}
 			}
@@ -1567,29 +1227,15 @@
 	},
 	"speedtest.latest": {
 		"h": 2,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
-				"stat": {
-					"value": "943",
-					"unit": "Mbps"
-				},
+				"stat": { "value": "943", "unit": "Mbps" },
 				"data": {
 					"items": [
-						{
-							"labelKey": "download",
-							"value": 943
-						},
-						{
-							"labelKey": "upload",
-							"value": 412
-						},
-						{
-							"labelKey": "ping",
-							"value": 12
-						}
+						{ "labelKey": "download", "value": 943 },
+						{ "labelKey": "upload", "value": 412 },
+						{ "labelKey": "ping", "value": 12 }
 					]
 				}
 			}
@@ -1597,9 +1243,7 @@
 	},
 	"speedtest.history": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
@@ -1608,68 +1252,26 @@
 							"labelKey": "download",
 							"unit": "Mbps",
 							"points": [
-								{
-									"t": "2026-12-06T12:00:00Z",
-									"v": 931.2
-								},
-								{
-									"t": "2026-12-06T16:00:00Z",
-									"v": 940.5
-								},
-								{
-									"t": "2026-12-06T20:00:00Z",
-									"v": 612.8
-								},
-								{
-									"t": "2026-12-07T00:00:00Z",
-									"v": 925.1
-								},
-								{
-									"t": "2026-12-07T04:00:00Z",
-									"v": 944.7
-								},
-								{
-									"t": "2026-12-07T08:00:00Z",
-									"v": 938.3
-								},
-								{
-									"t": "2026-12-07T10:00:00Z",
-									"v": 943.0
-								}
+								{ "t": "2026-12-06T12:00:00Z", "v": 931.2 },
+								{ "t": "2026-12-06T16:00:00Z", "v": 940.5 },
+								{ "t": "2026-12-06T20:00:00Z", "v": 612.8 },
+								{ "t": "2026-12-07T00:00:00Z", "v": 925.1 },
+								{ "t": "2026-12-07T04:00:00Z", "v": 944.7 },
+								{ "t": "2026-12-07T08:00:00Z", "v": 938.3 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 943.0 }
 							]
 						},
 						{
 							"labelKey": "upload",
 							"unit": "Mbps",
 							"points": [
-								{
-									"t": "2026-12-06T12:00:00Z",
-									"v": 410.6
-								},
-								{
-									"t": "2026-12-06T16:00:00Z",
-									"v": 415.2
-								},
-								{
-									"t": "2026-12-06T20:00:00Z",
-									"v": 301.4
-								},
-								{
-									"t": "2026-12-07T00:00:00Z",
-									"v": 408.9
-								},
-								{
-									"t": "2026-12-07T04:00:00Z",
-									"v": 417.3
-								},
-								{
-									"t": "2026-12-07T08:00:00Z",
-									"v": 411.0
-								},
-								{
-									"t": "2026-12-07T10:00:00Z",
-									"v": 412.0
-								}
+								{ "t": "2026-12-06T12:00:00Z", "v": 410.6 },
+								{ "t": "2026-12-06T16:00:00Z", "v": 415.2 },
+								{ "t": "2026-12-06T20:00:00Z", "v": 301.4 },
+								{ "t": "2026-12-07T00:00:00Z", "v": 408.9 },
+								{ "t": "2026-12-07T04:00:00Z", "v": 417.3 },
+								{ "t": "2026-12-07T08:00:00Z", "v": 411.0 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 412.0 }
 							]
 						}
 					]
@@ -1679,9 +1281,7 @@
 	},
 	"qbittorrent.torrents": {
 		"h": 3,
-		"options": {
-			"connection": "conn"
-		},
+		"options": { "connection": "conn" },
 		"result": {
 			"value": {
 				"data": {
