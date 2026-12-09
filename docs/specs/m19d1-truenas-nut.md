@@ -1,6 +1,6 @@
 # M19d1 — New integrations: NUT (through PeaNUT) and TrueNAS 🔒
 
-First half of M19d (the NAS milestone; [M19d2](m19d2-synology-openmediavault.md) has Synology and OpenMediaVault). Builds on [ADR 0074](../adr/0074-nut-through-peanut.md) (NUT through PeaNUT), [ADR 0075](../adr/0075-truenas-json-rpc-websocket.md) (TrueNAS over JSON-RPC on a WebSocket), [ADR 0062](../adr/0062-basic-and-session-sign-in.md) (host-side Basic sign-in, credential gate, per-origin budget), [ADR 0042](../adr/0042-status-view.md) (`status`), [ADR 0059](../adr/0059-chart-and-gauge-views.md) (`gauge`), [ADR 0065](../adr/0065-private-card-types.md) (private card types).
+First half of M19d (the NAS milestone; [M19d2](m19d2-synology-openmediavault.md) has Synology and OpenMediaVault). Builds on [ADR 0076](../adr/0076-nut-through-peanut.md) (NUT through PeaNUT), [ADR 0077](../adr/0077-truenas-json-rpc-websocket.md) (TrueNAS over JSON-RPC on a WebSocket), [ADR 0062](../adr/0062-basic-and-session-sign-in.md) (host-side Basic sign-in, credential gate, per-origin budget), [ADR 0042](../adr/0042-status-view.md) (`status`), [ADR 0059](../adr/0059-chart-and-gauge-views.md) (`gauge`), [ADR 0065](../adr/0065-private-card-types.md) (private card types).
 
 **Two parts, shipped in order.** Part A (PeaNUT) needs no new decision and is built first; it can merge on its own, as M19b did with NZBGet. Part B (TrueNAS) is **blocked on Q1** of "Open security questions" below and is built in a follow-up PR on the same spec once Q1 is answered.
 
@@ -9,7 +9,7 @@ A user with a UPS served by NUT and the PeaNUT web front end adds a **NUT (PeaNU
 
 ## Scope
 - In, part A: integration `peanut` (`internal/integration/peanut`, category `server`, card `peanut.ups`); docs, i18n `en` + `es`, one Playwright flow.
-- In, part B (blocked on Q1): a host WebSocket JSON-RPC helper (ADR 0075); integration `truenas` (`internal/integration/truenas`, category `server`, cards `truenas.pools`, `truenas.disks`, `truenas.alerts`); docs, i18n, one Playwright flow.
+- In, part B (blocked on Q1): a host WebSocket JSON-RPC helper (ADR 0077); integration `truenas` (`internal/integration/truenas`, category `server`, cards `truenas.pools`, `truenas.disks`, `truenas.alerts`); docs, i18n, one Playwright flow.
 - Out: reading upsd directly over TCP (Q2); UPS commands, TrueNAS actions (scrub, dismiss alert, …), datasets/shares/apps/VMs, disk SMART test results, disks outside pools, TrueNAS CORE and SCALE ≤ 24.10, history charts. Everything is read-only.
 
 ## Upstream API
@@ -43,15 +43,15 @@ A user with a UPS served by NUT and the PeaNUT web front end adds a **NUT (PeaNU
 - [ ] AC6 *(Playwright)*: against a local `node:http` fake PeaNUT, add the connection and the card through the UI and see both gauges and the runtime.
 
 ### Part B — TrueNAS (blocked on Q1; criteria assume Q1 = A)
-- [ ] AC7 *(host WebSocket helper, ADR 0075)*: opens `wss://<host><sub-path>/api/current` only for the bound origin through the outbound client (a link-local target is `blocked_address` with no handshake; a `3xx` handshake is `invalid_response` and not followed; compression off; a 4 MiB+ message is `invalid_response`); signs in as Q1 decides; `AUTH_ERR`/`EXPIRED`/`OTP_REQUIRED` close the credential gate and count in the per-origin budget (8 parallel Tests send ≤ 4 logins); the API key appears in no URL, log line, error or value (log captured; an upstream echoing it is `invalid_value`). An `http://` connection URL is refused before any request (Q1 = A).
+- [ ] AC7 *(host WebSocket helper, ADR 0077)*: opens `wss://<host><sub-path>/api/current` only for the bound origin through the outbound client (a link-local target is `blocked_address` with no handshake; a `3xx` handshake is `invalid_response` and not followed; compression off; a 4 MiB+ message is `invalid_response`); signs in as Q1 decides; `AUTH_ERR`/`EXPIRED`/`OTP_REQUIRED` close the credential gate and count in the per-origin budget (8 parallel Tests send ≤ 4 logins); the API key appears in no URL, log line, error or value (log captured; an upstream echoing it is `invalid_value`). An `http://` connection URL is refused before any request (Q1 = A).
 - [ ] AC8 *(truenas manifest and pools)*: `truenas` in `builtin.All()` (category `server`), `ConnectionTester` calling `system.info`; connection = URL + `username` + required API key secret, `InsecureTLS` allowed; help text asks for a dedicated user with the `READONLY_ADMIN` role and says TrueNAS 25.04+. `truenas.pools` maps `ONLINE`+`healthy` → `ok`, `DEGRADED` (or `ONLINE` and not healthy) → `warning`, `FAULTED`/`UNAVAIL`/`OFFLINE`/`REMOVED` → `error`, anything else → `unknown`; usage `allocated`/`size`; stat `healthy/total`; passes `CheckValue`.
 - [ ] AC9 *(disks and alerts)*: `truenas.disks` walks each pool's `topology.data` (disks and the `children` of vdevs; spares/cache/log included, name = `disk`), state `ONLINE` with zero errors → `ok`, with errors or `DEGRADED` → `warning`, other statuses → `error`, temp from `disk.temperatures` (null → none), at most 50 rows. `truenas.alerts` leaves out `dismissed`, maps `INFO`/`NOTICE` → `info`, `WARNING` → `warning`, `ERROR`/`CRITICAL`/`ALERT`/`EMERGENCY` → `error`, title = `formatted` as plain text (markup removed) cut to 200, newest first, cut to `limit`; private (guest gets `sign_in_required`, no socket opened).
-- [ ] AC10 *(errors, docs, e2e)*: JSON-RPC errors map as ADR 0075 Decision 4 (`EACCES` → `missing_permission` naming `READONLY_ADMIN`); `docs/user/integrations/truenas.md` + tile + gallery + nav + README row (states the login per fetch, the HTTPS requirement and why); Playwright against a fake TrueNAS WebSocket server (minimal hand-written frame handling in the e2e helper, no new npm dependency) adds the connection and the three cards.
+- [ ] AC10 *(errors, docs, e2e)*: JSON-RPC errors map as ADR 0077 Decision 4 (`EACCES` → `missing_permission` naming `READONLY_ADMIN`); `docs/user/integrations/truenas.md` + tile + gallery + nav + README row (states the login per fetch, the HTTPS requirement and why); Playwright against a fake TrueNAS WebSocket server (minimal hand-written frame handling in the e2e helper, no new npm dependency) adds the connection and the three cards.
 
 ## Design notes
 - `peanut`: copy `internal/integration/nzbget` for the Basic connection and `internal/integration/unraid/ups.go` for the gauge and levels (thresholds as constants in the package; do not import `unraid`).
-- `truenas`: the integration gets a `Call` function from the host (ADR 0075 Decision 3); one socket per fetch, ≤ 2 calls (`pool.query`, then `disk.temperatures` for the disks card). `pool.query` is called with `[[], {"select": ["name","status","healthy","size","allocated","topology"]}]` when the method's docs allow `select`, else with `[]`.
-- New dependency `github.com/coder/websocket` (ADR 0075 Decision 1), imported only by the host helper and its tests.
+- `truenas`: the integration gets a `Call` function from the host (ADR 0077 Decision 3); one socket per fetch, ≤ 2 calls (`pool.query`, then `disk.temperatures` for the disks card). `pool.query` is called with `[[], {"select": ["name","status","healthy","size","allocated","topology"]}]` when the method's docs allow `select`, else with `[]`.
+- New dependency `github.com/coder/websocket` (ADR 0077 Decision 1), imported only by the host helper and its tests.
 - No config schema bump.
 
 ## Test strategy
@@ -70,7 +70,7 @@ One section for all of M19d (both sub-milestones). Answer each with a letter; **
 - **B.** As A, but `ws://` allowed with the usual plain-http warning, as for other secrets. Simpler for users without a certificate, but the first fetch gets the key revoked and the card fails for good.
 - **C.** SCRAM-SHA-512 (TrueNAS 26+): the key never crosses the wire, but only 26+, and hand-written SCRAM code in the host (more crypto to review). Could be added later on top of A.
 
-**Q2 — NUT: read upsd directly over TCP (nothing blocked).** M19d1 reads NUT through PeaNUT's HTTP API (ADR 0074).
+**Q2 — NUT: read upsd directly over TCP (nothing blocked).** M19d1 reads NUT through PeaNUT's HTTP API (ADR 0076).
 - **A (recommended).** PeaNUT only, for now. No raw TCP connection to user addresses; users without PeaNUT install it (one container).
 - **B.** Also a `nut` integration that reads upsd on TCP 3493 without signing in (`LIST UPS`, `LIST VAR`): a new outbound path, a `host:port` connection and a dialer that must repeat the address rules of ADR 0018.
 - **C.** B plus `USERNAME`/`PASSWORD` for upsd servers that ask for them: the password goes in clear on the line unless `STARTTLS` is configured.
@@ -88,4 +88,4 @@ One section for all of M19d (both sub-milestones). Answer each with a letter; **
 ## Risks / open questions
 - TrueNAS method shapes differ slightly between 25.04, 25.10 and 26; fixtures come from the 25.10 pages and the parser ignores unknown members. `/api/current` follows the server's own version.
 - PeaNUT's single-device route answers `404` for any internal error too; the card shows "Nothing to show yet" in both cases and the docs say to check the UPS name.
-- One TrueNAS login per fetch fills TrueNAS's audit log (ADR 0075 Decision 2).
+- One TrueNAS login per fetch fills TrueNAS's audit log (ADR 0077 Decision 2).

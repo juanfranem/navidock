@@ -304,7 +304,7 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 - **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only). NZBGet shipped (also in the merged downloads card, [spec](specs/m19b-nzbget-deluge.md)); Deluge waits for the maintainer's answer on issue #180.
 - **M19c** Jackett (indexer status) and Tdarr (transcode queue and saved space).
 - **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid). Split in two, all read-only, open security questions Q1–Q4 in the [M19d1 spec](specs/m19d1-truenas-nut.md#open-security-questions):
-  - **M19d1** NUT through PeaNUT's HTTP API ([ADR 0074](adr/0074-nut-through-peanut.md); upsd over TCP is Q2) and TrueNAS 25.04+ over JSON-RPC on a WebSocket ([ADR 0075](adr/0075-truenas-json-rpc-websocket.md); REST is gone in TrueNAS 26). PeaNUT ships first; TrueNAS waits on Q1 (API key in the sign-in message, wss only).
+  - **M19d1** NUT through PeaNUT's HTTP API ([ADR 0076](adr/0076-nut-through-peanut.md); upsd over TCP is Q2) and TrueNAS 25.04+ over JSON-RPC on a WebSocket ([ADR 0077](adr/0077-truenas-json-rpc-websocket.md); REST is gone in TrueNAS 26). PeaNUT ships first; TrueNAS waits on Q1 (API key in the sign-in message, wss only).
   - **M19d2** Synology DSM and OpenMediaVault ([spec](specs/m19d2-synology-openmediavault.md)): both need a password session sign-in the host cannot express yet (Q3) and Synology 2FA (Q4).
 - **M19e1** Beszel (systems grid), Gatus and Healthchecks (check status).
 - **M19e2** Scrutiny (disk SMART health), What's Up Docker (containers with an update).

@@ -67,5 +67,5 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0071](0071-merged-downloads-card.md) | One downloads card over several download clients: no service "kind" in the contract, a shared `Read` per client, upload in the stat label, `titleKey` on `progress` items |
 | [0072](0072-merged-dns-card.md) | One DNS card over Pi-hole and AdGuard Home: ADR 0071 applies; public card, `list` view with a warning row per failed server, one server per product |
 | [0073](0073-action-permissions.md) | Action permissions (#157): "Allow actions" switch per connection (`allowActions`, schema v14), `ActOptIn` policy (signed-in, login on, switch on), `actions_disabled`, audit of the switch, one confirmation list; what M17b–e may add |
-| [0074](0074-nut-through-peanut.md) | NUT UPS data through PeaNUT's HTTP API (`peanut` integration), not the upsd TCP protocol |
-| [0075](0075-truenas-json-rpc-websocket.md) | TrueNAS over JSON-RPC 2.0 on a WebSocket (`coder/websocket`), one short connection per fetch, credential kept by the host (proposed; sign-in waits on M19d1 Q1) |
+| [0076](0076-nut-through-peanut.md) | NUT UPS data through PeaNUT's HTTP API (`peanut` integration), not the upsd TCP protocol |
+| [0077](0077-truenas-json-rpc-websocket.md) | TrueNAS over JSON-RPC 2.0 on a WebSocket (`coder/websocket`), one short connection per fetch, credential kept by the host (proposed; sign-in waits on M19d1 Q1) |

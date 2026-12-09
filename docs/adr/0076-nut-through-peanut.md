@@ -1,4 +1,4 @@
-# 0074 — NUT UPS data through PeaNUT's HTTP API, not the upsd protocol
+# 0076 — NUT UPS data through PeaNUT's HTTP API, not the upsd protocol
 
 Status: accepted (design for [M19d1](../specs/m19d1-truenas-nut.md)). Reading upsd directly stays an open security question of that spec (Q2); this ADR is the part that needs no answer.
 

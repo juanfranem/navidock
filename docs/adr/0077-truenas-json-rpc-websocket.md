@@ -1,4 +1,4 @@
-# 0075 — TrueNAS over JSON-RPC 2.0 on a WebSocket, one short connection per fetch
+# 0077 — TrueNAS over JSON-RPC 2.0 on a WebSocket, one short connection per fetch
 
 Status: proposed (design for the TrueNAS part of [M19d1](../specs/m19d1-truenas-nut.md)). The transport and client shape below are architecture and decided here; **how the API key is sent is not**: it is open security question Q1 of that spec, and nothing in this ADR is built before it is answered.
 
