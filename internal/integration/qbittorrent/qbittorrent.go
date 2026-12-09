@@ -45,7 +45,7 @@ func (QBittorrent) Manifest() integration.Manifest {
 			i18n["es"][k] = v
 		}
 	}
-	add(map[string]string{
+	add(map[string]string{ //nolint:gosec // G101: UI texts, not credentials
 		"connection":   "qBittorrent server",
 		"server":       "qBittorrent server",
 		"url":          "Server address",
@@ -56,7 +56,7 @@ func (QBittorrent) Manifest() integration.Manifest {
 		"passwordHelp": "The Web UI password. NaviDock signs in with it and only reads. After several wrong passwords qBittorrent bans NaviDock's address for a while, so check it here with Test before you save; NaviDock itself waits 5 minutes, then 30 minutes, then 6 hours between tries after a refusal. Leave it empty if qBittorrent lets this address in without a password.",
 		"torrents":     "qBittorrent: torrents",
 		"torrentsHelp": "Shows the torrents being downloaded with their progress, state, speed and time left; the stat is the current download speed.",
-	}, map[string]string{
+	}, map[string]string{ //nolint:gosec // G101: UI texts, not credentials
 		"connection":   "Servidor qBittorrent",
 		"server":       "Servidor qBittorrent",
 		"url":          "Dirección del servidor",

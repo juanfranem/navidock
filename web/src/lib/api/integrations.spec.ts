@@ -259,7 +259,10 @@ describe('getValues with reserved ids', () => {
 
 describe('connection secrets (shared with Go: testdata/secret-cases.json)', () => {
 	const cases = JSON.parse(
-		readFileSync(new URL('../../../../internal/integration/testdata/secret-cases.json', import.meta.url), 'utf8')
+		readFileSync(
+			new URL('../../../../internal/integration/testdata/secret-cases.json', import.meta.url),
+			'utf8'
+		)
 	) as { name: string; secret: Record<string, unknown>; valid: boolean }[];
 	const conn = (secret: unknown) => ({
 		id: 'demo',

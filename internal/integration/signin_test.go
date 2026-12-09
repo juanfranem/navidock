@@ -341,7 +341,7 @@ func TestSessionOneLoginInFlight(t *testing.T) {
 	for i := range pending {
 		pending[i] = r.fr.Start(r.card(i))
 	}
-	<-q.entered // the first login is on the wire and held
+	<-q.entered               // the first login is on the wire and held
 	for range cap(r.fr.sem) { // four fetches run at a time: let them all reach the transport
 		<-arrived
 	}
@@ -496,11 +496,11 @@ func TestSessionDroppedOnChange(t *testing.T) {
 	})
 	t.Run("connection removed", func(t *testing.T) {
 		_, r, _ := setup(t)
-		if len(r.fr.signins.sessions) != 1 {
-			t.Fatalf("%d sessions", len(r.fr.signins.sessions))
+		if len(r.fr.signIns.sessions) != 1 {
+			t.Fatalf("%d sessions", len(r.fr.signIns.sessions))
 		}
 		r.fr.RetainSessions(map[string]bool{})
-		if len(r.fr.signins.sessions) != 0 || len(r.fr.signins.gates) != 0 || len(r.fr.signins.lastLogin) != 0 {
+		if len(r.fr.signIns.sessions) != 0 || len(r.fr.signIns.gates) != 0 || len(r.fr.signIns.lastLogin) != 0 {
 			t.Fatal("a removed connection kept its session")
 		}
 	})
@@ -509,7 +509,7 @@ func TestSessionDroppedOnChange(t *testing.T) {
 		conn := r.conn
 		conn.SecretRev = "r1"
 		r.fr.RetainSessions(map[string]bool{SessionKey("demo", conn): true})
-		if len(r.fr.signins.sessions) != 1 {
+		if len(r.fr.signIns.sessions) != 1 {
 			t.Fatal("the session of a live connection was dropped")
 		}
 	})
@@ -792,7 +792,7 @@ func TestSessionNeverEchoed(t *testing.T) {
 	for _, v := range []any{res, res2, r.fr.peek(r.card(1)), r2.fr.peek(r2.card(1))} {
 		b, _ := json.Marshal(v)
 		out.Write(b)
-		out.WriteString(fmt.Sprint(v))
+		fmt.Fprint(&out, v)
 	}
 	out.WriteString(logs.String())
 	for _, secret := range []string{testPassword, sid, "something-else-entirely"} {
@@ -872,10 +872,10 @@ func TestSessionTestConnection(t *testing.T) {
 		if q.loginCount() != 2 || q.dataCount() != 1 {
 			t.Fatalf("logins %d, data %d", q.loginCount(), q.dataCount())
 		}
-		if len(r.fr.signins.sessions) != 0 {
+		if len(r.fr.signIns.sessions) != 0 {
 			t.Fatal("a typed secret left a session in the map")
 		}
-		if g := r.fr.signins.gates[SessionKey("demo", withRev(r.conn, "r1"))]; g == nil || g.refusals != 1 {
+		if g := r.fr.signIns.gates[SessionKey("demo", withRev(r.conn, "r1"))]; g == nil || g.refusals != 1 {
 			t.Fatalf("the saved secret's gate was touched: %+v", g)
 		}
 		// The saved secret's gate is still closed.
@@ -916,7 +916,7 @@ func TestSessionTestConnection(t *testing.T) {
 		if info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, &saved); info == nil || info.Code != CodeUpstreamUnauthorized {
 			t.Fatalf("test: %+v", info)
 		}
-		if g := r.fr.signins.gates[SessionKey("demo", withRev(r.conn, "r1"))]; g == nil || g.refusals != 2 {
+		if g := r.fr.signIns.gates[SessionKey("demo", withRev(r.conn, "r1"))]; g == nil || g.refusals != 2 {
 			t.Fatalf("gate after a failed forced try: %+v", g)
 		}
 		r.clk.add(5*time.Minute + time.Second) // the first schedule step is no longer enough

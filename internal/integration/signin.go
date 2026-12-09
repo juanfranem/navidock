@@ -357,7 +357,10 @@ func (s *signIn) acquire(ctx context.Context, base http.RoundTripper) (session, 
 		call = &loginCall{done: make(chan struct{})}
 		st.flights[s.key] = call
 		st.lastLogin[s.key] = now
-		go s.runLogin(base, call)
+		// The login outlives the request that started it: the waiters share
+		// its result, so one caller's cancellation must not fail the others.
+		go s.runLogin(base, call) //nolint:gosec // G118: deliberately detached
+
 	}
 	st.mu.Unlock()
 	select {

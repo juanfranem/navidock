@@ -160,7 +160,9 @@ test('a qBittorrent connection and a torrents card', async ({ page, request }) =
 	// The password is stored for the connection, not in the document.
 	const text = await (await request.get('/api/config')).text();
 	expect(text).not.toContain(PASSWORD);
-	expect(JSON.parse(text)).toMatchObject({ connections: [{ integration: 'qbittorrent' }] });
+	expect(JSON.parse(text) as unknown).toMatchObject({
+		connections: [{ integration: 'qbittorrent' }]
+	});
 
 	const view = page.locator('[data-view="progress"]');
 	await expect(view.getByRole('heading')).toHaveText('qBittorrent: torrents');
@@ -238,7 +240,9 @@ test.describe('with login on', () => {
 
 		// A card nobody loaded yet, so a guest's request would have to fetch it.
 		const current = await page.request.get('/api/config');
-		const doc = JSON.parse(await current.text());
+		const doc = JSON.parse(await current.text()) as {
+			boards: { sections: { cards: { options: Record<string, unknown> }[] }[] }[];
+		};
 		doc.boards[0].sections[0].cards[0].options.limit = 7;
 		const saved = await page.request.put('/api/config', {
 			data: doc,

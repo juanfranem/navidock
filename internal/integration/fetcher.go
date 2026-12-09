@@ -96,9 +96,9 @@ type Fetcher struct {
 	keep map[string]bool
 	// hist is the chart history of Env.Record (ADR 0059), memory only.
 	hist *history
-	// signins holds the sessions and credential gates of host-side sign-in
+	// signIns holds the sessions and credential gates of host-side sign-in
 	// (ADR 0062), memory only; tests are limited by testBudget.
-	signins    *signInStore
+	signIns    *signInStore
 	testBudget *testBudget
 }
 
@@ -145,7 +145,7 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 		inflight:      map[string]*call{},
 		queued:        map[string]*call{},
 		hist:          newHistory(),
-		signins:       newSignInStore(),
+		signIns:       newSignInStore(),
 		testBudget:    newTestBudget(),
 	}
 }
@@ -379,7 +379,7 @@ func (f *Fetcher) Retain(keep map[string]bool) {
 // SessionKey is not in live: connections removed or edited, and secrets
 // replaced (ADR 0062 Decision 2). The server calls it where it calls Retain.
 func (f *Fetcher) RetainSessions(live map[string]bool) {
-	f.signins.retain(live)
+	f.signIns.retain(live)
 }
 
 func (e *cacheEntry) result(now time.Time) Result {
@@ -731,7 +731,7 @@ func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) 
 		return nil, missing
 	}
 	b := &boundSecret{spec: *rule.spec, secret: s}
-	if err := f.attachSignIn(b, integrationID, rule.source, *conn, f.signins, false, nil); err != nil {
+	if err := f.attachSignIn(b, integrationID, rule.source, *conn, f.signIns, false, nil); err != nil {
 		return nil, err
 	}
 	return b, nil
@@ -867,7 +867,7 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 		// and may force one try when its gate is closed (ADR 0062 Decision 5).
 		store, saved := newSignInStore(), secret.Rev != ""
 		if saved {
-			store = f.signins
+			store = f.signIns
 		}
 		if err := f.attachSignIn(bound, secret.Integration, secret.Source, conn, store, saved, f.testBudget); err != nil {
 			return errorInfo(err, f.now())
