@@ -240,6 +240,113 @@ func TestAtMostFourAtATime(t *testing.T) {
 	}
 }
 
+// feedRequests lists the feed queries the upstream got, sorted.
+func (u *upstream) feedQueries() []string {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	var got []string
+	for _, r := range u.requests {
+		if r.URL.Path == "/feeds/videos.xml" {
+			got = append(got, r.URL.RawQuery)
+		}
+	}
+	slices.Sort(got)
+	return got
+}
+
+// M13d2 AC4: a handle becomes a channel feed; the page is read once and the
+// feed once, even when the card names the same channel several ways.
+func TestHandleBecomesAFeed(t *testing.T) {
+	u := newUpstream(t)
+	y := newWithBase(u.URL)
+	v, err := y.Fetch(context.Background(), card(t, map[string]any{"channels": []string{"@Navidock"}, "hideShorts": false}), env())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var data struct{ Items []listItem }
+	if err := json.Unmarshal(v.Data, &data); err != nil {
+		t.Fatal(err)
+	}
+	if len(data.Items) != 5 || data.Items[0].Title != "Building a tiny homelab" || v.Stat.Label != "Fictional Workshop" {
+		t.Fatalf("items = %+v, stat = %+v", data.Items, v.Stat)
+	}
+	if got := u.feedQueries(); !slices.Equal(got, []string{"channel_id=" + chanA}) || len(u.pageRequests()) != 1 {
+		t.Fatalf("feeds = %v, pages = %d", got, len(u.pageRequests()))
+	}
+	// A second fetch of the card sends only the feed request (AC3).
+	if _, err := y.Fetch(context.Background(), card(t, map[string]any{"channels": []string{"@navidock"}}), env()); err != nil {
+		t.Fatal(err)
+	}
+	if got := u.feedQueries(); len(got) != 2 || len(u.pageRequests()) != 1 {
+		t.Fatalf("feeds = %v, pages = %d", got, len(u.pageRequests()))
+	}
+}
+
+func TestHandleAndItsChannelAreOneFeed(t *testing.T) {
+	u := newUpstream(t)
+	fetch(t, u, map[string]any{"channels": []string{
+		"@navidock", chanA, "https://www.youtube.com/@NAVIDOCK/videos", "@" + hExt, chanB, playlist,
+	}})
+	want := []string{"channel_id=" + chanA, "channel_id=" + chanB, "playlist_id=" + playlist}
+	if got := u.feedQueries(); !slices.Equal(got, want) {
+		t.Fatalf("feeds = %v, want %v", got, want)
+	}
+	if n := len(u.pageRequests()); n != 2 {
+		t.Fatalf("%d page requests", n)
+	}
+}
+
+// One failing handle does not hide the others; the first entry's error shows
+// only when every entry fails.
+func TestHandleErrors(t *testing.T) {
+	u := newUpstream(t)
+	_, items := fetch(t, u, map[string]any{"channels": []string{"@" + h404, "@" + hNone, chanB, "@" + h500}})
+	if len(items) == 0 {
+		t.Fatal("no items")
+	}
+	y := func(opts ...string) error {
+		_, err := newWithBase(u.URL).Fetch(context.Background(), card(t, map[string]any{"channels": opts}), env())
+		return err
+	}
+	if st := assertCode(t, y("@"+h404, id429), integration.CodeUpstreamStatus); st != 404 {
+		t.Errorf("status = %d", st)
+	}
+	assertCode(t, y(id429, "@"+h404), integration.CodeUpstreamRateLimited)
+	assertCode(t, y("@"+hNone, "@"+h404), integration.CodeInvalidResponse)
+	assertCode(t, y("@"+hConsent), integration.CodeInvalidResponse)
+	if n := u.offHits.Load(); n != 0 {
+		t.Fatalf("the other host got %d requests", n)
+	}
+}
+
+// Resolutions and feeds share the four slots.
+func TestHandlesAtMostFourAtATime(t *testing.T) {
+	u := newUpstream(t)
+	u.delay = 20 * time.Millisecond
+	channels := make([]string, 12)
+	for i := range channels {
+		channels[i] = fmt.Sprintf("@navidock-par%02d", i)
+	}
+	channels = append(channels, "UCnavidockParallel000001", "UCnavidockParallel000002")
+	fetch(t, u, map[string]any{"channels": channels})
+	if n := len(u.pageRequests()); n != 12 {
+		t.Fatalf("%d page requests", n)
+	}
+	if p := u.peak.Load(); p > parallelFeeds || p < 2 {
+		t.Fatalf("peak concurrency = %d", p)
+	}
+}
+
+// A handle that resolves to a channel of the card does not make a second feed
+// even when the channel id comes first.
+func TestHandleAfterItsChannelID(t *testing.T) {
+	u := newUpstream(t)
+	fetch(t, u, map[string]any{"channels": []string{chanA, "@navidock"}})
+	if got := u.feedQueries(); !slices.Equal(got, []string{"channel_id=" + chanA}) {
+		t.Fatalf("feeds = %v", got)
+	}
+}
+
 // AC5: one channel, every field; ordering is by published, not updated.
 func TestChannelItems(t *testing.T) {
 	u := newUpstream(t)

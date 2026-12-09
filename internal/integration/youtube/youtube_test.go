@@ -39,9 +39,16 @@ func TestManifestIsValid(t *testing.T) {
 		t.Errorf("hideShorts = %+v", f)
 	}
 	m := New().Manifest()
+	if m.Version != "1.1.0" {
+		t.Errorf("version = %s", m.Version)
+	}
 	for _, lang := range []string{"en", "es"} {
-		if !strings.Contains(m.I18n[lang]["channelsHelp"], "ID") {
-			t.Errorf("%s help does not say where to copy the channel id: %q", lang, m.I18n[lang]["channelsHelp"])
+		help := m.I18n[lang]["channelsHelp"]
+		if !strings.Contains(help, "ID") {
+			t.Errorf("%s help does not say where to copy the channel id: %q", lang, help)
+		}
+		if !strings.Contains(help, "@") || strings.Contains(help, "not accepted") || strings.Contains(help, "No se admiten") {
+			t.Errorf("%s help does not list handles as accepted: %q", lang, help)
 		}
 	}
 	many := make([]string, 51)

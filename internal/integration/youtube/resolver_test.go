@@ -42,6 +42,10 @@ func (u *upstream) servePage(t *testing.T, w http.ResponseWriter, r *http.Reques
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(b)
 	}
+	if strings.HasPrefix(r.URL.Path, "/@navidock-par") { // many handles, one channel
+		file("handle-page.html")
+		return
+	}
 	switch strings.TrimPrefix(r.URL.Path, "/@") {
 	case hOK:
 		file("handle-page.html")
