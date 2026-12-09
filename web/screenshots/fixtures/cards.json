@@ -307,6 +307,109 @@
 			}
 		}
 	},
+	"tautulli.activity": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "Plex for Android (TV)",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+58m",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Sand Choir - Low Tide",
+							"subtitle": "Plexamp",
+							"state": "paused",
+							"progress": 71,
+							"image": "card-image:album-tides",
+							"shape": "square"
+						}
+					]
+				}
+			}
+		}
+	},
+	"tautulli.history": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"source": "97%",
+							"time": "@now-2h",
+							"url": "http://server.home.lan:8080/info?rating_key=1001"
+						},
+						{
+							"title": "Harbor Lights - The Fog Bell",
+							"source": "46%",
+							"time": "@now-1d",
+							"url": "http://server.home.lan:8080/info?rating_key=2005"
+						},
+						{
+							"title": "Sand Choir - Low Tide",
+							"source": "100%",
+							"time": "@now-2d",
+							"url": "http://server.home.lan:8080/info?rating_key=3003"
+						}
+					]
+				}
+			}
+		}
+	},
+	"tautulli.recently-added": {
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "2025",
+							"time": "@now-3h",
+							"url": "http://server.home.lan:8080/info?rating_key=1001",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Harbor Lights",
+							"subtitle": "The Fog Bell",
+							"time": "@now-1d",
+							"url": "http://server.home.lan:8080/info?rating_key=2005",
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Night Ferry",
+							"subtitle": "2019",
+							"time": "@now-1d",
+							"url": "http://server.home.lan:8080/info?rating_key=1002",
+							"image": "card-image:poster-ferry",
+							"shape": "poster"
+						},
+						{
+							"title": "Tide Tables",
+							"subtitle": "Sand Choir",
+							"time": "@now-2d",
+							"url": "http://server.home.lan:8080/info?rating_key=3002",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						}
+					]
+				}
+			}
+		}
+	},
 	"youtube.videos": {
 		"h": 4,
 		"options": { "channels": ["UCaaaaaaaaaaaaaaaaaaaaaa"] },

@@ -87,7 +87,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M14b1 | Network: Pi-hole v6 🔒 | M12d, M14a1 | todo |
 | M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | todo |
 | M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | done |
-| M14c2 | Media: Tautulli | M12a | todo |
+| M14c2 | Media: Tautulli | M12a | done |
 | M14d | Media: Plex 🔒 | M12a, M13a1 | todo |
 | M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | todo |
 | M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | todo |
