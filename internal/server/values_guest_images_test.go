@@ -39,7 +39,7 @@ func TestGuestValueDropsCardImages(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			in := &integration.Value{Data: json.RawMessage(c.data)}
 			before := string(in.Data)
-			got := guestValue(in, "https://tower.example.com", "NAS")
+			got := dropCardImages(in)
 			assertJSONEqual(t, got.Data, c.want)
 			if string(in.Data) != before {
 				t.Errorf("input modified: %s", in.Data)
@@ -48,13 +48,25 @@ func TestGuestValueDropsCardImages(t *testing.T) {
 	}
 }
 
-// A card with several connections (ADR 0060) gets one rewrite per connection,
-// one after the other: the covers are gone after the first and stay gone.
-func TestGuestValueDropsCardImagesPerConnection(t *testing.T) {
-	in := &integration.Value{Data: json.RawMessage(`{"items":[{"title":"a","url":"http://nas.lan:8096/x","image":"card-image:a1"}]}`)}
-	out := guestValue(in, "http://nas.lan:8096", "NAS")
-	out = guestValue(out, "http://other.example.com", "Other")
+// The references go once, before the per-connection rewrite, so a card with no
+// connection, or one whose origin has no host, loses them too; the stat stays.
+func TestGuestsGetNoCardImagesWithoutAConnection(t *testing.T) {
+	in := &integration.Value{
+		Stat: &integration.Stat{Label: "x", Value: "1"},
+		Data: json.RawMessage(`{"items":[{"title":"a","image":"card-image:a1"}]}`),
+	}
+	out := dropCardImages(in)
 	assertJSONEqual(t, out.Data, `{"items":[{"title":"a"}]}`)
+	if out.Stat == nil || out.Stat.Value != "1" {
+		t.Errorf("stat lost: %+v", out.Stat)
+	}
+	// An empty origin makes guestValue return its input untouched: the
+	// references must already be gone.
+	out = guestValue(out, "", "")
+	assertJSONEqual(t, out.Data, `{"items":[{"title":"a"}]}`)
+	if dropCardImages(nil) != nil {
+		t.Error("nil value not kept")
+	}
 }
 
 // The image route and the guest rewrite together (ADR 0061 Q4 = A): guests

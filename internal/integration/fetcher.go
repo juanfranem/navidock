@@ -83,6 +83,9 @@ type Fetcher struct {
 	// imageSem bounds upstream image requests (ADR 0047), apart from sem so
 	// images never hold up card values.
 	imageSem chan struct{}
+	// artworkSem keeps one imageSem slot free for other images: artwork takes
+	// a slot here first, so at most maxConcurrentImages-1 artwork requests run.
+	artworkSem chan struct{}
 
 	mu       sync.Mutex
 	images   map[string]*imageCall  // by Key + target
@@ -136,6 +139,7 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 		actDeadline:   act,
 		sem:           make(chan struct{}, maxConcurrentFetches),
 		imageSem:      make(chan struct{}, maxConcurrentImages),
+		artworkSem:    make(chan struct{}, maxConcurrentImages-1),
 		images:        map[string]*imageCall{},
 		cache:         map[string]*cacheEntry{},
 		inflight:      map[string]*call{},

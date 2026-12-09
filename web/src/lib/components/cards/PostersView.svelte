@@ -26,31 +26,37 @@
 	}: { items: PosterItem[]; now: number; cardId: string; version?: string } = $props();
 
 	/** Per cover: waiting to retry, retrying, or given up; no entry while it loads for the first time. */
-	let state = $state<Record<string, 'wait' | 'retry' | 'dead'>>({});
+	type Phase = 'wait' | 'retry' | 'dead';
+	/** One entry per target, remembered with the version it belongs to: an entry of an older version counts as none. */
+	let state = $state<Record<string, { v: string; phase: Phase }>>({});
 	const timers: ReturnType<typeof setTimeout>[] = [];
 	onDestroy(() => timers.forEach(clearTimeout));
 
-	const slot = (target: string) => `${version}|${target}`;
+	const phaseOf = (target: string): Phase | undefined =>
+		state[target]?.v === version ? state[target].phase : undefined;
 
 	function failed(target: string) {
-		const k = slot(target);
-		if (state[k] === 'retry') {
-			state[k] = 'dead';
+		const phase = phaseOf(target);
+		// Several tiles may share a cover: only the first error of each round
+		// counts, so a cover that never loads is asked for twice, not forever.
+		if (phase === 'wait' || phase === 'dead') return;
+		if (phase === 'retry') {
+			state[target] = { v: version, phase: 'dead' };
 			return;
 		}
-		state[k] = 'wait';
-		timers.push(
-			setTimeout(() => {
-				if (state[k] === 'wait') state[k] = 'retry';
-			}, 2000)
-		);
+		state[target] = { v: version, phase: 'wait' };
+		const timer = setTimeout(() => {
+			timers.splice(timers.indexOf(timer), 1);
+			if (phaseOf(target) === 'wait') state[target] = { v: version, phase: 'retry' };
+		}, 2000);
+		timers.push(timer);
 	}
 
 	/** The route URL of an item's cover, or undefined when the tile shows its placeholder. */
 	function coverSrc(item: PosterItem): string | undefined {
 		const target = cardImageTarget(item.image);
 		if (!target) return undefined;
-		const s = state[slot(target)];
+		const s = phaseOf(target);
 		if (s === 'wait' || s === 'dead') return undefined;
 		return cardImageURL(cardId, target, s === 'retry' ? 1 : undefined);
 	}

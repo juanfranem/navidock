@@ -322,10 +322,20 @@ func (f *Fetcher) ArtworkEntries() (entries, size int) {
 }
 
 func (f *Fetcher) runImage(reg *Registry, card Card, imager Imager, target string, c *imageCall) {
-	img, err := f.fetchImage(reg, card, imager, target)
+	img, err := f.fetchImage(reg, card, imager, target, c.art)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	c.at, c.finished = f.now(), true
+	if c.art && errors.Is(err, errNoSlot) {
+		// Artwork that only waited for an upstream slot is not a failure of
+		// the image: whoever waits on c gets the timeout, nobody after them
+		// finds it cached for artworkFailureTTL.
+		for k, e := range f.images {
+			if e == c {
+				delete(f.images, k)
+			}
+		}
+	}
 	// Expired entries only: cap eviction here could drop this entry, or
 	// another fresh one, right after it finished. The exception is the bytes
 	// of artwork, which are only known now: the least recently served other
@@ -346,13 +356,15 @@ func (f *Fetcher) runImage(reg *Registry, card Card, imager Imager, target strin
 	close(c.done)
 }
 
+var errNoSlot = errors.New("no free upstream image slot")
+
 var errOtherOrigin = errors.New("image URL is not on the connection's origin")
 
 // fetchImage sends the one request of an image: the client rules of a fetch
 // (outbound guard, TLS skip only for the connection, secret injected only to
 // its origin), no redirects, the image semaphore and the deadline (which
 // also bounds the wait for a slot), then the size and magic-byte checks. Nothing of the response but the bytes is kept.
-func (f *Fetcher) fetchImage(reg *Registry, card Card, imager Imager, target string) (img Image, err error) {
+func (f *Fetcher) fetchImage(reg *Registry, card Card, imager Imager, target string, art bool) (img Image, err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			img, err = Image{}, &Error{Code: CodeInvalidResponse, Err: fmt.Errorf("image panicked: %v", p)}
@@ -372,11 +384,22 @@ func (f *Fetcher) fetchImage(reg *Registry, card Card, imager Imager, target str
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), imageDeadline)
 	defer cancel()
+	// Artwork takes its own slot first, which leaves one upstream slot for
+	// other images. Waiting too long for a slot is a timeout of the queue
+	// (errNoSlot), not a failure of the image.
+	if art {
+		select {
+		case f.artworkSem <- struct{}{}:
+			defer func() { <-f.artworkSem }()
+		case <-ctx.Done():
+			return Image{}, fmt.Errorf("%w: %w", errNoSlot, ctx.Err())
+		}
+	}
 	select {
 	case f.imageSem <- struct{}{}:
 		defer func() { <-f.imageSem }()
 	case <-ctx.Done():
-		return Image{}, ctx.Err()
+		return Image{}, fmt.Errorf("%w: %w", errNoSlot, ctx.Err())
 	}
 	client := f.clientFor(card.Connection, sec, 0)
 	defer client.CloseIdleConnections()

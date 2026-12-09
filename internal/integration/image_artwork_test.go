@@ -68,6 +68,39 @@ func TestArtworkCachedForAnHour(t *testing.T) {
 	}
 }
 
+// Artwork that only waited for an upstream slot is not cached as a failure,
+// and it never takes the last upstream slot: other images still get one.
+func TestArtworkSlotWaitIsNotCachedAndLeavesASlot(t *testing.T) {
+	old := imageDeadline
+	imageDeadline = 100 * time.Millisecond
+	defer func() { imageDeadline = old }()
+	var n atomic.Int32
+	srv := counting(jpegBytes, "image/jpeg", &n)
+	defer srv.Close()
+	s := artSetup(t, srv, 2)
+
+	// The artwork slots are all taken (artwork already runs at its limit).
+	for range cap(s.f.artworkSem) {
+		s.f.artworkSem <- struct{}{}
+	}
+	if _, info := s.image(t, "art0"); info == nil || info.Code != CodeUpstreamTimeout {
+		t.Fatalf("waiting artwork: %+v, want upstream_timeout", info)
+	}
+	if n.Load() != 0 {
+		t.Fatalf("%d upstream requests while waiting for a slot", n.Load())
+	}
+	// An ordinary image is served meanwhile: one upstream slot stayed free.
+	s.mustImage(t, "evt0")
+	// The slot frees: the artwork is fetched at once, not after 30 s.
+	for range cap(s.f.artworkSem) {
+		<-s.f.artworkSem
+	}
+	s.mustImage(t, "art0")
+	if n.Load() != 2 {
+		t.Fatalf("%d upstream requests, want 2 (evt0, art0)", n.Load())
+	}
+}
+
 func TestArtworkFailureCachedFor30Seconds(t *testing.T) {
 	var n atomic.Int32
 	var status atomic.Int32

@@ -206,6 +206,41 @@ test('a cover that fails is requested once more, then the title is shown', async
 	expect(imageRequests.filter((t) => t === T1)).toHaveLength(1);
 });
 
+test('two tiles sharing a failing cover do not ask for it forever', async ({ page }) => {
+	await page.clock.install();
+	await page.route('**/api/values**', (route) =>
+		route.fulfill({
+			json: {
+				cPosters: {
+					value: {
+						data: {
+							items: [
+								{ title: 'Twin One', shape: 'poster', image: `card-image:${BAD}` },
+								{ title: 'Twin Two', shape: 'poster', image: `card-image:${BAD}` }
+							]
+						}
+					},
+					fetchedAt: new Date().toISOString(),
+					stale: false,
+					error: null
+				}
+			}
+		})
+	);
+	await page.goto('/');
+	const view = grid(page);
+	await expect(view.getByRole('listitem')).toHaveCount(2);
+	await expect.poll(() => imageRequests.filter((t) => t === BAD).length).toBeGreaterThan(0);
+	await page.clock.runFor(2100);
+	await page.clock.runFor(10_000);
+	await expect(view.locator('.placeholder')).toHaveCount(2);
+	// One round for the first try and one for the retry, one request per tile at most.
+	const settled = imageRequests.filter((t) => t === BAD).length;
+	expect(settled).toBeLessThanOrEqual(4);
+	await page.clock.runFor(60_000);
+	expect(imageRequests.filter((t) => t === BAD)).toHaveLength(settled);
+});
+
 test('a guest gets placeholders and the page never asks for an image', async ({ page }) => {
 	guest = true; // the server strips the references while login is on (ADR 0064)
 	await page.goto('/');

@@ -22,8 +22,8 @@ import (
 //     optional port) becomes name, the connection's name, and private,
 //     loopback and link-local IPv4 addresses become "…".
 //
-//   - every `image` that is a card image reference (card-image:…) is removed
-//     (ADR 0064), at any depth.
+// Card image references are removed by dropCardImages, which runs first and
+// once for every card.
 //
 // The stat label and value get the same text rewrite. v is not modified; on
 // a decode error nothing of the data is sent.
@@ -54,6 +54,52 @@ func guestValue(v *integration.Value, origin, name string) *integration.Value {
 	return out
 }
 
+// dropCardImages returns a copy of v without any `image` that is a card image
+// reference (card-image:…), at any depth (ADR 0064 Decision 7): the image
+// route is for signed-in users, so a guest's page never asks for one. YouTube
+// thumbnails are not served by NaviDock and stay. It applies to every card,
+// whether or not it has a connection. v is not modified; on a decode error
+// nothing of the data is sent.
+func dropCardImages(v *integration.Value) *integration.Value {
+	if v == nil {
+		return nil
+	}
+	out := *v
+	dec := json.NewDecoder(bytes.NewReader(v.Data))
+	dec.UseNumber()
+	var data any
+	if dec.Decode(&data) != nil {
+		out.Data = json.RawMessage(`{}`)
+		return &out
+	}
+	var walk func(any)
+	walk = func(n any) {
+		switch t := n.(type) {
+		case map[string]any:
+			for k, e := range t {
+				if s, ok := e.(string); ok {
+					if k == "image" && integration.CardImagePattern.MatchString(s) {
+						delete(t, k)
+					}
+					continue
+				}
+				walk(e)
+			}
+		case []any:
+			for _, e := range t {
+				walk(e)
+			}
+		}
+	}
+	walk(data)
+	b, err := json.Marshal(data)
+	if err != nil {
+		b = []byte(`{}`)
+	}
+	out.Data = b
+	return &out
+}
+
 // guestTextKeys are the display-text keys of the views (ADR 0017, 0024,
 // 0042, 0047). Other string fields (ids, titleKey, labelKey, image, state)
 // are never rewritten: actions and translations depend on them.
@@ -81,11 +127,6 @@ func (g guestRedactor) walk(v any) any {
 				if h := hostOf(s); h == "" || h == g.host || lanHost(h) {
 					delete(t, k)
 				}
-			case isText && k == "image" && integration.CardImagePattern.MatchString(s):
-				// ADR 0064 Decision 7: the image route is for signed-in
-				// users, so a guest's page never asks for one. YouTube
-				// thumbnails are not served by NaviDock and stay.
-				delete(t, k)
 			case isText && guestTextKeys[k]:
 				t[k] = g.text(s)
 			case !isText:
