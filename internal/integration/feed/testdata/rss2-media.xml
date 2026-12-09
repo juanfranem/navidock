@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:other="http://example.org/other">
+  <channel>
+    <title>Media feed</title>
+    <link>https://news.example.org/</link>
+    <image>
+      <url>https://news.example.org/logo.png</url>
+      <title>Logo</title>
+      <link>https://news.example.org/</link>
+    </image>
+    <item>
+      <title>Thumbnail wins over content and enclosure</title>
+      <link>https://news.example.org/a</link>
+      <enclosure url="https://cdn.example.org/enclosure-a.jpg" length="123" type="image/jpeg"/>
+      <media:content url="https://cdn.example.org/content-a.jpg" medium="image" width="640"/>
+      <media:thumbnail url="https://cdn.example.org/thumb-a.jpg" width="96" height="54"/>
+    </item>
+    <item>
+      <title>Content with a medium of image</title>
+      <link>https://news.example.org/b</link>
+      <enclosure url="https://cdn.example.org/enclosure-b.jpg" length="1" type="image/jpeg"/>
+      <media:content url="https://cdn.example.org/video-b.mp4" medium="video"/>
+      <media:content url="https://cdn.example.org/content-b.jpg" medium="image"/>
+    </item>
+    <item>
+      <title>Content with an image type</title>
+      <link>https://news.example.org/c</link>
+      <media:content url="https://cdn.example.org/content-c.png" type="image/png"/>
+    </item>
+    <item>
+      <title>Inside a media group</title>
+      <link>https://news.example.org/d</link>
+      <media:group>
+        <media:content url="https://cdn.example.org/video-d.mp4" type="video/mp4"/>
+        <media:thumbnail url="https://cdn.example.org/thumb-d.jpg"/>
+        <media:group>
+          <media:thumbnail url="https://cdn.example.org/nested-d.jpg"/>
+        </media:group>
+      </media:group>
+    </item>
+    <item>
+      <title>Enclosure image</title>
+      <link>https://news.example.org/e</link>
+      <enclosure url="https://cdn.example.org/enclosure-e.jpg" length="1" type="IMAGE/JPEG"/>
+    </item>
+    <item>
+      <title>Enclosure audio is not a picture</title>
+      <link>https://news.example.org/f</link>
+      <enclosure url="https://cdn.example.org/episode-f.mp3" length="1" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Relative thumbnail</title>
+      <link>https://news.example.org/g</link>
+      <media:thumbnail url="/img/g.jpg"/>
+    </item>
+    <item>
+      <title>Plain http thumbnail</title>
+      <link>https://news.example.org/h</link>
+      <media:thumbnail url="http://cdn.example.org/h.jpg"/>
+    </item>
+    <item>
+      <title>Hostile schemes</title>
+      <link>https://news.example.org/i</link>
+      <media:thumbnail url="javascript:alert(1)"/>
+      <media:content url="data:image/png;base64,AAAA" medium="image"/>
+      <enclosure url="data:image/png;base64,AAAA" length="1" type="image/png"/>
+    </item>
+    <item>
+      <title>Another namespace is ignored</title>
+      <link>https://news.example.org/j</link>
+      <other:thumbnail url="https://cdn.example.org/other-j.jpg"/>
+    </item>
+    <item>
+      <title>Second thumbnail is ignored</title>
+      <link>https://news.example.org/k</link>
+      <media:thumbnail url="https://cdn.example.org/first-k.jpg"/>
+      <media:thumbnail url="https://cdn.example.org/second-k.jpg"/>
+    </item>
+    <item>
+      <title>No picture</title>
+      <link>https://news.example.org/l</link>
+    </item>
+  </channel>
+</rss>

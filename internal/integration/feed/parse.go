@@ -39,10 +39,13 @@ type Feed struct {
 
 // Item is one entry. Published is RSS pubDate or Atom published, Updated is
 // Atom updated; each is zero when the feed gives none that parses. URL is an
-// absolute http/https URL or empty.
+// absolute http/https URL or empty. Image is the address of a picture the
+// item offers (media:thumbnail, an image media:content or an image enclosure),
+// an absolute https URL or empty; it is only copied from the feed, and the
+// card's checker decides whether it is shown (ADR 0067).
 type Item struct {
-	Title, URL, Summary string
-	Published, Updated  time.Time
+	Title, URL, Summary, Image string
+	Published, Updated         time.Time
 }
 
 var errNotFeed = errors.New("not an RSS 2.0 or Atom 1.0 feed")
@@ -316,12 +319,20 @@ func parseRSS(dec *xml.Decoder, start xml.StartElement, base *url.URL) (Feed, er
 func rssItem(dec *xml.Decoder, base *url.URL) (Item, error) {
 	var it Item
 	var link, guid string
+	var pic imagePick
 	permaLink := true
 	seen := map[string]bool{}
 	err := children(dec, func(el xml.StartElement) error {
 		local := el.Name.Local
 		switch {
-		case el.Name.Space != "", seen[local]:
+		case el.Name.Space != "":
+			return pic.media(dec, el, base, false)
+		case local == "enclosure":
+			if isImageType(attr(el, "type")) {
+				pic.add(imgEnclosure, base, attr(el, "url"))
+			}
+			return dec.Skip()
+		case seen[local]:
 			return dec.Skip()
 		case local != "title" && local != "link" && local != "guid" && local != "pubDate" && local != "description":
 			return dec.Skip()
@@ -343,6 +354,7 @@ func rssItem(dec *xml.Decoder, base *url.URL) (Item, error) {
 		return err
 	})
 	it.URL = resolve(base, link)
+	it.Image = pic.url
 	if it.URL == "" && permaLink {
 		it.URL = absoluteWeb(guid)
 	}
@@ -372,14 +384,20 @@ func parseAtom(dec *xml.Decoder, base *url.URL) (Feed, error) {
 func atomEntry(dec *xml.Decoder, base *url.URL) (Item, error) {
 	var it Item
 	var updated, published, summary, content string
+	var pic imagePick
 	seen := map[string]bool{}
 	err := children(dec, func(el xml.StartElement) error {
 		local := el.Name.Local
 		if el.Name.Space != atomNS {
-			return dec.Skip()
+			return pic.media(dec, el, base, false)
 		}
 		if local == "link" {
-			if rel := attr(el, "rel"); it.URL == "" && (rel == "" || rel == "alternate") {
+			switch rel := attr(el, "rel"); {
+			case rel == "enclosure":
+				if isImageType(attr(el, "type")) {
+					pic.add(imgEnclosure, base, attr(el, "href"))
+				}
+			case it.URL == "" && (rel == "" || rel == "alternate"):
 				it.URL = resolve(base, attr(el, "href"))
 			}
 			return dec.Skip()
@@ -414,6 +432,7 @@ func atomEntry(dec *xml.Decoder, base *url.URL) (Item, error) {
 	})
 	it.Updated = atomDate(updated)
 	it.Published = atomDate(published)
+	it.Image = pic.url
 	it.Summary = summary
 	if it.Summary == "" {
 		it.Summary = content
