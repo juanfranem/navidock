@@ -38,4 +38,4 @@ A Gotify client token can read every message and app of its user, so use a clien
 
 ## What guests see
 
-Guests see nothing of this integration's cards. Notifications often hold private details, so `gotify.messages` is for signed-in users only: Sign in to see this card applies to it, and NaviDock asks your server nothing for guests. Guests never see the connection's address or token (see [Connections and secrets](../integrations.md#connections-and-secrets)).
+Guests see nothing of this integration's cards. Notifications often hold private details, so `gotify.messages` is for signed-in users only (everyone sees it while login is off): Sign in to see this card applies to it, and NaviDock asks your server nothing for guests. Guests never see the connection's address or token (see [Connections and secrets](../integrations.md#connections-and-secrets)).

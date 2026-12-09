@@ -66,7 +66,7 @@ func (Gotify) Manifest() integration.Manifest {
 				"keyHelp":      "In the Gotify web app open Clients, create a client for NaviDock and copy its token. A client token can read all messages, so use a dedicated one; delete the client to revoke it. It does not expire.",
 				"server":       "Gotify server",
 				"messages":     "Gotify: messages",
-				"messagesHelp": "The latest messages. Only signed-in users see it, because notifications can hold private details.",
+				"messagesHelp": "The latest messages. Only signed-in users see it (everyone, if login is off), because notifications can hold private details.",
 				"appId":        "App number (optional)",
 				"appIdHelp":    "Leave empty for the messages of every app. To show one app, type its number: it is in the address when you open the app in Gotify.",
 				"limit":        "Messages to show",
@@ -80,7 +80,7 @@ func (Gotify) Manifest() integration.Manifest {
 				"keyHelp":      "En la web de Gotify abre la sección \"Clients\", crea un cliente para NaviDock y copia su token. Un token de cliente puede leer todos los mensajes, así que usa uno exclusivo; borra el cliente para revocarlo. No caduca.",
 				"server":       "Servidor Gotify",
 				"messages":     "Gotify: mensajes",
-				"messagesHelp": "Los últimos mensajes. Solo lo ven los usuarios con sesión iniciada, porque las notificaciones pueden tener datos privados.",
+				"messagesHelp": "Los últimos mensajes. Solo lo ven los usuarios con sesión iniciada (todos, si el login está desactivado), porque las notificaciones pueden tener datos privados.",
 				"appId":        "Número de app (opcional)",
 				"appIdHelp":    "Déjalo vacío para ver los mensajes de todas las apps. Para una sola app, escribe su número: aparece en la dirección al abrir la app en Gotify.",
 				"limit":        "Mensajes a mostrar",
@@ -309,6 +309,9 @@ func (Gotify) TestConnection(ctx context.Context, conn integration.Connection, e
 	}
 	if err := json.Unmarshal(body, &u); err != nil {
 		return invalid(err)
+	}
+	if u.Name == "" {
+		return invalid(errors.New("no user name in the answer"))
 	}
 	return nil
 }

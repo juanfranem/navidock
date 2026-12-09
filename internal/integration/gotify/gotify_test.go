@@ -39,6 +39,7 @@ type upstream struct {
 	mu       sync.Mutex
 	status   int
 	messages []byte
+	user     []byte
 	appsCode int
 	seen     []request
 }
@@ -53,7 +54,7 @@ func newUpstream(t *testing.T) *upstream {
 func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	u.mu.Lock()
 	u.seen = append(u.seen, request{r.Method, r.URL.Path, r.URL.RawQuery, r.Header.Get("X-Gotify-Key")})
-	status, msgs, appsCode := u.status, u.messages, u.appsCode
+	status, msgs, user, appsCode := u.status, u.messages, u.user, u.appsCode
 	u.mu.Unlock()
 	if strings.Contains(r.URL.RawQuery, testToken) || strings.Contains(r.URL.Path, testToken) {
 		u.t.Errorf("token in the URL: %s", r.URL)
@@ -63,6 +64,9 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "/current/user":
 		body = fixture(u.t, "user.json")
+		if len(user) > 0 {
+			body = user
+		}
 	case path == "/application":
 		if appsCode != 0 {
 			w.WriteHeader(appsCode)
@@ -226,9 +230,20 @@ func TestTestConnection(t *testing.T) {
 	}
 	for name, tt := range map[string]struct {
 		status int
+		body   string
 		code   string
-	}{"401": {401, integration.CodeUpstreamUnauthorized}, "403": {403, integration.CodeUpstreamUnauthorized}, "500": {500, integration.CodeUpstreamStatus}} {
-		u.set(func(u *upstream) { u.status = tt.status })
+	}{
+		"401":        {401, "", integration.CodeUpstreamUnauthorized},
+		"403":        {403, "", integration.CodeUpstreamUnauthorized},
+		"500":        {500, "", integration.CodeUpstreamStatus},
+		"empty obj":  {200, `{}`, integration.CodeInvalidResponse},
+		"null":       {200, `null`, integration.CodeInvalidResponse},
+		"not an obj": {200, `<html>`, integration.CodeInvalidResponse},
+	} {
+		u.set(func(u *upstream) {
+			u.status = tt.status
+			u.user = []byte(tt.body)
+		})
 		if c, _ := code(New().TestConnection(context.Background(), conn(t, u.srv.URL), env())); c != tt.code {
 			t.Errorf("%s: code = %q, want %s", name, c, tt.code)
 		}
