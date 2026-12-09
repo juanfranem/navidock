@@ -45,6 +45,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see recently added and libraries; must sign in for listening
 
+-   **[Tdarr](integrations/tdarr.md)**
+
+    ---
+
+    How long your transcode queue is and how much disk space transcoding has saved.
+
+    ![The tdarr.queue card](../images/cards/tdarr.queue.png)
+
+    `tdarr.queue` · `tdarr.savings`
+
+    Guests: see them
+
 -   **[Plex](integrations/plex.md)**
 
     ---
@@ -158,6 +170,18 @@ Integration cards show live data from your services; add them in edit mode with 
     `prowlarr.health` · `prowlarr.indexers`
 
     Guests: see them
+
+-   **[Jackett](integrations/jackett.md)**
+
+    ---
+
+    How many of your Jackett indexers work and which ones fail.
+
+    ![The jackett.summary card](../images/cards/jackett.summary.png)
+
+    `jackett.summary` · `jackett.indexers`
+
+    Guests: see the summary; must sign in for the indexer list
 
 -   **[Bazarr](integrations/bazarr.md)**
 
@@ -557,7 +581,9 @@ A few cards can do something to the service, not only show it: start or stop a c
 
 The download clients ([qBittorrent](integrations/qbittorrent.md), [Transmission](integrations/transmission.md) and [SABnzbd](integrations/sabnzbd.md)) use the switch for **Pause** / **Resume** on each download and **Pause all** / **Resume all** for the queue, on their own cards only (never on the merged [Downloads](integrations/downloads.md) card).
 
-Stopping or restarting asks for confirmation first; pausing and resuming downloads does not.
+[Pi-hole](integrations/pihole.md) and [AdGuard Home](integrations/adguard.md) use it for **Pause 5 min**, **Pause 30 min**, **Pause until resumed** and **Resume blocking** on their "blocked" card only (never on the merged [DNS](integrations/dns.md) card).
+
+Stopping or restarting asks for confirmation first; pausing and resuming downloads or DNS blocking does not.
 
 The log keeps two kinds of line, never with a key or an address: `card action` for each action (card, connection, target, action, user, how they signed in, result), and `connection actions` when a saved dashboard turns a connection's switch on or off (connection, integration, `allowed`, user). So the log says who opened the switch.
 
@@ -639,6 +665,14 @@ The `arr.upcoming` card, which uses the Sonarr, Radarr and Lidarr connections yo
 ## Prowlarr
 
 The `prowlarr.health` and `prowlarr.indexers` cards, with a "Prowlarr server" connection: see [Prowlarr](integrations/prowlarr.md).
+
+## Jackett
+
+The `jackett.summary` and `jackett.indexers` cards, with a "Jackett server" connection and its API key: see [Jackett](integrations/jackett.md).
+
+## Tdarr
+
+The `tdarr.queue` and `tdarr.savings` cards, with a "Tdarr server" connection and an optional API key: see [Tdarr](integrations/tdarr.md).
 
 ## Bazarr
 

@@ -39,7 +39,9 @@ NaviDock signs in like a browser does and keeps the session only in memory, neve
 
 ## Key permissions
 
-NaviDock only reads (it sends no request that changes anything, and it cannot switch blocking on or off): the summary, the blocking state and the history. An app password has the same reach as the web password, so keep it as safe as one.
+NaviDock reads the summary, the blocking state and the history, and only changes blocking if you turn on actions. An app password has the same reach as the web password, so keep it as safe as one.
+
+**Pause blocking.** With login on, a signed-in user, and **Allow actions** ticked on the connection (**Edit** → **Connections**; off by default), the `pihole.blocked` card gets **Pause 5 min**, **Pause 30 min**, **Pause until resumed** and **Resume blocking**. They need no confirmation and do nothing else: no change of lists, settings or domains. NaviDock sends one `POST /api/dns/blocking` to Pi-hole v6 with the duration. While blocking is paused, ads, trackers and anything on your blocklists resolve for every device that uses this Pi-hole, until the time ends or someone resumes it. The summary and activity cards and the merged [DNS](dns.md) card never show the buttons. With the checkbox off, or for a guest, nothing is sent to Pi-hole. See [Actions](../integrations.md#actions).
 
 ## Options
 

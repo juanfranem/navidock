@@ -7,8 +7,9 @@
 // connection's optional secret. The host signs in with it, keeps the session
 // in memory, sends it as X-FTL-SID to the connection's own origin only, and
 // frees it with DELETE /api/auth when it drops it (ADR 0062, ADR 0069). This
-// package never sees the password or the session; it only sends GET requests,
-// and a sign-in error comes back from the host as an *integration.Error that
+// package never sees the password or the session; it sends GET requests and,
+// for the "blocked" card's actions (M17c, ADR 0073), POST /api/dns/blocking;
+// a sign-in error comes back from the host as an *integration.Error that
 // is handed on unchanged. The cards show aggregate numbers only (no domain or
 // client names), so the integration is public.
 package pihole

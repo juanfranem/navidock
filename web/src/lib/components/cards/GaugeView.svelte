@@ -1,6 +1,13 @@
 <script lang="ts">
 	import { locale, t } from '#lib/i18n/index.js';
-	import { gaugeText, uptime, type GaugeItem } from '#lib/integrations/gauge.js';
+	import type { ActionName, CardActions } from '#lib/api/integrations.js';
+	import {
+		BLOCKING_TARGET,
+		blockingActions,
+		gaugeText,
+		uptime,
+		type GaugeItem
+	} from '#lib/integrations/gauge.js';
 	import { levelKey } from '#lib/integrations/views.js';
 	import LevelIcon from './LevelIcon.svelte';
 
@@ -20,14 +27,31 @@
 		labelOf,
 		title,
 		upSince,
-		now = 0
+		now = 0,
+		actions,
+		disabled = false,
+		busy = null,
+		rowError = null,
+		onAction
 	}: {
 		items: GaugeItem[];
 		labelOf: (item: GaugeItem) => string;
 		title: string;
 		upSince?: string;
 		now?: number;
+		actions?: CardActions;
+		/** The card's controls are disabled (a request or its cool-down). */
+		disabled?: boolean;
+		/** The target whose request is running. */
+		busy?: string | null;
+		/** A failed action's message. */
+		rowError?: { target: string; text: string } | null;
+		onAction?: (target: string, action: ActionName) => void;
 	} = $props();
+
+	// Pause / resume DNS blocking (ADR 0073, M17c): only what the server listed
+	// for this user; no confirmation, the card owns the request.
+	const blocking = $derived(onAction ? blockingActions(actions) : []);
 
 	const alarming = (item: GaugeItem) => item.level === 'warning' || item.level === 'error';
 	const valueText = (item: GaugeItem) => {
@@ -87,6 +111,28 @@
 		{/each}
 	</div>
 </div>
+{#if blocking.length > 0}
+	<div class="acts">
+		{#each blocking as a (a)}
+			<button
+				type="button"
+				class="act"
+				aria-busy={busy === BLOCKING_TARGET}
+				aria-disabled={disabled}
+				data-testid="gauge-action"
+				data-action={a}
+				onclick={() => {
+					if (!disabled) onAction?.(BLOCKING_TARGET, a);
+				}}
+			>
+				{$t(`actions.${a}`)}
+			</button>
+		{/each}
+	</div>
+	{#if rowError && rowError.target === BLOCKING_TARGET}
+		<span class="row-error" role="alert">{rowError.text}</span>
+	{/if}
+{/if}
 {#if upSince}
 	<p class="uptime" title={bootTime} data-testid="gauge-uptime">
 		{$t('gauge.upFor', { duration: uptime(upSince, now || Date.now(), $locale) })}
@@ -163,6 +209,39 @@
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
+	}
+	.acts {
+		display: flex;
+		flex-shrink: 0;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.375rem;
+	}
+	.act {
+		min-height: 1.5rem;
+		padding: 0.125rem 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--bg);
+		color: inherit;
+		font: inherit;
+		font-size: 0.75rem;
+		cursor: pointer;
+	}
+	.act[aria-disabled='true'] {
+		cursor: default;
+		opacity: 0.6;
+	}
+	.act:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.row-error {
+		flex-shrink: 0;
+		color: var(--danger);
+		font-size: 0.75rem;
+		overflow-wrap: anywhere;
+		text-align: center;
 	}
 	/* Under the scrolling meters, so it is always in view. */
 	.uptime {
