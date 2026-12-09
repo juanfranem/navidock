@@ -19,11 +19,17 @@ const (
 	ActionStart    = "start"
 	ActionStop     = "stop"
 	ActionRestart  = "restart"
+	// M17b: downloads. The "All" names act on the client's whole queue.
+	ActionPause     = "pause"
+	ActionResume    = "resume"
+	ActionPauseAll  = "pauseAll"
+	ActionResumeAll = "resumeAll"
 )
 
 var actionNames = []string{
 	ActionToggle, ActionTurnOn, ActionTurnOff, ActionActivate, ActionRun, ActionPress,
 	ActionStart, ActionStop, ActionRestart,
+	ActionPause, ActionResume, ActionPauseAll, ActionResumeAll,
 }
 
 // ActionNames returns the host action vocabulary.
