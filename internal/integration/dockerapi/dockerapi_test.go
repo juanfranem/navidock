@@ -41,7 +41,7 @@ func TestRowsStates(t *testing.T) {
 		"homepage":     "stopped", // created
 		"nginx":        "running", // no leading slash
 		"old-proxy":    "error",   // dead
-		"purger":       "stopped", // removing
+		"purger":       "unknown", // removing: no Start button
 		"mystery":      "unknown",
 		"abcdef012345": "running", // no names: first 12 characters of the Id
 	}

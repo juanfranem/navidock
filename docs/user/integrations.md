@@ -621,7 +621,9 @@ The download clients ([qBittorrent](integrations/qbittorrent.md), [Transmission]
 
 [Seerr](integrations/seerr.md) (and Jellyseerr, Overseerr) uses it for **Approve** and **Decline** on each pending request of its "recent requests" card.
 
-Stopping, restarting or declining a request asks for confirmation first; pausing and resuming downloads or DNS blocking, and approving a request, does not.
+[Portainer](integrations/portainer.md) and [Docker](integrations/docker.md) use it for **Start**, **Stop** and **Restart** on each container of their "containers" card. Docker also needs the socket proxy to allow it: keep `POST=0` and add `ALLOW_START=1`, `ALLOW_STOP=1` and `ALLOW_RESTARTS=1` (`POST=1` also works but lets anything that reaches the proxy create and change containers). Use a proxy only NaviDock can reach.
+
+Stopping, restarting a container or declining a request asks for confirmation first; pausing and resuming downloads or DNS blocking, starting a container and approving a request, does not.
 
 The log keeps two kinds of line, never with a key or an address: `card action` for each action (card, connection, target, action, user, how they signed in, result), and `connection actions` when a saved dashboard turns a connection's switch on or off (connection, integration, `allowed`, user). So the log says who opened the switch.
 

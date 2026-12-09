@@ -105,7 +105,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M17b | Actions: pause/resume downloads 🔒 | M17a | done ([spec](specs/m17b-download-actions.md)) |
 | M17c | Actions: pause DNS blocking for a while 🔒 | M17a | done ([spec](specs/m17c-dns-pause.md)) |
 | M17d | Actions: approve/decline Seerr requests 🔒 | M17a | done ([spec](specs/m17d-seerr-actions.md)) |
-| M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | todo |
+| M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | done ([spec](specs/m17e-container-actions.md)) |
 | M18a | Cards across services: one downloads card 🏛 | M12c | done |
 | M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | done |
 | M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | done ([spec](specs/m18c-merged-calendar.md)) |
