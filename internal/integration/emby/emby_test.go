@@ -374,6 +374,7 @@ func TestBaseURL(t *testing.T) {
 		{"http://192.168.1.10:8096", "http://192.168.1.10:8096"},
 		{"http://192.168.1.10:8096/", "http://192.168.1.10:8096"},
 		{"https://media.example.com/media/?x=1#home", "https://media.example.com/media"},
+		{"http://user:pass@192.168.1.10:8096", "http://192.168.1.10:8096"},
 	}
 	for _, tt := range tests {
 		c := conn(t, tt.in)

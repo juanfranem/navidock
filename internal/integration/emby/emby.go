@@ -152,6 +152,7 @@ func baseURL(c *integration.Connection) (*url.URL, error) {
 	if u.Scheme != "http" && u.Scheme != "https" || u.Host == "" {
 		return nil, errors.New("not an http(s) URL")
 	}
+	u.User = nil // links with userinfo are dropped by the host; keep them working
 	u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
 	u.Path = strings.TrimRight(u.Path, "/")
 	u.RawPath = strings.TrimRight(u.RawPath, "/")
