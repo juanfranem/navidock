@@ -205,7 +205,7 @@ test.describe('in Spanish', () => {
 		await expect(rows.nth(0)).toContainText('objetivo 22 °C');
 		await expect(rows.nth(0).getByTestId('entity-activity')).toHaveText('Calentando');
 		await expect(rows.nth(1)).toContainText('Abierto');
-		await expect(rows.nth(1)).toContainText(/· 40\s%/);
+		await expect(rows.nth(1)).toContainText(/·\s*40\s*%/);
 		await expect(page.locator('[data-view="chart"]').getByTestId('chart-last')).toHaveText(
 			/^22\s°C$/
 		);
