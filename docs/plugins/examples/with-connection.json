@@ -4,7 +4,7 @@
   "nameKey": "plugin.name",
   "descriptionKey": "plugin.description",
   "manifest": {
-    "id": "paperless",
+    "id": "paperless-types",
     "version": "1.0.0",
     "contract": 1,
     "connection": {
@@ -23,7 +23,7 @@
     },
     "cards": [
       {
-        "type": "paperless.filetypes",
+        "type": "paperless-types.filetypes",
         "labelKey": "card.filetypes",
         "fields": [
           {"key": "server", "type": "connection", "labelKey": "f.server", "required": true}

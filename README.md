@@ -79,6 +79,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Jellyfin](docs/user/integrations/jellyfin.md) | recently added, now playing, libraries |
 | [Sonarr](docs/user/integrations/sonarr.md), [Radarr](docs/user/integrations/radarr.md), [Lidarr](docs/user/integrations/lidarr.md) | queue, calendar, health |
 | [Prowlarr](docs/user/integrations/prowlarr.md), [Bazarr](docs/user/integrations/bazarr.md) | health, indexers; health, wanted subtitles |
+| [Immich](docs/user/integrations/immich.md), [Paperless-ngx](docs/user/integrations/paperless.md) | library and disk; library and recent documents |
 | [Unraid](docs/user/integrations/unraid.md) | array, Docker containers and VMs, with start and stop |
 | [Frigate](docs/user/integrations/frigate.md) | events, camera with a live view |
 | [News](docs/user/integrations/news.md), [YouTube](docs/user/integrations/youtube.md) | RSS and Atom feeds, a channel's latest videos |

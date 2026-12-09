@@ -714,6 +714,84 @@
 			}
 		}
 	},
+	"immich.stats": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "labelKey": "stats.photos", "value": 12345 },
+						{ "labelKey": "stats.videos", "value": 321 },
+						{ "labelKey": "stats.library", "value": 1200 }
+					]
+				}
+			}
+		}
+	},
+	"immich.storage": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [{ "labelKey": "storage.disk", "percent": 40, "value": 819.2, "unit": "GiB" }]
+				}
+			}
+		}
+	},
+	"paperless.stats": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"labelKey": "stats.documents",
+							"value": 1284,
+							"url": "http://server.home.lan:8080/documents"
+						},
+						{
+							"labelKey": "stats.inbox",
+							"value": 7,
+							"url": "http://server.home.lan:8080/documents?tags__id__all=3"
+						},
+						{ "labelKey": "stats.correspondents", "value": 31 },
+						{ "labelKey": "stats.tags", "value": 42 },
+						{ "labelKey": "stats.types", "value": 9 }
+					]
+				}
+			}
+		}
+	},
+	"paperless.recent": {
+		"h": 3,
+		"options": { "connection": "conn", "limit": 5 },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Electricity bill March",
+							"time": "@now-2h",
+							"url": "http://server.home.lan:8080/documents/1284/details"
+						},
+						{
+							"title": "Rental contract",
+							"time": "@now-1d",
+							"url": "http://server.home.lan:8080/documents/1283/details"
+						},
+						{
+							"title": "Tax return 2025",
+							"time": "@now-3d",
+							"url": "http://server.home.lan:8080/documents/1281/details"
+						}
+					]
+				}
+			}
+		}
+	},
 	"frigate.events": {
 		"h": 4,
 		"options": { "connection": "conn" },

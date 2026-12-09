@@ -193,7 +193,7 @@ func TestExampleWithConnection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, ok := reg.SecretSource("paperless")
+	src, ok := reg.SecretSource("paperless-types")
 	if !ok || src == "" {
 		t.Fatalf("secret source = %q, %v", src, ok)
 	}
@@ -202,7 +202,7 @@ func TestExampleWithConnection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	saved := secretsMap{"c1": {Integration: "paperless", Source: src, Origin: conn.Origin, Value: secret, Rev: "r1"}}
+	saved := secretsMap{"c1": {Integration: "paperless-types", Source: src, Origin: conn.Origin, Value: secret, Rev: "r1"}}
 	conn.SecretRev = "r1"
 	f := integration.NewFetcher(integration.NewCatalog(reg), integration.FetcherOptions{UserAgent: "NaviDock/test", Secrets: saved})
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)

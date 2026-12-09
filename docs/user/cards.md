@@ -7,6 +7,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
+- Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms)
 
 ## Card styles
@@ -314,6 +315,47 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Bazarr server | required |
+
+## `immich.stats`
+
+![The Immich library card: three big numbers, photos, videos and the library size in GiB](../images/cards/immich.stats.png)
+
+**Immich: library.** How many photos and videos your Immich server holds and how much space they take, in GiB. Setup: [Immich](integrations/immich.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Immich server | required |
+
+## `immich.storage`
+
+![The Immich disk card: a ring showing how full the disk is, with the space used in GiB](../images/cards/immich.storage.png)
+
+**Immich: disk.** How full the disk Immich stores its library on is, as a ring with the space used in GiB. Setup: [Immich](integrations/immich.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Immich server | required |
+
+## `paperless.stats`
+
+![The Paperless-ngx library card: big numbers for documents, inbox, correspondents, tags and document types](../images/cards/paperless.stats.png)
+
+**Paperless-ngx: library.** How many documents Paperless-ngx holds, how many wait in the inbox, and how many correspondents, tags and document types you have. Only signed-in users see it. Setup: [Paperless-ngx](integrations/paperless.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Paperless-ngx server | required |
+
+## `paperless.recent`
+
+![The Paperless-ngx recent documents card: the newest documents with when each was added](../images/cards/paperless.recent.png)
+
+**Paperless-ngx: recent.** The documents added last, newest first, each linking to the document in Paperless-ngx. Only signed-in users see it. Setup: [Paperless-ngx](integrations/paperless.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Paperless-ngx server | required |
+| `limit` | How many documents to show, 1 to 20 | 5 |
 
 ## `homeassistant.entities`
 
