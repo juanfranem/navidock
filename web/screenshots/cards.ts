@@ -20,6 +20,8 @@ interface CardFixture {
 	 * integration.
 	 */
 	connections?: string[];
+	/** Extra options of the card type's own connection (a required field besides the address). */
+	connectionOptions?: Record<string, unknown>;
 	/** What /api/values answers for the card (see values.json). */
 	result?: Record<string, unknown>;
 	/** What /api/status answers for a link card. */
@@ -86,7 +88,10 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 								id: 'conn',
 								integration: manifest.id,
 								name: manifest.id,
-								options: urlField ? { [urlField]: 'http://server.home.lan:8080' } : {}
+								options: {
+									...(urlField ? { [urlField]: 'http://server.home.lan:8080' } : {}),
+									...fixture.connectionOptions
+								}
 							}
 						]
 					: []),
