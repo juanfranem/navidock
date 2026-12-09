@@ -119,10 +119,11 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19e | New integrations: Beszel, Gatus, Healthchecks, Scrutiny, What's Up Docker | M14e2 | todo |
 | M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
 | M19g | New integrations: ntfy & Gotify notifications | M4d3 | done |
-| M20a | Widgets: releases of GitHub repos and images | M11a | todo |
+| M20a | Widgets: releases of GitHub repos | M11a | done |
 | M20b | Widgets: air quality & UV (Open-Meteo) | M11d | done |
 | M20c | Widgets: countdown & world clocks | M11a | done |
 | M20d | Widgets: embedded page (iframe) 🔒 | M1e | todo |
+| M20e | Widgets: releases of container images | M20a | todo |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).
@@ -306,7 +307,8 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 - **M19g** ntfy and Gotify: the latest notifications of chosen topics/apps (`list` view) ✅ (M19g, `ntfy.messages` and `gotify.messages`, both private cards).
 
 ### M20 — Widgets without a service
-- **M20a** Releases: the latest version of chosen GitHub repositories or container images, with the date (fixed origin `api.github.com`, no key, rate-limited; same outbound rules as YouTube).
+- **M20a** ([spec](specs/m20a-releases.md), done) Releases: the latest release of up to 10 chosen GitHub repositories, with the date (fixed origin `api.github.com`, optional token as a header secret, rate-limited; same outbound rules as YouTube). Container images split off to M20e.
+- **M20e** Releases of container images (Docker Hub / GHCR tags): needs a decision on what "latest" means for free-form tags and on registry auth; designed before building.
 - **M20b** ([spec](specs/m20b-air-quality.md), done): air quality & UV from Open-Meteo's air-quality API (no key): card `openmeteo.air-quality` (`list` + `stat`, European AQI and UV bands as text, PM2.5, PM10).
 - **M20c** ([spec](specs/m20c-countdown-world-clocks.md), done) Countdown to a date (`countdown` card), and a clock card with up to 6 cities (`clock.zones`).
 - **M20d 🔒** Embedded page: an iframe of a user URL. Widens `frame-src` in the Content-Security-Policy, so which addresses are allowed is a maintainer decision.

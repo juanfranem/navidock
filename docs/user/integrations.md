@@ -537,6 +537,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see it
 
+-   **[GitHub releases](integrations/github.md)**
+
+    ---
+
+    The latest release and its date of up to 10 GitHub repositories, to know when your apps have an update.
+
+    ![The github.releases card](../images/cards/github.releases.png)
+
+    `github.releases`
+
+    Guests: must sign in
+
 -   **[Calendar (Upcoming events)](integrations/calendar.md)**
 
     ---
@@ -626,6 +638,10 @@ The `aemet.forecast`, `aemet.hourly` and `aemet.warnings` cards, with an "AEMET 
 ## Open-Meteo forecast
 
 The `openmeteo.forecast` and `openmeteo.air-quality` cards, no connection and no key: see [Open-Meteo forecast](integrations/openmeteo.md).
+
+## GitHub releases
+
+The `github.releases` card, with a "GitHub" connection whose access token is optional: see [GitHub releases](integrations/github.md).
 
 ## Calendar
 

@@ -127,6 +127,45 @@
 			}
 		}
 	},
+	"github.releases": {
+		"h": 3,
+		"options": {
+			"connection": "conn",
+			"repos": ["jellyfin/jellyfin", "immich-app/immich", "Radarr/Radarr", "acme/no-releases"]
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "jellyfin/jellyfin",
+							"url": "https://github.com/jellyfin/jellyfin/releases/latest",
+							"source": "v10.10.3",
+							"time": "@now-3d"
+						},
+						{
+							"title": "immich-app/immich",
+							"url": "https://github.com/immich-app/immich/releases/latest",
+							"source": "v1.123.0",
+							"time": "@now-9d"
+						},
+						{
+							"title": "Radarr/Radarr",
+							"url": "https://github.com/Radarr/Radarr/releases/latest",
+							"source": "v5.17.2.9580",
+							"time": "@now-20d"
+						},
+						{
+							"title": "acme/no-releases",
+							"url": "https://github.com/acme/no-releases/releases/latest",
+							"source": "—",
+							"level": "warning"
+						}
+					]
+				}
+			}
+		}
+	},
 	"aemet.forecast": {
 		"h": 3,
 		"options": { "connection": "conn", "municipality": "28079" },
