@@ -57,8 +57,8 @@ func TestManifestIsValid(t *testing.T) {
 		{"no channels", `{}`, []integration.Problem{{Path: "o.channels", Code: "required"}}},
 		{"limit too high", `{"channels":["` + chanA + `"],"limit":51}`, []integration.Problem{{Path: "o.limit", Code: "out_of_range"}}},
 		{"too many", `{"channels":[` + strings.Join(many, ",") + `]}`, []integration.Problem{{Path: "o.channels", Code: "too_many"}}},
-		{"handles refused", `{"channels":["` + chanA + `","@someone"," /c/x","` + chanB + `"]}`, []integration.Problem{
-			{Path: "o.channels[1]", Code: "invalid_format"}, {Path: "o.channels[2]", Code: "invalid_format"}}},
+		{"handles accepted, legacy names refused", `{"channels":["` + chanA + `","@someone","youtube.com/@x"," /c/x","https://www.youtube.com/@a b","` + chanB + `"]}`, []integration.Problem{
+			{Path: "o.channels[2]", Code: "invalid_format"}, {Path: "o.channels[3]", Code: "invalid_format"}, {Path: "o.channels[4]", Code: "invalid_format"}}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -102,8 +102,6 @@ func TestParseEntry(t *testing.T) {
 	}
 	bad := []string{
 		"",
-		"@someone",
-		"https://www.youtube.com/@someone",
 		"https://www.youtube.com/c/Someone",
 		"https://www.youtube.com/user/someone",
 		"https://youtu.be/vidA0000001",
@@ -138,5 +136,64 @@ func TestParseEntry(t *testing.T) {
 		if got, ok := parseEntry(in); ok {
 			t.Errorf("%q accepted as %+v", in, got)
 		}
+	}
+}
+
+// AC1: @handle entries, bare or as a youtube.com address, case-insensitive.
+func TestParseHandle(t *testing.T) {
+	h := func(id string) entry { return entry{kindHandle, id} }
+	good := map[string]entry{
+		"@someone":                            h("someone"),
+		"  @SomeOne ":                         h("someone"),
+		"@a":                                  h("a"),
+		"@1":                                  h("1"),
+		"@a_b-c.d":                            h("a_b-c.d"),
+		"@a·b":                                h("a·b"),
+		"@" + strings.Repeat("a", 30):         h(strings.Repeat("a", 30)),
+		"@日本語チャンネル":                           h("日本語チャンネル"),
+		"@한":                                  h("한"),
+		"@नमस्त":                              h("नमस्त"),
+		"@Éric":                               h("éric"),
+		"https://www.youtube.com/@Foo":        h("foo"),
+		"https://youtube.com/@foo":            h("foo"),
+		"https://m.youtube.com/@foo":          h("foo"),
+		"http://www.youtube.com/@foo":         h("foo"),
+		"https://www.youtube.com/@foo/":       h("foo"),
+		"https://www.youtube.com/@foo/videos": h("foo"),
+		"https://www.youtube.com/@foo/videos?a=b#c":   h("foo"),
+		"https://www.youtube.com/@foo?si=abc":         h("foo"),
+		"https://www.youtube.com/@%E6%97%A5%E6%9C%AC": h("日本"),
+	}
+	for in, want := range good {
+		if got, ok := parseEntry(in); !ok || got != want {
+			t.Errorf("%q = %+v, %v; want %+v", in, got, ok, want)
+		}
+	}
+	bad := []string{
+		"@", "@a b", "@-x", "@x.", "@_x", "@x-", "@·x", "@a/b", "@a@b", "@a?b", "@a#b", "@a%41", "@ a",
+		"@" + strings.Repeat("a", 31),
+		"@" + strings.Repeat("日", 31),
+		"@́a",
+		"@á",
+		"@a$",
+		"@नमस्ते", // ends with a vowel sign (a mark)
+		"https://www.youtube.com/@",
+		"https://www.youtube.com/@-x",
+		"https://www.youtube.com/@a%20b",
+		"https://www.youtube.com//@foo",
+		"https://www.youtube.com/watch/@foo",
+		"https://www.youtube.example/@foo",
+		"https://user@www.youtube.com/@foo",
+		"https://www.youtube.com:8443/@foo",
+		"https://www.youtube.com/@" + strings.Repeat("a", 31),
+	}
+	for _, in := range bad {
+		if got, ok := parseEntry(in); ok {
+			t.Errorf("%q accepted as %+v", in, got)
+		}
+	}
+	// Combining marks may sit inside a handle, not at its ends.
+	if _, ok := parseEntry("@áb"); !ok {
+		t.Error("mark inside a handle refused")
 	}
 }

@@ -384,12 +384,12 @@ func TestErrors(t *testing.T) {
 		assertCode(t, err, integration.CodeInvalidResponse)
 	})
 	t.Run("an invalid first entry does not hide the real error", func(t *testing.T) {
-		_, err := newWithBase(u.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{"@someone", id429}}), env())
+		_, err := newWithBase(u.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{"https://www.youtube.com/c/someone", id429}}), env())
 		assertCode(t, err, integration.CodeUpstreamRateLimited)
 	})
 	t.Run("no valid entry, no request", func(t *testing.T) {
 		fresh := newUpstream(t)
-		_, err := newWithBase(fresh.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{"@someone"}}), env())
+		_, err := newWithBase(fresh.URL).Fetch(context.Background(), card(t, map[string]any{"channels": []string{"https://www.youtube.com/user/someone"}}), env())
 		assertCode(t, err, integration.CodeNotConfigured)
 		if len(fresh.requests) != 0 {
 			t.Fatalf("%d requests", len(fresh.requests))
