@@ -6,6 +6,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
+	"github.com/juanfranem/navidock/internal/integration/docker"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/immich"
@@ -38,6 +39,6 @@ func All() []integration.Integration {
 		frigate.New(), immich.New(), paperless.New(), nextcloud.New(), speedtest.New(), qbittorrent.New(),
 		arrupcoming.New(), seerr.New(),
 		tautulli.New(),
-		proxmox.New(), portainer.New(),
+		proxmox.New(), portainer.New(), docker.New(),
 	}
 }
