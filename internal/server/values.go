@@ -172,6 +172,12 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 						if ic.card.Connection != nil {
 							live[integration.SessionKey(id, *ic.card.Connection)] = true
 						}
+						// The connections named by fields of a card with
+						// several (ADR 0060) sign in on their own: one session
+						// each, keyed by the connection's own integration.
+						for _, nc := range ic.card.Connections {
+							live[integration.SessionKey(nc.Integration, nc)] = true
+						}
 					}
 					index[c.ID] = ic
 				}
