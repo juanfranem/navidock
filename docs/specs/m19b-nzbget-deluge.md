@@ -18,8 +18,8 @@ A user with an NZBGet server adds an **NZBGet: queue** card (the downloads in it
 - [x] AC3 *(requests and credential)*: only `POST <address>/jsonrpc` (sub-path kept) with methods `status` and `listgroups`; the host adds `Authorization: Basic` for the saved user and password to that origin only; a wrong password is refused once and nothing more is sent; no secret sends no header. `TestConnection` sends one `status` and passes only for a real answer.
 - [x] AC4 *(bad answers)*: an HTTP `429`/`5xx`/`404`, a body over the cap, non-JSON, a JSON-RPC `error`, a missing `result` or a `result` of the wrong type is mapped to the usual codes (`upstream_rate_limited`, `upstream_status`, `invalid_response`), never an upstream message.
 - [x] AC5 *(merged card)*: `downloads.queue` has a fourth optional field `nzbget` (after `sabnzbd`), its rows start their subtitle with `NZBGet`, its upload counts as none, and its failure row has `nzbgetDown` / `nzbgetAuth` texts in `en` and `es`; the card name lists NZBGet. A guest still gets nothing.
-- [ ] AC6 *(docs)*: tile in `docs/user/integrations.md`, page `docs/user/integrations/nzbget.md`, gallery entry in `docs/user/cards.md`, `zensical.toml` nav, category test; docs tests and the site build pass.
-- [ ] AC7 *(Playwright)*: against a local fake NZBGet, add the card through the UI and see its rows and speed.
+- [x] AC6 *(docs)*: tile in `docs/user/integrations.md`, page `docs/user/integrations/nzbget.md`, gallery entry in `docs/user/cards.md`, `zensical.toml` nav, category test; docs tests and the site build pass.
+- [x] AC7 *(Playwright)*: against a local fake NZBGet, add the card through the UI and see its rows and speed.
 
 ## Design notes
 - Copy `internal/integration/transmission` (Basic, JSON POST via `env.HTTP`, one `call` helper); the answer is JSON-RPC 1.1: `{"version":"1.1","result":…}` or `{"version":"1.1","error":{…}}`.
