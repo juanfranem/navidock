@@ -123,6 +123,11 @@ func Read(ctx context.Context, conn *integration.Connection, env integration.Env
 		}
 		state := stateOf(qd.Paused, s.Status)
 		it := downloads.Item{Title: s.Filename, State: state}
+		// With the whole queue paused no job can be paused or resumed alone
+		// (resuming a job leaves the queue paused): no id, no row actions.
+		if !qd.Paused {
+			it.ID = s.NzoID
+		}
 		if p, ok := s.Percentage.float(); ok {
 			it.Progress = downloads.Percent(p / 100)
 		}
@@ -175,6 +180,7 @@ func (n num) float() (float64, bool) {
 }
 
 type slot struct {
+	NzoID      string `json:"nzo_id"`
 	Filename   string `json:"filename"`
 	Status     string `json:"status"`
 	Percentage num    `json:"percentage"`
