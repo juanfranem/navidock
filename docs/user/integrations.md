@@ -45,6 +45,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see recently added and libraries; must sign in for listening
 
+-   **[Navidrome](integrations/navidrome.md)**
+
+    ---
+
+    What is playing, how big your library is and what was added lately on your Navidrome server.
+
+    ![The navidrome.now-playing card](../images/cards/navidrome.now-playing.png)
+
+    `navidrome.now-playing` · `navidrome.library` · `navidrome.recent`
+
+    Guests: see them
+
 -   **[Tdarr](integrations/tdarr.md)**
 
     ---
@@ -734,6 +746,10 @@ The `emby.latest`, `emby.now-playing` and `emby.libraries` cards, with an "Emby 
 ## Audiobookshelf
 
 The `audiobookshelf.latest`, `audiobookshelf.libraries` and `audiobookshelf.in-progress` cards, with an "Audiobookshelf server" connection and an API token: see [Audiobookshelf](integrations/audiobookshelf.md).
+
+## Navidrome
+
+The `navidrome.now-playing`, `navidrome.library` and `navidrome.recent` cards, with a "Navidrome server" connection (user name and password): see [Navidrome](integrations/navidrome.md). Over plain `http`, anyone who captures one request can reuse it until the password changes, so use `https`.
 
 ## Plex
 

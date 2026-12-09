@@ -1,0 +1,5 @@
+{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","nowPlaying":{"entry":[
+{"id":"tr-1","parent":"al-1","title":"Roygbiv","album":"Music Has the Right to Children","artist":"Boards of Canada","albumId":"al-1","artistId":"ar-1","duration":151,"username":"ana","minutesAgo":1,"playerId":1,"playerName":"DSub"},
+{"id":"tr-2","title":"Windowlicker","album":"Windowlicker","artist":"Aphex Twin","albumId":"al 2/../x","duration":0,"username":"luis","minutesAgo":3,"playerId":2,"playerName":"Symfonium"},
+{"id":"tr-3","title":"  ","artist":"Nobody","username":"eve","minutesAgo":0,"playerName":"Web"}
+]}}}
