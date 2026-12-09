@@ -105,6 +105,28 @@
 			}
 		}
 	},
+	"openmeteo.air-quality": {
+		"h": 3,
+		"options": { "name": "Madrid", "latitude": "40.4168", "longitude": "-3.7038" },
+		"result": {
+			"value": {
+				"stat": { "value": "34", "label": "Madrid" },
+				"data": {
+					"items": [
+						{ "title": "Air quality", "titleKey": "aqiFair", "source": "34" },
+						{ "title": "PM2.5", "source": "9.7 µg/m³" },
+						{ "title": "PM10", "source": "18.4 µg/m³" },
+						{
+							"title": "UV index",
+							"titleKey": "uvHigh",
+							"source": "6.4",
+							"level": "warning"
+						}
+					]
+				}
+			}
+		}
+	},
 	"aemet.forecast": {
 		"h": 3,
 		"options": { "connection": "conn", "municipality": "28079" },

@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"time"
 
@@ -35,38 +36,43 @@ var coordinatePattern = regexp.MustCompile(`^-?[0-9]{1,3}(\.[0-9]{1,6})?$`)
 
 // OpenMeteo implements integration.Integration and OptionsValidator.
 type OpenMeteo struct {
-	base string
+	base    string // forecast API
+	airBase string // air-quality API
 }
 
 // New returns the Open-Meteo integration for the real service.
-func New() OpenMeteo { return newWithBase(defaultBase) }
+func New() OpenMeteo { return OpenMeteo{base: defaultBase, airBase: airDefaultBase} }
 
 // newWithBase points the integration at another server (tests only); user
 // text never chooses the host.
-func newWithBase(base string) OpenMeteo { return OpenMeteo{base: base} }
+func newWithBase(base string) OpenMeteo { return OpenMeteo{base: base, airBase: base} }
 
 // Manifest implements integration.Integration.
 func (OpenMeteo) Manifest() integration.Manifest {
 	one, seven := 1, maxDays
+	place := []integration.Field{
+		{Key: "name", Type: integration.FieldText, LabelKey: "name", HelpKey: "nameHelp", MaxLength: maxName},
+		{Key: "latitude", Type: integration.FieldText, LabelKey: "latitude", HelpKey: "latitudeHelp",
+			Required: true, MaxLength: 12},
+		{Key: "longitude", Type: integration.FieldText, LabelKey: "longitude", HelpKey: "longitudeHelp",
+			Required: true, MaxLength: 12},
+	}
 	return integration.Manifest{
-		ID: "openmeteo", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryInfo,
+		ID: "openmeteo", Version: "1.1.0", Contract: integration.ContractVersion, Category: integration.CategoryInfo,
 		Cards: []integration.CardSpec{{
 			Type: "openmeteo.forecast", LabelKey: "card", View: "forecast", Stat: true,
 			TTL: 30 * time.Minute, W: 2, H: 2,
-			Fields: []integration.Field{
-				{Key: "name", Type: integration.FieldText, LabelKey: "name", HelpKey: "nameHelp", MaxLength: maxName},
-				{Key: "latitude", Type: integration.FieldText, LabelKey: "latitude", HelpKey: "latitudeHelp",
-					Required: true, MaxLength: 12},
-				{Key: "longitude", Type: integration.FieldText, LabelKey: "longitude", HelpKey: "longitudeHelp",
-					Required: true, MaxLength: 12},
-				{Key: "units", Type: integration.FieldSelect, LabelKey: "units",
+			Fields: append(slices.Clone(place),
+				integration.Field{Key: "units", Type: integration.FieldSelect, LabelKey: "units",
 					Choices: []integration.Choice{
 						{Value: "metric", LabelKey: "metric"},
 						{Value: "imperial", LabelKey: "imperial"},
 					}, Default: json.RawMessage(`"metric"`)},
-				{Key: "days", Type: integration.FieldNumber, LabelKey: "days", Min: &one, Max: &seven,
-					Default: json.RawMessage(strconv.Itoa(defaultDays))},
-			},
+				integration.Field{Key: "days", Type: integration.FieldNumber, LabelKey: "days", Min: &one, Max: &seven,
+					Default: json.RawMessage(strconv.Itoa(defaultDays))}),
+		}, {
+			Type: airCardType, LabelKey: "cardAir", View: "list", Stat: true,
+			TTL: 30 * time.Minute, W: 2, H: 2, Fields: place,
 		}},
 		I18n: map[string]map[string]string{
 			"en": {
@@ -82,6 +88,19 @@ func (OpenMeteo) Manifest() integration.Manifest {
 				"imperial":      "Imperial (°F)",
 				"days":          "Days",
 				"attribution":   "Weather data by Open-Meteo.com (CC BY 4.0).",
+				"cardAir":       "Open-Meteo air quality & UV",
+
+				"aqiGood":          "Air quality: good",
+				"aqiFair":          "Air quality: fair",
+				"aqiModerate":      "Air quality: moderate",
+				"aqiPoor":          "Air quality: poor",
+				"aqiVeryPoor":      "Air quality: very poor",
+				"aqiExtremelyPoor": "Air quality: extremely poor",
+				"uvLow":            "UV index: low",
+				"uvModerate":       "UV index: moderate",
+				"uvHigh":           "UV index: high",
+				"uvVeryHigh":       "UV index: very high",
+				"uvExtreme":        "UV index: extreme",
 			},
 			"es": {
 				"card":          "Previsión de Open-Meteo",
@@ -96,6 +115,19 @@ func (OpenMeteo) Manifest() integration.Manifest {
 				"imperial":      "Imperiales (°F)",
 				"days":          "Días",
 				"attribution":   "Datos meteorológicos de Open-Meteo.com (CC BY 4.0).",
+				"cardAir":       "Calidad del aire y UV de Open-Meteo",
+
+				"aqiGood":          "Calidad del aire: buena",
+				"aqiFair":          "Calidad del aire: aceptable",
+				"aqiModerate":      "Calidad del aire: moderada",
+				"aqiPoor":          "Calidad del aire: mala",
+				"aqiVeryPoor":      "Calidad del aire: muy mala",
+				"aqiExtremelyPoor": "Calidad del aire: extremadamente mala",
+				"uvLow":            "Índice UV: bajo",
+				"uvModerate":       "Índice UV: moderado",
+				"uvHigh":           "Índice UV: alto",
+				"uvVeryHigh":       "Índice UV: muy alto",
+				"uvExtreme":        "Índice UV: extremo",
 			},
 		},
 	}
@@ -143,12 +175,15 @@ func (OpenMeteo) ValidateOptions(_ string, raw json.RawMessage, path string) []i
 	return problems
 }
 
-// Fetch implements integration.Integration: one request for the daily
-// forecast of the coordinates.
+// Fetch implements integration.Integration: one request per card: the daily
+// forecast or the current air quality of the coordinates.
 func (o OpenMeteo) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
 	var opts options
 	if err := json.Unmarshal(card.Options, &opts); err != nil || len(o.ValidateOptions("", card.Options, "")) > 0 {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: err}
+	}
+	if card.Type == airCardType {
+		return o.fetchAir(ctx, opts, env)
 	}
 	days := opts.Days
 	if days < 1 || days > maxDays {
@@ -168,26 +203,7 @@ func (o OpenMeteo) Fetch(ctx context.Context, card integration.Card, env integra
 		q.Set("temperature_unit", "fahrenheit")
 		unit = "°F"
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, o.base+forecastPath+"?"+q.Encode(), nil)
-	if err != nil {
-		return integration.Value{}, err
-	}
-	req.Header.Set("Accept", "application/json")
-	resp, err := env.HTTP.Do(req)
-	if err != nil {
-		return integration.Value{}, err
-	}
-	if resp.StatusCode == http.StatusBadRequest {
-		// Open-Meteo says what it did not like in "reason"; that text is not
-		// passed on, the options are what to fix.
-		_ = resp.Body.Close()
-		return integration.Value{}, &integration.Error{Code: integration.CodeInvalidOptions}
-	}
-	if err := integration.StatusError(resp.StatusCode); err != nil {
-		_ = resp.Body.Close()
-		return integration.Value{}, err
-	}
-	body, err := integration.ReadBody(resp, maxBodyBytes)
+	body, err := o.get(ctx, env, o.base+forecastPath+"?"+q.Encode())
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -205,6 +221,30 @@ func (o OpenMeteo) Fetch(ctx context.Context, card integration.Card, env integra
 		Stat: &integration.Stat{Value: strconv.Itoa(first.Max), Unit: unit, Label: opts.Name, Condition: first.Condition},
 		Data: raw,
 	}, nil
+}
+
+// get makes one GET to an Open-Meteo URL and returns the capped body.
+func (OpenMeteo) get(ctx context.Context, env integration.Env, target string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	resp, err := env.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode == http.StatusBadRequest {
+		// Open-Meteo says what it did not like in "reason"; that text is not
+		// passed on, the options are what to fix.
+		_ = resp.Body.Close()
+		return nil, &integration.Error{Code: integration.CodeInvalidOptions}
+	}
+	if err := integration.StatusError(resp.StatusCode); err != nil {
+		_ = resp.Body.Close()
+		return nil, err
+	}
+	return integration.ReadBody(resp, maxBodyBytes)
 }
 
 func invalid(err error) error {
