@@ -24,6 +24,7 @@
       "fields": [],
       "view": "forecast",
       "stat": false,
+      "private": true,
       "ttlSec": 300,
       "w": 4,
       "h": 2

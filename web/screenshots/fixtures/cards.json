@@ -945,6 +945,11 @@
 			}
 		}
 	},
+	"homeassistant.camera": {
+		"h": 3,
+		"options": { "connection": "conn", "entity": "camera.front_yard" },
+		"result": { "value": { "data": { "target": "camera.front_yard", "alt": "Front yard" } } }
+	},
 	"frigate.camera": {
 		"h": 3,
 		"options": { "connection": "conn", "camera": "front_yard" },

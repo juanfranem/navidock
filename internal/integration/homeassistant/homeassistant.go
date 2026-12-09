@@ -41,7 +41,7 @@ func New() HomeAssistant { return HomeAssistant{} }
 // Manifest implements integration.Integration.
 func (HomeAssistant) Manifest() integration.Manifest {
 	return integration.Manifest{
-		ID: "homeassistant", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "homeassistant", Version: "1.1.0", Contract: integration.ContractVersion,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{
@@ -63,7 +63,7 @@ func (HomeAssistant) Manifest() integration.Manifest {
 				{Key: "entities", Type: integration.FieldList, Items: integration.FieldText, MaxItems: maxEntities,
 					MaxLength: 255, LabelKey: "entityIds", HelpKey: "entitiesHelp", Required: true},
 			},
-		}},
+		}, cameraSpec()},
 		I18n: map[string]map[string]string{
 			"en": {
 				"connection":   "Home Assistant",
@@ -75,6 +75,9 @@ func (HomeAssistant) Manifest() integration.Manifest {
 				"instance":     "Home Assistant",
 				"entityIds":    "Entities",
 				"entitiesHelp": "Entity ids, e.g. sensor.living_room_temperature (Settings → Entities in Home Assistant)",
+				"cameraCard":   "Home Assistant camera",
+				"camera":       "Camera entity",
+				"cameraHelp":   "The camera's entity id, e.g. camera.front_door (Settings → Entities in Home Assistant).",
 			},
 			"es": {
 				"connection":   "Home Assistant",
@@ -86,6 +89,9 @@ func (HomeAssistant) Manifest() integration.Manifest {
 				"instance":     "Home Assistant",
 				"entityIds":    "Entidades",
 				"entitiesHelp": "Ids de entidad, p. ej. sensor.living_room_temperature (Ajustes → Entidades en Home Assistant)",
+				"cameraCard":   "Cámara de Home Assistant",
+				"camera":       "Entidad de la cámara",
+				"cameraHelp":   "El id de entidad de la cámara, p. ej. camera.front_door (Ajustes → Entidades en Home Assistant).",
 			},
 		},
 	}
@@ -97,7 +103,10 @@ type options struct {
 
 // ValidateOptions implements integration.OptionsValidator: every entry must
 // be an entity id.
-func (HomeAssistant) ValidateOptions(_ string, raw json.RawMessage, path string) []integration.Problem {
+func (HomeAssistant) ValidateOptions(cardType string, raw json.RawMessage, path string) []integration.Problem {
+	if cardType == cameraType {
+		return validateCamera(raw, path)
+	}
 	var o options
 	if json.Unmarshal(raw, &o) != nil {
 		return []integration.Problem{{Path: path, Code: "invalid_format"}}
@@ -140,6 +149,9 @@ func baseURL(c *integration.Connection) (*url.URL, error) {
 // entity, at most four at a time, rows in the configured order. A missing
 // entity is a not_found row; any other failure fails the card.
 func (HomeAssistant) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
+	if card.Type == cameraType {
+		return fetchCamera(ctx, card, env)
+	}
 	var o options
 	err := json.Unmarshal(card.Options, &o)
 	base, berr := baseURL(card.Connection)
