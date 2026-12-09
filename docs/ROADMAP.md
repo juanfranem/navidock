@@ -88,7 +88,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | todo |
 | M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | done |
 | M14c2 | Media: Tautulli | M12a | done |
-| M14d | Media: Plex 🔒 | M12a, M13a1 | todo |
+| M14d | Media: Plex 🔒 | M12a, M13a1 | done |
 | M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | done |
 | M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | todo |
 | M14f | Server: Docker through a socket proxy 🔒 | M14e1 | todo |

@@ -77,6 +77,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 |---|---|
 | [Home Assistant](docs/user/integrations/homeassistant.md) | entities, with switches, scenes, scripts and buttons |
 | [Jellyfin](docs/user/integrations/jellyfin.md) | recently added, now playing, libraries |
+| [Plex](docs/user/integrations/plex.md) | now playing, recently added, libraries |
 | [Sonarr](docs/user/integrations/sonarr.md), [Radarr](docs/user/integrations/radarr.md), [Lidarr](docs/user/integrations/lidarr.md) | queue, calendar, health |
 | [Prowlarr](docs/user/integrations/prowlarr.md), [Bazarr](docs/user/integrations/bazarr.md) | health, indexers; health, wanted subtitles |
 | [Seerr (Jellyseerr, Overseerr)](docs/user/integrations/seerr.md) | pending requests, recent requests |
