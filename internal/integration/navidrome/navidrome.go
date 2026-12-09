@@ -100,7 +100,7 @@ func (Navidrome) Manifest() integration.Manifest {
 				"recent":        "Navidrome: recently added",
 				"limit":         "Albums shown",
 			},
-			"es": {
+			"es": { //nolint:gosec // UI labels, not credentials
 				"connection":    "Servidor Navidrome",
 				"url":           "Dirección del servidor",
 				"urlHelp":       "La dirección con la que abres Navidrome, p. ej. http://192.168.1.10:4533 o https://music.example.com.",

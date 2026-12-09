@@ -13,8 +13,8 @@ linters:
     - unconvert
   settings:
     misspell:
-      # Field names of AEMET's API (Spanish).
-      ignore-rules: [prediccion]
+      # Field names of AEMET's API and Spanish UI text (Spanish).
+      ignore-rules: [prediccion, artistas]
     forbidigo:
       # Integrations reach the network only through env.HTTP, the client the
       # host builds with the outbound rules (ADR 0018). Scoped below. Types
