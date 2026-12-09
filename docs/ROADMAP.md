@@ -83,11 +83,14 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M13d1 | News thumbnails 🔒 | M7e | todo |
 | M13d2 | YouTube @handles & Frigate stats | M7e, M6c | todo |
 | M14a | Downloads: qBittorrent, Transmission & SABnzbd 🔒 | M5d | todo |
-| M14b | Network: Pi-hole & AdGuard Home 🔒 | M12d | todo |
-| M14c | Media: Jellyseerr/Overseerr & Tautulli | M12a | todo |
-| M14d | Media: Plex 🔒 | M12a | todo |
-| M14e | Server: Proxmox, Portainer, Uptime Kuma & Glances 🔒 | M12e | todo |
-| M14f | Server: Docker without Portainer 🔒 | M14e | todo |
+| M14b1 | Network: Pi-hole v6 🔒 | M12d, M14a1 | todo |
+| M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | todo |
+| M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | todo |
+| M14c2 | Media: Tautulli | M12a | todo |
+| M14d | Media: Plex 🔒 | M12a, M13a1 | todo |
+| M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | todo |
+| M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | todo |
+| M14f | Server: Docker through a socket proxy 🔒 | M14e1 | todo |
 | M14g1 | Apps: Immich & Paperless-ngx | M12d | done |
 | M14g2 | Apps: Nextcloud & Speedtest Tracker | M12d | done |
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |
@@ -223,11 +226,11 @@ Today the only card without an integration is the link card.
 ## M14 — New integrations 🏛
 Each one follows the `new-integration` skill: user-URL connection with a host-injected key (ADR 0019), fixtures from the official API docs, read-only unless said. 🔒 marks a way of signing in the host does not have yet (login with user and password, session cookie, token pairs) or a wider reach.
 - **M14a — Downloads 🔒**: qBittorrent, Transmission, SABnzbd (`progress` queue + `stat` speed).
-- **M14b — Network 🔒**: Pi-hole, AdGuard Home (queries, blocked %, `chart`); no enable/disable action at first.
-- **M14c — Jellyseerr/Overseerr & Tautulli**: pending requests, activity and history.
-- **M14d — Plex 🔒**: latest, now playing, libraries; a Plex token reaches the whole account.
-- **M14e — Server 🔒**: Proxmox (nodes, guests), Portainer (containers), Uptime Kuma (monitors), Glances (host usage).
-- **M14f — Docker without Portainer 🔒**: only if the maintainer accepts a way to reach the Docker API (socket proxy); otherwise dropped.
+- **M14b — Network 🔒**, split in two ([M14b1 spec](specs/m14b1-pihole.md), [M14b2 spec](specs/m14b2-adguard-home.md)): Pi-hole, AdGuard Home (queries, blocked %, `chart`); no enable/disable action at first.
+- **M14c — Jellyseerr/Overseerr & Tautulli**, split in two ([M14c1 spec](specs/m14c1-seerr.md), [M14c2 spec](specs/m14c2-tautulli.md)): pending requests, activity and history.
+- **M14d — Plex 🔒** ([spec](specs/m14d-plex.md)): latest, now playing, libraries; a Plex token reaches the whole account.
+- **M14e — Server 🔒**, split in two ([M14e1 spec](specs/m14e1-proxmox-portainer.md), [M14e2 spec](specs/m14e2-uptime-kuma-glances.md)): Proxmox (nodes, guests), Portainer (containers), Uptime Kuma (monitors), Glances (host usage).
+- **M14f — Docker without Portainer 🔒** ([spec](specs/m14f-docker-socket-proxy.md)): through a socket proxy the user runs (ADR 0061 Q12); NaviDock never mounts the Docker socket.
 - **M14g — Apps**, split in two: **M14g1** Immich and Paperless-ngx ([spec](specs/m14g1-immich-paperless.md), done); **M14g2** Nextcloud and Speedtest Tracker ([spec](specs/m14g2-nextcloud-speedtest.md), done).
 
 ## M15 — Tooling: a model per skill and agent
