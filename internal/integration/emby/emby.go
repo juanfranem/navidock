@@ -168,6 +168,10 @@ func (Emby) Fetch(ctx context.Context, card integration.Card, env integration.En
 	switch card.Type {
 	case "emby.latest":
 		return latest(ctx, card, env)
+	case "emby.now-playing":
+		return nowPlaying(ctx, card, env)
+	case "emby.libraries":
+		return libraries(ctx, card, env)
 	}
 	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown card type")}
 }

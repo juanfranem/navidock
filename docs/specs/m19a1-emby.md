@@ -28,9 +28,9 @@ Source: the official Emby REST API docs (dev.emby.media, swagger of Emby Server 
 - [x] AC1: `emby` manifest valid and in `builtin.All()`, category `media`: URL connection with `InsecureTLS`, secret header `X-Emby-Token` with no prefix; every text in en and es; public integration.
 - [x] AC2: Test calls `GET /emby/System/Info` with the key; `401` gives `upstream_unauthorized`; a non-object body gives `invalid_response`. Through `integration.NewFetcher` the key reaches only the connection's origin as the header; a missing key gives `missing_secret` with no request.
 - [x] AC3: `emby.latest` asks for the right item types per `kind`, keeps a sub-path of the address, maps movies, episodes (`S01E02 · name`) and albums, builds links from the connection plus a checked numeric id, cuts to `limit`; passes `CheckValue`.
-- [ ] AC4: `emby.now-playing` maps movie, episode and track sessions to items with progress, state (`active`/`paused`) and eta, skips sessions that play nothing; user and device names are not in the value unless `showUsers`; stat is the number of streams; passes `CheckValue`.
-- [ ] AC5: `emby.libraries` returns one count per library from `TotalRecordCount` with at most 2 requests at once, leaves failed libraries out and fails when all fail; passes `CheckValue`.
-- [ ] AC6: Errors: `401`/`403`, `404`, `5xx` map through `StatusError`; a body that is not JSON, lacks `Items` or is over 1 MiB is `invalid_response`; unusable options or address give `not_configured`.
+- [x] AC4: `emby.now-playing` maps movie, episode and track sessions to items with progress, state (`active`/`paused`) and eta, skips sessions that play nothing; user and device names are not in the value unless `showUsers`; stat is the number of streams; passes `CheckValue`.
+- [x] AC5: `emby.libraries` returns one count per library from `TotalRecordCount` with at most 2 requests at once, leaves failed libraries out and fails when all fail; passes `CheckValue`.
+- [x] AC6: Errors: `401`/`403`, `404`, `5xx` map through `StatusError`; a body that is not JSON, lacks `Items` or is over 1 MiB is `invalid_response`; unusable options or address give `not_configured`.
 - [ ] AC7: Docs: `docs/user/integrations/emby.md` with the standard header, catalog tile, gallery entries with screenshots, nav and README row; docs tests and the strict docs build pass.
 - [ ] AC8: Playwright against a local fake Emby: add the connection, the three cards, see the list, a progress bar and the counts; the key is not in `/api/config`.
 
