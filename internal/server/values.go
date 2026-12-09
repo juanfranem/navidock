@@ -146,6 +146,10 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 	}
 	index := map[string]indexedCard{}
 	keep := map[string]bool{}
+	// live are the sign-in sessions of the connections cards use now; any
+	// other session (a removed or edited connection, a replaced secret) is
+	// dropped below (ADR 0062 Decision 2).
+	live := map[string]bool{}
 	var doc config.Document
 	// The stored body is canonical and validated; on error nothing is fetched.
 	if json.Unmarshal(body, &doc) == nil {
@@ -164,6 +168,15 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 					ic.private = privateCard(reg, c.Type)
 					if ic.code == "" {
 						keep[integration.Key(ic.card, reg.Version(c.Type))] = true
+						if ic.card.Connection != nil {
+							live[integration.SessionKey(id, *ic.card.Connection)] = true
+						}
+						// The connections named by fields of a card with
+						// several (ADR 0060) sign in on their own: one session
+						// each, keyed by the connection's own integration.
+						for _, nc := range ic.card.Connections {
+							live[integration.SessionKey(nc.Integration, nc)] = true
+						}
 					}
 					index[c.ID] = ic
 				}
@@ -172,6 +185,7 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 	}
 	ci.etag, ci.gen, ci.secGen, ci.reg, ci.index = etag, gen, secGen, reg, index
 	ci.fetcher.Retain(keep)
+	ci.fetcher.RetainSessions(live)
 	return index, reg
 }
 

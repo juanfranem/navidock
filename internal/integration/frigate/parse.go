@@ -131,6 +131,7 @@ func texts() map[string]map[string]string {
 		"cameraCard":  "Frigate camera",
 		"camera":      "Camera",
 		"cameraHelp":  "Camera name as in Frigate's config, e.g. front_door. The card shows its latest snapshot.",
+		"statsCard":   "Frigate stats",
 	}
 	es := map[string]string{
 		"connection":  "Frigate",
@@ -148,6 +149,7 @@ func texts() map[string]map[string]string {
 		"cameraCard":  "Cámara de Frigate",
 		"camera":      "Cámara",
 		"cameraHelp":  "Nombre de la cámara como en la configuración de Frigate, p. ej. front_door. La tarjeta muestra su última imagen.",
+		"statsCard":   "Estadísticas de Frigate",
 	}
 	for k, v := range labelTexts {
 		en["label."+k], es["label."+k] = v[0], v[1]

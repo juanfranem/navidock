@@ -18,7 +18,7 @@ var (
 	}
 	EntityIcons = []string{
 		"generic", "temperature", "humidity", "power", "battery", "door", "window", "motion",
-		"light", "switch", "lock", "person", "fan", "cover",
+		"light", "switch", "lock", "person", "fan", "cover", "camera",
 	}
 )
 

@@ -17,6 +17,14 @@ var builtinOnlySamples = map[string]any{
 	"search":   "aemet-municipality",
 	// ADR 0060 Decision 7: a plugin never names another integration.
 	"integration": "sonarr",
+	// M14a1 (ADR 0062 Decision 7): the host-side sign-in of a secret.
+	"userField": "user",
+	"session": map[string]any{
+		"login":   map[string]any{"path": "/login", "body": "form", "user": "u", "password": "p"},
+		"value":   map[string]any{"from": "cookie", "names": []any{"sid"}},
+		"send":    map[string]any{"in": "cookie"},
+		"expired": []any{403},
+	},
 	// ADR 0067: a plugin cannot make viewers' browsers load images.
 	"remoteImages": true,
 }
@@ -97,6 +105,36 @@ func TestBuiltinsOnlyKeysIgnoreCase(t *testing.T) {
 			}
 			_, err = Parse(data, declarativeExpect("example/navidock-public-api", "1.0.0"))
 			want := Problem{Path: tt.path, Code: CodeUnsupportedFeature}
+			for _, p := range problemsOf(t, err) {
+				if p == want {
+					return
+				}
+			}
+			t.Fatalf("problems = %v, want %v", err, want)
+		})
+	}
+}
+
+// ADR 0062 Decision 7: in "basic" and "session" are built-ins only, whatever
+// else the secret says.
+func TestBuiltinsOnlySecretKinds(t *testing.T) {
+	for _, in := range []string{"basic", "session", "Session"} {
+		t.Run(in, func(t *testing.T) {
+			var doc map[string]any
+			if err := json.Unmarshal(readExample(t, "public-api.json"), &doc); err != nil {
+				t.Fatal(err)
+			}
+			addConnection(doc)["secret"].(map[string]any)["in"] = in
+			data, err := json.Marshal(doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = Parse(data, declarativeExpect("example/navidock-public-api", "1.0.0"))
+			want := Problem{Path: "manifest.connection.secret.in", Code: CodeUnsupportedFeature}
+			if in == "Session" {
+				// Not a kind at all: the manifest check refuses it.
+				want.Code = "invalid_format"
+			}
 			for _, p := range problemsOf(t, err) {
 				if p == want {
 					return

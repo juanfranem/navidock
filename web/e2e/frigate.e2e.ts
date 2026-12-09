@@ -55,6 +55,18 @@ function events() {
 	];
 }
 
+/** What GET /api/stats answers (M13d2): two cameras, one of them stalled, one detector. */
+function stats() {
+	return {
+		cameras: {
+			front_door: { camera_fps: 5.02, process_fps: 5.0, pid: 11 },
+			garden: { camera_fps: 0.0, process_fps: 0.0, pid: 12 }
+		},
+		detectors: { coral: { inference_speed: 8.17, pid: 13 } },
+		service: { uptime: 1000, version: '0.16.0' }
+	};
+}
+
 test.beforeAll(async () => {
 	frigate = http.createServer((req, res) => {
 		const url = new URL(req.url ?? '/', 'http://localhost');
@@ -67,6 +79,11 @@ test.beforeAll(async () => {
 		if (req.method === 'GET' && IMAGE_PATH.test(url.pathname)) {
 			res.writeHead(200, { 'Content-Type': 'image/jpeg' });
 			res.end(PNG);
+			return;
+		}
+		if (req.method === 'GET' && url.pathname === '/api/stats') {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify(stats()));
 			return;
 		}
 		if (req.method !== 'GET' || url.pathname !== '/api/events') {
@@ -345,6 +362,65 @@ test('a snapshot that cannot be fetched says so', async ({ page, request }) => {
 	await expect(dlg).not.toContainText('Updated');
 });
 
+/** A board with one Frigate stats card (M13d2). */
+async function seedStats(request: APIRequestContext) {
+	await seed(
+		request,
+		JSON.stringify({
+			version: SCHEMA_VERSION,
+			connections: [{ id: 'cNvr', integration: 'frigate', name: 'NVR', options: { url: base } }],
+			boards: [
+				{
+					id: 'bHome',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 'sCams',
+							title: 'Cameras',
+							span: 2,
+							cards: [
+								{
+									id: 'fStats',
+									type: 'frigate.stats',
+									w: 2,
+									h: 3,
+									options: { connection: 'cNvr' }
+								}
+							]
+						}
+					]
+				}
+			]
+		})
+	);
+}
+
+test('the stats card shows camera frame rates and detector speeds (M13d2)', async ({
+	page,
+	request
+}) => {
+	await seedStats(request);
+	seen = [];
+	await page.goto('/');
+	const view = page.locator('[data-view="entities"]');
+	await expect(view.getByRole('heading')).toHaveText('Frigate stats');
+	const rows = view.getByTestId('entity');
+	await expect(rows).toHaveCount(3);
+	await expect(rows.nth(0)).toContainText('front_door');
+	await expect(rows.nth(0)).toContainText('5.02 fps');
+	await expect(rows.nth(1)).toContainText('garden');
+	await expect(rows.nth(1)).toContainText('Unavailable');
+	await expect(rows.nth(2)).toContainText('coral');
+	await expect(rows.nth(2)).toContainText('8.17 ms');
+	await expect(view.locator('[data-icon="camera"]')).toHaveCount(2);
+	// One read-only GET per refresh, no token (port 5000), nothing else.
+	const reqs = seen.filter((r) => r.path === '/api/stats');
+	expect(reqs.length).toBeGreaterThan(0);
+	expect(seen.every((r) => r.method === 'GET' && r.path === '/api/stats')).toBe(true);
+	expect(seen.every((r) => r.auth === undefined)).toBe(true);
+});
+
 /** The live view requests the page sends (M6e), in order. */
 function liveRequests(page: Page): string[] {
 	const out: string[] = [];
@@ -503,6 +579,26 @@ test.describe('with login on', () => {
 		for (const n of [0, 1, 2]) await expect(cards.nth(n)).toContainText('Sign in to see this card');
 		await expect(cards.first().locator('li')).toHaveCount(0);
 		await expect(page.getByText('front_door')).toHaveCount(0);
+		expect(seen).toEqual([]);
+	});
+
+	test('guests see no Frigate stats, signed-in users do (M13d2)', async ({ page, request }) => {
+		await seedStats(request);
+		await signIn(page);
+		seen = [];
+		await page.goto('/');
+		const view = page.locator('[data-view="entities"]');
+		await expect(view.getByTestId('entity')).toHaveCount(3);
+		await expect(view).toContainText('5.02 fps');
+		expect(seen.some((r) => r.path === '/api/stats')).toBe(true);
+
+		await page.context().clearCookies();
+		seen = [];
+		await page.reload();
+		await expect(page.locator('main')).toContainText('Sign in to see this card');
+		await expect(page.getByTestId('entity')).toHaveCount(0);
+		await expect(page.getByText('front_door')).toHaveCount(0);
+		await expect(page.getByText('fps')).toHaveCount(0);
 		expect(seen).toEqual([]);
 	});
 

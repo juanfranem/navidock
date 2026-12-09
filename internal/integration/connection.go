@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -137,7 +138,7 @@ func checkConnection(c ConnectionSpec, label labelCheck) []issue {
 		}
 	}
 	if c.Secret != nil {
-		out = append(out, checkSecret(*c.Secret, label)...)
+		out = append(out, checkSecret(*c.Secret, c.Fields, label)...)
 	}
 	return out
 }
@@ -172,7 +173,7 @@ func validFixedOrigin(s string) bool {
 	return false
 }
 
-func checkSecret(s SecretSpec, label labelCheck) []issue {
+func checkSecret(s SecretSpec, fields []Field, label labelCheck) []issue {
 	var out []issue
 	add := func(is *issue) {
 		if is != nil {
@@ -199,12 +200,128 @@ func checkSecret(s SecretSpec, label labelCheck) []issue {
 		if s.Suffix != "" {
 			add(newIssue(p+".suffix", codeInvalidFormat, "suffix is for header secrets only"))
 		}
+	case SecretInSession:
+		out = append(out, checkSession(s, fields, p)...)
 	default:
-		add(newIssue(p+".in", codeInvalidFormat, "in must be header or query"))
+		add(newIssue(p+".in", codeInvalidFormat, "in must be header, query or session"))
 	}
 	add(checkAffix(p+".prefix", "prefix", s.Prefix))
 	add(checkAffix(p+".suffix", "suffix", s.Suffix))
+	if s.In != SecretInSession {
+		if s.UserField != "" {
+			add(newIssue(p+".userField", codeInvalidFormat, "userField is for session secrets only"))
+		}
+		if s.Session != nil {
+			add(newIssue(p+".session", codeInvalidFormat, "session is for session secrets only"))
+		}
+	}
 	return out
+}
+
+var (
+	// loginPath is the login path of a session secret: printable ASCII that
+	// cannot carry a query, fragment, escape or authority.
+	loginPath = regexp.MustCompile(`^/[A-Za-z0-9._~/-]*$`)
+	// cookieName is a cookie name a session secret looks for, optionally a
+	// prefix ending in "*".
+	cookieName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,63}\*?$`)
+)
+
+const (
+	maxLoginPath      = 128
+	maxSessionCookies = 4
+)
+
+// checkSession checks the session part of a secret of kind "session"
+// (ADR 0062 Decision 1). Only the form body, a cookie that comes back and a
+// cookie that goes out are built; the other shapes are refused until M14b.
+func checkSession(s SecretSpec, fields []Field, p string) []issue {
+	var out []issue
+	add := func(is *issue) {
+		if is != nil {
+			out = append(out, *is)
+		}
+	}
+	if s.Name != "" {
+		add(newIssue(p+".name", codeInvalidFormat, "name is not used by a session secret"))
+	}
+	if s.Prefix != "" {
+		add(newIssue(p+".prefix", codeInvalidFormat, "prefix is for header secrets only"))
+	}
+	if s.Suffix != "" {
+		add(newIssue(p+".suffix", codeInvalidFormat, "suffix is for header secrets only"))
+	}
+	if s.UserField != "" && !slices.ContainsFunc(fields, func(f Field) bool { return f.Key == s.UserField && f.Type == FieldText }) {
+		add(newIssue(p+".userField", codeInvalidFormat, "userField %q must name a text field of the connection", s.UserField))
+	}
+	if s.Session == nil {
+		add(newIssue(p+".session", codeRequired, "a session secret needs session"))
+		return out
+	}
+	q := p + ".session"
+	login, value := s.Session.Login, s.Session.Value
+	switch {
+	case len(login.Path) > maxLoginPath:
+		add(newIssue(q+".login.path", codeTooLong, "path longer than %d characters", maxLoginPath))
+	case !loginPath.MatchString(login.Path) || badPathSegments(login.Path):
+		add(newIssue(q+".login.path", codeInvalidFormat, "path must start with / and have no query, fragment, escape or . / .. / empty segment"))
+	}
+	if login.Body != "form" {
+		add(newIssue(q+".login.body", codeInvalidFormat, "body must be form"))
+	}
+	if !queryName.MatchString(login.User) {
+		add(newIssue(q+".login.user", codeInvalidFormat, "user must match %s", queryName))
+	}
+	switch {
+	case !queryName.MatchString(login.Password):
+		add(newIssue(q+".login.password", codeInvalidFormat, "password must match %s", queryName))
+	case login.Password == login.User:
+		add(newIssue(q+".login.password", codeDuplicate, "user and password need different names"))
+	}
+	if value.From != "cookie" {
+		add(newIssue(q+".value.from", codeInvalidFormat, "from must be cookie"))
+	}
+	switch {
+	case len(value.Names) == 0:
+		add(newIssue(q+".value.names", codeRequired, "names needs a cookie name"))
+	case len(value.Names) > maxSessionCookies:
+		add(newIssue(q+".value.names", codeTooMany, "at most %d cookie names", maxSessionCookies))
+	}
+	for i, n := range value.Names {
+		if !cookieName.MatchString(n) || n == "*" {
+			add(newIssue(fmt.Sprintf("%s.value.names[%d]", q, i), codeInvalidFormat, "cookie name %q: letters, digits, _ . - and an optional * at the end", n))
+		}
+	}
+	if s.Session.Send.In != "cookie" {
+		add(newIssue(q+".send.in", codeInvalidFormat, "send.in must be cookie"))
+	}
+	if len(s.Session.Expired) == 0 {
+		add(newIssue(q+".expired", codeRequired, "expired needs a status"))
+	}
+	for i, st := range s.Session.Expired {
+		switch {
+		case st != http.StatusUnauthorized && st != http.StatusForbidden:
+			add(newIssue(fmt.Sprintf("%s.expired[%d]", q, i), codeOutOfRange, "expired status must be 401 or 403"))
+		case slices.Contains(s.Session.Expired[:i], st):
+			add(newIssue(fmt.Sprintf("%s.expired[%d]", q, i), codeDuplicate, "duplicate status %d", st))
+		}
+	}
+	return out
+}
+
+// badPathSegments reports a "." or ".." segment, or an empty one (a "//"):
+// every segment of a login path names something.
+func badPathSegments(p string) bool {
+	rest := strings.TrimSuffix(strings.TrimPrefix(p, "/"), "/")
+	if rest == "" {
+		return false
+	}
+	for seg := range strings.SplitSeq(rest, "/") {
+		if seg == "" || seg == "." || seg == ".." {
+			return true
+		}
+	}
+	return false
 }
 
 // checkAffix checks a secret's constant prefix or suffix: at most
@@ -252,5 +369,11 @@ func ResolveConnection(spec *ConnectionSpec, id string, options json.RawMessage,
 			return Connection{}, fmt.Errorf("connection %s: no origin for %s", id, spec.URLField)
 		}
 	}
-	return Connection{ID: id, Options: opts, InsecureTLS: insecureTLS && spec.InsecureTLS, Origin: origin}, nil
+	address := origin
+	if spec.URLField != "" {
+		var values map[string]json.RawMessage
+		_ = json.Unmarshal(opts, &values)
+		_ = json.Unmarshal(values[spec.URLField], &address)
+	}
+	return Connection{ID: id, Options: opts, InsecureTLS: insecureTLS && spec.InsecureTLS, Origin: origin, URL: address}, nil
 }
