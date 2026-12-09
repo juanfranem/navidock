@@ -555,39 +555,30 @@ func TestSessionCredentialGate(t *testing.T) {
 			if q.loginCount() != 1 || q.dataCount() != 0 {
 				t.Fatalf("logins %d, data %d: requests went out while the gate was closed", q.loginCount(), q.dataCount())
 			}
-			// 5 min, 30 min, then 6 h after each refusal.
-			steps := []struct {
-				at     time.Duration
-				logins int
-			}{
-				{5*time.Minute - time.Second, 1}, {5 * time.Minute, 2},
-				{34*time.Minute + 59*time.Second, 2}, {35 * time.Minute, 3},
-				{6*time.Hour + 34*time.Minute + 59*time.Second, 3}, {6*time.Hour + 35*time.Minute, 4},
-				{12*time.Hour + 34*time.Minute + 59*time.Second, 4}, {12*time.Hour + 35*time.Minute, 5},
-			}
-			for i, s := range steps {
-				at(s.at)
+			// A refused password is not tried again by a card, however long it
+			// waits: nothing changed on NaviDock's side.
+			for i, d := range []time.Duration{5 * time.Minute, 35 * time.Minute, 7 * time.Hour, 72 * time.Hour} {
+				at(d)
 				wantCode(t, r.run(100+i), CodeUpstreamUnauthorized)
-				if q.loginCount() != s.logins {
-					t.Fatalf("at %v: %d logins, want %d", s.at, q.loginCount(), s.logins)
+				if q.loginCount() != 1 {
+					t.Fatalf("at %v: %d logins, want 1", d, q.loginCount())
 				}
 			}
-			if mode != "" { // the refusal came from the server's mode: fix it
+			// Fixing it on the service changes nothing either; typing the
+			// password again (a new revision) signs in.
+			if mode != "" {
 				q.set(func() { q.loginMode = "" })
 			}
 			q.set(func() { q.pass = testPassword })
-			at(18*time.Hour + 35*time.Minute)
-			r.mustOK(200)
-			// A working login clears the count: a new refusal waits 5 minutes only.
-			q.set(func() { q.pass = "changed-again" })
-			r.fr.RetainSessions(map[string]bool{})
-			at(18*time.Hour + 37*time.Minute)
-			wantCode(t, r.run(201), CodeUpstreamUnauthorized)
-			n := q.loginCount()
-			at(18*time.Hour + 42*time.Minute)
-			wantCode(t, r.run(202), CodeUpstreamUnauthorized)
-			if q.loginCount() != n+1 {
-				t.Fatalf("the count was not cleared: %d logins, want %d", q.loginCount(), n+1)
+			wantCode(t, r.run(150), CodeUpstreamUnauthorized)
+			r.src["c1"] = Secret{Integration: "demo", Origin: r.conn.Origin, Value: testPassword, Rev: "r2"}
+			c := r.card(200)
+			c.Connection.SecretRev = "r2"
+			if res := wait(t, r.fr.Start(c)); res.Error != nil {
+				t.Fatalf("new revision: %+v", res.Error)
+			}
+			if q.loginCount() != 2 {
+				t.Fatalf("%d logins, want 2", q.loginCount())
 			}
 		})
 	}

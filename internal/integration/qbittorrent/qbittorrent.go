@@ -53,7 +53,7 @@ func (QBittorrent) Manifest() integration.Manifest {
 		"username":     "User name",
 		"usernameHelp": "The Web UI user. Leave it empty if qBittorrent lets this address in without a password.",
 		"password":     "Password",
-		"passwordHelp": "The Web UI password. NaviDock signs in with it and only reads. qBittorrent bans an address after several wrong passwords, so NaviDock sends at most 4 wrong ones to this server (cards and Test together) until a sign-in works or 2 hours pass; after a refusal a card also waits 5 minutes, then 30 minutes, then 6 hours. Leave it empty if qBittorrent lets this address in without a password.",
+		"passwordHelp": "The Web UI password. NaviDock signs in with it and only reads. qBittorrent bans an address after several wrong passwords, so NaviDock never retries a refused password by itself and sends at most 4 wrong ones to this server (cards and Test together) in 2 hours. If it is refused, fix the password and press Test. Leave it empty if qBittorrent lets this address in without a password.",
 		"torrents":     "qBittorrent: torrents",
 		"torrentsHelp": "Shows the torrents being downloaded with their progress, state, speed and time left; the stat is the current download speed.",
 	}, map[string]string{ //nolint:gosec // G101: UI texts, not credentials
@@ -64,7 +64,7 @@ func (QBittorrent) Manifest() integration.Manifest {
 		"username":     "Usuario",
 		"usernameHelp": "El usuario de la interfaz web. Déjalo vacío si qBittorrent deja entrar a esta dirección sin contraseña.",
 		"password":     "Contraseña",
-		"passwordHelp": "La contraseña de la interfaz web. NaviDock inicia sesión con ella y solo lee. qBittorrent bloquea una dirección tras varias contraseñas erróneas, así que NaviDock envía como máximo 4 erróneas a este servidor (tarjetas y Probar juntos) hasta que un inicio de sesión funcione o pasen 2 horas; tras un rechazo una tarjeta espera además 5 minutos, luego 30 minutos y luego 6 horas. Déjala vacía si qBittorrent deja entrar a esta dirección sin contraseña.",
+		"passwordHelp": "La contraseña de la interfaz web. NaviDock inicia sesión con ella y solo lee. qBittorrent bloquea una dirección tras varias contraseñas erróneas, así que NaviDock nunca reintenta por sí solo una contraseña rechazada y envía como máximo 4 erróneas a este servidor (tarjetas y Probar juntos) en 2 horas. Si la rechaza, corrige la contraseña y pulsa Probar. Déjala vacía si qBittorrent deja entrar a esta dirección sin contraseña.",
 		"torrents":     "qBittorrent: torrents",
 		"torrentsHelp": "Muestra los torrents que se están descargando con su progreso, estado, velocidad y tiempo restante; la estadística es la velocidad de descarga actual.",
 	})

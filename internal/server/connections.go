@@ -213,7 +213,11 @@ func (h connectionHandlers) test(w http.ResponseWriter, r *http.Request) {
 		// A typed secret goes only to the draft's own origin.
 		// Its source is the integration's, so a plugin's typed password is
 		// refused where a built-in's is signed in (ADR 0062 Decision 7).
-		source, _ := reg.SecretSource(draft.Integration)
+		source, bindable := reg.SecretSource(draft.Integration)
+		if !bindable {
+			writeError(w, http.StatusUnprocessableEntity, "no_secret", nil)
+			return
+		}
 		secret = &integration.Secret{Integration: draft.Integration, Source: source, Origin: conn.Origin, InsecureTLS: conn.InsecureTLS, Value: *body.Secret}
 	default:
 		// A saved secret is used only while the draft keeps its binding, so

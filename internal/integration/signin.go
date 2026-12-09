@@ -38,19 +38,15 @@ const (
 	// maxLoginBody is how much of a login answer is read before it is dropped.
 	maxLoginBody = 4096
 	// refusalBudget logins per origin may end without a success (a refusal, or
-	// a Test that did not work) before nothing more is sent, until one works
-	// or refusalWindow passes since the oldest of them (ADR 0062 Decision 5).
-	// It stays under qBittorrent's default ban at 5 wrong passwords.
+	// a Test that did not work) within refusalWindow before nothing more is
+	// sent, until one works (ADR 0062 Decision 5). The window slides: a spent
+	// slot is free again refusalWindow after it was taken. It stays under
+	// qBittorrent's default ban at 5 wrong passwords.
 	refusalBudget = 4
 	refusalWindow = 2 * time.Hour
-	// gateForget is how long after its gate opened a quiet key is forgotten,
-	// so its next refusal starts the schedule again.
+	// gateForget is how long after a wait (a 429's) ended its key is forgotten.
 	gateForget = 6 * time.Hour
 )
-
-// gateSchedule is how long the gate stays closed after the first, the second
-// and every later refusal of a login.
-var gateSchedule = [...]time.Duration{5 * time.Minute, 30 * time.Minute, 6 * time.Hour}
 
 // errLoginTooSoon is returned when a login would come less than a minute
 // after a successful one of the same key.
@@ -73,13 +69,16 @@ type session struct {
 	lastUsed    time.Time
 }
 
-// gate is the credential gate of one session key (ADR 0062 Decision 3).
+// gate is the credential gate of one session key (ADR 0062 Decision 3). A
+// refused password closes it until the secret changes (another key), a Test
+// signs in with it, or the process restarts; a 429 closes it for a while.
 type gate struct {
 	refusals int
-	until    time.Time
-	// limited is a gate of a 429: a forced Test does not open it.
-	limited bool
-	// err is what a request fails with while the gate is closed.
+	// refused: the saved password was refused; only a forced Test opens it.
+	refused bool
+	// until is the end of a 429's wait, which a forced Test does not shorten.
+	until time.Time
+	// err is what a request fails with during that wait.
 	err *Error
 }
 
@@ -142,7 +141,7 @@ func (s *signInStore) retain(live map[string]bool) {
 	}
 }
 
-// sweep drops sessions unused for sessionIdle, gates that opened long ago and
+// sweep drops sessions unused for sessionIdle, waits that ended long ago and
 // login times older than the minimum interval. s.mu is held.
 func (s *signInStore) sweep(now time.Time) {
 	for k, v := range s.sessions {
@@ -151,7 +150,7 @@ func (s *signInStore) sweep(now time.Time) {
 		}
 	}
 	for k, g := range s.gates {
-		if now.Sub(g.until) > gateForget {
+		if !g.refused && now.Sub(g.until) > gateForget {
 			delete(s.gates, k)
 		}
 	}
@@ -188,12 +187,17 @@ func newLoginBudget() *loginBudget { return &loginBudget{spent: map[string][]tim
 func (b *loginBudget) reserve(origin string, now time.Time) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	taken := b.spent[origin]
-	if len(taken) > 0 && now.Sub(taken[0]) >= refusalWindow {
-		taken = nil
+	// Origins with nothing left in the window are forgotten, so Tests naming
+	// many origins cannot grow the map.
+	for o, taken := range b.spent {
+		if kept := slices.DeleteFunc(taken, func(t time.Time) bool { return now.Sub(t) >= refusalWindow }); len(kept) == 0 {
+			delete(b.spent, o)
+		} else {
+			b.spent[o] = kept
+		}
 	}
+	taken := b.spent[origin]
 	if len(taken) >= refusalBudget {
-		b.spent[origin] = taken
 		return false
 	}
 	b.spent[origin] = append(taken, now)
@@ -238,6 +242,8 @@ type signIn struct {
 	budget *loginBudget
 
 	mu sync.Mutex
+	// signedIn: a login started by this sign-in was accepted.
+	signedIn bool
 	// seen are the session values this fetch sent, for the echo check.
 	seen []string
 }
@@ -436,14 +442,18 @@ func (s *signIn) acquire(ctx context.Context, base http.RoundTripper) (session, 
 }
 
 // mayLogin says whether a login may be sent now, and takes its budget slot:
-// the gate is open (a forced Test opens a refusal gate, not a 429's), the last
+// the gate is open (a forced Test opens a refused password's, not a 429's), the last
 // login was over a minute ago (a forced Test may follow one that failed) and
 // the origin's budget has a slot. A failed last login answers with its own
 // error: a network error is not a wrong password. st.mu is held.
 func (s *signIn) mayLogin(now time.Time) error {
-	g := s.store.gates[s.key]
-	if g != nil && now.Before(g.until) && (!s.forced || g.limited) {
-		return g.err
+	if g := s.store.gates[s.key]; g != nil {
+		if now.Before(g.until) {
+			return g.err
+		}
+		if g.refused && !s.forced {
+			return &Error{Code: CodeUpstreamUnauthorized}
+		}
 	}
 	if last, ok := s.store.lastLogin[s.key]; ok && now.Before(last.at.Add(minLoginInterval)) &&
 		(last.kind == loginOK || !s.forced) {
@@ -486,7 +496,11 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 	keep := st.mayKeep(s.key, s.forced)
 	switch kind {
 	case loginOK:
-		if !s.test {
+		if s.test {
+			s.mu.Lock()
+			s.signedIn = true
+			s.mu.Unlock()
+		} else {
 			s.budget.clear(s.origin)
 		}
 		sess.lastUsed = now
@@ -503,9 +517,7 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 				st.gates[s.key] = g
 			}
 			g.refusals++
-			g.limited = false
-			g.until = now.Add(gateSchedule[min(g.refusals, len(gateSchedule))-1])
-			g.err = &Error{Code: CodeUpstreamUnauthorized}
+			g.refused = true
 		}
 	case loginRateLimited:
 		if keep {
@@ -514,7 +526,6 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 				g = &gate{}
 				st.gates[s.key] = g
 			}
-			g.limited = true
 			g.until = now.Add(min(max(wait, minRetryAfter), maxRetryAfter))
 			g.err = &Error{Code: CodeUpstreamRateLimited, Status: http.StatusTooManyRequests}
 		}
@@ -534,8 +545,17 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 	close(call.done)
 }
 
-// testPassed tells the budget a Test worked: the credentials are right.
-func (s *signIn) testPassed() { s.budget.clear(s.origin) }
+// testPassed tells the budget a Test worked, but only when a login this very
+// Test sent was accepted: a Test that reused a stored session proves nothing
+// about the password a wrong guess is compared with.
+func (s *signIn) testPassed() {
+	s.mu.Lock()
+	ok := s.signedIn
+	s.mu.Unlock()
+	if ok {
+		s.budget.clear(s.origin)
+	}
+}
 
 // login sends the login request below the redirect logic: a 3xx answer is a
 // failed login, never followed. The password is only in the body.
