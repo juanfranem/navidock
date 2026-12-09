@@ -46,7 +46,7 @@ func (Tautulli) Manifest() integration.Manifest {
 	showUsers := integration.Field{Key: "showUsers", Type: integration.FieldBoolean, LabelKey: "showUsers", HelpKey: "showUsersHelp",
 		Default: json.RawMessage("false")}
 	return integration.Manifest{
-		ID: "tautulli", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "tautulli", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryMedia,
 		// Who watches what is not for guests (whole integration, spec M14c2).
 		Private: true,
 		Connection: &integration.ConnectionSpec{

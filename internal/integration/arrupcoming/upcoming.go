@@ -95,7 +95,7 @@ func (Upcoming) Manifest() integration.Manifest {
 		en[a.key+"Key"], es[a.key+"Key"] = a.name+": check the API key", a.name+": revisa la clave de la API"
 	}
 	return integration.Manifest{
-		ID: "arr", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "arr", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryArr,
 		Cards: []integration.CardSpec{{
 			// A partial result is a success for the cache, so the TTL is also how
 			// soon an app that recovered shows up again.

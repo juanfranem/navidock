@@ -37,7 +37,7 @@ func New() Jellyfin { return Jellyfin{} }
 func (Jellyfin) Manifest() integration.Manifest {
 	one, most := 1, maxLimit
 	return integration.Manifest{
-		ID: "jellyfin", Version: "1.3.0", Contract: integration.ContractVersion,
+		ID: "jellyfin", Version: "1.3.0", Contract: integration.ContractVersion, Category: integration.CategoryMedia,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

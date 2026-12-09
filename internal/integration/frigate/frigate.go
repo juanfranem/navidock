@@ -53,7 +53,7 @@ func New() Frigate { return Frigate{} }
 func (Frigate) Manifest() integration.Manifest {
 	one, twenty := 1, maxLimit
 	return integration.Manifest{
-		ID: "frigate", Version: "1.2.0", Contract: integration.ContractVersion,
+		ID: "frigate", Version: "1.2.0", Contract: integration.ContractVersion, Category: integration.CategoryHome,
 		Private: true,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",

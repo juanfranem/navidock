@@ -58,7 +58,7 @@ func newWithBase(base string) YouTube { return YouTube{base: base, cache: newHan
 func (YouTube) Manifest() integration.Manifest {
 	one, fifty := 1, 50
 	return integration.Manifest{
-		ID: "youtube", Version: "1.1.0", Contract: integration.ContractVersion,
+		ID: "youtube", Version: "1.1.0", Contract: integration.ContractVersion, Category: integration.CategoryInfo,
 		Cards: []integration.CardSpec{{
 			Type: "youtube.videos", LabelKey: "card", View: "list", Stat: true,
 			TTL: 30 * time.Minute, W: 2, H: 4,

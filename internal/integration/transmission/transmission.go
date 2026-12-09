@@ -69,7 +69,7 @@ func (Transmission) Manifest() integration.Manifest {
 		i18n["es"][k] = v
 	}
 	return integration.Manifest{
-		ID: "transmission", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "transmission", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryDownloads,
 		Connection: connection(),
 		// The titles are raw torrent names: guests see nothing (ADR 0062, M14a).
 		Private: true,

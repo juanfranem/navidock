@@ -39,7 +39,7 @@ func New() Seerr { return Seerr{} }
 func (Seerr) Manifest() integration.Manifest {
 	one, most := 1, maxLimit
 	return integration.Manifest{
-		ID: "seerr", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "seerr", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryMedia,
 		Private: true,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",

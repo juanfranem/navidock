@@ -46,7 +46,7 @@ func (Prowlarr) Manifest() integration.Manifest {
 		"indexers.failing": "Con fallos",
 	})
 	return integration.Manifest{
-		ID: "prowlarr", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "prowlarr", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryArr,
 		Connection: arr.Connection(),
 		Cards: []integration.CardSpec{{
 			Type: "prowlarr.health", LabelKey: "health", View: "list", Stat: true,
