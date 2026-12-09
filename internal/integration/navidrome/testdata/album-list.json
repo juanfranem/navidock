@@ -1,0 +1,6 @@
+{"subsonic-response":{"status":"ok","version":"1.16.1","albumList2":{"album":[
+{"id":"al-1","name":"Music Has the Right to Children","artist":"Boards of Canada","year":1998,"songCount":17,"created":"2026-11-30T10:15:00Z"},
+{"id":"al-2","name":"Syro","artist":"Aphex Twin","songCount":12,"created":"2026-11-28T08:00:00Z"},
+{"id":"bad id/../","name":"Untitled","artist":"","created":"not a date"},
+{"id":"al-4","name":"  ","artist":"Nobody"}
+]}}}

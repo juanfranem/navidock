@@ -23,6 +23,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/jackett"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
 	"github.com/juanfranem/navidock/internal/integration/lidarr"
+	"github.com/juanfranem/navidock/internal/integration/navidrome"
 	"github.com/juanfranem/navidock/internal/integration/news"
 	"github.com/juanfranem/navidock/internal/integration/nextcloud"
 	"github.com/juanfranem/navidock/internal/integration/nowplayingcard"
@@ -60,7 +61,7 @@ func All() []integration.Integration {
 		tautulli.New(),
 		proxmox.New(), portainer.New(),
 		plex.New(), emby.New(),
-		audiobookshelf.New(), jackett.New(), tdarr.New(),
+		audiobookshelf.New(), navidrome.New(), jackett.New(), tdarr.New(),
 		ntfy.New(), gotify.New(),
 		transmission.New(), sabnzbd.New(), downloadqueue.New(),
 		pihole.New(),
