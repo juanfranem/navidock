@@ -1,0 +1,46 @@
+# M13a1 — Home Assistant: camera entities
+
+Part 1 of M13a (split: M13a1 cameras, M13a2 sensor history, climate and covers). Design: [ADR 0065](../adr/0065-private-card-types.md) (private card types, new), [ADR 0047](../adr/0047-card-images.md) (image contract and route, unchanged), [ADR 0030](../adr/0030-home-assistant-access.md). Security answers relied on: [ADR 0061](../adr/0061-m11-m14-security-decisions.md) Q6 = A; [ADR 0033](../adr/0033-m6-security-decisions.md) Q5–Q7 through ADR 0047.
+
+## Goal
+A signed-in user (everyone while login is off) adds a "Home Assistant camera" card naming one `camera.*` entity and sees its latest snapshot, refreshed every 10 s, fetched by NaviDock through the same-origin image route. Guests see "Sign in to see this card" and never the entity, its name or the picture.
+
+## Scope
+- In:
+  - Host: `CardSpec.Private` and `integration.PrivateCard` (ADR 0065) in the values index, the guest config and the plugin manifest checks; TS manifest type; the card form hint.
+  - `homeassistant.camera` card type (view `image`, private), `Imager` on `homeassistant`; integration version `1.1.0`.
+  - i18n `en`/`es`, user docs, gallery screenshot, Playwright.
+- Out (explicitly deferred): streams (`/api/camera_proxy_stream`, HLS, WebRTC) — Q6 says snapshot, not stream; a `LiveImager` for HA cameras (the live dialog of ADR 0048 opens but uses the normal 5 s path, see Design notes); several cameras per card; camera entities in the `homeassistant.entities` card (they stay plain rows there).
+
+## Acceptance criteria
+- [ ] AC1 — Private card types (ADR 0065): `integration.PrivateCard(m, spec)` is true when `m.Private || spec.Private`. A test card type with `Private: true` in a public fake integration: guests (login on, no session) get `sign_in_required` from `/api/values` with no upstream request; signed-in users get the value; with login off everyone gets it. The guest `/api/config` shows that card with `options: {}` while the integration's other cards keep their options. A plugin manifest with `cards[0].private: true` is refused with `unsupported_feature` at `manifest.cards[0].private`. `/api/integrations` serves `"private": true` on that card spec; `manifest.json` shared fixture and the TS `CardSpec` type gain the optional field.
+- [ ] AC2 — Card type: `homeassistant` manifest `1.1.0` has `homeassistant.camera`: fields `connection` (required) and `entity` (required text, max 64); view `image`; `Private: true`; no stat; TTL 10 min; size 2×2. `ValidateOptions` refuses (`invalid_format`, path `options.entity`) anything not matching `^camera\.[a-z0-9_]+$` or longer than 64 bytes (also guarantees it is a valid image target, `ImageTargetPattern`).
+- [ ] AC3 — Fetch: one `GET {base}/api/states/<entity>` (sub-path kept, `Accept: application/json`). 2xx with a state object → value `{"target": "<entity>", "alt": "<friendly_name or entity>"}` (alt ≤ 100, cut by the checker); state `unavailable` still gives the value (the image then fails, the card shows "Image not available"); 404 → `upstream_status` 404; 401/403 → `upstream_unauthorized`; malformed body → `invalid_response`. Nothing else is requested.
+- [ ] AC4 — Images: `homeassistant` implements `integration.Imager`. `ImageTargets(card, last)` is exactly `[entity]` for a `homeassistant.camera` card (from saved options; `last` ignored) and `nil` for every other card type. `ImageURL` returns `{base}/api/camera_proxy/<entity>?width=854&height=480` on the connection's origin. Through `Fetcher.Image` with an `httptest` Home Assistant: the request carries `Authorization: Bearer <token>` (host-injected), a JPEG/PNG/WebP answer is served, an SVG/HTML answer is `unsupported_image`, a `503` (camera off) is `upstream_status`, a target other than the saved entity is `not_found` with no request.
+- [ ] AC5 — Route and guests (server test): `GET /api/cards/<id>/image?target=camera.porch` for a guest while login is on → `401` and the fake HA gets no request; signed in → `200` with the ADR 0047 headers. `homeassistant` does not implement `LiveImager`: `live=1` takes the normal 5 s path (a test with two requests 2 s apart makes one upstream request).
+- [ ] AC6 — UI: the card renders with the existing `ImageView` (snapshot every 10 s while visible, "Image not available" on failure, live dialog). The card form shows "Only signed-in users see this card" / "Solo los usuarios con sesión iniciada ven esta tarjeta" for private card types. New texts (`cameraCard`, `camera`, `cameraHelp`) in the manifest `en`/`es`; no hard-coded strings.
+- [ ] AC7 — Playwright (fake HA in the e2e file, no network): signed in, the image loads (natural width > 0) from `/api/cards/…/image`; as a guest the card says "Sign in to see this card", there is no `<img>`, the guest `/api/config` has `{}` options for that card, and the fake receives no `camera_proxy` request.
+- [ ] AC8 — Docs: `docs/user/integrations/homeassistant.md` gets a "Home Assistant camera" section (what it shows, signed-in only, snapshot every 10 s, options table, refresh row, "What guests see"); the token help says camera snapshots need the HA user to see that camera; `docs/user/cards.md` entry; gallery fixture `homeassistant.camera` in `web/screenshots/fixtures/cards.json` reusing the canned `camera.svg` answer, `docs/images/cards/homeassistant.camera.png` (≤ 60 kB); `make docs-validate` passes; initial JS gzip size reported in the PR.
+
+## Design notes
+- Endpoint (Home Assistant REST API, [developers docs](https://contributors.home-assistant.io/core/internals/rest-api/)): `GET /api/camera_proxy/<camera entity_id>` "returns the current image of a camera". The docs list no parameters; HA's source (`homeassistant/components/camera/__init__.py`, `CameraImageView`) reads `width` and `height` and scales **JPEG** images when **both** are given (best effort); it answers `404` for an unknown entity to an authenticated caller, `401` for a refused bearer token and `503` when the camera is off. Other content types are passed through unscaled; ADR 0047's 2 MiB cap and magic-byte check still apply.
+- `854×480` matches ADR 0047/0048 (`height=480`) for 16:9 cameras; HA keeps the aspect ratio when scaling.
+- Files: `internal/integration/homeassistant/camera.go` (card spec helper, `ImageTargets`, `ImageURL`), changes in `homeassistant.go` (manifest, `Fetch` switch by card type, `ValidateOptions` by card type). Host: `internal/integration/integration.go` (`CardSpec.Private`, `PrivateCard`), `internal/server/values.go` and `config_guest.go` (use `PrivateCard` with the card's spec from `reg.Lookup`), `internal/plugin/package.go` (`builtinsOnly`), `web/src/lib/integrations/types.ts` (or wherever `CardSpec` lives) and the card form.
+- `entity` is a single text field, not a list: one camera per card keeps `ImageTargets` trivially "the saved entity only" (Q6).
+- The live dialog: ADR 0048 honours `live=1` only for targets an `Imager` reports through `LiveImager`. Not implementing it keeps HA cameras at ≤ 1 upstream snapshot per 5 s per camera however many viewers; a later milestone can add it within ADR 0033 Q8 without a new decision.
+- Value TTL 10 min: the value only names the camera; the picture is the live part (as `frigate.camera`).
+
+## Security considerations
+ADR 0061 answers relied on, repeated here:
+- **Q6 = A — Home Assistant camera entities: "Yes: signed-in users only, the card's saved entities only, a snapshot and not a stream, through the image route."** Signed-in only: the card type is private (ADR 0065), so guests get no value and no options, and the image route is write class (ADR 0047), so guests get `401` before any lookup. Saved entities only: `ImageTargets` returns the card's saved `entity` and nothing from the value or the request. Snapshot, not stream: only `/api/camera_proxy/…` is ever requested; no stream endpoint is built anywhere. Through the image route: the browser only ever names `(card id, target)`; the upstream URL is built by built-in Go code on the connection's origin, the token is injected by the host transport only to the bound origin, no redirects followed, JPEG/PNG/WebP ≤ 2 MiB by magic bytes, ≤ 2 image fetches at once, 5 s shared cache (ADR 0033 Q5–Q7).
+- The same long-lived token as the entities card; no new secret, no new outbound host. The page CSP is unchanged.
+- Nothing here is open. Needs the security review (image route, guest access).
+
+## Test strategy
+- Go table tests with `httptest` Home Assistant serving fixtures in `internal/integration/homeassistant/testdata/`: `camera-state.json` (a `camera.porch` state object with `friendly_name`), `camera-unavailable.json`, tiny `camera.jpg` / `camera.png` / `camera.webp` headers, `camera.svg`, an HTML error page; status-only answers for 401/404/503.
+- Server tests with a fake gate for guest/signed-in/login-off; plugin package test for the refusal; shared `manifest.json` case for the TS reader.
+- Playwright: fake HA routes in the e2e file (`/api/states/camera.porch`, `/api/camera_proxy/camera.porch`), request log asserted for the guest case.
+
+## Risks / open questions
+- Some camera integrations answer slowly (HA's own timeout is 10 s, the same as ADR 0047's deadline): such cards show "Image not available" now and then. Documented.
+- No open security question.

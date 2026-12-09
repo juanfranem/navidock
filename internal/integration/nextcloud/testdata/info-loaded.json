@@ -1,0 +1,10 @@
+{
+  "ocs": {
+    "meta": {"status": "ok", "statuscode": 200, "message": "OK"},
+    "data": {
+      "nextcloud": {
+        "system": {"cpuload": [9.5, 4, 2], "cpunum": 4, "mem_total": 1000000, "mem_free": 100000, "swap_total": 1000000, "swap_free": 250000}
+      }
+    }
+  }
+}

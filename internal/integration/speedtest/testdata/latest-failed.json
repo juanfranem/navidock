@@ -1,0 +1,11 @@
+{
+  "id": 1043,
+  "service": "ookla",
+  "ping": null,
+  "download": null,
+  "upload": null,
+  "download_bits": null,
+  "upload_bits": null,
+  "status": "failed",
+  "created_at": "2025-01-15T09:30:05Z"
+}
