@@ -64,3 +64,4 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0068](0068-m13-view-additions.md) | Additive fields for the `entities` (target, activity, position) and `gauge` (`upSince`) views |
 | [0069](0069-session-json-header-logout.md) | Session sign-in completed for Pi-hole v6: JSON login, session in a header, best-effort logout |
 | [0070](0070-integration-categories.md) | Integration categories (`Manifest.Category`, built-ins only) for the docs overview and menu |
+| [0071](0071-merged-downloads-card.md) | One downloads card over several download clients: no service "kind" in the contract, a shared `Read` per client, upload in the stat label, `titleKey` on `progress` items |
