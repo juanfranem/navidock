@@ -243,6 +243,10 @@ func (UniFi) Fetch(ctx context.Context, card integration.Card, env integration.E
 		return devicesValue(ctx, env, base, siteID, o.Limit)
 	case "unifi.clients":
 		return clientsValue(ctx, env, base, siteID)
+	case "unifi.gateway":
+		return gaugeValue(ctx, env, base, siteID)
+	case "unifi.wan":
+		return wanValue(ctx, env, base, siteID)
 	}
 	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("unknown card " + card.Type)}
 }
