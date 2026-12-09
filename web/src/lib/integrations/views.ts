@@ -15,8 +15,9 @@ export interface ListItem {
 	summary?: string;
 	level?: Level;
 	/**
-	 * A YouTube thumbnail URL (M7e; see THUMBNAIL) or a card image reference
-	 * (ADR 0047; see CARD_IMAGE and cardImageURL).
+	 * A YouTube thumbnail URL (M7e; see THUMBNAIL), a card image reference
+	 * (ADR 0047; see CARD_IMAGE and cardImageURL) or, on cards whose type has
+	 * `remoteImages`, an https image URL (ADR 0067; see isRemoteImageURL).
 	 */
 	image?: string;
 }
@@ -33,6 +34,31 @@ export const levelKey = (l: Level): MessageKey => `integration.level.${l}`;
  * (shared cases in internal/integration/testdata/list-cases.json).
  */
 export const THUMBNAIL = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/mqdefault\.jpg$/;
+
+const REMOTE_IMAGE_SHAPE = /^https:\/\/([A-Za-z0-9.-]+)(?::443)?(?:[/?][!-~]*)?$/;
+const DNS_LABEL = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+const TOP_LABEL = /^(?:[A-Za-z]{2,63}|[Xx][Nn]--[A-Za-z0-9-]{1,59})$/;
+
+/**
+ * Whether `s` may be loaded as the image of a list item of a card type with
+ * `remoteImages` (ADR 0067, M13d1), as Go's integration.IsRemoteImageURL:
+ * https, at most 2048 characters of printable ASCII, no userinfo, fragment or
+ * backslash, a DNS name with a dot (never an IP address, `localhost` or
+ * `*.localhost`) and no port or 443.
+ */
+export function isRemoteImageURL(s: string): boolean {
+	if (s.length > 2048 || /[#\\]/.test(s)) return false;
+	const m = REMOTE_IMAGE_SHAPE.exec(s);
+	if (!m) return false;
+	const host = m[1].toLowerCase();
+	if (host.length > 253 || host === 'localhost' || host.endsWith('.localhost')) return false;
+	const labels = host.split('.');
+	return (
+		labels.length >= 2 &&
+		TOP_LABEL.test(labels[labels.length - 1]) &&
+		labels.every((l) => DNS_LABEL.test(l))
+	);
+}
 
 /** An image target (ADR 0047), as Go's integration.ImageTargetPattern. */
 export const IMAGE_TARGET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -57,7 +83,9 @@ export function cardImageURL(cardId: string, target: string, v?: number, live = 
 
 /**
  * Where a list item's image loads from: a card image reference becomes the
- * card's own image route; a YouTube thumbnail stays as is and is `remote`.
+ * card's own image route; a YouTube thumbnail or a remote https image stays as
+ * is and is `remote`. (`readList` already dropped remote images of cards
+ * without `remoteImages`.)
  */
 export function listImage(
 	image: string | undefined,
@@ -66,7 +94,9 @@ export function listImage(
 	if (!image) return undefined;
 	const ref = CARD_IMAGE.exec(image);
 	if (ref) return { src: cardImageURL(cardId, ref[1]), remote: false };
-	return THUMBNAIL.test(image) ? { src: image, remote: true } : undefined;
+	return THUMBNAIL.test(image) || isRemoteImageURL(image)
+		? { src: image, remote: true }
+		: undefined;
 }
 
 /** `image` view data (ADR 0047). */
@@ -111,12 +141,13 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 /**
  * `list` data, or null when it is not a list. Items without a title are
  * dropped; a `titleKey` is kept only if `known` (the manifest's English keys)
- * has it. Shared cases with the Go check:
- * internal/integration/testdata/list-cases.json.
+ * has it; `remoteImages` is the card type's flag (ADR 0067). Shared cases
+ * with the Go check: internal/integration/testdata/list-cases.json.
  */
 export function readList(
 	data: unknown,
-	known: (key: string) => boolean = () => false
+	known: (key: string) => boolean = () => false,
+	opts: { remoteImages?: boolean } = {}
 ): ListItem[] | null {
 	if (!isObject(data) || !Array.isArray(data.items)) return null;
 	const out: ListItem[] = [];
@@ -131,7 +162,13 @@ export function readList(
 		}
 		if ((LEVELS as readonly unknown[]).includes(raw.level)) item.level = raw.level as Level;
 		const image = str(raw.image);
-		if (image && (THUMBNAIL.test(image) || CARD_IMAGE.test(image))) item.image = image;
+		if (
+			image &&
+			(THUMBNAIL.test(image) ||
+				CARD_IMAGE.test(image) ||
+				(opts.remoteImages === true && isRemoteImageURL(image)))
+		)
+			item.image = image;
 		out.push(item);
 	}
 	return out;

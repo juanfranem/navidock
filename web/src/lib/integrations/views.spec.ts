@@ -7,6 +7,7 @@ import {
 	CONDITIONS,
 	ERROR_CODES,
 	cardImageURL,
+	isRemoteImageURL,
 	listImage,
 	readImage,
 	LEVELS,
@@ -95,7 +96,9 @@ describe('readList (shared cases)', () => {
 		it(c.name, () => {
 			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
 			const keys = new Set(c.keys ?? []);
-			expect(readList(c.data, (k) => keys.has(k))).toEqual(want);
+			expect(
+				readList(c.data, (k) => keys.has(k), { remoteImages: c.remoteImages === true })
+			).toEqual(want);
 		});
 	}
 
@@ -143,10 +146,76 @@ describe('card images (ADR 0047)', () => {
 			'',
 			'card-image:..',
 			'/api/cards/c1/image?target=x',
-			'https://x.example/a.jpg'
+			'http://x.example/a.jpg',
+			'https://203.0.113.7/a.jpg',
+			'https://localhost/a.jpg'
 		])
 			expect(listImage(bad, 'c1')).toBeUndefined();
 	});
+	it('keeps a remote https image remote', () => {
+		const src = 'https://img.example.com/a.jpg';
+		expect(listImage(src, 'c1')).toEqual({ src, remote: true });
+	});
+});
+
+describe('isRemoteImageURL (ADR 0067)', () => {
+	const yes = [
+		'https://img.example.com/a/b.jpg',
+		'https://img.example.com/a.jpg?w=96&h=54',
+		'https://img.example.com',
+		'https://img.example.com?x=1',
+		'https://img.example.com:443/a.jpg',
+		'https://xn--bcher-kva.example/a.jpg',
+		'https://IMG.Example.COM/a.jpg',
+		'https://img.example.com/a@b.jpg',
+		'https://img.example.com/' + 'a'.repeat(2048 - 'https://img.example.com/'.length)
+	];
+	const no = [
+		'',
+		'http://img.example.com/a.jpg',
+		'HTTPS://img.example.com/a.jpg',
+		'//img.example.com/a.jpg',
+		'/a.jpg',
+		'javascript:alert(1)',
+		'data:image/png;base64,AAAA',
+		'https://203.0.113.7/a.jpg',
+		'https://127.1/a.jpg',
+		'https://2130706433/a.jpg',
+		'https://0x7f.0.0.1/a.jpg',
+		'https://1.2.3.4.5/a.jpg',
+		'https://[2001:db8::1]/a.jpg',
+		'https://[::1]/a.jpg',
+		'https://[::1]:443/a.jpg',
+		'https://localhost/a.jpg',
+		'https://localhost./a.jpg',
+		'https://foo.localhost/a.jpg',
+		'https://FOO.LOCALHOST/a.jpg',
+		'https://nas/a.jpg',
+		'https://img.example.com./a.jpg',
+		'https://img..example.com/a.jpg',
+		'https://.example.com/a.jpg',
+		'https://-a.example.com/a.jpg',
+		'https://img.example.com:8443/a.jpg',
+		'https://img.example.com:80/a.jpg',
+		'https://img.example.com:/a.jpg',
+		'https://user@img.example.com/a.jpg',
+		'https://user:pw@img.example.com/a.jpg',
+		'https://img.example.com@evil.example/a.jpg',
+		'https://img.example.com/a.jpg#x',
+		'https://img.example.com/a.jpg#',
+		'https://img.example.com/a b.jpg',
+		'https://img.example.com/a\tb.jpg',
+		'https://img.example.com/a\n.jpg',
+		'https://img.example.com/a\u0000.jpg',
+		'https://img.example.com\\@evil.example/a.jpg',
+		'https://img.example.com/ñ.jpg',
+		'https://bücher.example/a.jpg',
+		'https://img%2eexample.com/a.jpg',
+		'https://img.example.123/a.jpg',
+		'https://img.example.com/' + 'a'.repeat(2049 - 'https://img.example.com/'.length)
+	];
+	it.each(yes)('accepts %s', (s) => expect(isRemoteImageURL(s)).toBe(true));
+	it.each(no)('refuses %j', (s) => expect(isRemoteImageURL(s)).toBe(false));
 });
 
 describe('readForecast', () => {
@@ -183,6 +252,7 @@ interface ProgressCase {
 	want: { items: unknown[] } | null;
 	read?: unknown[] | null;
 	keys?: string[];
+	remoteImages?: boolean;
 }
 
 // The same file the Go tests run (internal/integration/value_test.go).
