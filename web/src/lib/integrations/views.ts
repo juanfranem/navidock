@@ -15,8 +15,9 @@ export interface ListItem {
 	summary?: string;
 	level?: Level;
 	/**
-	 * A YouTube thumbnail URL (M7e; see THUMBNAIL) or a card image reference
-	 * (ADR 0047; see CARD_IMAGE and cardImageURL).
+	 * A YouTube thumbnail URL (M7e; see THUMBNAIL), a card image reference
+	 * (ADR 0047; see CARD_IMAGE and cardImageURL) or, on cards whose type has
+	 * `remoteImages`, an https image URL (ADR 0067; see isRemoteImageURL).
 	 */
 	image?: string;
 }
@@ -33,6 +34,37 @@ export const levelKey = (l: Level): MessageKey => `integration.level.${l}`;
  * (shared cases in internal/integration/testdata/list-cases.json).
  */
 export const THUMBNAIL = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/mqdefault\.jpg$/;
+
+const REMOTE_IMAGE_SHAPE = /^https:\/\/([A-Za-z0-9.-]+)(?::443)?(?:[/?][!-~]*)?$/;
+const DNS_LABEL = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+const TOP_LABEL = /^(?:[A-Za-z]{2,63}|[Xx][Nn]--[A-Za-z0-9-]{1,59})$/;
+
+/**
+ * Whether `s` may be loaded as the image of a list item of a card type with
+ * `remoteImages` (ADR 0067, M13d1), as Go's integration.IsRemoteImageURL:
+ * https, at most 2048 characters of printable ASCII, no userinfo, fragment or
+ * backslash, a DNS name with a dot (never an IP address, `localhost` or
+ * `*.localhost`) and no port or 443.
+ */
+export function isRemoteImageURL(s: string): boolean {
+	if (s.length > 2048 || /[#\\]/.test(s)) return false;
+	const m = REMOTE_IMAGE_SHAPE.exec(s);
+	if (!m) return false;
+	const host = m[1].toLowerCase();
+	if (host.length > 253 || host === 'localhost' || host.endsWith('.localhost')) return false;
+	const labels = host.split('.');
+	const top = labels[labels.length - 1];
+	return (
+		labels.length >= 2 &&
+		TOP_LABEL.test(top) &&
+		!SPECIAL_USE.includes(top) &&
+		!(top === 'arpa' && labels[labels.length - 2] === 'home') &&
+		labels.every((l) => DNS_LABEL.test(l))
+	);
+}
+
+/** Names that are not on the public internet, as Go's specialUseSuffix (`home.arpa` too). */
+const SPECIAL_USE = ['local', 'lan', 'internal', 'test', 'invalid', 'example', 'localdomain'];
 
 /** An image target (ADR 0047), as Go's integration.ImageTargetPattern. */
 export const IMAGE_TARGET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -57,7 +89,9 @@ export function cardImageURL(cardId: string, target: string, v?: number, live = 
 
 /**
  * Where a list item's image loads from: a card image reference becomes the
- * card's own image route; a YouTube thumbnail stays as is and is `remote`.
+ * card's own image route; a YouTube thumbnail or a remote https image stays as
+ * is and is `remote`. (`readList` already dropped remote images of cards
+ * without `remoteImages`.)
  */
 export function listImage(
 	image: string | undefined,
@@ -66,7 +100,9 @@ export function listImage(
 	if (!image) return undefined;
 	const ref = CARD_IMAGE.exec(image);
 	if (ref) return { src: cardImageURL(cardId, ref[1]), remote: false };
-	return THUMBNAIL.test(image) ? { src: image, remote: true } : undefined;
+	return THUMBNAIL.test(image) || isRemoteImageURL(image)
+		? { src: image, remote: true }
+		: undefined;
 }
 
 /** `image` view data (ADR 0047). */
@@ -111,12 +147,13 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 /**
  * `list` data, or null when it is not a list. Items without a title are
  * dropped; a `titleKey` is kept only if `known` (the manifest's English keys)
- * has it. Shared cases with the Go check:
- * internal/integration/testdata/list-cases.json.
+ * has it; `remoteImages` is the card type's flag (ADR 0067). Shared cases
+ * with the Go check: internal/integration/testdata/list-cases.json.
  */
 export function readList(
 	data: unknown,
-	known: (key: string) => boolean = () => false
+	known: (key: string) => boolean = () => false,
+	opts: { remoteImages?: boolean } = {}
 ): ListItem[] | null {
 	if (!isObject(data) || !Array.isArray(data.items)) return null;
 	const out: ListItem[] = [];
@@ -131,7 +168,13 @@ export function readList(
 		}
 		if ((LEVELS as readonly unknown[]).includes(raw.level)) item.level = raw.level as Level;
 		const image = str(raw.image);
-		if (image && (THUMBNAIL.test(image) || CARD_IMAGE.test(image))) item.image = image;
+		if (
+			image &&
+			(THUMBNAIL.test(image) ||
+				CARD_IMAGE.test(image) ||
+				(opts.remoteImages === true && isRemoteImageURL(image)))
+		)
+			item.image = image;
 		out.push(item);
 	}
 	return out;
@@ -180,6 +223,9 @@ export interface ProgressItem {
 	state?: State;
 	/** RFC 3339: when it ends or finishes. */
 	eta?: string;
+	/** A card image reference: the cover shown beside the row (ADR 0064). */
+	image?: string;
+	shape?: Shape;
 }
 
 const MAX_PROGRESS_ITEMS = 50;
@@ -208,9 +254,88 @@ export function readProgress(data: unknown): ProgressItem[] | null {
 		if ((STATES as readonly unknown[]).includes(raw.state)) item.state = raw.state as State;
 		const eta = str(raw.eta);
 		if (eta && !Number.isNaN(Date.parse(eta))) item.eta = eta;
+		const image = cardImageRef(raw.image);
+		if (image) item.image = image;
+		const shape = shapeOf(raw.shape);
+		if (shape) item.shape = shape;
 		out.push(item);
 	}
 	return out;
+}
+
+/** The `shape` of a cover (ADR 0064): 2:3 or 1:1; Go's integration.Shapes. */
+export const SHAPES = ['poster', 'square'] as const;
+export type Shape = (typeof SHAPES)[number];
+
+const shapeOf = (v: unknown): Shape | undefined =>
+	(SHAPES as readonly unknown[]).includes(v) ? (v as Shape) : undefined;
+
+/** A card image reference, only; anything else is not an image (ADR 0064). */
+const cardImageRef = (v: unknown): string | undefined => {
+	const s = str(v);
+	return s && CARD_IMAGE.test(s) ? s : undefined;
+};
+
+export interface PosterItem {
+	title: string;
+	subtitle?: string;
+	/** RFC 3339, shown relative. */
+	time?: string;
+	url?: string;
+	/** A card image reference (ADR 0047); read with `cardImageTarget`. */
+	image?: string;
+	shape?: Shape;
+}
+
+const MAX_POSTER_ITEMS = 24;
+
+/** The target of a card image reference, or undefined. */
+export function cardImageTarget(image: string | undefined): string | undefined {
+	return image ? CARD_IMAGE.exec(image)?.[1] : undefined;
+}
+
+/**
+ * `posters` data (ADR 0064), or null when it is not one. Mirrors the Go check
+ * (shared cases in internal/integration/testdata/posters-cases.json): items
+ * without a title are skipped, wrong optional fields dropped, and an image is
+ * only a card image reference.
+ */
+export function readPosters(data: unknown): PosterItem[] | null {
+	if (!isObject(data) || !Array.isArray(data.items)) return null;
+	const out: PosterItem[] = [];
+	for (const raw of data.items) {
+		if (out.length === MAX_POSTER_ITEMS) break;
+		if (!isObject(raw) || !str(raw.title)) continue;
+		const item: PosterItem = { title: raw.title as string };
+		const subtitle = str(raw.subtitle);
+		if (subtitle) item.subtitle = subtitle;
+		const time = str(raw.time);
+		if (time && !Number.isNaN(Date.parse(time))) item.time = time;
+		const url = str(raw.url);
+		if (url && WEB_URL.test(url)) item.url = url;
+		const image = cardImageRef(raw.image);
+		if (image) item.image = image;
+		const shape = shapeOf(raw.shape);
+		if (shape) item.shape = shape;
+		out.push(item);
+	}
+	return out;
+}
+
+/**
+ * Keys for the tiles of a posters grid (ADR 0064): a tile with a cover is
+ * keyed by its target, so a refetch that reorders items does not reload the
+ * covers that stay; the others by title. Repeats (episodes of one series share
+ * a cover) get an occurrence number, so keys are unique.
+ */
+export function posterKeys(items: PosterItem[]): string[] {
+	const seen = new Map<string, number>();
+	return items.map((item) => {
+		const base = cardImageTarget(item.image) ?? `title:${item.title}`;
+		const n = seen.get(base) ?? 0;
+		seen.set(base, n + 1);
+		return `${base}#${n}`;
+	});
 }
 
 /** "42%" (en) or "42 %" (es) for an integer percentage, in `locale`. */
@@ -255,6 +380,8 @@ export const ERROR_CODES = [
 	'upstream_unauthorized',
 	'upstream_rate_limited',
 	'invalid_response',
+	// The key lacks a permission the card needs; may name it (ADR 0066).
+	'missing_permission',
 	'blocked_address',
 	'invalid_value',
 	'missing_secret',
@@ -284,9 +411,42 @@ export function actionErrorKey(code: string): MessageKey {
 	return ACTION_REFUSALS.includes(code) ? (`actions.error.${code}` as MessageKey) : errorKey(code);
 }
 
-/** The values an error text may use: the upstream status and the plugin id. */
-export function errorParams(error: FetchError, type: string): { status: number | ''; id: string } {
-	return { status: error.status ?? '', id: pluginId(type) ?? type };
+/** Same shape the host keeps a permission name to (ADR 0066). */
+const PERMISSION_NAME = /^[A-Za-z][A-Za-z0-9_.:-]{0,63}$/;
+
+/** The permission a missing_permission error names; '' when none or implausible. */
+export function permissionName(error: FetchError): string {
+	return error.code === 'missing_permission' && PERMISSION_NAME.test(error.permission ?? '')
+		? (error.permission ?? '')
+		: '';
+}
+
+/** i18n key of a fetch error; a missing permission without a name has its own text. */
+export function errorMessageKey(error: FetchError): MessageKey {
+	return error.code === 'missing_permission' && !permissionName(error)
+		? 'integration.error.missing_permission_unnamed'
+		: errorKey(error.code);
+}
+
+/** The values an error text may use: the upstream status, the plugin id and the permission. */
+export function errorParams(
+	error: FetchError,
+	type: string
+): { status: number | ''; id: string; permission: string } {
+	return {
+		status: error.status ?? '',
+		id: pluginId(type) ?? type,
+		permission: permissionName(error)
+	};
+}
+
+/** Stands for the permission name while a message is translated, to show it as code. */
+export const PERMISSION_MARK = '';
+
+/** The text before and after the permission mark; the name goes between them. */
+export function splitPermission(text: string): [string, string] {
+	const i = text.indexOf(PERMISSION_MARK);
+	return i < 0 ? [text, ''] : [text.slice(0, i), text.slice(i + 1)];
 }
 
 const PLUGIN_TYPE = /^([a-z][a-z0-9-]{1,30})\.[a-z][a-z0-9-]{0,30}$/;

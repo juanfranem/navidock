@@ -48,7 +48,8 @@
 							"title": "Community garden opens a second greenhouse",
 							"url": "https://news.example.com/articles/greenhouse",
 							"source": "Example News",
-							"time": "@now-25m"
+							"time": "@now-25m",
+							"image": "https://images.example.com/news/greenhouse.svg"
 						},
 						{
 							"title": "Library extends weekend hours through the winter",
@@ -60,13 +61,15 @@
 							"title": "Night trains return on the coastal line",
 							"url": "https://news.example.com/articles/night-trains",
 							"source": "Example News",
-							"time": "@now-5h"
+							"time": "@now-5h",
+							"image": "https://images.example.com/news/night-train.svg"
 						},
 						{
 							"title": "Local makers fair breaks attendance record",
 							"url": "https://news.example.com/articles/makers-fair",
 							"source": "Example News",
-							"time": "@now-9h"
+							"time": "@now-9h",
+							"image": "https://images.example.com/news/makers-fair.svg"
 						}
 					]
 				}
@@ -208,6 +211,55 @@
 			}
 		}
 	},
+	"jellyfin.latest-posters": {
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"subtitle": "2025",
+							"time": "@now-3h",
+							"url": "http://media.home.lan:8096/web/#/details?id=a1",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
+						},
+						{
+							"title": "Harbor Lights",
+							"subtitle": "S01E03 · The Fog Bell",
+							"time": "@now-1d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a2",
+							"image": "card-image:poster-harbor",
+							"shape": "poster"
+						},
+						{
+							"title": "Night Ferry",
+							"subtitle": "2019",
+							"time": "@now-1d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a3",
+							"image": "card-image:poster-ferry",
+							"shape": "poster"
+						},
+						{
+							"title": "Tide Tables",
+							"subtitle": "Sand Choir",
+							"time": "@now-2d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a4",
+							"image": "card-image:album-tides",
+							"shape": "square"
+						},
+						{
+							"title": "Lantern Collection",
+							"time": "@now-3d",
+							"url": "http://media.home.lan:8096/web/#/details?id=a5",
+							"shape": "poster"
+						}
+					]
+				}
+			}
+		}
+	},
 	"jellyfin.now-playing": {
 		"h": 3,
 		"options": { "connection": "conn" },
@@ -216,19 +268,23 @@
 				"data": {
 					"items": [
 						{
-							"title": "Nosferatu",
-							"summary": "1922",
+							"title": "The Lantern Keeper",
+							"summary": "2025",
 							"subtitle": "Android TV",
 							"state": "active",
 							"progress": 42,
-							"eta": "@now+54m"
+							"eta": "@now+54m",
+							"image": "card-image:poster-lantern",
+							"shape": "poster"
 						},
 						{
-							"title": "Harbor Lights · S01E03",
-							"summary": "The Fog Bell",
+							"title": "Tide Tables · Low Tide",
+							"summary": "Sand Choir",
 							"subtitle": "Jellyfin Web",
 							"state": "paused",
-							"progress": 71
+							"progress": 71,
+							"image": "card-image:album-tides",
+							"shape": "square"
 						}
 					]
 				}
@@ -367,6 +423,251 @@
 						{ "id": "v1", "name": "Windows 11", "state": "running" },
 						{ "id": "v2", "name": "Home Assistant", "state": "running" },
 						{ "id": "v3", "name": "Debian test", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
+	"unraid.system": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"labelKey": "cpu",
+							"percent": 34
+						},
+						{
+							"labelKey": "memory",
+							"percent": 87,
+							"value": 28.1,
+							"unit": "GB",
+							"level": "warning"
+						}
+					],
+					"upSince": "@now-12d"
+				}
+			}
+		}
+	},
+	"unraid.load": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "34.5",
+					"unit": "%"
+				},
+				"data": {
+					"series": [
+						{
+							"labelKey": "cpu",
+							"unit": "%",
+							"min": 0,
+							"max": 100,
+							"points": [
+								{
+									"t": "@now-150m",
+									"v": 22
+								},
+								{
+									"t": "@now-140m",
+									"v": 25
+								},
+								{
+									"t": "@now-130m",
+									"v": 31
+								},
+								{
+									"t": "@now-120m",
+									"v": 28
+								},
+								{
+									"t": "@now-110m",
+									"v": 35
+								},
+								{
+									"t": "@now-100m",
+									"v": 64
+								},
+								{
+									"t": "@now-90m",
+									"v": 71
+								},
+								{
+									"t": "@now-80m",
+									"v": 48
+								},
+								{
+									"t": "@now-70m",
+									"v": 36
+								},
+								{
+									"t": "@now-60m",
+									"v": 30
+								},
+								{
+									"t": "@now-50m",
+									"v": 27
+								},
+								{
+									"t": "@now-40m",
+									"v": 33
+								},
+								{
+									"t": "@now-30m",
+									"v": 29
+								},
+								{
+									"t": "@now-20m",
+									"v": 41
+								},
+								{
+									"t": "@now-10m",
+									"v": 38
+								},
+								{
+									"t": "@now",
+									"v": 34.5
+								}
+							]
+						},
+						{
+							"labelKey": "memory",
+							"unit": "%",
+							"min": 0,
+							"max": 100,
+							"points": [
+								{
+									"t": "@now-150m",
+									"v": 61
+								},
+								{
+									"t": "@now-140m",
+									"v": 61
+								},
+								{
+									"t": "@now-130m",
+									"v": 62
+								},
+								{
+									"t": "@now-120m",
+									"v": 62
+								},
+								{
+									"t": "@now-110m",
+									"v": 63
+								},
+								{
+									"t": "@now-100m",
+									"v": 63
+								},
+								{
+									"t": "@now-90m",
+									"v": 66
+								},
+								{
+									"t": "@now-80m",
+									"v": 68
+								},
+								{
+									"t": "@now-70m",
+									"v": 68
+								},
+								{
+									"t": "@now-60m",
+									"v": 67
+								},
+								{
+									"t": "@now-50m",
+									"v": 67
+								},
+								{
+									"t": "@now-40m",
+									"v": 68
+								},
+								{
+									"t": "@now-30m",
+									"v": 68
+								},
+								{
+									"t": "@now-20m",
+									"v": 69
+								},
+								{
+									"t": "@now-10m",
+									"v": 69
+								},
+								{
+									"t": "@now",
+									"v": 70
+								}
+							]
+						}
+					]
+				}
+			}
+		}
+	},
+	"unraid.shares": {
+		"h": 4,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "5"
+				},
+				"data": {
+					"items": [
+						{
+							"name": "appdata",
+							"state": "ok",
+							"usage": {
+								"used": 92341796864,
+								"total": 268435456000
+							}
+						},
+						{
+							"name": "backups",
+							"state": "ok",
+							"usage": {
+								"used": 1503238553600,
+								"total": 2147483648000
+							}
+						},
+						{
+							"name": "isos",
+							"state": "ok",
+							"usage": {
+								"used": 128849018880,
+								"total": 536870912000
+							}
+						},
+						{
+							"name": "media",
+							"state": "ok",
+							"usage": {
+								"used": 9771050598400,
+								"total": 15032385536000
+							}
+						},
+						{
+							"name": "system",
+							"state": "ok",
+							"usage": {
+								"used": 23622320128,
+								"total": 107374182400
+							}
+						}
 					]
 				}
 			}
@@ -1041,6 +1342,37 @@
 								{ "t": "2026-12-07T08:00:00Z", "v": 411.0 },
 								{ "t": "2026-12-07T10:00:00Z", "v": 412.0 }
 							]
+						}
+					]
+				}
+			}
+		}
+	},
+	"qbittorrent.torrents": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "debian-12.5.0-amd64-netinst.iso",
+							"subtitle": "4.2 MiB/s",
+							"state": "active",
+							"progress": 64,
+							"eta": "@now+12m"
+						},
+						{
+							"title": "ubuntu-24.04-desktop-amd64.iso",
+							"subtitle": "0.8 MiB/s",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+1h"
+						},
+						{
+							"title": "fedora-40-workstation-x86.iso",
+							"state": "paused",
+							"progress": 30
 						}
 					]
 				}

@@ -7,6 +7,7 @@ import {
 	CONDITIONS,
 	ERROR_CODES,
 	cardImageURL,
+	isRemoteImageURL,
 	listImage,
 	readImage,
 	LEVELS,
@@ -14,7 +15,10 @@ import {
 	condition,
 	conditionKey,
 	errorKey,
+	errorMessageKey,
 	errorParams,
+	permissionName,
+	splitPermission,
 	failureCurrent,
 	levelKey,
 	listTitle,
@@ -22,7 +26,10 @@ import {
 	pluginId,
 	readForecast,
 	readList,
+	posterKeys,
+	readPosters,
 	readProgress,
+	cardImageTarget,
 	relativeTime,
 	stateKey,
 	weekday
@@ -95,7 +102,9 @@ describe('readList (shared cases)', () => {
 		it(c.name, () => {
 			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
 			const keys = new Set(c.keys ?? []);
-			expect(readList(c.data, (k) => keys.has(k))).toEqual(want);
+			expect(
+				readList(c.data, (k) => keys.has(k), { remoteImages: c.remoteImages === true })
+			).toEqual(want);
 		});
 	}
 
@@ -143,10 +152,88 @@ describe('card images (ADR 0047)', () => {
 			'',
 			'card-image:..',
 			'/api/cards/c1/image?target=x',
-			'https://x.example/a.jpg'
+			'http://x.example/a.jpg',
+			'https://203.0.113.7/a.jpg',
+			'https://localhost/a.jpg'
 		])
 			expect(listImage(bad, 'c1')).toBeUndefined();
 	});
+	it('keeps a remote https image remote', () => {
+		const src = 'https://img.example.com/a.jpg';
+		expect(listImage(src, 'c1')).toEqual({ src, remote: true });
+	});
+});
+
+describe('isRemoteImageURL (ADR 0067)', () => {
+	const yes = [
+		'https://img.example.com/a/b.jpg',
+		'https://img.example.com/a.jpg?w=96&h=54',
+		'https://img.example.com',
+		'https://img.example.com?x=1',
+		'https://img.example.com:443/a.jpg',
+		'https://xn--bcher-kva.example.org/a.jpg',
+		'https://IMG.Example.COM/a.jpg',
+		'https://img.example.com/a@b.jpg',
+		'https://img.mylan.com/a.jpg',
+		'https://lan.example.com/a.jpg',
+		'https://img.arpa/a.jpg',
+		'https://img.example.com/' + 'a'.repeat(2048 - 'https://img.example.com/'.length)
+	];
+	const no = [
+		'',
+		'http://img.example.com/a.jpg',
+		'HTTPS://img.example.com/a.jpg',
+		'//img.example.com/a.jpg',
+		'/a.jpg',
+		'javascript:alert(1)',
+		'data:image/png;base64,AAAA',
+		'https://203.0.113.7/a.jpg',
+		'https://127.1/a.jpg',
+		'https://2130706433/a.jpg',
+		'https://0x7f.0.0.1/a.jpg',
+		'https://1.2.3.4.5/a.jpg',
+		'https://[2001:db8::1]/a.jpg',
+		'https://[::1]/a.jpg',
+		'https://[::1]:443/a.jpg',
+		'https://localhost/a.jpg',
+		'https://localhost./a.jpg',
+		'https://foo.localhost/a.jpg',
+		'https://FOO.LOCALHOST/a.jpg',
+		'https://nas/a.jpg',
+		'https://nas.local/a.jpg',
+		'https://nas.lan/a.jpg',
+		'https://img.corp.internal/a.jpg',
+		'https://nas.home.arpa/a.jpg',
+		'https://img.foo.test/a.jpg',
+		'https://img.invalid/a.jpg',
+		'https://img.foo.example/a.jpg',
+		'https://nas.localdomain/a.jpg',
+		'https://NAS.LAN/a.jpg',
+		'https://img.example.com./a.jpg',
+		'https://img..example.com/a.jpg',
+		'https://.example.com/a.jpg',
+		'https://-a.example.com/a.jpg',
+		'https://img.example.com:8443/a.jpg',
+		'https://img.example.com:80/a.jpg',
+		'https://img.example.com:/a.jpg',
+		'https://user@img.example.com/a.jpg',
+		'https://user:pw@img.example.com/a.jpg',
+		'https://img.example.com@evil.example/a.jpg',
+		'https://img.example.com/a.jpg#x',
+		'https://img.example.com/a.jpg#',
+		'https://img.example.com/a b.jpg',
+		'https://img.example.com/a\tb.jpg',
+		'https://img.example.com/a\n.jpg',
+		'https://img.example.com/a\u0000.jpg',
+		'https://img.example.com\\@evil.example/a.jpg',
+		'https://img.example.com/ñ.jpg',
+		'https://bücher.example/a.jpg',
+		'https://img%2eexample.com/a.jpg',
+		'https://img.example.123/a.jpg',
+		'https://img.example.com/' + 'a'.repeat(2049 - 'https://img.example.com/'.length)
+	];
+	it.each(yes)('accepts %s', (s) => expect(isRemoteImageURL(s)).toBe(true));
+	it.each(no)('refuses %j', (s) => expect(isRemoteImageURL(s)).toBe(false));
 });
 
 describe('readForecast', () => {
@@ -183,6 +270,7 @@ interface ProgressCase {
 	want: { items: unknown[] } | null;
 	read?: unknown[] | null;
 	keys?: string[];
+	remoteImages?: boolean;
 }
 
 // The same file the Go tests run (internal/integration/value_test.go).
@@ -218,6 +306,55 @@ describe('readProgress (shared cases)', () => {
 	});
 });
 
+// The same file the Go tests run (internal/integration/value_test.go).
+const posterCases = JSON.parse(
+	readFileSync(
+		new URL('../../../../internal/integration/testdata/posters-cases.json', import.meta.url),
+		'utf8'
+	)
+) as ProgressCase[];
+
+describe('readPosters (shared cases)', () => {
+	it('has cases', () => {
+		expect(posterCases.length).toBeGreaterThan(10);
+	});
+
+	for (const c of posterCases) {
+		it(c.name, () => {
+			const want = c.read !== undefined ? c.read : (c.want?.items ?? null);
+			expect(readPosters(c.data)).toEqual(want);
+		});
+	}
+
+	it('keeps at most 24 items', () => {
+		const items = Array.from({ length: 30 }, (_, i) => ({ title: `T${i}` }));
+		expect(readPosters({ items })).toHaveLength(24);
+	});
+
+	it('keys tiles by cover, then by title, with unique keys', () => {
+		const items = [
+			{ title: 'Harbor Lights', image: 'card-image:aa' },
+			{ title: 'Dune', image: 'card-image:bb' },
+			{ title: 'Harbor Lights', image: 'card-image:aa' },
+			{ title: 'Note' },
+			{ title: 'Note' }
+		];
+		const keys = posterKeys(items);
+		expect(new Set(keys).size).toBe(items.length);
+		// A reorder keeps the key of every cover.
+		const reordered = posterKeys([items[1], items[0], items[2]]);
+		expect(reordered[0]).toBe(keys[1]);
+		expect(reordered[1]).toBe(keys[0]);
+		expect(reordered[2]).toBe(keys[2]);
+	});
+
+	it('reads the target of a card image reference only', () => {
+		expect(cardImageTarget('card-image:ab12')).toBe('ab12');
+		expect(cardImageTarget('https://x.example/a.jpg')).toBeUndefined();
+		expect(cardImageTarget(undefined)).toBeUndefined();
+	});
+});
+
 describe('conditions and errors', () => {
 	it('has a text for every condition and error code', () => {
 		for (const c of CONDITIONS) expect(Object.hasOwn(en, conditionKey(c))).toBe(true);
@@ -243,6 +380,44 @@ describe('conditions and errors', () => {
 		expect(actionErrorKey('nope')).toBe('integration.error.unknown');
 	});
 
+	it('names the missing permission (ADR 0066)', () => {
+		expect(errorKey('missing_permission')).toBe('integration.error.missing_permission');
+		for (const d of [en, es]) {
+			expect(d['integration.error.missing_permission']).toContain('{permission}');
+			expect(d['integration.error.missing_permission_unnamed']).toBeTruthy();
+			expect(d['integration.error.missing_permission_unnamed']).not.toContain('{permission}');
+		}
+		const err = (permission?: string) => ({ code: 'missing_permission', at: '', permission });
+		expect(permissionName(err('SHARE:READ_ANY'))).toBe('SHARE:READ_ANY');
+		expect(permissionName(err('Sys.Audit'))).toBe('Sys.Audit');
+		expect(permissionName(err('<b>x</b>'))).toBe('');
+		expect(permissionName(err('1A'))).toBe('');
+		expect(permissionName(err('A' + 'B'.repeat(64)))).toBe('');
+		expect(permissionName(err('A' + 'B'.repeat(63)))).toHaveLength(64);
+		expect(permissionName(err())).toBe('');
+		expect(permissionName({ code: 'upstream_unauthorized', at: '', permission: 'A:B' })).toBe('');
+		expect(errorMessageKey(err('A:B'))).toBe('integration.error.missing_permission');
+		expect(errorMessageKey(err('<b>'))).toBe('integration.error.missing_permission_unnamed');
+		expect(errorMessageKey(err())).toBe('integration.error.missing_permission_unnamed');
+		expect(errorMessageKey({ code: 'upstream_status', at: '' })).toBe(
+			'integration.error.upstream_status'
+		);
+		expect(errorParams(err('A:B'), 'unraid.shares')).toEqual({
+			status: '',
+			id: 'unraid',
+			permission: 'A:B'
+		});
+	});
+
+	it('splits a message around the permission name', () => {
+		expect(splitPermission('The key is missing the permission ')).toEqual([
+			'The key is missing the permission ',
+			''
+		]);
+		expect(splitPermission('Falta  aquí')).toEqual(['Falta ', ' aquí']);
+		expect(splitPermission('no mark')).toEqual(['no mark', '']);
+	});
+
 	it('translates the states of plugin cards', () => {
 		expect(errorKey('not_installed')).toBe('integration.error.not_installed');
 		expect(errorKey('plugin_error')).toBe('integration.error.plugin_error');
@@ -251,11 +426,13 @@ describe('conditions and errors', () => {
 		expect(en['integration.error.invalid_options']).toContain('Edit this card');
 		expect(errorParams({ code: 'not_installed', at: '' }, 'news.feed')).toEqual({
 			status: '',
-			id: 'news'
+			id: 'news',
+			permission: ''
 		});
 		expect(errorParams({ code: 'upstream_status', status: 502, at: '' }, 'x')).toEqual({
 			status: 502,
-			id: 'x'
+			id: 'x',
+			permission: ''
 		});
 	});
 });

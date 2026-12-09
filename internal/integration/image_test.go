@@ -31,14 +31,21 @@ var (
 type imgFake struct {
 	connFake
 	url func(card Card, target string) (*url.URL, error)
+	// art says which targets are artwork (ArtworkImager); nil: none.
+	art func(target string) bool
+	// extra targets are always offered (a value holds at most 50 items).
+	extra []string
 }
+
+// ArtworkTarget implements ArtworkImager for the targets art accepts.
+func (f imgFake) ArtworkTarget(_ Card, target string) bool { return f.art != nil && f.art(target) }
 
 func (f imgFake) ImageTargets(card Card, last *Value) []string {
 	var o struct {
 		Label string `json:"label"`
 	}
 	_ = json.Unmarshal(card.Options, &o)
-	out := []string{o.Label}
+	out := append([]string{o.Label}, f.extra...)
 	if last != nil {
 		var d struct {
 			Items []struct {

@@ -6,9 +6,9 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
 ## Card styles
 
@@ -87,9 +87,9 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ## `news.feed`
 
-![The News card: a list of headlines, each with its source and how long ago it was published](../images/cards/news.feed.png)
+![The News card: a list of headlines, each with its source and how long ago it was published, and a small picture when the feed offers one](../images/cards/news.feed.png)
 
-**News.** The newest items of your RSS or Atom feeds, merged and sorted by date. Setup: [News](integrations/news.md).
+**News.** The newest items of your RSS or Atom feeds, merged and sorted by date, with a small picture next to an item when its feed offers one (see [Icons and privacy](dashboards.md#icons-and-privacy)). Setup: [News](integrations/news.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -168,16 +168,29 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `kind` | What to show: everything, movies, episodes or music albums | everything |
 | `limit` | How many items to show | 10 |
 
+## `jellyfin.latest-posters`
+
+![The Jellyfin recently added (covers) card: a grid of movie and show posters and a square album cover, each with its title and when it was added](../images/cards/jellyfin.latest-posters.png)
+
+**Jellyfin: recently added (covers).** The newest items of your whole Jellyfin server as a grid of covers, each linking to Jellyfin. Only signed-in users see the covers; guests see the same tiles with the title where the cover would be. Setup: [Jellyfin](integrations/jellyfin.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Jellyfin server | required |
+| `kind` | What to show: everything, movies, episodes or music albums | everything |
+| `limit` | How many items to show, 1 to 20 | 12 |
+
 ## `jellyfin.now-playing`
 
-![The Jellyfin now playing card: two streams, each with its title, the app, a progress bar and its state](../images/cards/jellyfin.now-playing.png)
+![The Jellyfin now playing card: two streams, each with its cover, title, the app, a progress bar and its state](../images/cards/jellyfin.now-playing.png)
 
-**Jellyfin: now playing.** What your Jellyfin server is playing right now, with a progress bar. Setup: [Jellyfin](integrations/jellyfin.md).
+**Jellyfin: now playing.** What your Jellyfin server is playing right now, with a progress bar and a cover. Setup: [Jellyfin](integrations/jellyfin.md).
 
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Jellyfin server | required |
 | `showUsers` | Show who is watching and on which device; turn it on only if everyone who sees the board may know | off |
+| `covers` | Show the poster or album cover beside each stream; only signed-in users see it | on |
 
 ## `jellyfin.libraries`
 
@@ -188,6 +201,18 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Jellyfin server | required |
+
+## `qbittorrent.torrents`
+
+![The qBittorrent card: three torrents with a progress bar, their speed and when they finish](../images/cards/qbittorrent.torrents.png)
+
+**qBittorrent: torrents.** The unfinished downloads (downloading first, then error, queued, paused, done; the most complete first within each), with progress, state and the total download speed. Setup: [qBittorrent](integrations/qbittorrent.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The qBittorrent server | required |
+| `show` | Downloads in progress, or all torrents | downloading |
+| `limit` | How many items to show | 10 |
 
 ## `sonarr.queue`
 
@@ -480,6 +505,36 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 ![The Unraid virtual machines card: three virtual machines, two running and one stopped](../images/cards/unraid.vms.png)
 
 **Unraid: virtual machines.** Every virtual machine of your Unraid server with its state. Signed-in users can also start and stop them. Setup: [Unraid](integrations/unraid.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Unraid server | required |
+
+## `unraid.system`
+
+![The Unraid system card: round meters for CPU and memory, with the time the server has been up under them](../images/cards/unraid.system.png)
+
+**Unraid: system.** Round meters for the CPU and memory in use of your Unraid server, and how long it has been up. Setup: [Unraid](integrations/unraid.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Unraid server | required |
+
+## `unraid.load`
+
+![The Unraid history card: two lines, CPU and memory in use, over the last hours](../images/cards/unraid.load.png)
+
+**Unraid: CPU and memory history.** The CPU and memory in use of your Unraid server as two small lines. NaviDock keeps the history in memory while a board with this card is open, so it has gaps and starts empty after a restart. Setup: [Unraid](integrations/unraid.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Unraid server | required |
+
+## `unraid.shares`
+
+![The Unraid shares card: five shares, each with its used space](../images/cards/unraid.shares.png)
+
+**Unraid: shares.** Every share of your Unraid server with its used space. Only signed-in users see it. Setup: [Unraid](integrations/unraid.md).
 
 | Option | Meaning | Default |
 |---|---|---|

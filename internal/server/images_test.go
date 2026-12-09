@@ -24,13 +24,17 @@ var testJPEG = []byte("\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\
 // camFake is a private built-in integration with images (ADR 0047):
 // "cam.snap" is one camera (view image), "cam.events" a list whose items
 // reference their images: one, or events of them when events > 0.
-type camFake struct{ events int }
+type camFake struct {
+	events int
+	// public: guests may see its cards (ADR 0033 Q7 = B); the default is private.
+	public bool
+}
 
-func (camFake) Manifest() integration.Manifest {
+func (c camFake) Manifest() integration.Manifest {
 	texts := map[string]string{"conn": "Cam", "url": "URL", "tok": "Token", "snap": "Snap", "events": "Events", "camera": "Camera", "connection": "Connection"}
 	conn := []integration.Field{{Key: "connection", Type: integration.FieldConnection, LabelKey: "connection", Required: true}}
 	return integration.Manifest{
-		ID: "cam", Version: "1.0.0", Contract: integration.ContractVersion, Private: true,
+		ID: "cam", Version: "1.0.0", Contract: integration.ContractVersion, Private: !c.public,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "conn", URLField: "url",
 			Fields: []integration.Field{{Key: "url", Type: integration.FieldURL, LabelKey: "url", Required: true}},

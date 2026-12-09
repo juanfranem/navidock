@@ -241,7 +241,7 @@ func refBuiltinsOnly(t *testing.T, table string, rows []refRow) []string {
 
 func TestReferenceKeys(t *testing.T) {
 	ref := readReference(t)
-	cardKeys := append(marshalledKeys(t, integration.CardSpec{}), "fetch", "private") // private is omitted when false
+	cardKeys := append(marshalledKeys(t, integration.CardSpec{RemoteImages: true}), "fetch", "private") // private is omitted when false
 	tests := []struct {
 		table string
 		code  []string
@@ -363,10 +363,11 @@ func TestReferenceCodes(t *testing.T) {
 	sameSet(t, "problems", keysOf(ref["problems"]), problems)
 
 	// Fetch errors a plugin card can show: all of them but sign_in_required,
-	// which only private (built-in) integrations give.
+	// which only private (built-in) integrations give, and missing_permission,
+	// which only built-in code sets (ADR 0066).
 	var fetchErrs []string
 	for _, c := range stringConsts(t, integ, "Code", "value.go") {
-		if c != integration.CodeSignInRequired {
+		if c != integration.CodeSignInRequired && c != integration.CodeMissingPermission {
 			fetchErrs = append(fetchErrs, c)
 		}
 	}

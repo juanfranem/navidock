@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+	<!-- An invented poster, drawn for the screenshots: a lantern at dusk. -->
+	<defs>
+		<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#2b2d5b" />
+			<stop offset="1" stop-color="#e2895b" />
+		</linearGradient>
+	</defs>
+	<rect width="400" height="600" fill="url(#sky)" />
+	<circle cx="200" cy="250" r="120" fill="#f6c26b" opacity="0.35" />
+	<circle cx="200" cy="250" r="70" fill="#f6c26b" opacity="0.5" />
+	<rect x="196" y="120" width="8" height="60" fill="#241f2e" />
+	<rect x="170" y="176" width="60" height="12" rx="4" fill="#241f2e" />
+	<rect x="176" y="188" width="48" height="90" rx="6" fill="#f9dc9a" stroke="#241f2e" stroke-width="8" />
+	<rect x="170" y="278" width="60" height="12" rx="4" fill="#241f2e" />
+	<path d="M0 470 Q100 430 200 470 T400 460 L400 600 L0 600 Z" fill="#241f2e" />
+	<path d="M0 520 Q120 490 220 525 T400 515 L400 600 L0 600 Z" fill="#17141f" />
+</svg>

@@ -1,0 +1,9 @@
+{
+  "data": {
+    "shares": [
+      { "name": "media", "free": "500", "used": "1500", "size": "2000" },
+      { "name": "Appdata", "free": 1000, "used": 3000, "size": 4000 },
+      { "name": "backups", "free": 0, "used": 0, "size": 0 }
+    ]
+  }
+}

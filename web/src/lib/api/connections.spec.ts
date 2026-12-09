@@ -123,6 +123,17 @@ describe('testing a connection', () => {
 		expect(JSON.parse(f.mock.calls[0][1]?.body as string)).not.toHaveProperty('secret');
 	});
 
+	it('keeps the permission a test says is missing', async () => {
+		const f = reply(200, {
+			ok: false,
+			error: { code: 'missing_permission', permission: 'INFO:READ_ANY' }
+		});
+		expect(await testConnection(draft, undefined, f)).toEqual({
+			ok: true,
+			value: { ok: false, code: 'missing_permission', permission: 'INFO:READ_ANY' }
+		});
+	});
+
 	it('maps a refused draft', async () => {
 		const f = reply(422, {
 			error: 'invalid_config',

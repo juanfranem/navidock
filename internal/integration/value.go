@@ -24,8 +24,11 @@ const (
 	CodeUpstreamUnauthorized = "upstream_unauthorized"
 	CodeUpstreamRateLimited  = "upstream_rate_limited"
 	CodeInvalidResponse      = "invalid_response"
-	CodeBlockedAddress       = "blocked_address"
-	CodeInvalidValue         = "invalid_value"
+	// CodeMissingPermission: the key is good but lacks a permission the card
+	// needs; Error.Permission may name it (ADR 0066).
+	CodeMissingPermission = "missing_permission"
+	CodeBlockedAddress    = "blocked_address"
+	CodeInvalidValue      = "invalid_value"
 	// CodeMissingSecret: the card's connection needs a secret and none is
 	// saved, or it was saved for another integration or address (ADR 0023).
 	CodeMissingSecret = "missing_secret"
@@ -78,6 +81,17 @@ func CheckValue(view string, stat bool, v Value) (Value, error) {
 // texts texts: a `counts` labelKey must be one of their keys (ADR 0024), a
 // `list` titleKey too (ADR 0045).
 func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (Value, error) {
+	return checkValue(view, stat, v, texts, false)
+}
+
+// CheckCardValue is CheckValueWith for a card of the given type: its view and
+// stat come from the spec, and a `list` keeps an https image URL only if the
+// spec has RemoteImages (ADR 0067). The fetcher uses it.
+func CheckCardValue(spec CardSpec, v Value, texts map[string]string) (Value, error) {
+	return checkValue(spec.View, spec.Stat, v, texts, spec.RemoteImages)
+}
+
+func checkValue(view string, stat bool, v Value, texts map[string]string, remoteImages bool) (Value, error) {
 	var out Value
 	var err error
 	switch view {
@@ -88,7 +102,7 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 	case "chart":
 		out.Data, err = checkChart(v.Data, texts)
 	case "list":
-		out.Data, err = checkList(v.Data, texts)
+		out.Data, err = checkList(v.Data, texts, remoteImages)
 	case "forecast":
 		out.Data, err = checkForecast(v.Data)
 	case "progress":
@@ -99,6 +113,8 @@ func CheckValueWith(view string, stat bool, v Value, texts map[string]string) (V
 		out.Data, err = checkEntities(v.Data)
 	case "image":
 		out.Data, err = checkImage(v.Data)
+	case "posters":
+		out.Data, err = checkPosters(v.Data)
 	default:
 		return Value{}, invalidValue("unknown view %q", view)
 	}
@@ -135,8 +151,10 @@ type listItem struct {
 	Time     string `json:"time,omitempty"`
 	Summary  string `json:"summary,omitempty"`
 	Level    string `json:"level,omitempty"`
-	// Image is a YouTube thumbnail (M7e, Q1 = B; see ThumbnailPattern) or a
-	// card image reference (ADR 0047; see CardImagePattern).
+	// Image is a YouTube thumbnail (M7e, Q1 = B; see ThumbnailPattern), a
+	// card image reference (ADR 0047; see CardImagePattern) or, for card types
+	// with CardSpec.RemoteImages only, an https image (ADR 0067; see
+	// IsRemoteImageURL).
 	Image string `json:"image,omitempty"`
 }
 
@@ -153,7 +171,7 @@ var ThumbnailPattern = regexp.MustCompile(`^https://i\.ytimg\.com/vi/[A-Za-z0-9_
 // by the UI. Same pattern as the UI's CARD_IMAGE.
 var CardImagePattern = regexp.MustCompile(`^card-image:[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
-func checkList(raw json.RawMessage, texts map[string]string) (json.RawMessage, error) {
+func checkList(raw json.RawMessage, texts map[string]string, remoteImages bool) (json.RawMessage, error) {
 	var in struct {
 		Items *[]listItem `json:"items"`
 	}
@@ -184,7 +202,9 @@ func checkList(raw json.RawMessage, texts map[string]string) (json.RawMessage, e
 		if !slices.Contains(Levels, it.Level) {
 			it.Level = ""
 		}
-		if !ThumbnailPattern.MatchString(it.Image) && !CardImagePattern.MatchString(it.Image) {
+		keep := ThumbnailPattern.MatchString(it.Image) || CardImagePattern.MatchString(it.Image) ||
+			remoteImages && IsRemoteImageURL(it.Image)
+		if !keep {
 			it.Image = ""
 		}
 		items = append(items, it)
@@ -217,6 +237,63 @@ func checkImage(raw json.RawMessage) (json.RawMessage, error) {
 	return json.Marshal(imageData{Target: *in.Target, Alt: cleanText(in.Alt, 100)})
 }
 
+// Shapes is the vocabulary of the `shape` of `posters` and `progress` items
+// (ADR 0064): the cover's proportions, 2:3 or 1:1. Anything else is dropped
+// and the UI reads an absent shape as "poster".
+var Shapes = []string{"poster", "square"}
+
+// maxPosterItems is the `posters` item limit (ADR 0064).
+const maxPosterItems = 24
+
+type posterItem struct {
+	Title    string `json:"title"`
+	Subtitle string `json:"subtitle,omitempty"`
+	Time     string `json:"time,omitempty"`
+	URL      string `json:"url,omitempty"`
+	Image    string `json:"image,omitempty"`
+	Shape    string `json:"shape,omitempty"`
+}
+
+// checkPosters checks the `posters` view (ADR 0064): items without a title are
+// skipped, wrong optional fields dropped. Its image is only a card image
+// reference, never a remote address.
+func checkPosters(raw json.RawMessage) (json.RawMessage, error) {
+	var in struct {
+		Items *[]posterItem `json:"items"`
+	}
+	if err := decodeData(raw, &in); err != nil {
+		return nil, err
+	}
+	if in.Items == nil {
+		return nil, invalidValue("posters: no items")
+	}
+	items := make([]posterItem, 0, min(len(*in.Items), maxPosterItems))
+	for _, it := range *in.Items {
+		if len(items) == maxPosterItems {
+			break
+		}
+		it.Title = cleanText(it.Title, 300)
+		if it.Title == "" {
+			continue
+		}
+		it.Subtitle = cleanText(it.Subtitle, 300)
+		it.Time = cleanTime(it.Time)
+		if !IsWebURL(it.URL) || len(it.URL) > maxURLLength || hasUserinfo(it.URL) {
+			it.URL = ""
+		}
+		if !CardImagePattern.MatchString(it.Image) {
+			it.Image = ""
+		}
+		if !slices.Contains(Shapes, it.Shape) {
+			it.Shape = ""
+		}
+		items = append(items, it)
+	}
+	return json.Marshal(struct {
+		Items []posterItem `json:"items"`
+	}{items})
+}
+
 type progressItem struct {
 	Title    string `json:"title"`
 	Subtitle string `json:"subtitle,omitempty"`
@@ -225,6 +302,9 @@ type progressItem struct {
 	Progress *int64 `json:"progress,omitempty"`
 	State    string `json:"state,omitempty"`
 	ETA      string `json:"eta,omitempty"`
+	// Image is a card image reference, the cover of the row (ADR 0064).
+	Image string `json:"image,omitempty"`
+	Shape string `json:"shape,omitempty"`
 }
 
 // checkProgress checks the `progress` view (ADR 0024): wrong optional
@@ -265,6 +345,12 @@ func checkProgress(raw json.RawMessage) (json.RawMessage, error) {
 			it.State = ""
 		}
 		it.ETA = cleanTime(it.ETA)
+		if !CardImagePattern.MatchString(it.Image) {
+			it.Image = ""
+		}
+		if !slices.Contains(Shapes, it.Shape) {
+			it.Shape = ""
+		}
 		items = append(items, it)
 	}
 	return json.Marshal(struct {
