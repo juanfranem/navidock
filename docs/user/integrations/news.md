@@ -14,7 +14,7 @@ Your RSS and Atom feeds merged into one list. Add its cards in edit mode with **
 
 An item shows a small picture to the left of its title when its feed gives one: a `media:thumbnail`, an image `media:content` or an image attachment (`enclosure`). Pictures written inside the text of an item, and the logo of the feed itself, are not used. A picture appears only when all of this holds:
 
-- Its address starts with `https://` and names a site by its name, not by an IP address or `localhost`, on the standard port. Anything else is left out, so a feed cannot make your browser contact a device on your network.
+- Its address starts with `https://` and names a site by its name, not by an IP address, `localhost` or a home-network name such as `.local`, `.lan`, `.internal` or `.home.arpa`, on the standard port. Anything else is left out, so a feed cannot make your browser contact a device on your network by its address or home name. A public name that points at a home address cannot be told apart without looking it up, which the server does not do.
 - **Edit → Dashboard settings → Load icons from other sites** is on (it is by default). With it off the card shows text only and your browser asks for no picture.
 
 Each picture is downloaded by the visitor's browser straight from the site the feed names, so that site sees the visitor's IP address, as with link icons and YouTube thumbnails (see [Icons and privacy](../dashboards.md#icons-and-privacy)). The NaviDock server downloads nothing for pictures: it only passes on the address found in the feed. In a very narrow card the pictures are hidden and the text stays.

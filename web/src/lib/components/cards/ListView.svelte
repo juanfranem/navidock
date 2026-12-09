@@ -43,6 +43,7 @@
 					src={image}
 					alt=""
 					loading="lazy"
+					referrerpolicy="no-referrer"
 					width="96"
 					height="54"
 					onerror={() => (failed[image] = true)}

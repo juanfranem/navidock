@@ -18,16 +18,16 @@ const rss = readFileSync(
 // the others (http, an IP address, localhost, another port) must never become
 // an <img>. Hosts use the reserved .test top-level domain.
 const item = (title: string, thumb: string) =>
-	`<item><title>${title}</title><link>https://news.example.test/${encodeURIComponent(title)}</link>` +
+	`<item><title>${title}</title><link>https://news.example.org/${encodeURIComponent(title)}</link>` +
 	`<media:thumbnail url="${thumb}"/></item>`;
 const pictureFeed = `<?xml version="1.0"?>
 <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>Picture News</title>
-${item('Harbour at dawn', 'https://img.example.test/harbour.png')}
-${item('Market day', 'https://cdn.example.test/market.png')}
-${item('Plain http picture', 'http://img.example.test/http.png')}
+${item('Harbour at dawn', 'https://img.example.org/harbour.png')}
+${item('Market day', 'https://cdn.example.org/market.png')}
+${item('Plain http picture', 'http://img.example.org/http.png')}
 ${item('Address picture', 'https://203.0.113.7/address.png')}
 ${item('Local picture', 'https://localhost/local.png')}
-${item('Odd port picture', 'https://img.example.test:8443/port.png')}
+${item('Odd port picture', 'https://img.example.org:8443/port.png')}
 </channel></rss>`;
 
 let feedServer: http.Server;
@@ -156,13 +156,13 @@ async function seedPictures(request: APIRequestContext, block: boolean, w = 4) {
 async function watchPictureHosts(page: Page) {
 	const answered: string[] = [];
 	const seen: string[] = [];
-	await page.route(/^https:\/\/(img|cdn)\.example\.test\//, (route) => {
+	await page.route(/^https:\/\/(img|cdn)\.example.org\//, (route) => {
 		answered.push(route.request().url());
 		return route.fulfill({ contentType: 'image/png', body: PNG });
 	});
 	page.on('request', (r) => {
 		const host = new URL(r.url()).hostname;
-		if (host.endsWith('.example.test') || host === '203.0.113.7' || host === 'localhost')
+		if (host.endsWith('.example.org') || host === '203.0.113.7' || host === 'localhost')
 			seen.push(r.url());
 	});
 	return { answered, seen };
@@ -180,18 +180,21 @@ test('a news card shows the pictures the feed offers while remote images are all
 	await expect(list.getByRole('listitem')).toHaveCount(6);
 	const imgs = list.locator('img');
 	await expect(imgs).toHaveCount(2);
-	await expect(imgs.nth(0)).toHaveAttribute('src', 'https://img.example.test/harbour.png');
-	await expect(imgs.nth(1)).toHaveAttribute('src', 'https://cdn.example.test/market.png');
+	await expect(imgs.nth(0)).toHaveAttribute('src', 'https://img.example.org/harbour.png');
+	await expect(imgs.nth(1)).toHaveAttribute('src', 'https://cdn.example.org/market.png');
 	await expect(imgs.nth(0)).toHaveAttribute('alt', '');
 	await expect(imgs.nth(0)).toHaveAttribute('loading', 'lazy');
+	// No referrer to the image host, and no crossorigin (no CORS request).
+	await expect(imgs.nth(0)).toHaveAttribute('referrerpolicy', 'no-referrer');
+	await expect(imgs.nth(0)).not.toHaveAttribute('crossorigin');
 	for (const i of [0, 1])
 		await expect
 			.poll(() => imgs.nth(i).evaluate((el: HTMLImageElement) => el.naturalWidth))
 			.toBeGreaterThan(0);
 	// http, an IP address, localhost and another port never became an image or a request.
 	expect(seen.sort()).toEqual([
-		'https://cdn.example.test/market.png',
-		'https://img.example.test/harbour.png'
+		'https://cdn.example.org/market.png',
+		'https://img.example.org/harbour.png'
 	]);
 	for (const title of [
 		'Plain http picture',

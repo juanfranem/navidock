@@ -20,6 +20,22 @@ var (
 	topLabel = regexp.MustCompile(`^(?:[A-Za-z]{2,63}|[Xx][Nn]--[A-Za-z0-9-]{1,59})$`)
 )
 
+// specialUseSuffix reports whether the lower-case labels of a host end in a
+// name that is not on the public internet (local, lan, internal, test,
+// invalid, example, localdomain, home.arpa): such names mean a device on the
+// viewer's own network. A public name that points at a home address cannot be
+// told apart without looking it up, which the server does not do.
+func specialUseSuffix(labels []string) bool {
+	n := len(labels)
+	switch labels[n-1] {
+	case "local", "lan", "internal", "test", "invalid", "example", "localdomain":
+		return true
+	case "arpa":
+		return n >= 2 && labels[n-2] == "home"
+	}
+	return false
+}
+
 // IsRemoteImageURL reports whether s may be loaded by viewers' browsers as a
 // list item image of a card type with CardSpec.RemoteImages (ADR 0067, M13d1):
 // an absolute https URL of at most 2048 bytes, without userinfo, fragment,
@@ -41,6 +57,9 @@ func IsRemoteImageURL(s string) bool {
 	}
 	labels := strings.Split(host, ".")
 	if len(labels) < 2 || !topLabel.MatchString(labels[len(labels)-1]) {
+		return false
+	}
+	if specialUseSuffix(labels) {
 		return false
 	}
 	for _, l := range labels {

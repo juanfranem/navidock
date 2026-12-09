@@ -4,6 +4,8 @@ import (
 	"encoding/xml"
 	"net/url"
 	"strings"
+
+	"github.com/juanfranem/navidock/internal/integration"
 )
 
 // mediaNS is the Media RSS namespace (https://www.rssboard.org/media-rss).
@@ -25,13 +27,15 @@ type imagePick struct {
 	url  string
 }
 
-// add keeps ref, resolved against base, if it is an https URL and a better
-// kind than what is kept.
+// add keeps ref, resolved against base, if it passes the remote image rule
+// (integration.IsRemoteImageURL: https, a public DNS name, no odd port) and is
+// a better kind than what is kept. A picture the rule refuses never hides a
+// lower-ranked one that passes it.
 func (p *imagePick) add(kind int, base *url.URL, ref string) {
 	if p.kind != 0 && p.kind <= kind {
 		return
 	}
-	if u := resolve(base, ref); strings.HasPrefix(u, "https://") {
+	if u := resolve(base, ref); integration.IsRemoteImageURL(u) {
 		p.kind, p.url = kind, u
 	}
 }

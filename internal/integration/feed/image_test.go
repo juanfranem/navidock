@@ -29,6 +29,7 @@ func TestRSSImages(t *testing.T) {
 		"",                                    // another namespace
 		"https://cdn.example.org/first-k.jpg", // the first candidate of the best kind
 		"",                                    // nothing offered
+		"https://cdn.example.org/enclosure-m.jpg", // port 8080 thumbnail and IP content are refused, the valid enclosure stays
 	}
 	got := images(f)
 	if len(got) != len(want) {

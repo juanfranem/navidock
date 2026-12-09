@@ -53,12 +53,18 @@ export function isRemoteImageURL(s: string): boolean {
 	const host = m[1].toLowerCase();
 	if (host.length > 253 || host === 'localhost' || host.endsWith('.localhost')) return false;
 	const labels = host.split('.');
+	const top = labels[labels.length - 1];
 	return (
 		labels.length >= 2 &&
-		TOP_LABEL.test(labels[labels.length - 1]) &&
+		TOP_LABEL.test(top) &&
+		!SPECIAL_USE.includes(top) &&
+		!(top === 'arpa' && labels[labels.length - 2] === 'home') &&
 		labels.every((l) => DNS_LABEL.test(l))
 	);
 }
+
+/** Names that are not on the public internet, as Go's specialUseSuffix (`home.arpa` too). */
+const SPECIAL_USE = ['local', 'lan', 'internal', 'test', 'invalid', 'example', 'localdomain'];
 
 /** An image target (ADR 0047), as Go's integration.ImageTargetPattern. */
 export const IMAGE_TARGET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
