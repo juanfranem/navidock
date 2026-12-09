@@ -14,7 +14,7 @@ What your Plex server is playing now, what was watched last and what was added r
 
 ![The Tautulli history card: the last things watched, each with how much of it was watched and when](../../images/cards/tautulli.history.png)
 
-`tautulli.history`: What was watched last, newest first, with how much of each was watched (a percentage) and when, each linking to the item in Tautulli. Names of users are hidden unless you turn on "Show user and player names". Choose how many to show. ([in the gallery](../cards.md#tautullihistory))
+`tautulli.history`: What was watched last, newest first, with how much of each was watched (a percentage) and when, each linking to the item in Tautulli. Names of users are hidden unless you turn on "Show user names". Choose how many to show. ([in the gallery](../cards.md#tautullihistory))
 
 ### Tautulli: recently added
 

@@ -216,7 +216,7 @@ func TestManifestIsValid(t *testing.T) {
 	wantCards := map[string]spec{
 		"tautulli.activity":       {"progress", true, 30 * time.Second, 2, 2},
 		"tautulli.history":        {"list", false, 5 * time.Minute, 2, 2},
-		"tautulli.recently-added": {"posters", false, 10 * time.Minute, 4, 2},
+		"tautulli.recently-added": {"posters", false, 10 * time.Minute, 4, 4},
 	}
 	if len(m.Cards) != len(wantCards) {
 		t.Fatalf("cards = %+v", m.Cards)
@@ -767,8 +767,7 @@ func TestRedirectToAnotherHostCarriesNoKey(t *testing.T) {
 	}
 }
 
-// The key never reaches a value, an error, a link or a log line the user can
-// see, even when Tautulli echoes it back in a message.
+// The key never reaches a value, an error or a link, even when Tautulli echoes it back in a message.
 func TestKeyNeverLeaks(t *testing.T) {
 	u := newUpstream(t)
 	src := keyFor(t, u.srv.URL)

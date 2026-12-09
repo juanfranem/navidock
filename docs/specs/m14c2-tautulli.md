@@ -15,9 +15,9 @@ Sources: [Tautulli API reference](https://docs.tautulli.com/api-reference) and t
 
 | Use | Command and parameters | Fields read (in `response.data`) |
 |---|---|---|
-| Test | `get_tautulli_info` | `tautulli_version` (any object is enough) |
-| Activity | `get_activity` | `stream_count`; `sessions[]`: `full_title`, `title`, `grandparent_title`, `media_type`, `state` (`playing` \| `paused` \| `buffering`), `progress_percent`, `view_offset`, `duration` (ms), `product`, `player`, `friendly_name`, `rating_key`, `parent_rating_key`, `grandparent_rating_key` |
-| History | `get_history&length=<limit>&order_column=date&order_dir=desc` | `data[]`: `full_title`, `media_type`, `date`/`stopped` (Unix s), `percent_complete`, `watched_status`, `friendly_name`, `rating_key` |
+| Test | `get_tautulli_info` | any object is enough |
+| Activity | `get_activity` | `stream_count`; `sessions[]`: `full_title`, `title`, `media_type`, `state` (`playing` \| `paused` \| `buffering`), `progress_percent`, `view_offset`, `duration` (ms), `product`, `player`, `friendly_name`, `rating_key`, `parent_rating_key`, `grandparent_rating_key` |
+| History | `get_history&length=<limit>&order_column=date&order_dir=desc` | `data[]`: `full_title`, `title`, `date`/`stopped` (Unix s), `percent_complete`, `friendly_name`, `rating_key` |
 | Recently added | `get_recently_added&count=<limit>[&media_type=movie\|show\|artist]` | `recently_added[]`: `title`, `parent_title`, `grandparent_title`, `media_type`, `added_at` (Unix s), `year`, `rating_key`, `parent_rating_key`, `grandparent_rating_key` |
 | Cover (host, image route) | `pms_image_proxy&rating_key=<id>&width=<w>&height=<h>&img_format=jpg&fallback=poster` | image bytes |
 
@@ -34,7 +34,7 @@ Tautulli returns numbers as strings in many fields; the parser accepts both.
 |---|---|---|---|---|
 | `tautulli.activity` | `progress`, `stat: true` | `connection`, `showUsers` (default off), `covers` (default on) | 30 s | 2×2 |
 | `tautulli.history` | `list` | `connection`, `limit` (1–25, default 10), `showUsers` (default off) | 5 min | 2×2 |
-| `tautulli.recently-added` | `posters` | `connection`, `kind` (`all` default, `movie`, `show`, `artist`), `limit` (1–24, default 12) | 10 min | 4×2 |
+| `tautulli.recently-added` | `posters` | `connection`, `kind` (`all` default, `movie`, `show`, `artist`), `limit` (1–24, default 12) | 10 min | 4×4 |
 
 - **activity** item: `title` = `full_title` (fallback `title`); `subtitle` = `friendly_name · player` when `showUsers`, else `product`; `progress` = `round(progress_percent)` 0–100; `state` `playing`/`buffering` → `active`, `paused` → `paused`; `eta` = now + (`duration` − `view_offset`) while playing; `image` (with `covers`) = `card-image:rk-<id>` of the cover owner (`grandparent_rating_key` for episodes, `parent_rating_key` for tracks with `shape: square`, else `rating_key`). Stat = `stream_count`. Without `showUsers` neither user nor player name is in the value.
 - **history** item: `title` = `full_title`; `time` = `stopped` (fallback `date`) as RFC 3339 UTC; `source` = `round(percent_complete)%`; `summary` = `friendly_name` only with `showUsers`; `url` = `<url>/info?rating_key=<id>`; `level` none.
@@ -71,4 +71,5 @@ Tautulli returns numbers as strings in many fields; the parser accepts both.
 ## Implementation notes
 - Recently added subtitles: `year` for movies and shows, the episode title for episodes, the season name for seasons, the artist for albums and tracks (the spec said year or artist only; an episode tile with the show year was not useful). A season uses its own poster, an episode its show's.
 - A `result: "error"` whose message contains "apikey" or "api key" is `upstream_unauthorized` for every call, not only Test. Upstream messages are never copied into errors.
-- The gallery picture of the recently added card is drawn at 4 columns by 4 rows so titles and the last tile show; the default size stays 4x2 as specified.
+- The recently added card's default size is 4×4 (as `jellyfin.latest-posters`): at 4×2 the grid cut off titles and tiles. The history card labels its option "Show user names" (it has no player in its value).
+- Guest handling is enforced by the host (`Private`); `internal/server/values_tautulli_test.go` checks a guest gets `sign_in_required` with zero upstream requests.
