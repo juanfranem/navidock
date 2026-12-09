@@ -1,0 +1,304 @@
+{
+  "version": 12,
+  "connections": [
+    {
+      "id": "kJelly",
+      "integration": "jellyfin",
+      "name": "Jellyfin",
+      "options": {
+        "url": "http://jellyfin.example.lan:8096"
+      }
+    },
+    {
+      "id": "kSonarr",
+      "integration": "sonarr",
+      "name": "Sonarr",
+      "options": {
+        "url": "http://sonarr.example.lan:8989"
+      }
+    },
+    {
+      "id": "kRadarr",
+      "integration": "radarr",
+      "name": "Radarr",
+      "options": {
+        "url": "http://radarr.example.lan:7878"
+      }
+    },
+    {
+      "id": "kLidarr",
+      "integration": "lidarr",
+      "name": "Lidarr",
+      "options": {
+        "url": "http://lidarr.example.lan:8686"
+      }
+    },
+    {
+      "id": "kProwlarr",
+      "integration": "prowlarr",
+      "name": "Prowlarr",
+      "options": {
+        "url": "http://prowlarr.example.lan:9696"
+      }
+    },
+    {
+      "id": "kBazarr",
+      "integration": "bazarr",
+      "name": "Bazarr",
+      "options": {
+        "url": "http://bazarr.example.lan:6767"
+      }
+    }
+  ],
+  "boards": [
+    {
+      "id": "bMedia",
+      "slug": "media",
+      "title": "Media",
+      "sections": [
+        {
+          "id": "sWatch",
+          "title": "Watching",
+          "span": 2,
+          "cards": [
+            {
+              "id": "wNow",
+              "type": "jellyfin.now-playing",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kJelly"
+              }
+            },
+            {
+              "id": "wLatest",
+              "type": "jellyfin.latest",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kJelly",
+                "kind": "all",
+                "limit": 6
+              }
+            }
+          ]
+        },
+        {
+          "id": "sLibrary",
+          "title": "Library",
+          "span": 1,
+          "cards": [
+            {
+              "id": "lCounts",
+              "type": "jellyfin.libraries",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "connection": "kJelly"
+              }
+            },
+            {
+              "id": "lWanted",
+              "type": "bazarr.wanted",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "connection": "kBazarr"
+              }
+            },
+            {
+              "id": "lIdx",
+              "type": "prowlarr.indexers",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "connection": "kProwlarr"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sHealth",
+          "title": "Health",
+          "span": 1,
+          "cards": [
+            {
+              "id": "hSonarr",
+              "type": "sonarr.health",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "connection": "kSonarr"
+              }
+            },
+            {
+              "id": "hRadarr",
+              "type": "radarr.health",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "connection": "kRadarr"
+              }
+            },
+            {
+              "id": "hLidarr",
+              "type": "lidarr.health",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "connection": "kLidarr"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sQueue",
+          "title": "Downloading",
+          "span": 2,
+          "cards": [
+            {
+              "id": "qSonarr",
+              "type": "sonarr.queue",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kSonarr"
+              }
+            },
+            {
+              "id": "qRadarr",
+              "type": "radarr.queue",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kRadarr"
+              }
+            },
+            {
+              "id": "qLidarr",
+              "type": "lidarr.queue",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "connection": "kLidarr"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sCalendar",
+          "title": "Coming up",
+          "span": 2,
+          "cards": [
+            {
+              "id": "cSonarr",
+              "type": "sonarr.calendar",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kSonarr"
+              }
+            },
+            {
+              "id": "cRadarr",
+              "type": "radarr.calendar",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kRadarr"
+              }
+            },
+            {
+              "id": "cLidarr",
+              "type": "lidarr.calendar",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "connection": "kLidarr"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sOpen",
+          "title": "Open",
+          "span": 4,
+          "cards": [
+            {
+              "id": "oJelly",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Jellyfin",
+                "url": "http://jellyfin.example.lan:8096",
+                "icon": "🎬",
+                "status": true
+              }
+            },
+            {
+              "id": "oSonarr",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Sonarr",
+                "url": "http://sonarr.example.lan:8989",
+                "icon": "📺",
+                "status": true
+              }
+            },
+            {
+              "id": "oRadarr",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Radarr",
+                "url": "http://radarr.example.lan:7878",
+                "icon": "🎞️",
+                "status": true
+              }
+            },
+            {
+              "id": "oLidarr",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Lidarr",
+                "url": "http://lidarr.example.lan:8686",
+                "icon": "🎵",
+                "status": true
+              }
+            },
+            {
+              "id": "oProwlarr",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Prowlarr",
+                "url": "http://prowlarr.example.lan:9696",
+                "icon": "🔎",
+                "status": true
+              }
+            },
+            {
+              "id": "oBazarr",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Bazarr",
+                "url": "http://bazarr.example.lan:6767",
+                "icon": "💬",
+                "status": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

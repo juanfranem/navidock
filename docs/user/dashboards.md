@@ -63,7 +63,7 @@ The same setting covers YouTube thumbnails (downloaded by the browser from `i.yt
 ## Import and export
 In the dashboard menu of the header:
 - **Export config** downloads `navidock-config-<date>.json`: boards, sections, cards with their options, connections (name, address and options), theme, custom CSS and dashboard settings.
-- **Import config** replaces the whole dashboard with such a file, after asking. The previous version is kept as `config.json.bak` on the server. Files from older NaviDock versions are upgraded; a file from a newer version is refused.
+- **Import config** replaces the whole dashboard with such a file, after asking. The previous version is kept as `config.json.bak` on the server. Files from older NaviDock versions are upgraded; a file from a newer version is refused. To start from a ready-made board, see the [example dashboards](examples.md).
 
 An export **never contains** users, password hashes, sessions, the login settings, or the keys and tokens of your connections (those live in other files of the data directory, see [Backup](troubleshooting.md#backup)). After importing on another server, enter each connection's key again in **Connections**. Installed plugins are not exported either: their cards come along and show "plugin not installed" until you install the plugin there.
 

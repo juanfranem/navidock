@@ -1,0 +1,225 @@
+{
+  "version": 12,
+  "connections": [
+    {
+      "id": "kHome",
+      "integration": "homeassistant",
+      "name": "Home Assistant",
+      "options": {
+        "url": "http://homeassistant.example.lan:8123"
+      }
+    },
+    {
+      "id": "kFrigate",
+      "integration": "frigate",
+      "name": "Frigate",
+      "options": {
+        "url": "http://frigate.example.lan:5000"
+      }
+    }
+  ],
+  "boards": [
+    {
+      "id": "bHome",
+      "slug": "home",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "sNow",
+          "title": "Now",
+          "span": 1,
+          "cards": [
+            {
+              "id": "nClock",
+              "type": "clock",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "hour": "24",
+                "label": "Home"
+              }
+            },
+            {
+              "id": "nWeather",
+              "type": "openmeteo.forecast",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "name": "Madrid",
+                "latitude": "40.4168",
+                "longitude": "-3.7038"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sRooms",
+          "title": "Rooms",
+          "span": 1,
+          "cards": [
+            {
+              "id": "rClimate",
+              "type": "homeassistant.entities",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kHome",
+                "entities": [
+                  "sensor.living_room_temperature",
+                  "sensor.living_room_humidity",
+                  "sensor.bedroom_temperature",
+                  "sensor.bedroom_humidity"
+                ]
+              }
+            },
+            {
+              "id": "rLights",
+              "type": "homeassistant.entities",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kHome",
+                "entities": [
+                  "light.living_room",
+                  "light.kitchen",
+                  "light.bedroom",
+                  "light.porch"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "sSecurity",
+          "title": "Doors and locks",
+          "span": 1,
+          "cards": [
+            {
+              "id": "dDoors",
+              "type": "homeassistant.entities",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kHome",
+                "entities": [
+                  "binary_sensor.front_door",
+                  "binary_sensor.back_door",
+                  "binary_sensor.garage_door",
+                  "lock.front_door"
+                ]
+              }
+            },
+            {
+              "id": "dNote",
+              "type": "note",
+              "w": 4,
+              "h": 2,
+              "options": {
+                "title": "House notes",
+                "text": "Replace the entity ids on these cards with your own: in Home Assistant, open Developer tools, then States.\nBin day: Tuesday."
+              }
+            }
+          ]
+        },
+        {
+          "id": "sCameras",
+          "title": "Cameras",
+          "span": 2,
+          "cards": [
+            {
+              "id": "cFront",
+              "type": "frigate.camera",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kFrigate",
+                "camera": "front_yard"
+              }
+            },
+            {
+              "id": "cBack",
+              "type": "frigate.camera",
+              "w": 4,
+              "h": 3,
+              "options": {
+                "connection": "kFrigate",
+                "camera": "back_garden"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sEvents",
+          "title": "Recent detections",
+          "span": 2,
+          "cards": [
+            {
+              "id": "eEvents",
+              "type": "frigate.events",
+              "w": 4,
+              "h": 4,
+              "options": {
+                "connection": "kFrigate"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sLinks",
+          "title": "Open",
+          "span": 4,
+          "cards": [
+            {
+              "id": "lHass",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Home Assistant",
+                "url": "http://homeassistant.example.lan:8123",
+                "icon": "🏠",
+                "status": true
+              }
+            },
+            {
+              "id": "lFrigate",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Frigate",
+                "url": "http://frigate.example.lan:5000",
+                "icon": "📹",
+                "status": true
+              }
+            },
+            {
+              "id": "lRouter",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Router",
+                "url": "http://router.example.lan",
+                "icon": "📶",
+                "status": true
+              }
+            },
+            {
+              "id": "lPrinter",
+              "type": "link",
+              "w": 2,
+              "h": 1,
+              "options": {
+                "label": "Printer",
+                "url": "http://printer.example.lan",
+                "icon": "🖨️",
+                "status": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
