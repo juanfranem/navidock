@@ -92,6 +92,7 @@
 	{ondelete}
 	deleteLabel={$t('edit.deleteCard')}
 >
+	{#if entry.spec.private}<p class="hint" data-testid="private-hint">{$t('form.private')}</p>{/if}
 	<SchemaForm {fields} manifest={entry.manifest} bind:values {problems} {touched} />
 	{#if entry.spec.stat}
 		<label>
