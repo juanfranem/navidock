@@ -1,5 +1,7 @@
 # Plex
 
+**Category:** [Media](../integrations.md#media)
+
 What is playing, what was added lately and how big your libraries are on your own Plex Media Server. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 **Warning: a Plex token reaches your whole Plex account.** A Plex token gives access to your whole Plex account, not only this server. NaviDock sends it only to the server address you give it, never to plex.tv. Read [Connect](#connect) before you add it.
@@ -26,7 +28,7 @@ What is playing, what was added lately and how big your libraries are on your ow
 
 ## Connect
 
-Add a "Plex server" in **Connections** with the address of your own server and its Plex token. To type the token, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Plex server" in **Connections** with the address of your own server and its Plex token. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 - **Server address.** Use the address of the server itself, for example `http://192.168.1.10:32400`. The long `https://…plex.direct:32400` address that Plex gives your server works too; its certificate only matches that name, so use that exact address, or the `http` one on your network with the certificate check skipped. A sub-path behind a reverse proxy is kept. A server address on plex.tv, such as `app.plex.tv`, is refused by name.
 - **Token.** In Plex Web open an item, then **⋯ → Get Info → View XML**, and copy the `X-Plex-Token` value from the address of the page that opens. NaviDock sends it to your server in a header, never in an address.

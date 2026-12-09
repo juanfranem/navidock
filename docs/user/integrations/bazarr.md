@@ -1,5 +1,7 @@
 # Bazarr
 
+**Category:** [Media management (\*arr)](../integrations.md#media-management-arr)
+
 The health and the missing subtitles of your Bazarr. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -18,7 +20,7 @@ The health and the missing subtitles of your Bazarr. Add its cards in edit mode 
 
 ## Connect
 
-Add a "Bazarr server" in **Connections** with the address you open Bazarr at (including its Base URL, if you set one) and the API key from Bazarr's Settings → General → Security. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Bazarr server" in **Connections** with the address you open Bazarr at (including its Base URL, if you set one) and the API key from Bazarr's Settings → General → Security. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

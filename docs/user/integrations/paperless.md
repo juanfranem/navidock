@@ -1,5 +1,7 @@
 # Paperless-ngx
 
+**Category:** [Apps](../integrations.md#apps)
+
 How many documents your Paperless-ngx server holds and which ones arrived last. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -18,7 +20,7 @@ How many documents your Paperless-ngx server holds and which ones arrived last. 
 
 ## Connect
 
-Add a "Paperless-ngx server" in **Connections** with the address you open Paperless-ngx at (a sub-path behind a reverse proxy works) and an API token. To type the token, see [Connections and secrets](../integrations.md#connections-and-secrets). **Test** reads the statistics, so it also tells you whether the token works.
+Add a "Paperless-ngx server" in **Connections** with the address you open Paperless-ngx at (a sub-path behind a reverse proxy works) and an API token. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares. **Test** reads the statistics, so it also tells you whether the token works.
 
 ## Key permissions
 

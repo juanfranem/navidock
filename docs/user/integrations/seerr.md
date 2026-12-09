@@ -1,5 +1,7 @@
 # Seerr (Jellyseerr, Overseerr)
 
+**Category:** [Media](../integrations.md#media)
+
 How many media requests wait for approval in Seerr, Jellyseerr or Overseerr, and which titles were requested last. The three apps share the same API, so one integration covers all of them. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -20,7 +22,7 @@ NaviDock shows no posters. Seerr's artwork comes from TMDB, a remote address, an
 
 ## Connect
 
-Add a "Seerr server" in **Connections** with the address you open Seerr, Jellyseerr or Overseerr at (a sub-path behind a reverse proxy works) and an API key. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets). **Test** reads the request counts, so it also tells you whether the key works.
+Add a "Seerr server" in **Connections** with the address you open Seerr, Jellyseerr or Overseerr at (a sub-path behind a reverse proxy works) and an API key. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares. **Test** reads the request counts, so it also tells you whether the key works.
 
 ## Key permissions
 

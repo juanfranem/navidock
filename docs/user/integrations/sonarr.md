@@ -1,5 +1,7 @@
 # Sonarr
 
+**Category:** [Media management (\*arr)](../integrations.md#media-management-arr)
+
 The download queue, the upcoming episodes, what is wanted, the disk space and the health of your Sonarr. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -36,7 +38,7 @@ The download queue, the upcoming episodes, what is wanted, the disk space and th
 
 ## Connect
 
-Add a "Sonarr server" in **Connections** with the address you open Sonarr at (including its URL Base, if you set one) and the API key from Sonarr's Settings → General → Security. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Sonarr server" in **Connections** with the address you open Sonarr at (including its URL Base, if you set one) and the API key from Sonarr's Settings → General → Security. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

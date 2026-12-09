@@ -1,6 +1,8 @@
 # Uptime Kuma
 
-Which of your monitors are up or down, read from one of your Uptime Kuma status pages. Add its card in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+**Category:** [Monitoring](../integrations.md#monitoring)
+
+Which of your monitors are up or down, read from one of your Uptime Kuma status pages. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
@@ -12,7 +14,7 @@ Which of your monitors are up or down, read from one of your Uptime Kuma status 
 
 ## Connect
 
-Add an "Uptime Kuma status page" in **Connections** with the address you open Uptime Kuma at (a sub-path behind a reverse proxy works) and the **slug** of a status page: the part after `/status/` in its address, for example `homelab` for `http://192.168.1.10:3001/status/homelab`. No password or key is needed.
+Add an "Uptime Kuma status page" in **Connections** with the address you open Uptime Kuma at (a sub-path behind a reverse proxy works) and the **slug** of a status page: the part after `/status/` in its address, for example `homelab` for `http://192.168.1.10:3001/status/homelab`. No password or key is needed. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 Create the status page in Uptime Kuma first (**Status Pages**) and put on it the monitors you want to see: NaviDock only shows the monitors on that page. A status page is public in Uptime Kuma anyway, which is why this connection has no key. The slug may only have letters, digits, `-` and `_` (up to 64); anything else is refused before a request is sent. **Test** reads the status page and says if the slug does not exist.
 

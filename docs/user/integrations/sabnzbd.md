@@ -1,6 +1,8 @@
 # SABnzbd
 
-The downloads in SABnzbd's queue, with progress and when they finish. Add its card in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+**Category:** [Downloads](../integrations.md#downloads)
+
+The downloads in SABnzbd's queue, with progress and when they finish. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
@@ -12,7 +14,7 @@ The downloads in SABnzbd's queue, with progress and when they finish. Add its ca
 
 ## Connect
 
-Add a "SABnzbd server" in **Connections** with the address you open SABnzbd at (a sub-path behind a reverse proxy is kept) and its **API key**. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets). Test asks for one queue item.
+Add a "SABnzbd server" in **Connections** with the address you open SABnzbd at (a sub-path behind a reverse proxy is kept) and its **API key**. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares. Test asks for one queue item.
 
 Use the full API key (SABnzbd, Config, General, Security), not the NZB key: the NZB key is refused.
 

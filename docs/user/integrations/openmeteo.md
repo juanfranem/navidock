@@ -1,5 +1,7 @@
 # Open-Meteo forecast
 
+**Category:** [News, weather and calendars](../integrations.md#news-weather-and-calendars)
+
 The weather forecast of any place in the world, with no account or key. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards

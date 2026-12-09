@@ -1,5 +1,7 @@
 # Frigate
 
+**Category:** [Smart home and cameras](../integrations.md#smart-home-and-cameras)
+
 The latest detections, camera snapshots and camera and detector stats of your Frigate NVR. Needs Frigate 0.14 or newer. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -24,7 +26,7 @@ The latest detections, camera snapshots and camera and detector stats of your Fr
 
 ## Connect
 
-Add a "Frigate" connection in **Connections** with its address: **port 5000 (e.g. `http://frigate.local:5000`) needs no login but gives full access to Frigate, so keep it inside your home network**; for port 8971 or a proxy that checks a token, also paste a bearer token (see [Connections and secrets](../integrations.md#connections-and-secrets)).
+Add a "Frigate" connection in **Connections** with its address: **port 5000 (e.g. `http://frigate.local:5000`) needs no login but gives full access to Frigate, so keep it inside your home network**; for port 8971 or a proxy that checks a token, also paste a bearer token (see [Connections and secrets](../integrations.md#connections-and-secrets)). See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

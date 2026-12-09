@@ -1,6 +1,8 @@
 # Transmission
 
-The torrents you are downloading, with progress, speed and when they finish. Add its card in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+**Category:** [Downloads](../integrations.md#downloads)
+
+The torrents you are downloading, with progress, speed and when they finish. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
@@ -12,7 +14,7 @@ The torrents you are downloading, with progress, speed and when they finish. Add
 
 ## Connect
 
-Add a "Transmission server" in **Connections** with the address of its web interface (NaviDock adds `/transmission/rpc` itself, unless the address already ends in `/rpc`; a sub-path behind a reverse proxy is kept), and the user name and password of the RPC. To type the password, see [Connections and secrets](../integrations.md#connections-and-secrets). If Transmission lets your network in without a password, leave both empty; if it requires one and none is saved, the card shows "refused the credentials".
+Add a "Transmission server" in **Connections** with the address of its web interface (NaviDock adds `/transmission/rpc` itself, unless the address already ends in `/rpc`; a sub-path behind a reverse proxy is kept), and the user name and password of the RPC. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares. If Transmission lets your network in without a password, leave both empty; if it requires one and none is saved, the card shows "refused the credentials".
 
 NaviDock sends the user name and password as HTTP Basic, only to the connection's own address and never after a redirect to another one. It is not kept anywhere but the secrets file, like a key.
 

@@ -445,7 +445,17 @@ Integration cards show live data from your services; add them in edit mode with 
 
 <!-- markdownlint-enable MD030 MD033 -->
 
+## Before you connect
+
+Every integration that talks to a service of yours starts the same way:
+
+- **An address NaviDock can reach.** NaviDock's server makes the requests, not your browser, so the address must work from the machine or container NaviDock runs on. `localhost` there means NaviDock itself; use the service's LAN address or its container name.
+- **The fewest rights.** Give NaviDock a key or account that can only read what the cards need. Each page lists what its cards use under **Key permissions**.
+- **Add it in Connections.** In edit mode open **Edit** → **Connections** and add the service with its address and key (see [Connections and secrets](#connections-and-secrets)).
+- **Press Test.** **Test** makes one cheap request and says "Connection works" or what failed.
+
 ## Connections and secrets
+
 Most integrations talk to a service of yours. You describe that service once as a **connection** (**Edit** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.
 
 ![The Connections dialog listing one connection per service, each with its address and a saved key](../images/connections.png)

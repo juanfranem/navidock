@@ -1,5 +1,7 @@
 # Unraid
 
+**Category:** [Servers and containers](../integrations.md#servers-and-containers)
+
 The array, the Docker containers, the virtual machines, the CPU and memory, the shares, the UPS and the notifications of your Unraid server. Needs Unraid 7.2 or later (or the Unraid Connect plugin). Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -56,7 +58,7 @@ The array, the Docker containers, the virtual machines, the CPU and memory, the 
 
 ## Connect
 
-Add an "Unraid server" in **Connections** with the address your browser ends at when you open Unraid (e.g. the `*.myunraid.net` one if `http://tower` redirects there) and an API key. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add an "Unraid server" in **Connections** with the address your browser ends at when you open Unraid (e.g. the `*.myunraid.net` one if `http://tower` redirects there) and an API key. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

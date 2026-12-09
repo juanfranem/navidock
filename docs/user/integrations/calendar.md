@@ -1,6 +1,8 @@
 # Calendar (Upcoming events)
 
-The next events of a calendar you publish as a private iCal (`.ics`) address, as Google Calendar, iCloud, Nextcloud, Outlook and Fastmail offer. Add its card in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
+**Category:** [News, weather and calendars](../integrations.md#news-weather-and-calendars)
+
+The next events of a calendar you publish as a private iCal (`.ics`) address, as Google Calendar, iCloud, Nextcloud, Outlook and Fastmail offer. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
 
@@ -37,7 +39,7 @@ Add a "Calendar (iCal address)" connection in **Connections**, give it a name (i
 - **Nextcloud:** the calendar's share link, in the format that ends in `.ics` or `?export`.
 - **Outlook.com:** publish the calendar in its settings and copy the ICS link.
 
-Each service words this its own way and changes it now and then: look for a private or secret address in iCal or ICS format.
+Each service words this its own way and changes it now and then: look for a private or secret address in iCal or ICS format. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 The address is a secret, like a key: anyone who has it can read the calendar. It is typed once, kept in `secrets.json` in the data directory, never shown again, never in `config.json` or an export, and never sent to your browser, only fetched by NaviDock's server. After saving, the connection shows **Saved · Replace · Remove**. **Test** reads the address and says whether it is a calendar. `webcal://` addresses are read as `https://`. An address that starts with `http://` is fetched unencrypted, and the form warns about it. NaviDock follows up to 3 redirects, never goes from https to http, and does not send any other header than its own user agent.
 

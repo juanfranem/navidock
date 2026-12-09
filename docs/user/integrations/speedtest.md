@@ -1,5 +1,7 @@
 # Speedtest Tracker
 
+**Category:** [Network](../integrations.md#network)
+
 The speed of your internet line, from your own [Speedtest Tracker](https://docs.speedtest-tracker.dev/) server. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -18,7 +20,7 @@ The speed of your internet line, from your own [Speedtest Tracker](https://docs.
 
 ## Connect
 
-Add a "Speedtest Tracker server" in **Connections** with the address you open Speedtest Tracker at and an API token. In Speedtest Tracker, open your profile menu → **API Tokens**, create a token with only the "Read results" ability and copy it when it is shown (it is shown once). To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Speedtest Tracker server" in **Connections** with the address you open Speedtest Tracker at and an API token. In Speedtest Tracker, open your profile menu → **API Tokens**, create a token with only the "Read results" ability and copy it when it is shown (it is shown once). See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 

@@ -1,5 +1,7 @@
 # Nextcloud
 
+**Category:** [Apps](../integrations.md#apps)
+
 How busy your Nextcloud server is and how loaded it is, from its Server info app. Add its cards in edit mode with **+ Add card**; the options of every card type are also in the [card gallery](../cards.md).
 
 ## Cards
@@ -18,7 +20,7 @@ How busy your Nextcloud server is and how loaded it is, from its Server info app
 
 ## Connect
 
-Add a "Nextcloud server" in **Connections** with the address you open Nextcloud at (a sub-path such as `/nextcloud` works) and a token. The token is not an app password: pick any long random text, set it on the server with `occ config:app:set serverinfo token --value YOUR_TOKEN` (the Server info app is installed by default) and type the same text in NaviDock. To type the key, see [Connections and secrets](../integrations.md#connections-and-secrets).
+Add a "Nextcloud server" in **Connections** with the address you open Nextcloud at (a sub-path such as `/nextcloud` works) and a token. The token is not an app password: pick any long random text, set it on the server with `occ config:app:set serverinfo token --value YOUR_TOKEN` (the Server info app is installed by default) and type the same text in NaviDock. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 
