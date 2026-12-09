@@ -18,6 +18,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/glances"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/immich"
+	"github.com/juanfranem/navidock/internal/integration/jackett"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
 	"github.com/juanfranem/navidock/internal/integration/lidarr"
 	"github.com/juanfranem/navidock/internal/integration/news"
@@ -54,7 +55,7 @@ func All() []integration.Integration {
 		tautulli.New(),
 		proxmox.New(), portainer.New(),
 		plex.New(), emby.New(),
-		audiobookshelf.New(),
+		audiobookshelf.New(), jackett.New(),
 		transmission.New(), sabnzbd.New(), downloadqueue.New(),
 		pihole.New(),
 		docker.New(),

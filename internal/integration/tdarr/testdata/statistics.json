@@ -1,0 +1,13 @@
+{
+  "_id": "statistics",
+  "totalFileCount": 5210,
+  "totalTranscodeCount": 1384,
+  "totalHealthCheckCount": 4980,
+  "sizeDiff": 812.46,
+  "table1Count": 37,
+  "table2Count": 1384,
+  "table3Count": 5,
+  "table4Count": 12,
+  "table5Count": 4968,
+  "table6Count": 2
+}
