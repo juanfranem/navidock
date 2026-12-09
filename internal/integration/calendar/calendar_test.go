@@ -65,13 +65,25 @@ func conn() *integration.Connection {
 
 func newFetcher(t *testing.T, addr string) *integration.Fetcher {
 	t.Helper()
+	addrs := map[string]string{}
+	if addr != "" {
+		addrs["cal1"] = addr
+	}
+	return newFetcherFor(t, addrs)
+}
+
+// newFetcherFor saves the address of each connection id (none for an empty one).
+func newFetcherFor(t *testing.T, addrs map[string]string) *integration.Fetcher {
+	t.Helper()
 	reg, err := integration.NewRegistry(New())
 	if err != nil {
 		t.Fatal(err)
 	}
 	src := secrets{}
-	if addr != "" {
-		src["cal1"] = integration.Secret{Integration: "calendar", In: integration.SecretInAddress, Value: addr, Rev: "r1"}
+	for id, addr := range addrs {
+		if addr != "" {
+			src[id] = integration.Secret{Integration: "calendar", In: integration.SecretInAddress, Value: addr, Rev: "r1"}
+		}
 	}
 	return integration.NewFetcher(integration.NewCatalog(reg), integration.FetcherOptions{
 		UserAgent: "NaviDock/test", Secrets: src, Now: func() time.Time { return now },
@@ -79,7 +91,7 @@ func newFetcher(t *testing.T, addr string) *integration.Fetcher {
 }
 
 func card(options string) integration.Card {
-	return integration.Card{Type: eventsType, Options: json.RawMessage(options), Connection: conn()}
+	return integration.Card{Type: eventsType, Options: json.RawMessage(options), Connections: map[string]integration.Connection{"calendar": *conn()}}
 }
 
 func fetch(t *testing.T, addr, options string) integration.Result {
@@ -144,7 +156,15 @@ func TestManifest(t *testing.T) {
 	for _, f := range c.Fields {
 		byKey[f.Key] = f
 	}
-	if len(byKey) != 4 || byKey["calendar"].Type != integration.FieldConnection || !byKey["calendar"].Required ||
+	for _, k := range []string{"calendar", "calendar2", "calendar3", "calendar4", "calendar5"} {
+		if f := byKey[k]; f.Type != integration.FieldConnection || f.Integration != "calendar" || f.Required != (k == "calendar") {
+			t.Errorf("field %s: %+v", k, f)
+		}
+	}
+	if byKey["showName"].Type != integration.FieldBoolean {
+		t.Errorf("showName: %+v", byKey["showName"])
+	}
+	if len(byKey) != 9 || byKey["calendar"].Type != integration.FieldConnection || !byKey["calendar"].Required ||
 		byKey["timeZone"].Type != integration.FieldText || byKey["timeZone"].Required {
 		t.Errorf("fields: %+v", c.Fields)
 	}
@@ -166,6 +186,10 @@ func TestValidateOptions(t *testing.T) {
 		{"not a zone name", `{"calendar":"c1","timeZone":"../etc/passwd"}`, true},
 		{"days out of range", `{"calendar":"c1","days":31}`, true},
 		{"limit out of range", `{"calendar":"c1","limit":0}`, true},
+		{"two calendars", `{"calendar":"c1","calendar2":"c2"}`, false},
+		{"five calendars", `{"calendar":"c1","calendar2":"c2","calendar3":"c3","calendar4":"c4","calendar5":"c5"}`, false},
+		{"the same one twice", `{"calendar":"c1","calendar2":"c1"}`, true},
+		{"the same one in the 2nd and 5th", `{"calendar":"c1","calendar2":"c2","calendar5":"c2"}`, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -174,6 +198,9 @@ func TestValidateOptions(t *testing.T) {
 				t.Errorf("problems = %v, want bad=%v", ps, tt.bad)
 			}
 			for _, p := range ps {
+				if tt.name == "the same one twice" && (p.Path != "options.calendar2" || p.Code != "duplicate") {
+					t.Errorf("problem = %+v", p)
+				}
 				if tt.name == "unknown zone" && (p.Path != "options.timeZone" || p.Code != "invalid_format") {
 					t.Errorf("problem = %+v", p)
 				}
@@ -373,7 +400,7 @@ func TestNothingInTheFileIsFetched(t *testing.T) {
 
 func TestFetchWithoutConnectionOrReader(t *testing.T) {
 	c := card(opts)
-	c.Connection = nil
+	c.Connections = nil
 	_, err := New().Fetch(context.Background(), c, integration.Env{})
 	var e *integration.Error
 	if !asError(err, &e) || e.Code != integration.CodeNotConfigured {

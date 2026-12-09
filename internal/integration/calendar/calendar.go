@@ -12,10 +12,12 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -59,12 +61,17 @@ func (Calendar) Manifest() integration.Manifest {
 			Type: eventsType, LabelKey: "card", View: "list", Stat: true,
 			TTL: 15 * time.Minute, W: 2, H: 3,
 			Fields: []integration.Field{
-				{Key: "calendar", Type: integration.FieldConnection, LabelKey: "calendar", Required: true},
+				{Key: "calendar", Type: integration.FieldConnection, LabelKey: "calendar", Required: true, Integration: "calendar"},
+				{Key: "calendar2", Type: integration.FieldConnection, LabelKey: "calendar2", Integration: "calendar"},
+				{Key: "calendar3", Type: integration.FieldConnection, LabelKey: "calendar3", Integration: "calendar"},
+				{Key: "calendar4", Type: integration.FieldConnection, LabelKey: "calendar4", Integration: "calendar"},
+				{Key: "calendar5", Type: integration.FieldConnection, LabelKey: "calendar5", Integration: "calendar"},
 				{Key: "days", Type: integration.FieldNumber, LabelKey: "days", HelpKey: "daysHelp", Min: &one, Max: &maxD,
 					Default: json.RawMessage(strconv.Itoa(defaultDays))},
 				{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &maxL,
 					Default: json.RawMessage(strconv.Itoa(defaultLimit))},
 				{Key: "timeZone", Type: integration.FieldText, LabelKey: "timeZone", HelpKey: "timeZoneHelp", MaxLength: 64},
+				{Key: "showName", Type: integration.FieldBoolean, LabelKey: "showName", HelpKey: "showNameHelp"},
 			},
 		}},
 		I18n: map[string]map[string]string{
@@ -74,6 +81,14 @@ func (Calendar) Manifest() integration.Manifest {
 				"secret":       "Calendar address",
 				"secretHelp":   "The private .ics address from your calendar's sharing settings. Anyone who has it can read the calendar, so it is kept as a secret and not shown again.",
 				"calendar":     "Calendar",
+				"calendar2":    "Calendar 2",
+				"calendar3":    "Calendar 3",
+				"calendar4":    "Calendar 4",
+				"calendar5":    "Calendar 5",
+				"showName":     "Show the calendar name",
+				"showNameHelp": "Puts the name of the connection before the place of each event. On by default when more than one calendar is chosen.",
+				"calendarKey":  "Check the calendar address",
+				"calendarDown": "Calendar did not answer",
 				"days":         "Days ahead",
 				"daysHelp":     "Events that start in the next days are listed, and the ones going on now.",
 				"limit":        "Events shown",
@@ -87,6 +102,14 @@ func (Calendar) Manifest() integration.Manifest {
 				"secret":       "Dirección del calendario",
 				"secretHelp":   "La dirección privada .ics de los ajustes para compartir de tu calendario. Quien la tenga puede leer el calendario, así que se guarda como secreto y no se vuelve a mostrar.",
 				"calendar":     "Calendario",
+				"calendar2":    "Calendario 2",
+				"calendar3":    "Calendario 3",
+				"calendar4":    "Calendario 4",
+				"calendar5":    "Calendario 5",
+				"showName":     "Mostrar el nombre del calendario",
+				"showNameHelp": "Pone el nombre de la conexión antes del lugar de cada evento. Activado por defecto cuando se eligen varios calendarios.",
+				"calendarKey":  "Revisa la dirección del calendario",
+				"calendarDown": "El calendario no responde",
 				"days":         "Días por delante",
 				"daysHelp":     "Se listan los eventos que empiezan en los próximos días y los que están en curso.",
 				"limit":        "Eventos mostrados",
@@ -98,11 +121,34 @@ func (Calendar) Manifest() integration.Manifest {
 	}
 }
 
+// calendarFields are the connection fields, in the order the rows are merged.
+var calendarFields = []string{"calendar", "calendar2", "calendar3", "calendar4", "calendar5"}
+
+// readParallel is how many calendars of one card are read at the same time.
+const readParallel = 2
+
 type options struct {
-	Calendar string `json:"calendar"`
-	Days     int    `json:"days"`
-	Limit    int    `json:"limit"`
-	TimeZone string `json:"timeZone"`
+	Calendar  string `json:"calendar"`
+	Calendar2 string `json:"calendar2"`
+	Calendar3 string `json:"calendar3"`
+	Calendar4 string `json:"calendar4"`
+	Calendar5 string `json:"calendar5"`
+	Days      int    `json:"days"`
+	Limit     int    `json:"limit"`
+	TimeZone  string `json:"timeZone"`
+	ShowName  *bool  `json:"showName"`
+}
+
+// chosen returns the field keys that name a connection, in order.
+func (o options) chosen() []string {
+	ids := []string{o.Calendar, o.Calendar2, o.Calendar3, o.Calendar4, o.Calendar5}
+	var keys []string
+	for i, id := range ids {
+		if id != "" {
+			keys = append(keys, calendarFields[i])
+		}
+	}
+	return keys
 }
 
 // zone is the card's time zone: its timeZone option, else the server's.
@@ -114,25 +160,56 @@ func (o options) zone() (*time.Location, error) {
 }
 
 // ValidateOptions implements integration.OptionsValidator: the time zone must
-// be one the host knows.
+// be one the host knows, and a connection may be chosen once.
 func (Calendar) ValidateOptions(_ string, raw json.RawMessage, path string) []integration.Problem {
 	var o options
 	if json.Unmarshal(raw, &o) != nil {
 		return []integration.Problem{{Path: path, Code: "invalid_format"}}
 	}
+	var out []integration.Problem
 	if _, err := o.zone(); err != nil {
-		return []integration.Problem{{Path: path + ".timeZone", Code: "invalid_format"}}
+		out = append(out, integration.Problem{Path: path + ".timeZone", Code: "invalid_format"})
 	}
-	return nil
+	ids := map[string]string{
+		"calendar": o.Calendar, "calendar2": o.Calendar2, "calendar3": o.Calendar3, "calendar4": o.Calendar4, "calendar5": o.Calendar5,
+	}
+	seen := map[string]bool{}
+	for _, key := range calendarFields {
+		id := ids[key]
+		if id == "" {
+			continue
+		}
+		if seen[id] {
+			out = append(out, integration.Problem{Path: path + "." + key, Code: "duplicate"})
+		}
+		seen[id] = true
+	}
+	return out
 }
 
-// Fetch implements integration.Integration: the address is read by the host,
-// the events that have not ended and start within the next days are listed
-// soonest first, cut to the limit.
+// result is what reading one calendar gave.
+type result struct {
+	events []ical.Event
+	err    error
+}
+
+// Fetch implements integration.Integration: each chosen calendar is read by
+// the host (two at a time), the events that have not ended and start within
+// the next days are merged, soonest first, and cut to the limit. A calendar
+// that fails is one warning row; only when every one fails is the card an error.
 func (Calendar) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
 	var o options
-	if err := json.Unmarshal(card.Options, &o); err != nil || card.Connection == nil || env.ReadAddress == nil {
+	if err := json.Unmarshal(card.Options, &o); err != nil || env.ReadAddress == nil {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured}
+	}
+	keys := o.chosen()
+	if len(keys) == 0 {
+		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured}
+	}
+	for _, key := range keys {
+		if _, ok := card.Connections[key]; !ok {
+			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured}
+		}
 	}
 	if o.Days < 1 || o.Days > maxDays {
 		o.Days = defaultDays
@@ -144,26 +221,54 @@ func (Calendar) Fetch(ctx context.Context, card integration.Card, env integratio
 	if err != nil {
 		return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured}
 	}
+	showName := len(keys) > 1
+	if o.ShowName != nil {
+		showName = *o.ShowName
+	}
 	now := time.Now
 	if env.Now != nil {
 		now = env.Now
 	}
-	body, err := env.ReadAddress(ctx, card.Connection.ID, integration.AddressRequest{Accept: acceptHeader, MaxBytes: integration.MaxAddressBody})
-	if err != nil {
-		return integration.Value{}, err
-	}
 	from := now()
-	cal, err := ical.Parse(body, ical.Options{Zone: zone, From: from, To: from.Add(time.Duration(o.Days) * 24 * time.Hour)})
-	if err != nil {
-		return integration.Value{}, &integration.Error{Code: integration.CodeInvalidResponse}
+	window := ical.Options{Zone: zone, From: from, To: from.Add(time.Duration(o.Days) * 24 * time.Hour)}
+
+	results := make([]result, len(keys))
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, readParallel)
+	for i, key := range keys {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			results[i] = read(ctx, card.Connections[key].ID, env, window)
+		}()
 	}
-	events := cal.Events[:0]
-	for _, e := range cal.Events {
-		if !e.Cancelled {
-			events = append(events, e)
+	wg.Wait()
+
+	warnings := []item{}
+	var events []taggedEvent
+	var firstErr error
+	failed := 0
+	for i, r := range results {
+		name := card.Connections[keys[i]].Name
+		if r.err != nil {
+			failed++
+			if firstErr == nil {
+				firstErr = r.err
+			}
+			warnings = append(warnings, warning(name, r.err))
+			continue
+		}
+		for _, e := range r.events {
+			events = append(events, taggedEvent{e, name})
 		}
 	}
-	slices.SortStableFunc(events, compare(zone))
+	if failed == len(keys) {
+		return integration.Value{}, firstErr
+	}
+	order := compare(zone)
+	slices.SortStableFunc(events, func(a, b taggedEvent) int { return order(a.Event, b.Event) })
 
 	y, m, d := from.In(zone).Date()
 	endOfToday := time.Date(y, m, d+1, 0, 0, 0, 0, zone)
@@ -173,13 +278,55 @@ func (Calendar) Fetch(ctx context.Context, card integration.Card, env integratio
 			today++
 		}
 	}
+	rows := items(events[:min(len(events), o.Limit)], showName)
 	data, err := json.Marshal(struct {
 		Items []item `json:"items"`
-	}{items(events[:min(len(events), o.Limit)])})
+	}{append(warnings, rows...)})
 	if err != nil {
 		return integration.Value{}, fmt.Errorf("encode events: %w", err)
 	}
 	return integration.Value{Stat: &integration.Stat{Value: strconv.Itoa(today)}, Data: data}, nil
+}
+
+// read reads and parses one calendar; its events exclude cancelled ones.
+func read(ctx context.Context, connID string, env integration.Env, window ical.Options) result {
+	body, err := env.ReadAddress(ctx, connID, integration.AddressRequest{Accept: acceptHeader, MaxBytes: integration.MaxAddressBody})
+	if err != nil {
+		return result{err: err}
+	}
+	cal, err := ical.Parse(body, window)
+	if err != nil {
+		return result{err: &integration.Error{Code: integration.CodeInvalidResponse}}
+	}
+	events := cal.Events[:0]
+	for _, e := range cal.Events {
+		if !e.Cancelled {
+			events = append(events, e)
+		}
+	}
+	return result{events: events}
+}
+
+// taggedEvent is an event with the name of the connection it came from.
+type taggedEvent struct {
+	ical.Event
+	calendar string
+}
+
+// warning is the row of a calendar that failed: fixed texts, never an upstream
+// message. A missing, refused or unusable address points at the address;
+// anything else says the calendar did not answer.
+func warning(name string, err error) item {
+	key, title := "calendarDown", "Calendar did not answer"
+	var e *integration.Error
+	if errors.As(err, &e) {
+		switch {
+		case e.Code == integration.CodeMissingSecret, e.Code == integration.CodeUpstreamUnauthorized,
+			e.Code == integration.CodeInvalidResponse, e.Code == integration.CodeUpstreamStatus && (e.Status == 404 || e.Status == 410):
+			key, title = "calendarKey", "Check the calendar address"
+		}
+	}
+	return item{Title: title, TitleKey: key, Source: oneLine(name), Level: "warning"}
 }
 
 // compare orders events by their start day, all-day ones first on that day,
@@ -210,8 +357,9 @@ type item struct {
 	Title     string `json:"title"`
 	TitleKey  string `json:"titleKey,omitempty"`
 	Source    string `json:"source,omitempty"`
-	Time      string `json:"time"`
-	TimeStyle string `json:"timeStyle"`
+	Time      string `json:"time,omitempty"`
+	TimeStyle string `json:"timeStyle,omitempty"`
+	Level     string `json:"level,omitempty"`
 }
 
 // oneLine puts line breaks as spaces.
@@ -222,10 +370,13 @@ func oneLine(s string) string {
 // items maps events onto list rows: the start in UTC with the "dayTime" style,
 // or, for an all-day event, its own date at 00:00:00Z with "day", so it is the
 // same day for every viewer.
-func items(events []ical.Event) []item {
+func items(events []taggedEvent, showName bool) []item {
 	out := make([]item, len(events))
 	for i, e := range events {
 		it := item{Title: oneLine(e.Summary), Source: oneLine(e.Location)}
+		if showName {
+			it.Source = strings.Join(slices.DeleteFunc([]string{oneLine(e.calendar), it.Source}, func(p string) bool { return p == "" }), " · ")
+		}
 		if it.Title == "" {
 			it.Title, it.TitleKey = "Untitled", "untitled"
 		}
