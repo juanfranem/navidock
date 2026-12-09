@@ -46,8 +46,8 @@ Sources: [AdGuard Home OpenAPI](https://github.com/AdguardTeam/AdGuardHome/blob/
 - [x] AC5: `adguard.blocked` returns the gauge per protection state (`enabled`, disabled, paused, not running); passes `CheckValueWith`.
 - [x] AC6: `adguard.activity` with a fake clock: `hours` and `days` fixtures give times at the right unit steps ending in the current unit, oldest first, newest 150 kept, unequal arrays aligned on the last entry; passes `CheckValueWith`.
 - [x] AC7: Errors: `401`/`403` → `upstream_unauthorized`; `404`, `5xx` → `upstream_status`; body over 1 MiB, non-JSON, or `stats` without `num_dns_queries` → `invalid_response`; every request is a `GET`.
-- [ ] AC8: Docs: `docs/user/integrations/adguard.md` (what to type, lock-out warning, plain-http password warning, refresh rates, the time span follows AdGuard's statistics setting, guests see all cards), overview row, gallery entries with screenshots, nav; docs tests and the strict build pass.
-- [ ] AC9: Playwright against a local fake AdGuard Home that requires Basic: add the connection (Test works, password not in `/api/config`), add the three cards, see their values in en and es.
+- [x] AC8: Docs: `docs/user/integrations/adguard.md` (what to type, lock-out warning, plain-http password warning, refresh rates, the time span follows AdGuard's statistics setting, guests see all cards), overview row, gallery entries with screenshots, nav; docs tests and the strict build pass.
+- [x] AC9: Playwright against a local fake AdGuard Home that requires Basic: add the connection (Test works, password not in `/api/config`), add the three cards, see their values in en and es.
 
 ## Design notes
 - Package `internal/integration/adguard`, modelled on `immich` (URL connection, `get` helper, `ReadBody` cap 1 MiB). `blocked` makes its two requests in parallel (2 at most) and fails if either fails.

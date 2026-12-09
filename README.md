@@ -78,7 +78,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Home Assistant](docs/user/integrations/homeassistant.md) | entities, with switches, scenes, scripts and buttons |
 | [Jellyfin](docs/user/integrations/jellyfin.md) | recently added, now playing, libraries |
 | [Plex](docs/user/integrations/plex.md) | now playing, recently added, libraries |
-| [Sonarr](docs/user/integrations/sonarr.md), [Radarr](docs/user/integrations/radarr.md), [Lidarr](docs/user/integrations/lidarr.md) | queue, calendar, health |
+| [Sonarr](docs/user/integrations/sonarr.md), [Radarr](docs/user/integrations/radarr.md), [Lidarr](docs/user/integrations/lidarr.md) | queue, calendar, health, wanted, disk space, posters |
 | [Prowlarr](docs/user/integrations/prowlarr.md), [Bazarr](docs/user/integrations/bazarr.md) | health, indexers; health, wanted subtitles |
 | [Seerr (Jellyseerr, Overseerr)](docs/user/integrations/seerr.md) | pending requests, recent requests |
 | [Immich](docs/user/integrations/immich.md), [Paperless-ngx](docs/user/integrations/paperless.md) | library and disk; library and recent documents |
@@ -89,6 +89,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Nextcloud](docs/user/integrations/nextcloud.md) | usage, system load |
 | [Speedtest Tracker](docs/user/integrations/speedtest.md) | last test, history |
 | [Tautulli](docs/user/integrations/tautulli.md) | Plex activity, history, recently added with covers |
+| [Pi-hole](docs/user/integrations/pihole.md) | summary, blocked share, 24-hour activity |
 | [AdGuard Home](docs/user/integrations/adguard.md) | DNS queries and blocked, protection state, activity chart |
 | [AEMET](docs/user/integrations/aemet.md) | weather forecast and warnings for Spain |
 | [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |

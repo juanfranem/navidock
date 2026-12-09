@@ -45,6 +45,9 @@ func (Radarr) Manifest() integration.Manifest {
 	limit := integration.Field{Key: "limit", Type: integration.FieldNumber, LabelKey: "limit", Min: &one, Max: &most,
 		Default: json.RawMessage(strconv.Itoa(defaultLimit))}
 	withHelp := func(f integration.Field, help string) integration.Field { f.HelpKey = help; return f }
+	// Posters from Radarr's own MediaCover files, on unless turned off (ADR 0064).
+	covers := integration.Field{Key: "covers", Type: integration.FieldBoolean, LabelKey: "covers", HelpKey: "coversHelp",
+		Default: json.RawMessage("true")}
 	release := integration.Field{Key: "release", Type: integration.FieldSelect, LabelKey: "release", HelpKey: "releaseHelp",
 		Default: json.RawMessage(strconv.Quote(defaultRelease))}
 	for _, r := range releases {
@@ -67,6 +70,14 @@ func (Radarr) Manifest() integration.Manifest {
 		"release.cinemas":  "In cinemas",
 		"release.digital":  "Digital release",
 		"release.physical": "Physical release",
+		"covers":           "Show posters",
+		"coversHelp":       "Shows the movie poster next to each item. Only signed-in users see posters (everyone, if login is off).",
+		"wanted":           "Radarr: wanted",
+		"wantedHelp":       "Shows how many monitored movies are missing and how many have a file below the quality cutoff; the stat is the number missing.",
+		"disk":             "Radarr: disk space",
+		"diskHelp":         "Shows how full each root folder is (Settings → Media Management → Root Folders); a folder with less than 10 % free is a warning.",
+		"missing":          "Missing",
+		"cutoffUnmet":      "Cutoff unmet",
 	})
 	maps.Copy(i18n["es"], map[string]string{
 		"queue":            "Radarr: cola",
@@ -83,27 +94,43 @@ func (Radarr) Manifest() integration.Manifest {
 		"release.cinemas":  "En cines",
 		"release.digital":  "Estreno digital",
 		"release.physical": "Estreno en formato físico",
+		"covers":           "Mostrar pósters",
+		"coversHelp":       "Muestra el póster de la película junto a cada elemento. Solo los usuarios con sesión iniciada ven los pósters (todos, si el inicio de sesión está desactivado).",
+		"wanted":           "Radarr: pendientes",
+		"wantedHelp":       "Muestra cuántas películas vigiladas faltan y cuántas tienen un archivo por debajo de la calidad mínima; la estadística es el número de las que faltan.",
+		"disk":             "Radarr: espacio en disco",
+		"diskHelp":         "Muestra lo lleno que está cada carpeta raíz (Settings → Media Management → Root Folders); una carpeta con menos del 10 % libre es un aviso.",
+		"missing":          "Faltan",
+		"cutoffUnmet":      "Calidad por mejorar",
 	})
 
 	return integration.Manifest{
-		ID: "radarr", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "radarr", Version: "1.1.0", Contract: integration.ContractVersion,
 		Connection: arr.Connection(),
 		Cards: []integration.CardSpec{{
 			// Live (ADR 0026, ADR 0027): downloads move within seconds.
 			Type: "radarr.queue", LabelKey: "queue", View: "progress", Stat: true,
 			TTL: 30 * time.Second, W: 2, H: 2,
-			Fields: []integration.Field{withHelp(server, "queueHelp"), limit},
+			Fields: []integration.Field{withHelp(server, "queueHelp"), limit, covers},
 		}, {
 			Type: "radarr.calendar", LabelKey: "calendar", View: "list", Stat: false,
 			TTL: 30 * time.Minute, W: 2, H: 2,
 			Fields: []integration.Field{withHelp(server, "calendarHelp"),
 				{Key: "days", Type: integration.FieldNumber, LabelKey: "days", Min: &one, Max: &mostDays,
 					Default: json.RawMessage(strconv.Itoa(defaultDays))},
-				limit, release},
+				limit, release, covers},
 		}, {
 			Type: "radarr.health", LabelKey: "health", View: "list", Stat: true,
 			TTL: 5 * time.Minute, W: 2, H: 2,
 			Fields: []integration.Field{withHelp(server, "healthHelp")},
+		}, {
+			Type: "radarr.wanted", LabelKey: "wanted", View: "counts", Stat: true,
+			TTL: 10 * time.Minute, W: 2, H: 1,
+			Fields: []integration.Field{withHelp(server, "wantedHelp")},
+		}, {
+			Type: "radarr.disk", LabelKey: "disk", View: "status", Stat: false,
+			TTL: 10 * time.Minute, W: 2, H: 2,
+			Fields: []integration.Field{withHelp(server, "diskHelp")},
 		}},
 		I18n: i18n,
 	}
@@ -113,7 +140,12 @@ type options struct {
 	Limit   int    `json:"limit"`
 	Days    int    `json:"days"`
 	Release string `json:"release"`
+	// Covers is on unless the card says otherwise, so cards saved before the
+	// option existed show posters (ADR 0064 Decision 4).
+	Covers *bool `json:"covers"`
 }
+
+func (o options) covers() bool { return o.Covers == nil || *o.Covers }
 
 // Fetch implements integration.Integration.
 func (Radarr) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
@@ -139,7 +171,11 @@ func (Radarr) Fetch(ctx context.Context, card integration.Card, env integration.
 	}
 	switch card.Type {
 	case "radarr.queue":
-		return c.Queue(ctx, o.Limit, url.Values{"includeMovie": {"true"}}, describe)
+		d := arr.Describe(describe)
+		if !o.covers() {
+			d = arr.WithoutCovers(d)
+		}
+		return c.Queue(ctx, o.Limit, url.Values{"includeMovie": {"true"}}, d)
 	case "radarr.calendar":
 		now := time.Now
 		if env.Now != nil {
@@ -155,9 +191,20 @@ func (Radarr) Fetch(ctx context.Context, card integration.Card, env integration.
 		if err != nil {
 			return integration.Value{}, err
 		}
+		if !o.covers() {
+			items = arr.StripListCovers(items)
+		}
 		return arr.ListValue(items, o.Limit)
 	case "radarr.health":
 		return c.Health(ctx)
+	case "radarr.wanted":
+		return c.WantedValue(ctx)
+	case "radarr.disk":
+		d, err := c.DiskSpace(ctx)
+		if err != nil {
+			return integration.Value{}, err
+		}
+		return arr.Value(d, nil)
 	}
 	return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: fmt.Errorf("unknown card type %q", card.Type)}
 }
@@ -180,12 +227,22 @@ func known(release string) bool {
 // movie holds the MovieResource fields the cards use (Radarr v3 OpenAPI);
 // other fields are ignored.
 type movie struct {
-	Title           string `json:"title"`
-	Year            int    `json:"year"`
-	TitleSlug       string `json:"titleSlug"`
-	InCinemas       string `json:"inCinemas"`
-	DigitalRelease  string `json:"digitalRelease"`
-	PhysicalRelease string `json:"physicalRelease"`
+	ID              json.RawMessage `json:"id"`
+	Title           string          `json:"title"`
+	Year            int             `json:"year"`
+	TitleSlug       string          `json:"titleSlug"`
+	InCinemas       string          `json:"inCinemas"`
+	DigitalRelease  string          `json:"digitalRelease"`
+	PhysicalRelease string          `json:"physicalRelease"`
+}
+
+// cover is the poster reference of a movie id and its shape, or nothing when
+// the id is not one.
+func cover(id json.RawMessage) (image, shape string) {
+	if image = arr.CardImage("movie", id); image == "" {
+		return "", ""
+	}
+	return image, "poster"
 }
 
 // name is "Title (2026)", or the bare title without a year.
@@ -216,7 +273,8 @@ func movieLink(base *url.URL, m *movie) string {
 // release title stays.
 func describe(raw json.RawMessage, base *url.URL) arr.Description {
 	var r struct {
-		Movie   *movie `json:"movie"`
+		MovieID json.RawMessage `json:"movieId"`
+		Movie   *movie          `json:"movie"`
 		Quality *struct {
 			Quality *struct {
 				Name string `json:"name"`
@@ -227,6 +285,7 @@ func describe(raw json.RawMessage, base *url.URL) arr.Description {
 		return arr.Description{}
 	}
 	d := arr.Description{Title: r.Movie.name(), URL: movieLink(base, r.Movie)}
+	d.Image, d.Shape = cover(r.MovieID)
 	if r.Quality != nil && r.Quality.Quality != nil {
 		d.Subtitle = strings.TrimSpace(r.Quality.Quality.Name)
 	}
@@ -274,7 +333,9 @@ func CalendarItems(entries []json.RawMessage, base *url.URL, release string, sta
 		if first.IsZero() || m.name() == "" {
 			continue
 		}
-		items = append(items, arr.ListItem{Title: m.name(), Time: first.UTC().Format(time.RFC3339), URL: movieLink(base, &m)})
+		it := arr.ListItem{Title: m.name(), Time: first.UTC().Format(time.RFC3339), URL: movieLink(base, &m)}
+		it.Image, it.Shape = cover(m.ID)
+		items = append(items, it)
 	}
 	return items, nil
 }

@@ -1,6 +1,7 @@
 [
   {
     "id": 1,
+    "images": [{"coverType": "poster", "url": "REMOTE_BASE/MediaCover/1/poster.jpg", "remoteUrl": "REMOTE_BASE/t/p/original/lantern.jpg"}],
     "title": "Lantern Bay",
     "originalTitle": "Lantern Bay",
     "sortTitle": "lantern bay",

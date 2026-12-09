@@ -1,6 +1,7 @@
 package sonarr
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,8 +11,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -44,20 +47,40 @@ type request struct {
 type upstream struct {
 	t   *testing.T
 	srv *httptest.Server
+	// remote stands for TMDB, TVDB and fanart: the fixtures point their
+	// image addresses at it and it must never be asked (ADR 0061 Q5 = A).
+	remote      *httptest.Server
+	remoteAsked atomic.Int64
 
 	mu   sync.Mutex
 	seen []request
 }
 
 var routes = map[string]string{
-	"/api/v3/system/status": "system-status.json",
-	"/api/v3/health":        "health.json",
-	"/api/v3/queue":         "queue.json",
-	"/api/v3/calendar":      "calendar.json",
+	"/api/v3/system/status":  "system-status.json",
+	"/api/v3/health":         "health.json",
+	"/api/v3/queue":          "queue.json",
+	"/api/v3/calendar":       "calendar.json",
+	"/api/v3/wanted/missing": "wanted-missing.json",
+	"/api/v3/wanted/cutoff":  "wanted-cutoff.json",
+	"/api/v3/rootfolder":     "rootfolder.json",
+	"/api/v3/diskspace":      "diskspace.json",
 }
+
+// testJPEG has the first bytes of a JPEG: the host only checks magic bytes.
+var testJPEG = []byte("\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9")
+
+// poster is a poster path of the app: /api/v3/mediacover/<id>/poster-500.jpg.
+var poster = regexp.MustCompile(`^/api/v3/mediacover/[1-9][0-9]*/poster-500\.jpg$`)
 
 func newUpstream(t *testing.T) *upstream {
 	u := &upstream{t: t}
+	u.remote = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u.remoteAsked.Add(1)
+		t.Errorf("the remote image server was asked: %s %s", r.Method, r.URL)
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(u.remote.Close)
 	u.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u.mu.Lock()
 		u.seen = append(u.seen, request{r.Method, r.URL.Path, r.Header.Get("X-Api-Key"), r.URL.Query()})
@@ -69,13 +92,22 @@ func newUpstream(t *testing.T) *upstream {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		name, ok := routes[strings.TrimPrefix(r.URL.Path, "/sonarr")]
+		path := strings.TrimPrefix(r.URL.Path, "/sonarr")
+		if poster.MatchString(path) {
+			if r.URL.RawQuery != "" {
+				t.Errorf("poster request has a query: %s", r.URL.RawQuery)
+			}
+			w.Header().Set("Content-Type", "image/jpeg")
+			_, _ = w.Write(testJPEG)
+			return
+		}
+		name, ok := routes[path]
 		if !ok {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(fixture(t, name))
+		_, _ = w.Write(bytes.ReplaceAll(fixture(t, name), []byte("REMOTE_BASE"), []byte(u.remote.URL)))
 	}))
 	t.Cleanup(u.srv.Close)
 	return u
@@ -174,6 +206,8 @@ func TestManifestIsValid(t *testing.T) {
 		"sonarr.queue":    {"progress", true, 30 * time.Second},
 		"sonarr.calendar": {"list", false, 30 * time.Minute},
 		"sonarr.health":   {"list", true, 5 * time.Minute},
+		"sonarr.wanted":   {"counts", true, 10 * time.Minute},
+		"sonarr.disk":     {"status", false, 10 * time.Minute},
 	}
 	if len(m.Cards) != len(want) {
 		t.Fatalf("cards = %d", len(m.Cards))
@@ -259,12 +293,12 @@ func TestQueue(t *testing.T) {
 	pct := func(p int64) *int64 { return &p }
 	base := u.srv.URL + "/sonarr"
 	want := []arr.ProgressItem{
-		{Title: "Harbor Lights · S02E05", Subtitle: "The Fog Bell", URL: base + "/series/harbor-lights", Progress: pct(42), State: "active", ETA: "2026-12-08T10:42:30Z"},
-		{Title: "Quiet Tides · S01E01", Subtitle: "Pilot", URL: base + "/series/quiet-tides", Progress: pct(25), State: "paused"},
+		{Title: "Harbor Lights · S02E05", Subtitle: "The Fog Bell", URL: base + "/series/harbor-lights", Progress: pct(42), State: "active", ETA: "2026-12-08T10:42:30Z", Image: "card-image:series-1", Shape: "poster"},
+		{Title: "Quiet Tides · S01E01", Subtitle: "Pilot", URL: base + "/series/quiet-tides", Progress: pct(25), State: "paused", Image: "card-image:series-2", Shape: "poster"},
 		{Title: "Mystery.Release.720p", Progress: pct(0), State: "queued"},
-		{Title: "Night Ferry · S01E08", Subtitle: "Crossing", URL: base + "/series/night-ferry", Progress: pct(100), State: "warning", Summary: "Episode file already imported"},
+		{Title: "Night Ferry · S01E08", Subtitle: "Crossing", URL: base + "/series/night-ferry", Progress: pct(100), State: "warning", Summary: "Episode file already imported", Image: "card-image:series-3", Shape: "poster"},
 		// A slug that is not one gives no link.
-		{Title: "Glass Orchard · S10E12", Subtitle: "Harvest", Progress: pct(50), State: "error", Summary: "Download failed"},
+		{Title: "Glass Orchard · S10E12", Subtitle: "Harvest", Progress: pct(50), State: "error", Summary: "Download failed", Image: "card-image:series-4", Shape: "poster"},
 	}
 	if !reflect.DeepEqual(d.Items, want) {
 		got, _ := json.Marshal(d.Items)
@@ -301,10 +335,10 @@ func TestCalendar(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []arr.ListItem{
-		{Title: "Harbor Lights", Source: "S02E06 · Low Tide", Time: "2026-12-09T01:00:00Z", URL: u.srv.URL + "/series/harbor-lights"},
-		{Title: "Paper Planets", Source: "S03E04 · Orbit", Time: "2026-12-10T02:00:00Z", URL: u.srv.URL + "/series/paper-planets"},
-		// No series embedded: the episode title, no link.
-		{Title: "Behind the Waves", Source: "S00E03", Time: "2026-12-11T18:00:00Z"},
+		{Title: "Harbor Lights", Source: "S02E06 · Low Tide", Time: "2026-12-09T01:00:00Z", URL: u.srv.URL + "/series/harbor-lights", Image: "card-image:series-1", Shape: "poster"},
+		{Title: "Paper Planets", Source: "S03E04 · Orbit", Time: "2026-12-10T02:00:00Z", URL: u.srv.URL + "/series/paper-planets", Image: "card-image:series-5", Shape: "poster"},
+		// No series embedded: the episode title, no link; the poster comes from the episode's seriesId.
+		{Title: "Behind the Waves", Source: "S00E03", Time: "2026-12-11T18:00:00Z", Image: "card-image:series-7", Shape: "poster"},
 	}
 	if !reflect.DeepEqual(d.Items, want) {
 		t.Fatalf("items =\n%+v\nwant\n%+v", d.Items, want)
@@ -377,7 +411,7 @@ func TestNoKeyNoRequest(t *testing.T) {
 		"no secret":                  secrets{},
 		"secret for another service": secrets{"c1": {Integration: "radarr", Origin: conn(t, u.srv.URL).Origin, Value: testKey, Rev: "1"}},
 	} {
-		for _, typ := range []string{"sonarr.queue", "sonarr.calendar", "sonarr.health"} {
+		for _, typ := range []string{"sonarr.queue", "sonarr.calendar", "sonarr.health", "sonarr.wanted", "sonarr.disk"} {
 			r := fetch(t, card(t, typ, u.srv.URL, `{"connection":"c1"}`), src)
 			if r.Error == nil || r.Error.Code != integration.CodeMissingSecret {
 				t.Errorf("%s %s: error = %+v, want missing_secret", name, typ, r.Error)

@@ -1,0 +1,50 @@
+[
+  {
+    "path": "/",
+    "label": "",
+    "freeSpace": 858993459200,
+    "totalSpace": 1073741824000
+  },
+  {
+    "path": "/etc/hosts",
+    "label": "",
+    "freeSpace": 858993459200,
+    "totalSpace": 1073741824000
+  },
+  {
+    "path": "/etc/resolv.conf",
+    "label": "",
+    "freeSpace": 858993459200,
+    "totalSpace": 1073741824000
+  },
+  {
+    "path": "/data",
+    "label": "",
+    "freeSpace": 1503238553600,
+    "totalSpace": 2147483648000
+  },
+  {
+    "path": "/data2",
+    "label": "",
+    "freeSpace": 429496729600,
+    "totalSpace": 536870912000
+  },
+  {
+    "path": "D:\\",
+    "label": "Media",
+    "freeSpace": 53687091200,
+    "totalSpace": 1073741824000
+  },
+  {
+    "path": "\\\\nas\\share",
+    "label": "",
+    "freeSpace": 322122547200,
+    "totalSpace": 429496729600
+  },
+  {
+    "path": "/zero",
+    "label": "",
+    "freeSpace": 0,
+    "totalSpace": 0
+  }
+]
