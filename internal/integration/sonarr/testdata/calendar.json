@@ -27,7 +27,8 @@
     "airDateUtc": "2026-12-09T01:00:00.000Z",
     "hasFile": false,
     "monitored": true,
-    "series": {"id": 1, "title": "Harbor Lights", "titleSlug": "harbor-lights", "year": 2024}
+    "series": {"id": 1, "title": "Harbor Lights", "titleSlug": "harbor-lights", "year": 2024,
+      "images": [{"coverType": "poster", "url": "REMOTE_BASE/MediaCover/1/poster.jpg", "remoteUrl": "REMOTE_BASE/t/p/original/harbor.jpg"}]}
   },
   {
     "id": 61,

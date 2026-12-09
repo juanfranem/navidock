@@ -20,6 +20,8 @@ export interface ListItem {
 	 * `remoteImages`, an https image URL (ADR 0067; see isRemoteImageURL).
 	 */
 	image?: string;
+	/** Cover proportions with a card image reference; absent is `wide` (ADR 0064). */
+	shape?: ListShape;
 }
 
 /** The `level` of `list` items (ADR 0024), in the order the Go side lists them. */
@@ -175,6 +177,12 @@ export function readList(
 				(opts.remoteImages === true && isRemoteImageURL(image)))
 		)
 			item.image = image;
+		if (
+			item.image &&
+			CARD_IMAGE.test(item.image) &&
+			(LIST_SHAPES as readonly unknown[]).includes(raw.shape)
+		)
+			item.shape = raw.shape as ListShape;
 		out.push(item);
 	}
 	return out;
@@ -266,6 +274,10 @@ export function readProgress(data: unknown): ProgressItem[] | null {
 /** The `shape` of a cover (ADR 0064): 2:3 or 1:1; Go's integration.Shapes. */
 export const SHAPES = ['poster', 'square'] as const;
 export type Shape = (typeof SHAPES)[number];
+
+/** The `shape` of a `list` item: the covers' shapes plus `wide`; Go's integration.ListShapes. */
+export const LIST_SHAPES = ['poster', 'square', 'wide'] as const;
+export type ListShape = (typeof LIST_SHAPES)[number];
 
 const shapeOf = (v: unknown): Shape | undefined =>
 	(SHAPES as readonly unknown[]).includes(v) ? (v as Shape) : undefined;

@@ -1,0 +1,1013 @@
+{
+ "history": [
+  {
+   "timestamp": 1765180800,
+   "total": 200,
+   "cached": 50,
+   "blocked": 40,
+   "forwarded": 110
+  },
+  {
+   "timestamp": 1765181400,
+   "total": 237,
+   "cached": 59,
+   "blocked": 48,
+   "forwarded": 130
+  },
+  {
+   "timestamp": 1765182000,
+   "total": 274,
+   "cached": 68,
+   "blocked": 56,
+   "forwarded": 150
+  },
+  {
+   "timestamp": 1765182600,
+   "total": 311,
+   "cached": 77,
+   "blocked": 65,
+   "forwarded": 169
+  },
+  {
+   "timestamp": 1765183200,
+   "total": 348,
+   "cached": 87,
+   "blocked": 73,
+   "forwarded": 188
+  },
+  {
+   "timestamp": 1765183800,
+   "total": 205,
+   "cached": 51,
+   "blocked": 46,
+   "forwarded": 108
+  },
+  {
+   "timestamp": 1765184400,
+   "total": 242,
+   "cached": 60,
+   "blocked": 54,
+   "forwarded": 128
+  },
+  {
+   "timestamp": 1765185000,
+   "total": 279,
+   "cached": 69,
+   "blocked": 55,
+   "forwarded": 155
+  },
+  {
+   "timestamp": 1765185600,
+   "total": 316,
+   "cached": 79,
+   "blocked": 64,
+   "forwarded": 173
+  },
+  {
+   "timestamp": 1765186200,
+   "total": 353,
+   "cached": 88,
+   "blocked": 72,
+   "forwarded": 193
+  },
+  {
+   "timestamp": 1765186800,
+   "total": 210,
+   "cached": 52,
+   "blocked": 45,
+   "forwarded": 113
+  },
+  {
+   "timestamp": 1765187400,
+   "total": 247,
+   "cached": 61,
+   "blocked": 53,
+   "forwarded": 133
+  },
+  {
+   "timestamp": 1765188000,
+   "total": 284,
+   "cached": 71,
+   "blocked": 61,
+   "forwarded": 152
+  },
+  {
+   "timestamp": 1765188600,
+   "total": 321,
+   "cached": 80,
+   "blocked": 70,
+   "forwarded": 171
+  },
+  {
+   "timestamp": 1765189200,
+   "total": 358,
+   "cached": 89,
+   "blocked": 71,
+   "forwarded": 198
+  },
+  {
+   "timestamp": 1765189800,
+   "total": 215,
+   "cached": 53,
+   "blocked": 44,
+   "forwarded": 118
+  },
+  {
+   "timestamp": 1765190400,
+   "total": 252,
+   "cached": 63,
+   "blocked": 52,
+   "forwarded": 137
+  },
+  {
+   "timestamp": 1765191000,
+   "total": 289,
+   "cached": 72,
+   "blocked": 60,
+   "forwarded": 157
+  },
+  {
+   "timestamp": 1765191600,
+   "total": 326,
+   "cached": 81,
+   "blocked": 69,
+   "forwarded": 176
+  },
+  {
+   "timestamp": 1765192200,
+   "total": 363,
+   "cached": 90,
+   "blocked": 77,
+   "forwarded": 196
+  },
+  {
+   "timestamp": 1765192800,
+   "total": 220,
+   "cached": 55,
+   "blocked": 50,
+   "forwarded": 115
+  },
+  {
+   "timestamp": 1765193400,
+   "total": 257,
+   "cached": 64,
+   "blocked": 51,
+   "forwarded": 142
+  },
+  {
+   "timestamp": 1765194000,
+   "total": 294,
+   "cached": 73,
+   "blocked": 59,
+   "forwarded": 162
+  },
+  {
+   "timestamp": 1765194600,
+   "total": 331,
+   "cached": 82,
+   "blocked": 68,
+   "forwarded": 181
+  },
+  {
+   "timestamp": 1765195200,
+   "total": 368,
+   "cached": 92,
+   "blocked": 76,
+   "forwarded": 200
+  },
+  {
+   "timestamp": 1765195800,
+   "total": 225,
+   "cached": 56,
+   "blocked": 49,
+   "forwarded": 120
+  },
+  {
+   "timestamp": 1765196400,
+   "total": 262,
+   "cached": 65,
+   "blocked": 57,
+   "forwarded": 140
+  },
+  {
+   "timestamp": 1765197000,
+   "total": 299,
+   "cached": 74,
+   "blocked": 65,
+   "forwarded": 160
+  },
+  {
+   "timestamp": 1765197600,
+   "total": 336,
+   "cached": 84,
+   "blocked": 67,
+   "forwarded": 185
+  },
+  {
+   "timestamp": 1765198200,
+   "total": 373,
+   "cached": 93,
+   "blocked": 75,
+   "forwarded": 205
+  },
+  {
+   "timestamp": 1765198800,
+   "total": 230,
+   "cached": 57,
+   "blocked": 48,
+   "forwarded": 125
+  },
+  {
+   "timestamp": 1765199400,
+   "total": 267,
+   "cached": 66,
+   "blocked": 56,
+   "forwarded": 145
+  },
+  {
+   "timestamp": 1765200000,
+   "total": 304,
+   "cached": 76,
+   "blocked": 64,
+   "forwarded": 164
+  },
+  {
+   "timestamp": 1765200600,
+   "total": 341,
+   "cached": 85,
+   "blocked": 73,
+   "forwarded": 183
+  },
+  {
+   "timestamp": 1765201200,
+   "total": 378,
+   "cached": 94,
+   "blocked": 81,
+   "forwarded": 203
+  },
+  {
+   "timestamp": 1765201800,
+   "total": 235,
+   "cached": 58,
+   "blocked": 47,
+   "forwarded": 130
+  },
+  {
+   "timestamp": 1765202400,
+   "total": 272,
+   "cached": 68,
+   "blocked": 55,
+   "forwarded": 149
+  },
+  {
+   "timestamp": 1765203000,
+   "total": 309,
+   "cached": 77,
+   "blocked": 63,
+   "forwarded": 169
+  },
+  {
+   "timestamp": 1765203600,
+   "total": 346,
+   "cached": 86,
+   "blocked": 72,
+   "forwarded": 188
+  },
+  {
+   "timestamp": 1765204200,
+   "total": 203,
+   "cached": 50,
+   "blocked": 44,
+   "forwarded": 109
+  },
+  {
+   "timestamp": 1765204800,
+   "total": 240,
+   "cached": 60,
+   "blocked": 53,
+   "forwarded": 127
+  },
+  {
+   "timestamp": 1765205400,
+   "total": 277,
+   "cached": 69,
+   "blocked": 61,
+   "forwarded": 147
+  },
+  {
+   "timestamp": 1765206000,
+   "total": 314,
+   "cached": 78,
+   "blocked": 62,
+   "forwarded": 174
+  },
+  {
+   "timestamp": 1765206600,
+   "total": 351,
+   "cached": 87,
+   "blocked": 71,
+   "forwarded": 193
+  },
+  {
+   "timestamp": 1765207200,
+   "total": 208,
+   "cached": 52,
+   "blocked": 43,
+   "forwarded": 113
+  },
+  {
+   "timestamp": 1765207800,
+   "total": 245,
+   "cached": 61,
+   "blocked": 52,
+   "forwarded": 132
+  },
+  {
+   "timestamp": 1765208400,
+   "total": 282,
+   "cached": 70,
+   "blocked": 60,
+   "forwarded": 152
+  },
+  {
+   "timestamp": 1765209000,
+   "total": 319,
+   "cached": 79,
+   "blocked": 68,
+   "forwarded": 172
+  },
+  {
+   "timestamp": 1765209600,
+   "total": 356,
+   "cached": 89,
+   "blocked": 77,
+   "forwarded": 190
+  },
+  {
+   "timestamp": 1765210200,
+   "total": 213,
+   "cached": 53,
+   "blocked": 42,
+   "forwarded": 118
+  },
+  {
+   "timestamp": 1765210800,
+   "total": 250,
+   "cached": 62,
+   "blocked": 51,
+   "forwarded": 137
+  },
+  {
+   "timestamp": 1765211400,
+   "total": 287,
+   "cached": 71,
+   "blocked": 59,
+   "forwarded": 157
+  },
+  {
+   "timestamp": 1765212000,
+   "total": 324,
+   "cached": 81,
+   "blocked": 67,
+   "forwarded": 176
+  },
+  {
+   "timestamp": 1765212600,
+   "total": 361,
+   "cached": 90,
+   "blocked": 76,
+   "forwarded": 195
+  },
+  {
+   "timestamp": 1765213200,
+   "total": 218,
+   "cached": 54,
+   "blocked": 48,
+   "forwarded": 116
+  },
+  {
+   "timestamp": 1765213800,
+   "total": 255,
+   "cached": 63,
+   "blocked": 57,
+   "forwarded": 135
+  },
+  {
+   "timestamp": 1765214400,
+   "total": 292,
+   "cached": 73,
+   "blocked": 58,
+   "forwarded": 161
+  },
+  {
+   "timestamp": 1765215000,
+   "total": 329,
+   "cached": 82,
+   "blocked": 66,
+   "forwarded": 181
+  },
+  {
+   "timestamp": 1765215600,
+   "total": 366,
+   "cached": 91,
+   "blocked": 75,
+   "forwarded": 200
+  },
+  {
+   "timestamp": 1765216200,
+   "total": 223,
+   "cached": 55,
+   "blocked": 47,
+   "forwarded": 121
+  },
+  {
+   "timestamp": 1765216800,
+   "total": 260,
+   "cached": 65,
+   "blocked": 56,
+   "forwarded": 139
+  },
+  {
+   "timestamp": 1765217400,
+   "total": 297,
+   "cached": 74,
+   "blocked": 64,
+   "forwarded": 159
+  },
+  {
+   "timestamp": 1765218000,
+   "total": 334,
+   "cached": 83,
+   "blocked": 72,
+   "forwarded": 179
+  },
+  {
+   "timestamp": 1765218600,
+   "total": 371,
+   "cached": 92,
+   "blocked": 74,
+   "forwarded": 205
+  },
+  {
+   "timestamp": 1765219200,
+   "total": 228,
+   "cached": 57,
+   "blocked": 46,
+   "forwarded": 125
+  },
+  {
+   "timestamp": 1765219800,
+   "total": 265,
+   "cached": 66,
+   "blocked": 55,
+   "forwarded": 144
+  },
+  {
+   "timestamp": 1765220400,
+   "total": 302,
+   "cached": 75,
+   "blocked": 63,
+   "forwarded": 164
+  },
+  {
+   "timestamp": 1765221000,
+   "total": 339,
+   "cached": 84,
+   "blocked": 71,
+   "forwarded": 184
+  },
+  {
+   "timestamp": 1765221600,
+   "total": 376,
+   "cached": 94,
+   "blocked": 80,
+   "forwarded": 202
+  },
+  {
+   "timestamp": 1765222200,
+   "total": 233,
+   "cached": 58,
+   "blocked": 52,
+   "forwarded": 123
+  },
+  {
+   "timestamp": 1765222800,
+   "total": 270,
+   "cached": 67,
+   "blocked": 54,
+   "forwarded": 149
+  },
+  {
+   "timestamp": 1765223400,
+   "total": 307,
+   "cached": 76,
+   "blocked": 62,
+   "forwarded": 169
+  },
+  {
+   "timestamp": 1765224000,
+   "total": 344,
+   "cached": 86,
+   "blocked": 70,
+   "forwarded": 188
+  },
+  {
+   "timestamp": 1765224600,
+   "total": 201,
+   "cached": 50,
+   "blocked": 43,
+   "forwarded": 108
+  },
+  {
+   "timestamp": 1765225200,
+   "total": 238,
+   "cached": 59,
+   "blocked": 51,
+   "forwarded": 128
+  },
+  {
+   "timestamp": 1765225800,
+   "total": 275,
+   "cached": 68,
+   "blocked": 60,
+   "forwarded": 147
+  },
+  {
+   "timestamp": 1765226400,
+   "total": 312,
+   "cached": 78,
+   "blocked": 68,
+   "forwarded": 166
+  },
+  {
+   "timestamp": 1765227000,
+   "total": 349,
+   "cached": 87,
+   "blocked": 69,
+   "forwarded": 193
+  },
+  {
+   "timestamp": 1765227600,
+   "total": 206,
+   "cached": 51,
+   "blocked": 42,
+   "forwarded": 113
+  },
+  {
+   "timestamp": 1765228200,
+   "total": 243,
+   "cached": 60,
+   "blocked": 50,
+   "forwarded": 133
+  },
+  {
+   "timestamp": 1765228800,
+   "total": 280,
+   "cached": 70,
+   "blocked": 59,
+   "forwarded": 151
+  },
+  {
+   "timestamp": 1765229400,
+   "total": 317,
+   "cached": 79,
+   "blocked": 67,
+   "forwarded": 171
+  },
+  {
+   "timestamp": 1765230000,
+   "total": 354,
+   "cached": 88,
+   "blocked": 75,
+   "forwarded": 191
+  },
+  {
+   "timestamp": 1765230600,
+   "total": 211,
+   "cached": 52,
+   "blocked": 48,
+   "forwarded": 111
+  },
+  {
+   "timestamp": 1765231200,
+   "total": 248,
+   "cached": 62,
+   "blocked": 49,
+   "forwarded": 137
+  },
+  {
+   "timestamp": 1765231800,
+   "total": 285,
+   "cached": 71,
+   "blocked": 58,
+   "forwarded": 156
+  },
+  {
+   "timestamp": 1765232400,
+   "total": 322,
+   "cached": 80,
+   "blocked": 66,
+   "forwarded": 176
+  },
+  {
+   "timestamp": 1765233000,
+   "total": 359,
+   "cached": 89,
+   "blocked": 74,
+   "forwarded": 196
+  },
+  {
+   "timestamp": 1765233600,
+   "total": 216,
+   "cached": 54,
+   "blocked": 47,
+   "forwarded": 115
+  },
+  {
+   "timestamp": 1765234200,
+   "total": 253,
+   "cached": 63,
+   "blocked": 55,
+   "forwarded": 135
+  },
+  {
+   "timestamp": 1765234800,
+   "total": 290,
+   "cached": 72,
+   "blocked": 64,
+   "forwarded": 154
+  },
+  {
+   "timestamp": 1765235400,
+   "total": 327,
+   "cached": 81,
+   "blocked": 65,
+   "forwarded": 181
+  },
+  {
+   "timestamp": 1765236000,
+   "total": 364,
+   "cached": 91,
+   "blocked": 73,
+   "forwarded": 200
+  },
+  {
+   "timestamp": 1765236600,
+   "total": 221,
+   "cached": 55,
+   "blocked": 46,
+   "forwarded": 120
+  },
+  {
+   "timestamp": 1765237200,
+   "total": 258,
+   "cached": 64,
+   "blocked": 54,
+   "forwarded": 140
+  },
+  {
+   "timestamp": 1765237800,
+   "total": 295,
+   "cached": 73,
+   "blocked": 63,
+   "forwarded": 159
+  },
+  {
+   "timestamp": 1765238400,
+   "total": 332,
+   "cached": 83,
+   "blocked": 71,
+   "forwarded": 178
+  },
+  {
+   "timestamp": 1765239000,
+   "total": 369,
+   "cached": 92,
+   "blocked": 79,
+   "forwarded": 198
+  },
+  {
+   "timestamp": 1765239600,
+   "total": 226,
+   "cached": 56,
+   "blocked": 45,
+   "forwarded": 125
+  },
+  {
+   "timestamp": 1765240200,
+   "total": 263,
+   "cached": 65,
+   "blocked": 53,
+   "forwarded": 145
+  },
+  {
+   "timestamp": 1765240800,
+   "total": 300,
+   "cached": 75,
+   "blocked": 62,
+   "forwarded": 163
+  },
+  {
+   "timestamp": 1765241400,
+   "total": 337,
+   "cached": 84,
+   "blocked": 70,
+   "forwarded": 183
+  },
+  {
+   "timestamp": 1765242000,
+   "total": 374,
+   "cached": 93,
+   "blocked": 78,
+   "forwarded": 203
+  },
+  {
+   "timestamp": 1765242600,
+   "total": 231,
+   "cached": 57,
+   "blocked": 51,
+   "forwarded": 123
+  },
+  {
+   "timestamp": 1765243200,
+   "total": 268,
+   "cached": 67,
+   "blocked": 59,
+   "forwarded": 142
+  },
+  {
+   "timestamp": 1765243800,
+   "total": 305,
+   "cached": 76,
+   "blocked": 61,
+   "forwarded": 168
+  },
+  {
+   "timestamp": 1765244400,
+   "total": 342,
+   "cached": 85,
+   "blocked": 69,
+   "forwarded": 188
+  },
+  {
+   "timestamp": 1765245000,
+   "total": 379,
+   "cached": 94,
+   "blocked": 77,
+   "forwarded": 208
+  },
+  {
+   "timestamp": 1765245600,
+   "total": 236,
+   "cached": 59,
+   "blocked": 50,
+   "forwarded": 127
+  },
+  {
+   "timestamp": 1765246200,
+   "total": 273,
+   "cached": 68,
+   "blocked": 58,
+   "forwarded": 147
+  },
+  {
+   "timestamp": 1765246800,
+   "total": 310,
+   "cached": 77,
+   "blocked": 67,
+   "forwarded": 166
+  },
+  {
+   "timestamp": 1765247400,
+   "total": 347,
+   "cached": 86,
+   "blocked": 75,
+   "forwarded": 186
+  },
+  {
+   "timestamp": 1765248000,
+   "total": 204,
+   "cached": 51,
+   "blocked": 40,
+   "forwarded": 113
+  },
+  {
+   "timestamp": 1765248600,
+   "total": 241,
+   "cached": 60,
+   "blocked": 49,
+   "forwarded": 132
+  },
+  {
+   "timestamp": 1765249200,
+   "total": 278,
+   "cached": 69,
+   "blocked": 57,
+   "forwarded": 152
+  },
+  {
+   "timestamp": 1765249800,
+   "total": 315,
+   "cached": 78,
+   "blocked": 66,
+   "forwarded": 171
+  },
+  {
+   "timestamp": 1765250400,
+   "total": 352,
+   "cached": 88,
+   "blocked": 74,
+   "forwarded": 190
+  },
+  {
+   "timestamp": 1765251000,
+   "total": 209,
+   "cached": 52,
+   "blocked": 46,
+   "forwarded": 111
+  },
+  {
+   "timestamp": 1765251600,
+   "total": 246,
+   "cached": 61,
+   "blocked": 55,
+   "forwarded": 130
+  },
+  {
+   "timestamp": 1765252200,
+   "total": 283,
+   "cached": 70,
+   "blocked": 56,
+   "forwarded": 157
+  },
+  {
+   "timestamp": 1765252800,
+   "total": 320,
+   "cached": 80,
+   "blocked": 65,
+   "forwarded": 175
+  },
+  {
+   "timestamp": 1765253400,
+   "total": 357,
+   "cached": 89,
+   "blocked": 73,
+   "forwarded": 195
+  },
+  {
+   "timestamp": 1765254000,
+   "total": 214,
+   "cached": 53,
+   "blocked": 45,
+   "forwarded": 116
+  },
+  {
+   "timestamp": 1765254600,
+   "total": 251,
+   "cached": 62,
+   "blocked": 54,
+   "forwarded": 135
+  },
+  {
+   "timestamp": 1765255200,
+   "total": 288,
+   "cached": 72,
+   "blocked": 62,
+   "forwarded": 154
+  },
+  {
+   "timestamp": 1765255800,
+   "total": 325,
+   "cached": 81,
+   "blocked": 71,
+   "forwarded": 173
+  },
+  {
+   "timestamp": 1765256400,
+   "total": 362,
+   "cached": 90,
+   "blocked": 72,
+   "forwarded": 200
+  },
+  {
+   "timestamp": 1765257000,
+   "total": 219,
+   "cached": 54,
+   "blocked": 44,
+   "forwarded": 121
+  },
+  {
+   "timestamp": 1765257600,
+   "total": 256,
+   "cached": 64,
+   "blocked": 53,
+   "forwarded": 139
+  },
+  {
+   "timestamp": 1765258200,
+   "total": 293,
+   "cached": 73,
+   "blocked": 61,
+   "forwarded": 159
+  },
+  {
+   "timestamp": 1765258800,
+   "total": 330,
+   "cached": 82,
+   "blocked": 70,
+   "forwarded": 178
+  },
+  {
+   "timestamp": 1765259400,
+   "total": 367,
+   "cached": 91,
+   "blocked": 78,
+   "forwarded": 198
+  },
+  {
+   "timestamp": 1765260000,
+   "total": 224,
+   "cached": 56,
+   "blocked": 50,
+   "forwarded": 118
+  },
+  {
+   "timestamp": 1765260600,
+   "total": 261,
+   "cached": 65,
+   "blocked": 52,
+   "forwarded": 144
+  },
+  {
+   "timestamp": 1765261200,
+   "total": 298,
+   "cached": 74,
+   "blocked": 60,
+   "forwarded": 164
+  },
+  {
+   "timestamp": 1765261800,
+   "total": 335,
+   "cached": 83,
+   "blocked": 69,
+   "forwarded": 183
+  },
+  {
+   "timestamp": 1765262400,
+   "total": 372,
+   "cached": 93,
+   "blocked": 77,
+   "forwarded": 202
+  },
+  {
+   "timestamp": 1765263000,
+   "total": 229,
+   "cached": 57,
+   "blocked": 49,
+   "forwarded": 123
+  },
+  {
+   "timestamp": 1765263600,
+   "total": 266,
+   "cached": 66,
+   "blocked": 58,
+   "forwarded": 142
+  },
+  {
+   "timestamp": 1765264200,
+   "total": 303,
+   "cached": 75,
+   "blocked": 66,
+   "forwarded": 162
+  },
+  {
+   "timestamp": 1765264800,
+   "total": 340,
+   "cached": 85,
+   "blocked": 68,
+   "forwarded": 187
+  },
+  {
+   "timestamp": 1765265400,
+   "total": 377,
+   "cached": 94,
+   "blocked": 76,
+   "forwarded": 207
+  },
+  {
+   "timestamp": 1765266000,
+   "total": 234,
+   "cached": 58,
+   "blocked": 48,
+   "forwarded": 128
+  },
+  {
+   "timestamp": 1765266600,
+   "total": 271,
+   "cached": 67,
+   "blocked": 57,
+   "forwarded": 147
+  }
+ ],
+ "took": 0.003
+}

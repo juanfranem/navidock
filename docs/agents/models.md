@@ -22,6 +22,7 @@ When a piece of work fits two rows, take the cheaper one and move up only if it 
 | `documentation` | skill | `sonnet` | Docs pages and media. |
 | `playwright-cli` | skill | `sonnet` | Driving a browser. |
 | `architect` | agent | `opus` | Specs, ADRs and splitting a milestone. |
+| `implementer` | agent | `sonnet` | TDD implementation of one spec. |
 | `pr-reviewer` | agent | `opus` | Pull request review. |
 | `security-reviewer` | agent | `fable` | Security review. |
 | `ui-verifier` | agent | `sonnet` | UI checks in the browser. |
@@ -35,7 +36,7 @@ The Agent tool takes a `model` for one call; it wins over the agent's own settin
 | 0. Resume check, reading logs and test output | `Explore` agent, only when there is a lot to read | `haiku` |
 | 1. Design of a 🏛 milestone | `architect` | `opus`; `fable` when it changes a public contract or data format, or touches several subsystems |
 | 2. Mini spec and ADRs | the skill itself | `opus` |
-| 3. TDD implementation | `general-purpose` agent, one per milestone, given the spec | `sonnet` |
+| 3. TDD implementation | `implementer` agent, one per milestone, given the spec | `sonnet` |
 | 4. UI check | `ui-verifier` | `sonnet` |
 | 6. Review | `pr-reviewer` | `opus` |
 | 6. Security review | `security-reviewer` | `fable` |

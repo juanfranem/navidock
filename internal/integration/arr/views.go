@@ -13,6 +13,9 @@ type ListItem struct {
 	Time    string `json:"time,omitempty"`
 	Summary string `json:"summary,omitempty"`
 	Level   string `json:"level,omitempty"`
+	// Image is a card image reference and Shape its proportions (ADR 0064).
+	Image string `json:"image,omitempty"`
+	Shape string `json:"shape,omitempty"`
 }
 
 // ListData is the `list` view's data.
@@ -29,6 +32,8 @@ type ProgressItem struct {
 	Progress *int64 `json:"progress,omitempty"`
 	State    string `json:"state,omitempty"`
 	ETA      string `json:"eta,omitempty"`
+	Image    string `json:"image,omitempty"`
+	Shape    string `json:"shape,omitempty"`
 }
 
 // ProgressData is the `progress` view's data.

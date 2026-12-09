@@ -74,7 +74,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M11e3 | Widgets: calendar, repeating events & time zones | M11e2 | todo |
 | M11e4 | Widgets: calendar, up to 5 calendars 🔒 | M11e2, M12c | todo |
 | M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | done |
-| M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | todo |
+| M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | done |
 | M12c | Media: one "upcoming" card across the \*arr apps 🏛 | M5e | done |
 | M12d | Views: `chart` (sparkline) & `gauge` | M4c | done |
 | M12e | Views: chart history kept by the host | M12d | done |
@@ -87,14 +87,14 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M13d2 | YouTube @handles & Frigate stats | M7e, M6c | done |
 | M14a1 | Downloads: host sign-in with a session & qBittorrent 🔒 | M5d | done |
 | M14a2 | Downloads: Basic sign-in, Transmission & SABnzbd 🔒 | M14a1 | done |
-| M14b1 | Network: Pi-hole v6 🔒 | M12d, M14a1 | todo |
-| M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | todo |
+| M14b1 | Network: Pi-hole v6 🔒 | M12d, M14a1 | done |
+| M14b2 | Network: AdGuard Home 🔒 | M12d, M14a2 | done |
 | M14c1 | Media: Seerr (Jellyseerr/Overseerr) | M5e | done |
 | M14c2 | Media: Tautulli | M12a | done |
 | M14d | Media: Plex 🔒 | M12a, M13a1 | done |
 | M14e1 | Server: Proxmox & Portainer 🔒 | M12e, M13b1 | done |
-| M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | todo |
-| M14f | Server: Docker through a socket proxy 🔒 | M14e1 | todo |
+| M14e2 | Server: Uptime Kuma & Glances 🔒 | M12e, M14a2 | done |
+| M14f | Server: Docker through a socket proxy 🔒 | M14e1 | done |
 | M14g1 | Apps: Immich & Paperless-ngx | M12d | done |
 | M14g2 | Apps: Nextcloud & Speedtest Tracker | M12d | done |
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |

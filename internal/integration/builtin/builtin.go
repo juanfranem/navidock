@@ -3,9 +3,11 @@ package builtin
 
 import (
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/adguard"
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
+	"github.com/juanfranem/navidock/internal/integration/docker"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
 	"github.com/juanfranem/navidock/internal/integration/glances"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
@@ -16,6 +18,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/nextcloud"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
+	"github.com/juanfranem/navidock/internal/integration/pihole"
 	"github.com/juanfranem/navidock/internal/integration/plex"
 	"github.com/juanfranem/navidock/internal/integration/portainer"
 	"github.com/juanfranem/navidock/internal/integration/prowlarr"
@@ -46,6 +49,9 @@ func All() []integration.Integration {
 		proxmox.New(), portainer.New(),
 		plex.New(),
 		transmission.New(), sabnzbd.New(),
+		pihole.New(),
+		docker.New(),
+		adguard.New(),
 		uptimekuma.New(), glances.New(),
 	}
 }

@@ -31,9 +31,11 @@ type QueueRecord struct {
 }
 
 // Description is what an app says about one queue record: its title (""
-// keeps the release title), subtitle and link.
+// keeps the release title), subtitle and link, and optionally the cover: a
+// card image reference (see CardImage) and its shape.
 type Description struct {
 	Title, Subtitle, URL string
+	Image, Shape         string
 }
 
 // Describe maps the raw record of one app; base is the connection's address,
@@ -95,7 +97,7 @@ func parseQueue(body []byte, limit int, base *url.URL, describe Describe) (Progr
 
 // queueItem maps one record; ok is false when it has no title at all.
 func queueItem(r QueueRecord, d Description) (ProgressItem, bool) {
-	it := ProgressItem{Title: d.Title, Subtitle: d.Subtitle, URL: d.URL}
+	it := ProgressItem{Title: d.Title, Subtitle: d.Subtitle, URL: d.URL, Image: d.Image, Shape: d.Shape}
 	if strings.TrimSpace(it.Title) == "" {
 		it.Title = r.Title
 	}

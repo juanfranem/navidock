@@ -311,10 +311,13 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 	case !loginPath.MatchString(login.Path) || badPathSegments(login.Path):
 		add(newIssue(q+".login.path", codeInvalidFormat, "path must start with / and have no query, fragment, escape or . / .. / empty segment"))
 	}
-	if login.Body != "form" {
-		add(newIssue(q+".login.body", codeInvalidFormat, "body must be form"))
+	if login.Body != "form" && login.Body != "json" {
+		add(newIssue(q+".login.body", codeInvalidFormat, "body must be form or json"))
 	}
-	if !queryName.MatchString(login.User) {
+	switch {
+	case s.UserField == "" && login.User != "":
+		add(newIssue(q+".login.user", codeInvalidFormat, "user needs a userField"))
+	case s.UserField != "" && !queryName.MatchString(login.User):
 		add(newIssue(q+".login.user", codeInvalidFormat, "user must match %s", queryName))
 	}
 	switch {
@@ -323,22 +326,60 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 	case login.Password == login.User:
 		add(newIssue(q+".login.password", codeDuplicate, "user and password need different names"))
 	}
-	if value.From != "cookie" {
-		add(newIssue(q+".value.from", codeInvalidFormat, "from must be cookie"))
-	}
-	switch {
-	case len(value.Names) == 0:
-		add(newIssue(q+".value.names", codeRequired, "names needs a cookie name"))
-	case len(value.Names) > maxSessionCookies:
-		add(newIssue(q+".value.names", codeTooMany, "at most %d cookie names", maxSessionCookies))
-	}
-	for i, n := range value.Names {
-		if !cookieName.MatchString(n) || n == "*" {
-			add(newIssue(fmt.Sprintf("%s.value.names[%d]", q, i), codeInvalidFormat, "cookie name %q: letters, digits, _ . - and an optional * at the end", n))
+	switch value.From {
+	case "cookie":
+		switch {
+		case len(value.Names) == 0:
+			add(newIssue(q+".value.names", codeRequired, "names needs a cookie name"))
+		case len(value.Names) > maxSessionCookies:
+			add(newIssue(q+".value.names", codeTooMany, "at most %d cookie names", maxSessionCookies))
 		}
+		for i, n := range value.Names {
+			if !cookieName.MatchString(n) || n == "*" {
+				add(newIssue(fmt.Sprintf("%s.value.names[%d]", q, i), codeInvalidFormat, "cookie name %q: letters, digits, _ . - and an optional * at the end", n))
+			}
+		}
+		if value.Pointer != "" {
+			add(newIssue(q+".value.pointer", codeInvalidFormat, "pointer is for from json only"))
+		}
+	case "json":
+		if len(value.Names) > 0 {
+			add(newIssue(q+".value.names", codeInvalidFormat, "names is for from cookie only"))
+		}
+		switch {
+		case len(value.Pointer) > maxJSONPointer:
+			add(newIssue(q+".value.pointer", codeTooLong, "pointer longer than %d characters", maxJSONPointer))
+		case !validJSONPointer(value.Pointer):
+			add(newIssue(q+".value.pointer", codeInvalidFormat, "pointer must be an RFC 6901 pointer of printable ASCII without spaces, starting with /"))
+		}
+	default:
+		add(newIssue(q+".value.from", codeInvalidFormat, "from must be cookie or json"))
 	}
-	if s.Session.Send.In != "cookie" {
-		add(newIssue(q+".send.in", codeInvalidFormat, "send.in must be cookie"))
+	send := s.Session.Send
+	switch send.In {
+	case "cookie":
+		if send.Name != "" {
+			add(newIssue(q+".send.name", codeInvalidFormat, "name is for send in header only"))
+		}
+	case "header":
+		if !headerToken.MatchString(send.Name) || deniedHeader(send.Name) || strings.EqualFold(send.Name, "Authorization") {
+			add(newIssue(q+".send.name", codeInvalidFormat, "header %q cannot carry a session", send.Name))
+		}
+	default:
+		add(newIssue(q+".send.in", codeInvalidFormat, "send.in must be cookie or header"))
+	}
+	// A cookie value goes back as a cookie, a JSON value as a header: the other
+	// pairs have no name to send under.
+	if (value.From == "cookie" && send.In == "header") || (value.From == "json" && send.In == "cookie") {
+		add(newIssue(q+".send.in", codeInvalidFormat, "a %s value is sent back in a %s, not a %s", value.From, map[string]string{"cookie": "cookie", "json": "header"}[value.From], send.In))
+	}
+	if lo := s.Session.Logout; lo != nil {
+		switch {
+		case len(lo.Path) > maxLoginPath:
+			add(newIssue(q+".logout.path", codeTooLong, "path longer than %d characters", maxLoginPath))
+		case !loginPath.MatchString(lo.Path) || badPathSegments(lo.Path):
+			add(newIssue(q+".logout.path", codeInvalidFormat, "path must start with / and have no query, fragment, escape or . / .. / empty segment"))
+		}
 	}
 	if len(s.Session.Expired) == 0 {
 		add(newIssue(q+".expired", codeRequired, "expired needs a status"))
@@ -352,6 +393,27 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 		}
 	}
 	return out
+}
+
+// maxJSONPointer is the longest pointer to a session value in a login answer.
+const maxJSONPointer = 128
+
+// validJSONPointer reports an RFC 6901 pointer of 2 to maxJSONPointer
+// printable ASCII characters without spaces, starting with "/", whose "~" is
+// always "~0" or "~1".
+func validJSONPointer(p string) bool {
+	if len(p) < 2 || len(p) > maxJSONPointer || p[0] != '/' {
+		return false
+	}
+	for i := 0; i < len(p); i++ {
+		switch c := p[i]; {
+		case c <= ' ' || c > '~':
+			return false
+		case c == '~' && (i+1 >= len(p) || p[i+1] != '0' && p[i+1] != '1'):
+			return false
+		}
+	}
+	return true
 }
 
 // badPathSegments reports a "." or ".." segment, or an empty one (a "//"):

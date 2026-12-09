@@ -644,6 +644,26 @@
 			}
 		}
 	},
+	"docker.containers": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "4/6", "label": "docker-proxy" },
+				"data": {
+					"summary": { "name": "docker-proxy", "state": "ok" },
+					"items": [
+						{ "name": "authelia", "state": "running" },
+						{ "name": "bookstack", "state": "warning" },
+						{ "name": "gitea", "state": "running" },
+						{ "name": "homepage", "state": "running" },
+						{ "name": "cadvisor", "state": "paused" },
+						{ "name": "backup", "state": "stopped" }
+					]
+				}
+			}
+		}
+	},
 	"unraid.vms": {
 		"h": 2,
 		"options": { "connection": "conn" },
@@ -968,6 +988,8 @@
 					"items": [
 						{
 							"title": "Harbor Lights",
+							"image": "card-image:poster-harbor",
+							"shape": "poster",
 							"subtitle": "S01E04 · The Night Ferry",
 							"state": "active",
 							"progress": 64,
@@ -975,6 +997,8 @@
 						},
 						{
 							"title": "Copper & Pine",
+							"image": "card-image:poster-ferry",
+							"shape": "poster",
 							"subtitle": "S03E07 · Sawdust",
 							"state": "paused",
 							"progress": 30
@@ -999,18 +1023,24 @@
 					"items": [
 						{
 							"title": "Harbor Lights",
+							"image": "card-image:poster-harbor",
+							"shape": "poster",
 							"source": "S01E04 · The Night Ferry",
 							"time": "@now+5h",
 							"url": "http://shows.home.lan:8989/series/harbor-lights"
 						},
 						{
 							"title": "The Quiet Orbit",
+							"image": "card-image:poster-lantern",
+							"shape": "poster",
 							"source": "S02E01 · Liftoff",
 							"time": "@now+1d",
 							"url": "http://shows.home.lan:8989/series/the-quiet-orbit"
 						},
 						{
 							"title": "Copper & Pine",
+							"image": "card-image:poster-ferry",
+							"shape": "poster",
 							"source": "S03E07 · Sawdust",
 							"time": "@now+2d",
 							"url": "http://shows.home.lan:8989/series/copper-and-pine"
@@ -1064,6 +1094,61 @@
 							"source": "Sonarr · S03E07 · Sawdust",
 							"time": "@now+4d",
 							"url": "http://sonarr.home.lan:8080/series/copper-and-pine"
+						}
+					]
+				}
+			}
+		}
+	},
+	"sonarr.wanted": {
+		"h": 1,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "1234"
+				},
+				"data": {
+					"items": [
+						{
+							"labelKey": "missing",
+							"value": 1234
+						},
+						{
+							"labelKey": "cutoffUnmet",
+							"value": 56
+						}
+					]
+				}
+			}
+		}
+	},
+	"sonarr.disk": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"name": "/tv",
+							"state": "ok",
+							"usage": {
+								"used": 1556925644800,
+								"total": 2147483648000
+							}
+						},
+						{
+							"name": "/anime",
+							"state": "warning",
+							"usage": {
+								"used": 2018634629120,
+								"total": 2147483648000
+							}
 						}
 					]
 				}
@@ -1221,12 +1306,21 @@
 					"items": [
 						{
 							"title": "Metropolis",
+							"image": "card-image:poster-lantern",
+							"shape": "poster",
 							"subtitle": "1927",
 							"state": "active",
 							"progress": 64,
 							"eta": "@now+12m"
 						},
-						{ "title": "The General", "subtitle": "1926", "state": "queued", "progress": 0 },
+						{
+							"title": "The General",
+							"image": "card-image:poster-ferry",
+							"shape": "poster",
+							"subtitle": "1926",
+							"state": "queued",
+							"progress": 0
+						},
 						{ "title": "Nosferatu", "subtitle": "1922", "state": "paused", "progress": 18 }
 					]
 				}
@@ -1242,21 +1336,82 @@
 					"items": [
 						{
 							"title": "The Last Lighthouse",
+							"image": "card-image:poster-lantern",
+							"shape": "poster",
 							"source": "Digital release",
 							"time": "@day+1",
 							"url": "http://movies.home.lan:7878/movie/the-last-lighthouse"
 						},
 						{
 							"title": "Paper Moon Rising",
+							"image": "card-image:poster-harbor",
+							"shape": "poster",
 							"source": "In cinemas",
 							"time": "@day+3",
 							"url": "http://movies.home.lan:7878/movie/paper-moon-rising"
 						},
 						{
 							"title": "Salt Road",
+							"image": "card-image:poster-ferry",
+							"shape": "poster",
 							"source": "Physical release",
 							"time": "@day+6",
 							"url": "http://movies.home.lan:7878/movie/salt-road"
+						}
+					]
+				}
+			}
+		}
+	},
+	"radarr.wanted": {
+		"h": 1,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "87"
+				},
+				"data": {
+					"items": [
+						{
+							"labelKey": "missing",
+							"value": 87
+						},
+						{
+							"labelKey": "cutoffUnmet",
+							"value": 12
+						}
+					]
+				}
+			}
+		}
+	},
+	"radarr.disk": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"name": "/movies",
+							"state": "ok",
+							"usage": {
+								"used": 3328599654400,
+								"total": 4294967296000
+							}
+						},
+						{
+							"name": "/4k",
+							"state": "warning",
+							"usage": {
+								"used": 3972844748800,
+								"total": 4294967296000
+							}
 						}
 					]
 				}
@@ -1294,12 +1449,21 @@
 					"items": [
 						{
 							"title": "Tide Tables",
+							"image": "card-image:album-tides",
+							"shape": "square",
 							"subtitle": "Harbor Choir",
 							"state": "active",
 							"progress": 55,
 							"eta": "@now+8m"
 						},
-						{ "title": "Copper Hours", "subtitle": "Pine & Co", "state": "queued", "progress": 0 }
+						{
+							"title": "Copper Hours",
+							"image": "card-image:album-tides",
+							"shape": "square",
+							"subtitle": "Pine & Co",
+							"state": "queued",
+							"progress": 0
+						}
 					]
 				}
 			}
@@ -1314,15 +1478,74 @@
 					"items": [
 						{
 							"title": "Night Ferry",
+							"image": "card-image:album-tides",
+							"shape": "square",
 							"source": "Harbor Choir",
 							"time": "@day+2",
 							"url": "http://music.home.lan:8686/artist/harbor-choir"
 						},
 						{
 							"title": "Sawdust",
+							"image": "card-image:album-tides",
+							"shape": "square",
 							"source": "Pine & Co",
 							"time": "@day+5",
 							"url": "http://music.home.lan:8686/artist/pine-and-co"
+						}
+					]
+				}
+			}
+		}
+	},
+	"lidarr.wanted": {
+		"h": 1,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "342"
+				},
+				"data": {
+					"items": [
+						{
+							"labelKey": "missing",
+							"value": 342
+						},
+						{
+							"labelKey": "cutoffUnmet",
+							"value": 41
+						}
+					]
+				}
+			}
+		}
+	},
+	"lidarr.disk": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"name": "Music",
+							"state": "ok",
+							"usage": {
+								"used": 665719930880,
+								"total": 1073741824000
+							}
+						},
+						{
+							"name": "Audiobooks",
+							"state": "ok",
+							"usage": {
+								"used": 150323855360,
+								"total": 536870912000
+							}
 						}
 					]
 				}
@@ -1431,6 +1654,80 @@
 			"value": {
 				"data": {
 					"items": [{ "labelKey": "storage.disk", "percent": 40, "value": 819.2, "unit": "GiB" }]
+				}
+			}
+		}
+	},
+	"adguard.summary": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "20.0", "unit": "%" },
+				"data": {
+					"items": [
+						{ "labelKey": "queries", "value": 12345, "url": "http://dns.home.lan:3000/#" },
+						{ "labelKey": "blocked", "value": 2469, "url": "http://dns.home.lan:3000/#logs" },
+						{ "labelKey": "safeBrowsing", "value": 12, "url": "http://dns.home.lan:3000/#" },
+						{ "labelKey": "parental", "value": 5, "url": "http://dns.home.lan:3000/#" },
+						{ "labelKey": "safeSearch", "value": 34, "url": "http://dns.home.lan:3000/#" },
+						{ "labelKey": "avgMs", "value": 12, "url": "http://dns.home.lan:3000/#" }
+					]
+				}
+			}
+		}
+	},
+	"adguard.blocked": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [{ "labelKey": "blocked", "percent": 20, "value": 20.0, "unit": "%" }]
+				}
+			}
+		}
+	},
+	"adguard.activity": {
+		"h": 3,
+		"options": { "connection": "conn", "series": "both" },
+		"result": {
+			"value": {
+				"data": {
+					"series": [
+						{
+							"labelKey": "queries",
+							"min": 0,
+							"max": 400,
+							"points": [
+								{ "t": "2026-12-07T00:00:00Z", "v": 60 },
+								{ "t": "2026-12-07T02:00:00Z", "v": 40 },
+								{ "t": "2026-12-07T04:00:00Z", "v": 50 },
+								{ "t": "2026-12-07T06:00:00Z", "v": 150 },
+								{ "t": "2026-12-07T08:00:00Z", "v": 260 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 320 },
+								{ "t": "2026-12-07T12:00:00Z", "v": 400 },
+								{ "t": "2026-12-07T14:00:00Z", "v": 360 },
+								{ "t": "2026-12-07T16:00:00Z", "v": 250 }
+							]
+						},
+						{
+							"labelKey": "blocked",
+							"min": 0,
+							"max": 80,
+							"points": [
+								{ "t": "2026-12-07T00:00:00Z", "v": 12 },
+								{ "t": "2026-12-07T02:00:00Z", "v": 8 },
+								{ "t": "2026-12-07T04:00:00Z", "v": 10 },
+								{ "t": "2026-12-07T06:00:00Z", "v": 30 },
+								{ "t": "2026-12-07T08:00:00Z", "v": 52 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 64 },
+								{ "t": "2026-12-07T12:00:00Z", "v": 80 },
+								{ "t": "2026-12-07T14:00:00Z", "v": 72 },
+								{ "t": "2026-12-07T16:00:00Z", "v": 50 }
+							]
+						}
+					]
 				}
 			}
 		}
@@ -1728,6 +2025,85 @@
 								{ "t": "2026-12-07T04:00:00Z", "v": 417.3 },
 								{ "t": "2026-12-07T08:00:00Z", "v": 411.0 },
 								{ "t": "2026-12-07T10:00:00Z", "v": 412.0 }
+							]
+						}
+					]
+				}
+			}
+		}
+	},
+	"pihole.summary": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "21.9", "unit": "%" },
+				"data": {
+					"items": [
+						{ "labelKey": "queries", "value": 18342 },
+						{ "labelKey": "blocked", "value": 4021 },
+						{ "labelKey": "cached", "value": 5556 },
+						{ "labelKey": "forwarded", "value": 8765 },
+						{ "labelKey": "domains", "value": 1893 },
+						{ "labelKey": "clients", "value": 14 },
+						{ "labelKey": "blocklist", "value": 1284563 }
+					]
+				}
+			}
+		}
+	},
+	"pihole.blocked": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [{ "labelKey": "blocked", "percent": 22, "value": 21.9, "unit": "%" }]
+				}
+			}
+		}
+	},
+	"pihole.activity": {
+		"h": 3,
+		"options": { "connection": "conn", "series": "both" },
+		"result": {
+			"value": {
+				"data": {
+					"series": [
+						{
+							"labelKey": "queries",
+							"points": [
+								{ "t": "2026-12-06T10:00:00Z", "v": 410 },
+								{ "t": "2026-12-06T12:00:00Z", "v": 560 },
+								{ "t": "2026-12-06T14:00:00Z", "v": 640 },
+								{ "t": "2026-12-06T16:00:00Z", "v": 720 },
+								{ "t": "2026-12-06T18:00:00Z", "v": 980 },
+								{ "t": "2026-12-06T20:00:00Z", "v": 1240 },
+								{ "t": "2026-12-06T22:00:00Z", "v": 870 },
+								{ "t": "2026-12-07T00:00:00Z", "v": 330 },
+								{ "t": "2026-12-07T02:00:00Z", "v": 180 },
+								{ "t": "2026-12-07T04:00:00Z", "v": 150 },
+								{ "t": "2026-12-07T06:00:00Z", "v": 290 },
+								{ "t": "2026-12-07T08:00:00Z", "v": 520 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 610 }
+							]
+						},
+						{
+							"labelKey": "blocked",
+							"points": [
+								{ "t": "2026-12-06T10:00:00Z", "v": 90 },
+								{ "t": "2026-12-06T12:00:00Z", "v": 120 },
+								{ "t": "2026-12-06T14:00:00Z", "v": 150 },
+								{ "t": "2026-12-06T16:00:00Z", "v": 170 },
+								{ "t": "2026-12-06T18:00:00Z", "v": 260 },
+								{ "t": "2026-12-06T20:00:00Z", "v": 310 },
+								{ "t": "2026-12-06T22:00:00Z", "v": 190 },
+								{ "t": "2026-12-07T00:00:00Z", "v": 70 },
+								{ "t": "2026-12-07T02:00:00Z", "v": 40 },
+								{ "t": "2026-12-07T04:00:00Z", "v": 35 },
+								{ "t": "2026-12-07T06:00:00Z", "v": 60 },
+								{ "t": "2026-12-07T08:00:00Z", "v": 110 },
+								{ "t": "2026-12-07T10:00:00Z", "v": 140 }
 							]
 						}
 					]

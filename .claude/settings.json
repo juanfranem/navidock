@@ -1,4 +1,5 @@
 {
+  "autoCompactWindow": 200000,
   "hooks": {
     "PostToolUse": [
       {
@@ -9,6 +10,17 @@
             "shell": "bash",
             "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/format-hook.sh\"",
             "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/autopilot-claim-hook.sh\"",
+            "timeout": 10
           }
         ]
       }

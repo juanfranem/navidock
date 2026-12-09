@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="46 93 1140 1140" role="img" aria-label="NaviDock">
+  <!-- Vector copy of docs/assets/logo.png, used by Unraid Community Applications (ca_profile.xml). -->
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="900" y1="260" x2="560" y2="1040">
+      <stop offset="0" stop-color="#00E0FF"/>
+      <stop offset="1" stop-color="#0038FF"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#g)" stroke="url(#g)" stroke-width="50" stroke-linejoin="round">
+    <g id="side">
+      <path d="M114 395A60 60 0 0 1 212 333L445 566L460 594A275 275 0 0 0 351 746L205 655L182 615Z"/>
+      <path d="M200 990L330 885L351 892A275 275 0 0 0 413 1006L405 1010L205 1010Z"/>
+    </g>
+    <use href="#side" transform="matrix(-1 0 0 1 1232 0)"/>
+  </g>
+  <circle cx="616" cy="820" r="216" fill="url(#g)"/>
+</svg>
