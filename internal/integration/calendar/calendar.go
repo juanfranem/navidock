@@ -303,6 +303,18 @@ func readAll(ctx context.Context, keys []string, card integration.Card, env inte
 	return results
 }
 
+// Read reads one address connection through env.ReadAddress and returns its
+// events inside window, cancelled ones left out. It is what the merged Agenda
+// card (M18c) calls for its iCal source. The error is the host's own, with no
+// upstream text.
+func Read(ctx context.Context, connID string, env integration.Env, window ical.Options) ([]ical.Event, error) {
+	if env.ReadAddress == nil {
+		return nil, &integration.Error{Code: integration.CodeNotConfigured}
+	}
+	r := readOne(ctx, connID, env, window, 1)
+	return r.events, r.err
+}
+
 // readOne is read with a timeout of the time left divided by rounds, and a
 // panic turned into an invalid-response error (its value is never kept).
 func readOne(ctx context.Context, connID string, env integration.Env, window ical.Options, rounds int) (res result) {
