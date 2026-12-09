@@ -407,6 +407,7 @@
 	"connections.test.ok": "Connection works",
 	"connections.test.unauthorized": "The service rejected the key (wrong or expired)",
 	"connections.test.unauthorizedPassword": "The service rejected the user name or password, or is making NaviDock wait before another try",
+	"connections.test.rateLimitedPassword": "Too many wrong passwords for this server: wait before testing again (the service may ban this address)",
 	"connections.test.noKey": "There is no key to test with: type it first",
 	"connections.test.invalid": "Check the values above",
 	"connections.test.failed": "The test could not run (HTTP {status}).",

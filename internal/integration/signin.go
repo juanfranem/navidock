@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -36,9 +37,15 @@ const (
 	maxSessionValue = 512
 	// maxLoginBody is how much of a login answer is read before it is dropped.
 	maxLoginBody = 4096
-	// testFailBudget Test sign-ins may fail per origin within testFailWindow.
-	testFailBudget = 3
-	testFailWindow = 10 * time.Minute
+	// refusalBudget logins per origin may end without a success (a refusal, or
+	// a Test that did not work) before nothing more is sent, until one works
+	// or refusalWindow passes since the oldest of them (ADR 0062 Decision 5).
+	// It stays under qBittorrent's default ban at 5 wrong passwords.
+	refusalBudget = 4
+	refusalWindow = 2 * time.Hour
+	// gateForget is how long after its gate opened a quiet key is forgotten,
+	// so its next refusal starts the schedule again.
+	gateForget = 6 * time.Hour
 )
 
 // gateSchedule is how long the gate stays closed after the first, the second
@@ -46,7 +53,7 @@ const (
 var gateSchedule = [...]time.Duration{5 * time.Minute, 30 * time.Minute, 6 * time.Hour}
 
 // errLoginTooSoon is returned when a login would come less than a minute
-// after the last one of the same key.
+// after a successful one of the same key.
 var errLoginTooSoon = &Error{Code: CodeUpstreamUnauthorized, Err: errors.New("signing in again too soon")}
 
 // SessionKey identifies one session: the integration, the connection, its
@@ -70,6 +77,8 @@ type session struct {
 type gate struct {
 	refusals int
 	until    time.Time
+	// limited is a gate of a 429: a forced Test does not open it.
+	limited bool
 	// err is what a request fails with while the gate is closed.
 	err *Error
 }
@@ -77,6 +86,15 @@ type gate struct {
 type loginCall struct {
 	done chan struct{}
 	sess *session
+	err  error
+	// reserved is the time of the budget slot the login holds.
+	reserved time.Time
+}
+
+// lastLogin is the last login of a key: when it started and how it ended.
+type lastLogin struct {
+	at   time.Time
+	kind loginKind
 	err  error
 }
 
@@ -87,7 +105,10 @@ type signInStore struct {
 	sessions  map[string]*session
 	gates     map[string]*gate
 	flights   map[string]*loginCall
-	lastLogin map[string]time.Time
+	lastLogin map[string]lastLogin
+	// live are the keys of the connections cards use now, as of the last
+	// retain; nil before the first one.
+	live map[string]bool
 }
 
 func newSignInStore() *signInStore {
@@ -95,7 +116,7 @@ func newSignInStore() *signInStore {
 		sessions:  map[string]*session{},
 		gates:     map[string]*gate{},
 		flights:   map[string]*loginCall{},
-		lastLogin: map[string]time.Time{},
+		lastLogin: map[string]lastLogin{},
 	}
 }
 
@@ -103,6 +124,7 @@ func newSignInStore() *signInStore {
 func (s *signInStore) retain(live map[string]bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.live = maps.Clone(live)
 	for k := range s.sessions {
 		if !live[k] {
 			delete(s.sessions, k)
@@ -120,45 +142,79 @@ func (s *signInStore) retain(live map[string]bool) {
 	}
 }
 
-// sweep drops sessions unused for sessionIdle. s.mu is held.
+// sweep drops sessions unused for sessionIdle, gates that opened long ago and
+// login times older than the minimum interval. s.mu is held.
 func (s *signInStore) sweep(now time.Time) {
 	for k, v := range s.sessions {
 		if now.Sub(v.lastUsed) > sessionIdle {
 			delete(s.sessions, k)
 		}
 	}
-}
-
-// testBudget limits the failed sign-ins of the Test button per origin
-// (ADR 0062 Decision 5), so a row of wrong guesses stays under a default ban.
-type testBudget struct {
-	mu    sync.Mutex
-	fails map[string][]time.Time
-}
-
-func newTestBudget() *testBudget { return &testBudget{fails: map[string][]time.Time{}} }
-
-// recent returns the failures of origin within the window, dropping older ones.
-func (b *testBudget) recent(origin string, now time.Time) []time.Time {
-	kept := slices.DeleteFunc(b.fails[origin], func(t time.Time) bool { return now.Sub(t) >= testFailWindow })
-	if len(kept) == 0 {
-		delete(b.fails, origin)
-	} else {
-		b.fails[origin] = kept
+	for k, g := range s.gates {
+		if now.Sub(g.until) > gateForget {
+			delete(s.gates, k)
+		}
 	}
-	return kept
+	for k, l := range s.lastLogin {
+		if s.flights[k] == nil && now.Sub(l.at) >= minLoginInterval {
+			delete(s.lastLogin, k)
+		}
+	}
 }
 
-func (b *testBudget) allow(origin string, now time.Time) bool {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return len(b.recent(origin, now)) < testFailBudget
+// mayKeep says whether the outcome of a login of key may be stored: not for a
+// key no card uses any more, and a forced Test only for a key a card uses (its
+// connection may be a draft). s.mu is held.
+func (s *signInStore) mayKeep(key string, forced bool) bool {
+	if forced {
+		return s.live[key]
+	}
+	return s.live == nil || s.live[key]
 }
 
-func (b *testBudget) fail(origin string, now time.Time) {
+// loginBudget is the refusal budget of ADR 0062 Decision 5, one per bound
+// origin, shared by the cards' sign-ins and every Test. A slot is taken before
+// a login is sent and given back only when the login worked (or, for a card,
+// ended in something that is not a refusal), so logins in parallel cannot
+// pass it.
+type loginBudget struct {
+	mu    sync.Mutex
+	spent map[string][]time.Time
+}
+
+func newLoginBudget() *loginBudget { return &loginBudget{spent: map[string][]time.Time{}} }
+
+// reserve takes a slot of origin at now; false when none is left.
+func (b *loginBudget) reserve(origin string, now time.Time) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.fails[origin] = append(b.recent(origin, now), now)
+	taken := b.spent[origin]
+	if len(taken) > 0 && now.Sub(taken[0]) >= refusalWindow {
+		taken = nil
+	}
+	if len(taken) >= refusalBudget {
+		b.spent[origin] = taken
+		return false
+	}
+	b.spent[origin] = append(taken, now)
+	return true
+}
+
+// release gives back the slot taken at at.
+func (b *loginBudget) release(origin string, at time.Time) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	taken := b.spent[origin]
+	if i := slices.IndexFunc(taken, at.Equal); i >= 0 {
+		b.spent[origin] = slices.Delete(taken, i, i+1)
+	}
+}
+
+// clear forgets what origin spent: a login worked.
+func (b *loginBudget) clear(origin string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.spent, origin)
 }
 
 // signIn is what one fetch (or test) needs to sign in and keep a session for
@@ -173,11 +229,13 @@ type signIn struct {
 	password string
 	spec     SessionSpec
 	now      func() time.Time
-	// forced is a Test with the saved secret: it signs in even while the gate
-	// is closed, and its result updates the gate.
+	// forced is a Test with the saved secret: it signs in even while a refusal
+	// gate is closed (never a 429's), and its result updates the gate.
 	forced bool
-	// budget is set for Test only.
-	budget *testBudget
+	// test is any Test: a login that does not end in a success stays counted
+	// against the budget, and a worked login is cleared when the Test passes.
+	test   bool
+	budget *loginBudget
 
 	mu sync.Mutex
 	// seen are the session values this fetch sent, for the echo check.
@@ -263,6 +321,9 @@ func (t signInTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	// when it can be sent again.
 	body, again := replayBody(r)
 	if !again {
+		// The request cannot be sent again, but the session is refused: the next
+		// request signs in.
+		t.s.drop(sess)
 		return resp, nil
 	}
 	t.s.drop(sess)
@@ -354,9 +415,9 @@ func (s *signIn) acquire(ctx context.Context, base http.RoundTripper) (session, 
 			st.mu.Unlock()
 			return session{}, err
 		}
-		call = &loginCall{done: make(chan struct{})}
+		call = &loginCall{done: make(chan struct{}), reserved: now}
 		st.flights[s.key] = call
-		st.lastLogin[s.key] = now
+		st.lastLogin[s.key] = lastLogin{at: now}
 		// The login outlives the request that started it: the waiters share
 		// its result, so one caller's cancellation must not fail the others.
 		go s.runLogin(base, call) //nolint:gosec // G118: deliberately detached
@@ -374,21 +435,28 @@ func (s *signIn) acquire(ctx context.Context, base http.RoundTripper) (session, 
 	return *call.sess, nil
 }
 
-// mayLogin says whether a login may be sent now: the gate is open and the
-// last one was over a minute ago, unless this is a Test with the saved secret
-// (which still obeys its budget). st.mu is held.
+// mayLogin says whether a login may be sent now, and takes its budget slot:
+// the gate is open (a forced Test opens a refusal gate, not a 429's), the last
+// login was over a minute ago (a forced Test may follow one that failed) and
+// the origin's budget has a slot. A failed last login answers with its own
+// error: a network error is not a wrong password. st.mu is held.
 func (s *signIn) mayLogin(now time.Time) error {
-	if s.budget != nil && !s.budget.allow(s.origin, now) {
-		return &Error{Code: CodeUpstreamRateLimited, Err: errors.New("too many failed test sign-ins")}
-	}
-	if s.forced {
-		return nil
-	}
-	if g := s.store.gates[s.key]; g != nil && now.Before(g.until) {
+	g := s.store.gates[s.key]
+	if g != nil && now.Before(g.until) && (!s.forced || g.limited) {
 		return g.err
 	}
-	if last, ok := s.store.lastLogin[s.key]; ok && now.Before(last.Add(minLoginInterval)) {
+	if last, ok := s.store.lastLogin[s.key]; ok && now.Before(last.at.Add(minLoginInterval)) &&
+		(last.kind == loginOK || !s.forced) {
+		if last.kind != loginOK && last.err != nil {
+			return last.err
+		}
 		return errLoginTooSoon
+	}
+	if !s.budget.reserve(s.origin, now) {
+		if s.test {
+			return &Error{Code: CodeUpstreamRateLimited, Err: errors.New("too many wrong passwords")}
+		}
+		return &Error{Code: CodeUpstreamUnauthorized, Err: errors.New("too many wrong passwords")}
 	}
 	return nil
 }
@@ -415,37 +483,59 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	now := s.now()
+	keep := st.mayKeep(s.key, s.forced)
 	switch kind {
 	case loginOK:
+		if !s.test {
+			s.budget.clear(s.origin)
+		}
 		sess.lastUsed = now
-		st.sessions[s.key] = sess
-		delete(st.gates, s.key)
+		if keep {
+			st.sessions[s.key] = sess
+			delete(st.gates, s.key)
+		}
 		call.sess = sess
 	case loginRefused:
-		g := st.gates[s.key]
-		if g == nil {
-			g = &gate{}
-			st.gates[s.key] = g
-		}
-		g.refusals++
-		g.until = now.Add(gateSchedule[min(g.refusals, len(gateSchedule))-1])
-		g.err = &Error{Code: CodeUpstreamUnauthorized}
-		if s.budget != nil {
-			s.budget.fail(s.origin, now)
+		if keep {
+			g := st.gates[s.key]
+			if g == nil {
+				g = &gate{}
+				st.gates[s.key] = g
+			}
+			g.refusals++
+			g.limited = false
+			g.until = now.Add(gateSchedule[min(g.refusals, len(gateSchedule))-1])
+			g.err = &Error{Code: CodeUpstreamUnauthorized}
 		}
 	case loginRateLimited:
-		g := st.gates[s.key]
-		if g == nil {
-			g = &gate{}
-			st.gates[s.key] = g
+		if keep {
+			g := st.gates[s.key]
+			if g == nil {
+				g = &gate{}
+				st.gates[s.key] = g
+			}
+			g.limited = true
+			g.until = now.Add(min(max(wait, minRetryAfter), maxRetryAfter))
+			g.err = &Error{Code: CodeUpstreamRateLimited, Status: http.StatusTooManyRequests}
 		}
-		g.until = now.Add(min(max(wait, minRetryAfter), maxRetryAfter))
-		g.err = &Error{Code: CodeUpstreamRateLimited, Status: http.StatusTooManyRequests}
+		if !s.test {
+			s.budget.release(s.origin, call.reserved)
+		}
+	default:
+		if !s.test {
+			s.budget.release(s.origin, call.reserved)
+		}
+	}
+	if l, ok := st.lastLogin[s.key]; ok {
+		st.lastLogin[s.key] = lastLogin{at: l.at, kind: kind, err: err}
 	}
 	call.err = err
 	delete(st.flights, s.key)
 	close(call.done)
 }
+
+// testPassed tells the budget a Test worked: the credentials are right.
+func (s *signIn) testPassed() { s.budget.clear(s.origin) }
 
 // login sends the login request below the redirect logic: a 3xx answer is a
 // failed login, never followed. The password is only in the body.

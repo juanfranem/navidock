@@ -180,6 +180,8 @@ type rig struct {
 	path string
 	// title, when set, is what Fetch shows: the answer's body.
 	body atomic.Bool
+	// noReplay makes Fetch send a body that cannot be sent again.
+	noReplay bool
 }
 
 func newRig(t *testing.T, srvURL string) *rig {
@@ -205,7 +207,12 @@ func newRig(t *testing.T, srvURL string) *rig {
 // session reaches it in any way.
 func (r *rig) fetch(ctx context.Context, card Card, env Env) (Value, error) {
 	base := strings.TrimRight(card.Connection.URL, "/")
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+r.path, nil)
+	var reqBody io.Reader
+	method := http.MethodGet
+	if r.noReplay {
+		method, reqBody = http.MethodPost, io.NopCloser(strings.NewReader("x=1"))
+	}
+	req, err := http.NewRequestWithContext(ctx, method, base+r.path, reqBody)
 	if err != nil {
 		return Value{}, err
 	}
@@ -896,6 +903,7 @@ func TestSessionTestConnection(t *testing.T) {
 		q, srv := newQBT(t)
 		q.pass = "the-password-before"
 		r := newRig(t, srv.URL)
+		r.fr.RetainSessions(map[string]bool{SessionKey("demo", withRev(r.conn, "r1")): true})
 		wantCode(t, r.run(1), CodeUpstreamUnauthorized) // gate closes for 5 minutes
 		q.set(func() { q.pass = testPassword })         // the user fixed it on the service
 		saved := r.src["c1"]
@@ -911,6 +919,7 @@ func TestSessionTestConnection(t *testing.T) {
 		q, srv := newQBT(t)
 		q.pass = "never-matches"
 		r := newRig(t, srv.URL)
+		r.fr.RetainSessions(map[string]bool{SessionKey("demo", withRev(r.conn, "r1")): true})
 		wantCode(t, r.run(1), CodeUpstreamUnauthorized)
 		saved := r.src["c1"]
 		if info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, &saved); info == nil || info.Code != CodeUpstreamUnauthorized {
@@ -925,36 +934,59 @@ func TestSessionTestConnection(t *testing.T) {
 			t.Fatalf("%d logins: the card signed in at the old schedule", q.loginCount())
 		}
 	})
-	t.Run("the 4th failed sign-in within 10 minutes sends nothing", func(t *testing.T) {
+	t.Run("one budget for cards and Tests: four refusals, then nothing is sent", func(t *testing.T) {
 		q, srv := newQBT(t)
+		q.pass = "the-password-before"
 		r := newRig(t, srv.URL)
-		for i := range 3 {
+		wantCode(t, r.run(1), CodeUpstreamUnauthorized) // the card: refusal 1
+		for i := range 2 {                              // Tests: refusals 2 and 3
 			info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, typed(r, fmt.Sprintf("wrong-guess-%d", i)))
 			if info == nil || info.Code != CodeUpstreamUnauthorized {
 				t.Fatalf("try %d: %+v", i, info)
 			}
-			r.clk.add(time.Minute)
 		}
-		info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, typed(r, testPassword))
-		if info == nil || info.Code != CodeUpstreamRateLimited {
-			t.Fatalf("4th try: %+v", info)
+		r.clk.add(10 * time.Minute) // waiting does not give the budget back
+		if info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, typed(r, "wrong-guess-3")); info == nil || info.Code != CodeUpstreamUnauthorized {
+			t.Fatalf("refusal 4: %+v", info)
 		}
-		if q.loginCount() != 3 {
-			t.Fatalf("%d logins, want 3: the 4th test sent a login", q.loginCount())
+		saved := r.src["c1"]
+		for name, secret := range map[string]*Secret{"typed": typed(r, testPassword), "saved": &saved} {
+			if info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, secret); info == nil || info.Code != CodeUpstreamRateLimited {
+				t.Fatalf("%s Test with the budget spent: %+v", name, info)
+			}
 		}
-		// Another origin has its own budget.
-		q2, srv2 := newQBT(t)
-		_ = q2
+		r.clk.add(time.Hour)
+		wantCode(t, r.run(2), CodeUpstreamUnauthorized) // the card keeps its own answer
+		if q.loginCount() != 4 {
+			t.Fatalf("%d logins, want the 4 of the budget", q.loginCount())
+		}
+		// Two hours after the oldest refusal the budget is back; a login that
+		// works clears it.
+		q.set(func() { q.pass = testPassword })
+		r.clk.add(time.Hour)
+		if info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, typed(r, testPassword)); info != nil {
+			t.Fatalf("after the window: %+v", info)
+		}
+		if q.loginCount() != 5 {
+			t.Fatalf("%d logins, want 5", q.loginCount())
+		}
+		for i := range 4 {
+			if info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, typed(r, fmt.Sprintf("again-%d", i))); info == nil || info.Code != CodeUpstreamUnauthorized {
+				t.Fatalf("a worked login did not clear the budget: %d: %+v", i, info)
+			}
+		}
+	})
+	t.Run("another origin has its own budget", func(t *testing.T) {
+		_, srv := newQBT(t)
+		r := newRig(t, srv.URL)
+		for i := range 4 {
+			r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, typed(r, fmt.Sprintf("wrong-guess-%d", i)))
+		}
+		_, srv2 := newQBT(t)
 		r.conn.Origin, r.conn.URL = origin(t, srv2.URL), srv2.URL
 		other := &Secret{Integration: "demo", Origin: r.conn.Origin, Value: testPassword}
 		if info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, other); info != nil {
 			t.Fatalf("another origin: %+v", info)
-		}
-		// Ten minutes after the failures the budget is back.
-		r.clk.add(10 * time.Minute)
-		r.conn.Origin, r.conn.URL = origin(t, srv.URL), srv.URL
-		if info := r.fr.TestConnection(t.Context(), tester(r), r.conn, &r.spec, typed(r, testPassword)); info != nil {
-			t.Fatalf("after the window: %+v", info)
 		}
 	})
 }

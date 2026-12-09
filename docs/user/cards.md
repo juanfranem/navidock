@@ -193,7 +193,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![The qBittorrent card: three torrents with a progress bar, their speed and when they finish](../images/cards/qbittorrent.torrents.png)
 
-**qBittorrent: torrents.** The unfinished downloads, fastest first, with progress, state and the total download speed. Setup: [qBittorrent](integrations/qbittorrent.md).
+**qBittorrent: torrents.** The unfinished downloads (downloading first, then error, queued, paused, done; the most complete first within each), with progress, state and the total download speed. Setup: [qBittorrent](integrations/qbittorrent.md).
 
 | Option | Meaning | Default |
 |---|---|---|

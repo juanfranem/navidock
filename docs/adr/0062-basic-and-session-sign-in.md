@@ -92,7 +92,8 @@ Options: rely on the cache back-off; never retry until the secret changes; a sch
 
 - **Typed secret (not saved yet).** The host signs in with it, runs the check and throws the session away. It never fills or reads the session map and never opens a closed gate of the saved secret.
 - **Saved secret.** Uses the stored session. If the gate is closed, the click forces one try and its result updates the gate, so a user who fixed the password on the service is not kept waiting for hours.
-- **Budget.** Tests may fail to sign in 3 times per origin in 10 minutes; after that the Test answers `upstream_rate_limited` without sending anything. This keeps a row of wrong guesses under a default ban threshold.
+- **Budget.** One refusal budget per bound origin, shared by the cards' sign-ins and every Test, typed or saved: at most 4 logins per origin may end without a success (a refusal, or a Test whose login was a `429`, a `5xx`, a network error or a session the service then refused) until a login works or 2 hours pass since the oldest counted one. This stays under qBittorrent's default ban threshold of 5, whose counter clears only on a success or when the ban ends. The slot is taken under the budget's lock before the login is sent and given back only when the login worked (for a card, also when it ended in something that is not a refusal), so Tests in parallel cannot pass it, and a forced Test does not exceed it. When the budget is spent the Test answers `upstream_rate_limited` ("too many wrong passwords, wait") without sending; cards keep their back-off gate and also send nothing.
+- **Forced Test.** A forced Test opens a refusal gate, never the gate of a `429`, and still waits a minute after a login that worked.
 
 ## Decision 6 — Transmission's `409` handshake stays in the integration
 

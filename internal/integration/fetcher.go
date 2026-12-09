@@ -97,9 +97,9 @@ type Fetcher struct {
 	// hist is the chart history of Env.Record (ADR 0059), memory only.
 	hist *history
 	// signIns holds the sessions and credential gates of host-side sign-in
-	// (ADR 0062), memory only; tests are limited by testBudget.
-	signIns    *signInStore
-	testBudget *testBudget
+	// (ADR 0062), memory only; logins share one budget per origin.
+	signIns *signInStore
+	budget  *loginBudget
 }
 
 type cacheEntry struct {
@@ -146,7 +146,7 @@ func NewFetcher(cat *Catalog, o FetcherOptions) *Fetcher {
 		queued:        map[string]*call{},
 		hist:          newHistory(),
 		signIns:       newSignInStore(),
-		testBudget:    newTestBudget(),
+		budget:        newLoginBudget(),
 	}
 }
 
@@ -731,7 +731,7 @@ func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) 
 		return nil, missing
 	}
 	b := &boundSecret{spec: *rule.spec, secret: s}
-	if err := f.attachSignIn(b, integrationID, rule.source, *conn, f.signIns, false, nil); err != nil {
+	if err := f.attachSignIn(b, integrationID, rule.source, *conn, f.signIns, false, false); err != nil {
 		return nil, err
 	}
 	return b, nil
@@ -741,7 +741,7 @@ func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) 
 // password is for built-ins only (ADR 0062 Decision 7): a secret of an
 // integration that has a source (every plugin has one) is never bound, and
 // "basic" is not built yet; both fail with missing_secret and send nothing.
-func (f *Fetcher) attachSignIn(b *boundSecret, integrationID, source string, conn Connection, store *signInStore, forced bool, budget *testBudget) error {
+func (f *Fetcher) attachSignIn(b *boundSecret, integrationID, source string, conn Connection, store *signInStore, forced, test bool) error {
 	switch b.spec.In {
 	case SecretInSession:
 		if source != "" {
@@ -751,7 +751,7 @@ func (f *Fetcher) attachSignIn(b *boundSecret, integrationID, source string, con
 		if err != nil {
 			return err
 		}
-		si.forced, si.budget = forced, budget
+		si.forced, si.test, si.budget = forced, test, f.budget
 		b.signin = si
 	case SecretInBasic:
 		return &Error{Code: CodeMissingSecret}
@@ -869,7 +869,7 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 		if saved {
 			store = f.signIns
 		}
-		if err := f.attachSignIn(bound, secret.Integration, secret.Source, conn, store, saved, f.testBudget); err != nil {
+		if err := f.attachSignIn(bound, secret.Integration, secret.Source, conn, store, saved, true); err != nil {
 			return errorInfo(err, f.now())
 		}
 	case !sspec.Optional:
@@ -884,6 +884,9 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 	defer closeAll()
 	if err := tester.TestConnection(ctx, conn, env); err != nil {
 		return errorInfo(err, f.now())
+	}
+	if bound != nil && bound.signin != nil {
+		bound.signin.testPassed()
 	}
 	return nil
 }

@@ -8,7 +8,7 @@ The torrents you are downloading, with progress, speed and when they finish. Add
 
 ![The qBittorrent torrents card: three downloads with a progress bar, their speed and when they finish](../../images/cards/qbittorrent.torrents.png)
 
-`qbittorrent.torrents`: The unfinished downloads, fastest first: progress bar, downloading/paused/queued/stalled/error/done, speed and when each ends; the compact style shows the total download speed. ([in the gallery](../cards.md#qbittorrenttorrents))
+`qbittorrent.torrents`: The unfinished downloads, in the order downloading, error, queued, paused, done and the most complete first within each: progress bar, state, speed and when each ends; the compact style shows the total download speed. ([in the gallery](../cards.md#qbittorrenttorrents))
 
 ## Connect
 
@@ -16,7 +16,7 @@ Add a "qBittorrent server" in **Connections** with the address you open qBittorr
 
 qBittorrent has no key for this: NaviDock signs in like a browser does and keeps the session only in memory, never on disk. It is sent only to the connection's own address and is dropped when you change the password, the address or the connection.
 
-A wrong password is not retried at once, because qBittorrent bans an address after repeated failures (by default five, for one hour). After a refused password NaviDock waits 5 minutes before the next try, then 30 minutes, then 6 hours; typing the password again or a successful sign-in resets the wait. If qBittorrent is set to skip the password for your network, leave the password empty.
+A wrong password is not retried at once, because qBittorrent bans an address after repeated failures (by default five, for one hour). NaviDock sends at most 4 refused sign-ins to one server, cards and **Test** together, until a sign-in works or 2 hours pass since the oldest of them; when that is spent, **Test** says there were too many wrong passwords and waits. After a refused password a card also waits 5 minutes before the next try, then 30 minutes, then 6 hours. A password you fix on the service is tried again by **Test** with the saved password (once the card's wait allows it) or with the one you type; a successful sign-in resets the count. If qBittorrent is set to skip the password for your network, leave the password empty.
 
 ## Key permissions
 

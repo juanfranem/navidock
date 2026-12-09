@@ -163,7 +163,8 @@
 		upstream_unauthorized: password
 			? 'connections.test.unauthorizedPassword'
 			: 'connections.test.unauthorized',
-		missing_secret: 'connections.test.noKey'
+		missing_secret: 'connections.test.noKey',
+		...(password ? { upstream_rate_limited: 'connections.test.rateLimitedPassword' as const } : {})
 	});
 
 	async function test() {
