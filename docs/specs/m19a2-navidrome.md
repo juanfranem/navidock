@@ -4,7 +4,7 @@
 The user connects a Navidrome server (Subsonic API) and adds cards for what is playing now, library counts and the newest albums.
 
 ## Scope
-- In: integration `navidrome` (category `media`), connection (URL + user name + password), cards `navidrome.now-playing` (`getNowPlaying`, `progress` view, user names opt-in), `navidrome.library` (`counts`: artists, albums, songs from `getScanStatus` and `getAlbumList2`/`getArtists`), `navidrome.recent` (`list`, `getAlbumList2?type=newest`). Docs, i18n en+es, e2e, screenshots.
+- In: integration `navidrome` (category `media`), connection (URL + user name + password), cards `navidrome.now-playing` (`getNowPlaying`, `progress` view, user names opt-in), `navidrome.library` (`counts`: artists, albums, songs from `getScanStatus` and `getArtists`: 2 requests), `navidrome.recent` (`list`, `getAlbumList2?type=newest`). Docs, i18n en+es, e2e, screenshots.
 - Out: cover art, playback control, other Subsonic servers as a tested target.
 
 ## Acceptance criteria
@@ -22,7 +22,7 @@ Subsonic auth is `u=<user>&t=md5(password+salt)&s=<salt>&v=1.16.1&c=navidock&f=j
 ## Security considerations
 Decided by the maintainer in #167: A. The options were:
 
-- **A. New host-side secret mode `In: "subsonic"` (built-ins only, like `session`/`address`).** The secret is the password, `UserField` names the user field; the host adds `u`, `t`, `s` (crypto/rand salt, 16 bytes hex, md5 only because the protocol demands it) to every request to the connection's origin. The integration never sees the password and the password never goes on the wire. Cost: a small change in the host (`SecretSpec`, fetcher, validation, ADR 0062 addendum).
+- **A. New host-side secret mode `In: "subsonic"` (built-ins only, like `session`/`address`).** The secret is the password, `UserField` names the user field; the host adds `u`, `t`, `s` (crypto/rand salt, 8 random bytes (16 hex characters), md5 only because the protocol demands it) to every request to the connection's origin. The integration never sees the password and the password never goes on the wire. Cost: a small change in the host (`SecretSpec`, fetcher, validation, ADR 0062 addendum).
 - **B. Legacy `p=enc:<hex>` or `p=<password>` via the existing `In: "query"` mode.** No host change, user in options. The password (reversible) travels in every URL, so it lands in proxy and server logs. Navidrome accepts it but it is the weaker option.
 - **C. The integration reads the password through a new `Env` accessor and builds the token itself.** Breaks the rule "the integration never reads the secret"; every future built-in could then read secrets. Not recommended.
 

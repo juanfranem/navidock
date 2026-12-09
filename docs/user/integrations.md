@@ -725,7 +725,7 @@ The `audiobookshelf.latest`, `audiobookshelf.libraries` and `audiobookshelf.in-p
 
 ## Navidrome
 
-The `navidrome.now-playing`, `navidrome.library` and `navidrome.recent` cards, with a "Navidrome server" connection (user name and password): see [Navidrome](integrations/navidrome.md).
+The `navidrome.now-playing`, `navidrome.library` and `navidrome.recent` cards, with a "Navidrome server" connection (user name and password): see [Navidrome](integrations/navidrome.md). Over plain `http`, anyone who captures one request can reuse it until the password changes, so use `https`.
 
 ## Plex
 

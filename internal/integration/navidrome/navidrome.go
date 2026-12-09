@@ -25,7 +25,7 @@ const (
 	maxLimit     = 20
 	maxBodyBytes = 1 << 20
 	// maxArtistsBody is larger: getArtists lists every artist of the library.
-	maxArtistsBody = 16 << 20
+	maxArtistsBody = 4 << 20
 	// apiVersion and clientName are the v and c parameters every request needs.
 	apiVersion = "1.16.1"
 	clientName = "navidock"
@@ -65,7 +65,7 @@ func (Navidrome) Manifest() integration.Manifest {
 					Default: json.RawMessage("false")},
 			},
 		}, {
-			// The library changes slowly; 3 requests per fetch.
+			// The library changes slowly; 2 requests per fetch.
 			Type: "navidrome.library", LabelKey: "library", View: "counts", Stat: false,
 			TTL: 30 * time.Minute, W: 2, H: 2,
 			Fields: []integration.Field{
@@ -88,7 +88,7 @@ func (Navidrome) Manifest() integration.Manifest {
 				"user":          "User name",
 				"userHelp":      "The Navidrome user NaviDock signs in as. It only reads; a user without admin rights is enough.",
 				"password":      "Password",
-				"passwordHelp":  "That user's password. NaviDock keeps it on the server and sends Navidrome a one-time hash of it with every request, never the password itself.",
+				"passwordHelp":  "That user's password. NaviDock keeps it on the server and sends Navidrome a salted hash of it with every request, never the password itself.",
 				"server":        "Navidrome server",
 				"nowPlaying":    "Navidrome: now playing",
 				"showUsers":     "Show user names",
@@ -107,7 +107,7 @@ func (Navidrome) Manifest() integration.Manifest {
 				"user":          "Nombre de usuario",
 				"userHelp":      "El usuario de Navidrome con el que entra NaviDock. Solo lee; basta un usuario sin permisos de administrador.",
 				"password":      "Contraseña",
-				"passwordHelp":  "La contraseña de ese usuario. NaviDock la guarda en el servidor y envía a Navidrome un hash de un solo uso en cada petición, nunca la contraseña.",
+				"passwordHelp":  "La contraseña de ese usuario. NaviDock la guarda en el servidor y envía a Navidrome un hash con sal en cada petición, nunca la contraseña.",
 				"server":        "Servidor Navidrome",
 				"nowPlaying":    "Navidrome: reproduciendo ahora",
 				"showUsers":     "Mostrar nombres de usuario",
@@ -211,20 +211,20 @@ func call(ctx context.Context, env integration.Env, base *url.URL, method string
 	if err != nil {
 		return err
 	}
+	// The body is decoded twice, first for the status and then into out, so a
+	// big getArtists answer is never copied into a RawMessage.
 	var env2 struct {
-		Response json.RawMessage `json:"subsonic-response"`
+		Response *apiResponse `json:"subsonic-response"`
 	}
-	if err := json.Unmarshal(body, &env2); err != nil || len(env2.Response) == 0 {
+	if err := json.Unmarshal(body, &env2); err != nil || env2.Response == nil {
 		return invalid(errors.Join(err, errors.New("no subsonic-response")))
 	}
-	var head apiResponse
-	if err := json.Unmarshal(env2.Response, &head); err != nil {
-		return invalid(err)
+	if env2.Response.Status != "ok" {
+		return mapError(*env2.Response)
 	}
-	if head.Status != "ok" {
-		return mapError(head)
-	}
-	if err := json.Unmarshal(env2.Response, out); err != nil {
+	if err := json.Unmarshal(body, &struct {
+		Response any `json:"subsonic-response"`
+	}{out}); err != nil {
 		return invalid(err)
 	}
 	return nil

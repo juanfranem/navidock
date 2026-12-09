@@ -1,11 +1,15 @@
 package integration
 
 import (
+	"bytes"
 	"crypto/md5" //nolint:gosec // the Subsonic protocol demands md5(password+salt); not used for anything else
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
+	"io"
 	"net/http"
 	"slices"
+	"time"
 )
 
 // Host-side Subsonic token auth (ADR 0062 addendum, maintainer decision in
@@ -13,20 +17,35 @@ import (
 // u=<user>, s=<fresh random salt> and t=md5(password+salt) added by the host;
 // the integration never sees the password and the password never goes on the
 // wire. Requests to any other origin, redirect hops included, go out as they
-// are.
+// are. The credential gate and the refusal budget are the ones of the Basic
+// sign-in (basicAuth.admit and finish): Subsonic error 40 or 41 is a refusal,
+// so a refused password is not sent again until the secret changes or a Test
+// signs in with it, and wrong guesses spend the origin's budget.
+
+// subsonicPeek is how much of a response is read to see if it is a failure
+// envelope; the answers that carry an error are far smaller. A bigger body is
+// data, so the credentials were accepted.
+const subsonicPeek = 4096
 
 // subsonicAuth is what one fetch (or test) needs for a bound secret of kind
 // "subsonic".
 type subsonicAuth struct {
 	origin, user, password string
+	// gate is the credential gate and budget (its header is not used).
+	gate *basicAuth
 }
 
 // newSubsonicAuth builds the auth of connection conn with secret sec.
-func newSubsonicAuth(spec SecretSpec, conn Connection, sec Secret) (*subsonicAuth, error) {
+func newSubsonicAuth(integrationID string, spec SecretSpec, conn Connection, sec Secret, store *signInStore, now func() time.Time) (*subsonicAuth, error) {
 	if o := conn.Origin; o == "" || o != sec.Origin {
 		return nil, &Error{Code: CodeMissingSecret}
 	}
-	return &subsonicAuth{origin: conn.Origin, user: connectionUser(spec.UserField, conn.Options), password: sec.Value}, nil
+	keyed := conn
+	keyed.SecretRev = sec.Rev
+	return &subsonicAuth{
+		origin: conn.Origin, user: connectionUser(spec.UserField, conn.Options), password: sec.Value,
+		gate: &basicAuth{store: store, key: SessionKey(integrationID, keyed), origin: conn.Origin, now: now},
+	}, nil
 }
 
 // params returns the u, s and t values for one request with a new salt.
@@ -49,8 +68,13 @@ func (t subsonicTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if o, ok := Origin(r.URL); !ok || o != t.a.origin {
 		return t.base.RoundTrip(r)
 	}
+	probe, err := t.a.gate.admit(r.Context())
+	if err != nil {
+		return nil, err
+	}
 	user, salt, token, err := t.a.params()
 	if err != nil {
+		t.a.gate.finish(probe, 0, err)
 		return nil, err
 	}
 	sent := r.Clone(r.Context())
@@ -60,12 +84,56 @@ func (t subsonicTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	sent.URL.RawQuery = q
 	resp, err := t.base.RoundTrip(sent)
+	status := 0
 	if resp != nil {
 		// The response points at the request the integration made, so the
 		// token never reaches its code through resp.Request.
 		resp.Request = r
+		status, err = subsonicOutcome(resp)
 	}
+	t.a.gate.finish(probe, status, err)
 	return resp, err
+}
+
+// subsonicOutcome says how the server took the credentials, as the status the
+// gate understands: 401 for a refusal (HTTP 401, or error 40 or 41 in a 200
+// envelope), 200 when they were accepted, 400 for any other failure. The part
+// of the body it reads is put back.
+func subsonicOutcome(resp *http.Response) (int, error) {
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return resp.StatusCode, nil
+	}
+	head, err := io.ReadAll(io.LimitReader(resp.Body, subsonicPeek+1))
+	resp.Body = readCloser{io.MultiReader(bytes.NewReader(head), resp.Body), resp.Body}
+	if err != nil {
+		return 0, err
+	}
+	if len(head) > subsonicPeek {
+		return http.StatusOK, nil
+	}
+	var env struct {
+		R struct {
+			Status string `json:"status"`
+			Error  struct {
+				Code int `json:"code"`
+			} `json:"error"`
+		} `json:"subsonic-response"`
+	}
+	if json.Unmarshal(head, &env) != nil {
+		return http.StatusBadRequest, nil
+	}
+	switch {
+	case env.R.Status == "ok":
+		return http.StatusOK, nil
+	case env.R.Error.Code == 40 || env.R.Error.Code == 41:
+		return http.StatusUnauthorized, nil
+	}
+	return http.StatusBadRequest, nil
+}
+
+type readCloser struct {
+	io.Reader
+	io.Closer
 }
 
 // CloseIdleConnections passes http.Client.CloseIdleConnections through.

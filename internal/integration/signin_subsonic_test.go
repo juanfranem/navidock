@@ -24,18 +24,28 @@ type subsonicSrv struct {
 	mu         sync.Mutex
 	reqs       []*http.Request
 	redirectTo string
+	// pass is the password the server accepts; empty accepts any.
+	pass string
 }
+
+func (s *subsonicSrv) setPass(p string) { s.mu.Lock(); defer s.mu.Unlock(); s.pass = p }
 
 func (s *subsonicSrv) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.reqs = append(s.reqs, r.Clone(context.Background()))
-	to := s.redirectTo
+	to, pass := s.redirectTo, s.pass
 	s.mu.Unlock()
 	if r.URL.Path == "/redirect" {
 		http.Redirect(w, r, to, http.StatusFound)
 		return
 	}
-	_, _ = io.WriteString(w, `{"ok":true}`)
+	q := r.URL.Query()
+	sum := md5.Sum([]byte(pass + q.Get("s"))) //nolint:gosec // see import
+	if pass != "" && q.Get("t") != hex.EncodeToString(sum[:]) {
+		_, _ = io.WriteString(w, `{"subsonic-response":{"status":"failed","version":"1.16.1","error":{"code":40,"message":"Wrong username or password"}}}`)
+		return
+	}
+	_, _ = io.WriteString(w, `{"subsonic-response":{"status":"ok","version":"1.16.1"}}`)
 }
 
 func (s *subsonicSrv) requests() []*http.Request {
@@ -50,7 +60,29 @@ func subsonicManifest() Manifest {
 	return m
 }
 
-func newSubsonicRig(t *testing.T, srvURL string) *rig {
+// subsonicRig is a fetcher for "demo" whose connection signs in with the
+// Subsonic token.
+type subsonicRig struct {
+	*rig
+	fetch func(ctx context.Context, card Card, env Env) (Value, error)
+}
+
+func (r subsonicRig) tester() ConnectionTester {
+	return testerFunc(func(ctx context.Context, conn Connection, env Env) error {
+		_, err := r.fetch(ctx, Card{Connection: &conn}, env)
+		return err
+	})
+}
+
+func (r subsonicRig) typed(pw string) *Secret {
+	return &Secret{Integration: "demo", Origin: r.conn.Origin, Value: pw}
+}
+
+func (r subsonicRig) test(secret *Secret) *ErrorInfo {
+	return r.fr.TestConnection(r.t.Context(), r.tester(), r.conn, &r.spec, secret)
+}
+
+func newSubsonicRig(t *testing.T, srvURL string) subsonicRig {
 	t.Helper()
 	r := &rig{t: t, clk: &clock{t: time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}, path: "/rest/ping"}
 	m := subsonicManifest()
@@ -74,8 +106,12 @@ func newSubsonicRig(t *testing.T, srvURL string) *rig {
 			_ = resp.Body.Close()
 			return Value{}, invalidValue("the token reached the integration")
 		}
-		if _, err := ReadBody(resp, 1<<16); err != nil {
+		body, err := ReadBody(resp, 1<<16)
+		if err != nil {
 			return Value{}, err
+		}
+		if strings.Contains(string(body), `"code":40`) {
+			return Value{}, &Error{Code: CodeUpstreamUnauthorized}
 		}
 		return listValue("ok"), nil
 	}
@@ -84,7 +120,7 @@ func newSubsonicRig(t *testing.T, srvURL string) *rig {
 		t.Fatal(err)
 	}
 	r.fr = NewFetcher(NewCatalog(reg), FetcherOptions{UserAgent: "NaviDock/test", Now: r.clk.now, Secrets: r.src})
-	return r
+	return subsonicRig{rig: r, fetch: fetch}
 }
 
 func TestSubsonicSecretRules(t *testing.T) {
@@ -171,6 +207,29 @@ func TestSubsonicRedirectAndMissingSecret(t *testing.T) {
 		q := reqs[0].URL.Query()
 		if q.Has("u") || q.Has("s") || q.Has("t") {
 			t.Fatalf("redirect carried credentials: %s", reqs[0].URL.RawQuery)
+		}
+	})
+	t.Run("a redirect inside the origin gets its own u, s and t", func(t *testing.T) {
+		same := &subsonicSrv{}
+		sameSrv := httptest.NewServer(same)
+		t.Cleanup(sameSrv.Close)
+		same.redirectTo = sameSrv.URL + "/rest/ping?f=json&u=mallory&s=old"
+		r := newSubsonicRig(t, sameSrv.URL)
+		r.path = "/redirect"
+		r.mustOK(1)
+		reqs := same.requests()
+		if len(reqs) != 2 {
+			t.Fatalf("%d requests, want 2", len(reqs))
+		}
+		for i, req := range reqs {
+			q := req.URL.Query()
+			sum := md5.Sum([]byte(subsonicPassword + q.Get("s"))) //nolint:gosec // see import
+			if q.Get("u") != "ana" || q.Get("t") != hex.EncodeToString(sum[:]) || len(q["u"]) != 1 || len(q["s"]) != 1 || q.Get("s") == "old" {
+				t.Fatalf("hop %d: %s", i, req.URL.RawQuery)
+			}
+		}
+		if reqs[0].URL.Query().Get("s") == reqs[1].URL.Query().Get("s") {
+			t.Fatal("both hops used one salt")
 		}
 	})
 	t.Run("a secret bound to another origin: missing_secret and no request", func(t *testing.T) {

@@ -32,6 +32,8 @@ Add a "Navidrome server" in **Connections** with the address you open Navidrome 
 
 NaviDock only reads. Use a Navidrome user without administrator rights; it only needs to be able to listen. NaviDock stores the password on the server and never sends it: with every request it sends Navidrome the user name, a random value and a hash of the password and that value (the Subsonic "token" sign-in, a new random value each time), and only to the server address of the connection. A redirect to another address gets none of them. The password never appears in a link. If it leaks, change it in Navidrome.
 
+Navidrome does not remember the random values it has seen, so anyone who captures one request over plain `http` can reuse that user name, value and hash until the password changes. Use an `https` address. After a wrong password NaviDock stops sending it until you save a new one or press **Test**, and allows 4 wrong passwords per server every 2 hours.
+
 ## Options
 
 ### `navidrome.now-playing`

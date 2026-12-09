@@ -798,10 +798,11 @@ func (f *Fetcher) attachSignIn(b *boundSecret, integrationID, source string, con
 		if source != "" {
 			return &Error{Code: CodeMissingSecret}
 		}
-		sa, err := newSubsonicAuth(b.spec, conn, b.secret)
+		sa, err := newSubsonicAuth(integrationID, b.spec, conn, b.secret, store, f.now)
 		if err != nil {
 			return err
 		}
+		sa.gate.forced, sa.gate.test, sa.gate.budget = forced, test, f.budget
 		b.subsonic = sa
 	case SecretInSession:
 		if source != "" {
@@ -962,6 +963,9 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 	}
 	if bound != nil && bound.basic != nil {
 		bound.basic.testPassed()
+	}
+	if bound != nil && bound.subsonic != nil {
+		bound.subsonic.gate.testPassed()
 	}
 	return nil
 }

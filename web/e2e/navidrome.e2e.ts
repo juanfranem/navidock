@@ -74,6 +74,30 @@ test.beforeEach(async ({ request }) => {
 	);
 });
 
+test('a wrong Navidrome password is reported as a password, and http warns about it', async ({
+	page
+}) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page
+		.getByRole('toolbar', { name: 'Edit mode' })
+		.getByRole('button', { name: 'Connections' })
+		.click();
+	await page
+		.getByRole('dialog', { name: 'Connections' })
+		.getByRole('button', { name: '+ Add connection' })
+		.click();
+	const form = page.getByRole('dialog', { name: 'New connection' });
+	await form.getByLabel('Service').selectOption({ label: 'Navidrome server' });
+	await form.getByLabel('Name', { exact: true }).fill('Music');
+	await form.getByLabel('Server address').fill(base);
+	await form.getByLabel('User name').fill(USER);
+	await form.getByLabel('Password').fill('not-the-password');
+	await expect(form.getByRole('note')).toContainText('The password will be sent unencrypted');
+	await form.getByRole('button', { name: 'Test' }).click();
+	await expect(form).toContainText('The service rejected the user name or password');
+});
+
 test('Navidrome cards: now playing, library and recently added', async ({ page, request }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
