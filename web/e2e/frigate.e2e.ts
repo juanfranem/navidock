@@ -196,7 +196,7 @@ test('a Frigate connection and an events card against a local Frigate', async ({
 	await expect(form).toContainText('Port 5000 needs no login');
 	await expect(form).toContainText('Port 8971');
 	await form.getByLabel('Name', { exact: true }).fill('NVR');
-	await form.getByLabel('Address').fill(`${base}/`);
+	await form.getByLabel('Address', { exact: true }).fill(`${base}/`);
 	// No token: port 5000 needs none, and Test runs without one.
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
