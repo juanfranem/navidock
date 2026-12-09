@@ -1,0 +1,12 @@
+{
+  "ocs": {
+    "meta": {"status": "ok", "statuscode": 200, "message": "OK"},
+    "data": {
+      "nextcloud": {
+        "system": {"cpuload": false, "cpunum": 2, "mem_total": -1, "mem_free": -1, "swap_total": 0, "swap_free": 0},
+        "storage": {"num_users": 1, "num_files": 120}
+      },
+      "activeUsers": {"last5minutes": 0, "last1hour": 0, "last24hours": 1}
+    }
+  }
+}

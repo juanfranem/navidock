@@ -83,6 +83,8 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Unraid](docs/user/integrations/unraid.md) | array, Docker containers and VMs, with start and stop |
 | [Frigate](docs/user/integrations/frigate.md) | events, camera with a live view |
 | [News](docs/user/integrations/news.md), [YouTube](docs/user/integrations/youtube.md) | RSS and Atom feeds, a channel's latest videos |
+| [Nextcloud](docs/user/integrations/nextcloud.md) | usage, system load |
+| [Speedtest Tracker](docs/user/integrations/speedtest.md) | last test, history |
 | [AEMET](docs/user/integrations/aemet.md) | weather forecast and warnings for Spain |
 | [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |
 

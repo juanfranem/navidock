@@ -86,7 +86,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M14e | Server: Proxmox, Portainer, Uptime Kuma & Glances 🔒 | M12e | todo |
 | M14f | Server: Docker without Portainer 🔒 | M14e | todo |
 | M14g1 | Apps: Immich & Paperless-ngx | M12d | done |
-| M14g2 | Apps: Nextcloud & Speedtest Tracker | M12d | todo |
+| M14g2 | Apps: Nextcloud & Speedtest Tracker | M12d | done |
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |
 
 ## M0 — Scaffolding
@@ -225,7 +225,7 @@ Each one follows the `new-integration` skill: user-URL connection with a host-in
 - **M14d — Plex 🔒**: latest, now playing, libraries; a Plex token reaches the whole account.
 - **M14e — Server 🔒**: Proxmox (nodes, guests), Portainer (containers), Uptime Kuma (monitors), Glances (host usage).
 - **M14f — Docker without Portainer 🔒**: only if the maintainer accepts a way to reach the Docker API (socket proxy); otherwise dropped.
-- **M14g — Apps**, split in two: **M14g1** Immich and Paperless-ngx ([spec](specs/m14g1-immich-paperless.md), done); **M14g2** Nextcloud and Speedtest Tracker (`counts` / `gauge` / `chart`).
+- **M14g — Apps**, split in two: **M14g1** Immich and Paperless-ngx ([spec](specs/m14g1-immich-paperless.md), done); **M14g2** Nextcloud and Speedtest Tracker ([spec](specs/m14g2-nextcloud-speedtest.md), done).
 
 ## M15 — Tooling: a model per skill and agent
 Independent of the product milestones and cheap, so it can run first: every later milestone then costs less. No new skill or agent is created; only the existing ones in `.claude/skills/` (`milestone`, `new-integration`, `documentation`, `playwright-cli`) and `.claude/agents/` (`architect`, `pr-reviewer`, `security-reviewer`, `ui-verifier`) are adapted, through their `model` setting and, in `milestone`, the model asked for at each delegated step.
