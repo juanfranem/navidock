@@ -160,7 +160,7 @@ func (ci *cardIndex) get() (map[string]indexedCard, *integration.Registry) {
 						continue // a link card
 					}
 					ic := ci.indexCard(reg, id, c, conns)
-					if m, _, ok := reg.Integration(id); ok && m.Private {
+					if privateCard(reg, c.Type) {
 						ic.private = true
 					}
 					if ic.code == "" {

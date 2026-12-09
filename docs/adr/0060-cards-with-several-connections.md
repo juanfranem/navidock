@@ -55,6 +55,8 @@ How `arr.upcoming` uses it is in the spec: apps that answered are shown, each ap
 ## Decision 6 — Guests
 ADR 0050 rewrites a guest's value using the card's one connection (drop links to its host, replace its host in text by the connection name). For a card with several connections the same rewrite runs once per connection. Links to LAN hosts are dropped in any case.
 
+A card is also private (ADR 0045) when **any** integration named by its connection fields is private, not only the integration it belongs to: a field may name a private built-in (Frigate, Paperless), and the card would otherwise show that service's data to guests. Such a card answers `sign_in_required` to callers without write access, is not fetched for them, and the guest config drops its options, like the cards of the private integration itself. The check reads the card type's fields, so it holds whether or not the optional field is set.
+
 ## Decision 7 — Built-ins only
 A plugin manifest with a field that has `integration` is refused at install and load (`builtinsOnly` in `internal/plugin`). Letting plugin code drive requests that carry another integration's key (a Home Assistant token, a Sonarr key) is a wider reach than ADR 0021 Q6 = B and #90 gave plugins, and would be a maintainer decision; nothing in the roadmap needs it.
 

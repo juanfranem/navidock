@@ -243,7 +243,7 @@ func Parse(data []byte, expect Expect) (Package, error) {
 //     for built-ins reviewed with it;
 //   - connection.testable: set by the registry, never declared;
 //   - a field's import: the YouTube subscriptions import of a built-in;
-//   - a field's search: the municipality search of a built-in (M13c).
+//   - a field's search: the municipality search of a built-in (M13c);
 //   - a field's integration: a card using another integration's connection
 //     (ADR 0060 Decision 7).
 func builtinsOnly(m integration.Manifest) []Problem {

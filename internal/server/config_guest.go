@@ -45,12 +45,27 @@ func guestConfig(body []byte, reg *integration.Registry) ([]byte, string, error)
 }
 
 // privateCard reports whether a card type belongs to an installed private
-// integration.
+// integration, or has a connection field that names one (ADR 0060): a card
+// that reads a private service is as private as that service's own cards.
 func privateCard(reg *integration.Registry, cardType string) bool {
 	id, _, ok := integration.SplitType(cardType)
 	if !ok || reg == nil {
 		return false
 	}
-	m, _, found := reg.Integration(id)
-	return found && m.Private
+	if m, _, found := reg.Integration(id); found && m.Private {
+		return true
+	}
+	spec, _, found := reg.Lookup(cardType)
+	if !found {
+		return false
+	}
+	for _, f := range spec.Fields {
+		if f.Integration == "" {
+			continue
+		}
+		if m, _, found := reg.Integration(f.Integration); found && m.Private {
+			return true
+		}
+	}
+	return false
 }

@@ -22,11 +22,15 @@ import (
 // optional connection fields, a (integration "fake") and b ("peer").
 
 // peerFake is a second integration with a connection, id "peer".
-type peerFake struct{ integrationtest.Counter }
+type peerFake struct {
+	integrationtest.Counter
+	private bool
+}
 
-func (peerFake) Manifest() integration.Manifest {
+func (p peerFake) Manifest() integration.Manifest {
 	m := integrationtest.Counter{}.Manifest()
 	m.ID = "peer"
+	m.Private = p.private
 	card := m.Cards[1]
 	card.Type = "peer.conn"
 	m.Cards = []integration.CardSpec{card}
@@ -130,7 +134,12 @@ type mergeServer struct {
 // upstreams, ka a "fake" connection and kb a "peer" one, each with a secret.
 func newMergeServer(t *testing.T, links bool, gate Gate) *mergeServer {
 	t.Helper()
-	reg, err := integration.NewRegistry(integrationtest.Counter{}, peerFake{}, mergeFake{links: links})
+	return newMergeServerWith(t, links, gate, peerFake{})
+}
+
+func newMergeServerWith(t *testing.T, links bool, gate Gate, peer peerFake) *mergeServer {
+	t.Helper()
+	reg, err := integration.NewRegistry(integrationtest.Counter{}, peer, mergeFake{links: links})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,4 +301,55 @@ func TestGuestsGetACardWithSeveralConnectionsRewrittenPerConnection(t *testing.T
 	gate.deny = nil
 	r = ms.values(t)
 	assertJSONEqual(t, r.Value.Data, `{"items":[{"title":"a on nas.lan","url":"https://nas.lan/item"},{"title":"b on media.example.com","url":"https://media.example.com/item"}]}`)
+}
+
+// ADR 0060: a card is private when any integration its connection fields name
+// is private, not only its own: guests get sign_in_required, nothing is
+// fetched for them and the guest config drops the card's options.
+func TestCardNamingAPrivateIntegrationIsPrivate(t *testing.T) {
+	t.Run("guest", func(t *testing.T) {
+		ms := newMergeServerWith(t, false, &fakeGate{deny: map[Access]bool{AccessWrite: true}}, peerFake{private: true})
+		r := ms.values(t)
+		if r.Value != nil || r.Error == nil || r.Error.Code != integration.CodeSignInRequired {
+			t.Fatalf("guest got %+v, want sign_in_required", r)
+		}
+		if len(ms.a.seen())+len(ms.b.seen()) != 0 {
+			t.Errorf("upstreams were asked for a guest: %v %v", ms.a.seen(), ms.b.seen())
+		}
+		body, _ := ms.store.Get()
+		reg, _ := ms.cat.Snapshot()
+		out, _, err := guestConfig(body, reg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc config.Document
+		if err := json.Unmarshal(out, &doc); err != nil {
+			t.Fatal(err)
+		}
+		if got := string(doc.Boards[0].Sections[0].Cards[0].Options); got != string(emptyOptions) {
+			t.Errorf("guest config keeps the card's options: %s", got)
+		}
+	})
+	t.Run("signed in", func(t *testing.T) {
+		ms := newMergeServerWith(t, false, &fakeGate{}, peerFake{private: true})
+		if got := titles(t, ms.values(t)); got != "a ok | b ok" {
+			t.Fatalf("titles %q", got)
+		}
+	})
+	t.Run("nothing private", func(t *testing.T) {
+		ms := newMergeServerWith(t, false, &fakeGate{deny: map[Access]bool{AccessWrite: true}}, peerFake{})
+		if got := titles(t, ms.values(t)); got != "a ok | b ok" {
+			t.Fatalf("titles %q", got)
+		}
+		body, _ := ms.store.Get()
+		reg, _ := ms.cat.Snapshot()
+		out, _, _ := guestConfig(body, reg)
+		var doc config.Document
+		if err := json.Unmarshal(out, &doc); err != nil {
+			t.Fatal(err)
+		}
+		if got := string(doc.Boards[0].Sections[0].Cards[0].Options); got == string(emptyOptions) {
+			t.Error("a card naming no private integration lost its options")
+		}
+	})
 }
