@@ -303,11 +303,23 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see them
 
--   **[DNS (Pi-hole, AdGuard Home)](integrations/dns.md)**
+-   **[Technitium DNS](integrations/technitium.md)**
 
     ---
 
-    The queries and the share blocked of your Pi-hole and AdGuard Home added up, with one row per server.
+    How many DNS queries a Technitium DNS Server answered and blocked in the last 24 hours, and the queries over time.
+
+    ![The technitium.summary card](../images/cards/technitium.summary.png)
+
+    `technitium.summary` · `technitium.activity`
+
+    Guests: see them
+
+-   **[DNS (Pi-hole, AdGuard Home, Technitium)](integrations/dns.md)**
+
+    ---
+
+    The queries and the share blocked of your Pi-hole, AdGuard Home and Technitium DNS added up, with one row per server.
 
     ![The dns.summary card](../images/cards/dns.summary.png)
 
@@ -870,9 +882,13 @@ The `pihole.summary`, `pihole.blocked` and `pihole.activity` cards, with a "Pi-h
 
 The `adguard.summary`, `adguard.blocked` and `adguard.activity` cards, with an "AdGuard Home server" connection that sends a user name and password as HTTP Basic: see [AdGuard Home](integrations/adguard.md).
 
-## DNS (Pi-hole, AdGuard Home)
+## Technitium DNS
 
-The `dns.summary` card, which uses the Pi-hole and AdGuard Home connections you already made: see [DNS (Pi-hole, AdGuard Home)](integrations/dns.md).
+The `technitium.summary` and `technitium.activity` cards, with a "Technitium DNS server" connection that sends an API token as a Bearer header (Technitium 15.0+): see [Technitium DNS](integrations/technitium.md).
+
+## DNS (Pi-hole, AdGuard Home, Technitium)
+
+The `dns.summary` card, which uses the Pi-hole, AdGuard Home and Technitium DNS connections you already made: see [DNS (Pi-hole, AdGuard Home, Technitium)](integrations/dns.md).
 
 ## Uptime Kuma
 

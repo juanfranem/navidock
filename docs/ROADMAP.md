@@ -118,7 +118,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
 | M19e1 | New integrations: Beszel, Gatus, Healthchecks | M14e2 | done (Gatus, Healthchecks; [spec](specs/m19e1-beszel-gatus-healthchecks.md)); Beszel blocked (needs maintainer) #183 |
 | M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | done ([spec](specs/m19e2-scrutiny-wud.md)) |
-| M19f1 | New integrations: Technitium DNS (+ merged DNS card) | M18b | doing ([spec](specs/m19f1-technitium.md)) |
+| M19f1 | New integrations: Technitium DNS (+ merged DNS card) | M18b | done ([spec](specs/m19f1-technitium.md)) |
 | M19f2 | New integrations: UniFi Network (API key) | M14e1 | doing, assumes Q1 A and Q5 A ([spec](specs/m19f2-unifi.md)) |
 | M19f3 | New integrations: OPNsense (pfSense on hold) 🔒 | M14b2 | blocked (needs maintainer) #190 ([spec](specs/m19f3-opnsense.md)) |
 | M19f4 | New integrations: Traefik 🔒 | M14b2 | blocked (needs maintainer) #190 ([spec](specs/m19f4-traefik.md)) |

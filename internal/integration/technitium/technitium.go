@@ -111,7 +111,7 @@ func (Technitium) Manifest() integration.Manifest {
 				"nxDomain":      "Nombre no encontrado",
 				"serverFailure": "Fallos del servidor",
 				"cached":        "Desde la caché",
-				"clients":       "Clientes",
+				"clients":       "Equipos",
 			},
 		},
 	}
