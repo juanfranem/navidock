@@ -1,0 +1,11 @@
+[
+  {"hash": "0000000000000000000000000000000000000001", "name": "ubuntu-24.04-desktop-amd64.iso", "progress": 0.4213, "state": "downloading", "eta": 1230, "dlspeed": 5242880, "size": 6000000000, "amount_left": 3472200000, "upspeed": 1024},
+  {"hash": "0000000000000000000000000000000000000002", "name": "debian-12-netinst.iso", "progress": 0.15, "state": "stalledDL", "eta": 8640000, "dlspeed": 0, "size": 650000000, "amount_left": 552500000},
+  {"hash": "0000000000000000000000000000000000000003", "name": "archlinux-2024.iso", "progress": 1, "state": "uploading", "eta": 8640000, "dlspeed": 0, "size": 1200000000, "amount_left": 0},
+  {"hash": "0000000000000000000000000000000000000004", "name": "fedora-workstation.iso", "progress": 0.77, "state": "pausedDL", "eta": 8640000, "dlspeed": 0, "size": 2000000000, "amount_left": 460000000},
+  {"hash": "0000000000000000000000000000000000000005", "name": "linux-mint.iso", "progress": 0.3, "state": "stoppedDL", "eta": 8640000, "dlspeed": 0, "size": 2800000000, "amount_left": 1960000000},
+  {"hash": "0000000000000000000000000000000000000006", "name": "gentoo-stage3.tar.xz", "progress": 0.02, "state": "queuedDL", "eta": 8640000, "dlspeed": 0, "size": 250000000, "amount_left": 245000000},
+  {"hash": "0000000000000000000000000000000000000007", "name": "broken-download.iso", "progress": 0.5, "state": "missingFiles", "eta": 8640000, "dlspeed": 0, "size": 100000000, "amount_left": 50000000},
+  {"hash": "0000000000000000000000000000000000000008", "name": "slackware-install.iso", "progress": 0.9, "state": "forcedDL", "eta": 60, "dlspeed": 102400, "size": 3000000000, "amount_left": 300000000},
+  {"hash": "0000000000000000000000000000000000000009", "name": "future-state.iso", "progress": 0.5, "state": "someNewState", "eta": 100, "dlspeed": 0, "size": 100, "amount_left": 50}
+]
