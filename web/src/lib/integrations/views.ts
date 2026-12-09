@@ -177,7 +177,11 @@ export function readList(
 				(opts.remoteImages === true && isRemoteImageURL(image)))
 		)
 			item.image = image;
-		if ((LIST_SHAPES as readonly unknown[]).includes(raw.shape))
+		if (
+			item.image &&
+			CARD_IMAGE.test(item.image) &&
+			(LIST_SHAPES as readonly unknown[]).includes(raw.shape)
+		)
 			item.shape = raw.shape as ListShape;
 		out.push(item);
 	}

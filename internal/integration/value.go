@@ -214,7 +214,9 @@ func checkList(raw json.RawMessage, texts map[string]string, remoteImages bool) 
 		if !keep {
 			it.Image = ""
 		}
-		if !slices.Contains(ListShapes, it.Shape) {
+		// A shape sizes the card's own artwork only: a thumbnail or a remote
+		// picture keeps the default frame.
+		if !CardImagePattern.MatchString(it.Image) || !slices.Contains(ListShapes, it.Shape) {
 			it.Shape = ""
 		}
 		items = append(items, it)
