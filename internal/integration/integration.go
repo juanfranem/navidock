@@ -45,6 +45,31 @@ type Manifest struct {
 	// while login is off) see its cards' values; guests get sign_in_required
 	// (ADR 0033 Q7 = B, ADR 0045).
 	Private bool `json:"private,omitempty"`
+	// Category groups the integration in the docs (and later the card picker),
+	// one of Categories (ADR 0070). Built-ins only.
+	Category Category `json:"category,omitempty"`
+}
+
+// Category is a kind of service an integration belongs to (ADR 0070).
+type Category string
+
+// The allowed categories.
+const (
+	CategoryMedia      Category = "media"
+	CategoryArr        Category = "arr"
+	CategoryDownloads  Category = "downloads"
+	CategoryNetwork    Category = "network"
+	CategoryServer     Category = "server"
+	CategoryMonitoring Category = "monitoring"
+	CategoryHome       Category = "home"
+	CategoryApps       Category = "apps"
+	CategoryInfo       Category = "info"
+)
+
+// Categories lists the allowed categories in display order.
+var Categories = []Category{
+	CategoryMedia, CategoryArr, CategoryDownloads, CategoryNetwork, CategoryServer,
+	CategoryMonitoring, CategoryHome, CategoryApps, CategoryInfo,
 }
 
 // ConnectionSpec describes the connection an integration's cards share.

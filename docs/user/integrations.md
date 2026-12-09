@@ -2,40 +2,448 @@
 
 Integration cards show live data from your services; add them in edit mode with **+ Add card**. Each integration has its own page with the same sections: its cards, how to connect it, which key permissions it needs, its options, how often it refreshes and what guests see. Plugins add more card types (see [Plugins](plugins.md)); the card types of all integrations, with pictures, are in the [card gallery](cards.md).
 
-| Integration | Cards | Connection | Guests |
-|---|---|---|---|
-| [News](integrations/news.md) | `news.feed` | none | see it |
-| [AEMET forecast](integrations/aemet.md) | `aemet.forecast`, `aemet.hourly`, `aemet.warnings` | AEMET OpenData account | see it |
-| [Open-Meteo forecast](integrations/openmeteo.md) | `openmeteo.forecast` | none | see it |
-| [Calendar (Upcoming events)](integrations/calendar.md) | `calendar.events` | the private iCal address of a calendar | must sign in |
-| [Home Assistant entities](integrations/homeassistant.md) | `homeassistant.entities` | Home Assistant | see states, no controls |
-| [Frigate](integrations/frigate.md) | `frigate.events`, `frigate.camera`, `frigate.stats` | Frigate | must sign in |
-| [Jellyfin](integrations/jellyfin.md) | `jellyfin.latest`, `jellyfin.now-playing`, `jellyfin.libraries` | Jellyfin server | see them |
-| [qBittorrent](integrations/qbittorrent.md) | `qbittorrent.torrents` | qBittorrent server | must sign in |
-| [Plex](integrations/plex.md) | `plex.now-playing`, `plex.latest`, `plex.libraries` | Plex server (its token reaches your whole Plex account) | see recently added and libraries; must sign in for now playing |
-| [Transmission](integrations/transmission.md) | `transmission.torrents` | Transmission server | must sign in |
-| [SABnzbd](integrations/sabnzbd.md) | `sabnzbd.queue` | SABnzbd server | must sign in |
-| [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health`, `sonarr.wanted`, `sonarr.disk` | Sonarr server | see them |
-| [Radarr](integrations/radarr.md) | `radarr.queue`, `radarr.calendar`, `radarr.health`, `radarr.wanted`, `radarr.disk` | Radarr server | see them |
-| [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health`, `lidarr.wanted`, `lidarr.disk` | Lidarr server | see them |
-| [Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md) | `arr.upcoming` | the Sonarr, Radarr and Lidarr ones you already have | see it |
-| [Prowlarr](integrations/prowlarr.md) | `prowlarr.health`, `prowlarr.indexers` | Prowlarr server | see them |
-| [Bazarr](integrations/bazarr.md) | `bazarr.health`, `bazarr.wanted` | Bazarr server | see them |
-| [Seerr (Jellyseerr, Overseerr)](integrations/seerr.md) | `seerr.requests`, `seerr.recent` | Seerr server | must sign in |
-| [Immich](integrations/immich.md) | `immich.stats`, `immich.storage` | Immich server | see them |
-| [Paperless-ngx](integrations/paperless.md) | `paperless.stats`, `paperless.recent` | Paperless-ngx server | must sign in |
-| [Unraid](integrations/unraid.md) | `unraid.array`, `unraid.docker`, `unraid.vms`, `unraid.system`, `unraid.load`, `unraid.ups`; `unraid.shares` and `unraid.notifications` need sign-in | Unraid server | see states, no buttons; not shares or notifications |
-| [Proxmox VE](integrations/proxmox.md) | `proxmox.nodes`, `proxmox.guests` | Proxmox VE server | see the guests, nodes need sign-in |
-| [Portainer](integrations/portainer.md) | `portainer.environments`, `portainer.containers` | Portainer server | see them |
-| [Docker](integrations/docker.md) | `docker.containers` | Docker socket proxy you run, no key | see it |
-| [YouTube](integrations/youtube.md) | `youtube.videos` | none | see it |
-| [Nextcloud](integrations/nextcloud.md) | `nextcloud.stats`, `nextcloud.system` | Nextcloud server | must sign in |
-| [Speedtest Tracker](integrations/speedtest.md) | `speedtest.latest`, `speedtest.history` | Speedtest Tracker server | see them |
-| [Tautulli](integrations/tautulli.md) | `tautulli.activity`, `tautulli.history`, `tautulli.recently-added` | Tautulli server | must sign in |
-| [Pi-hole](integrations/pihole.md) | `pihole.summary`, `pihole.blocked`, `pihole.activity` | Pi-hole server | see them |
-| [AdGuard Home](integrations/adguard.md) | `adguard.summary`, `adguard.blocked`, `adguard.activity` | AdGuard Home server | see them |
-| [Uptime Kuma](integrations/uptimekuma.md) | `uptimekuma.monitors` | Uptime Kuma status page (address and slug) | see it |
-| [Glances](integrations/glances.md) | `glances.system`, `glances.history`, `glances.disks` | Glances server | see system and history; disks need sign-in |
+<!-- markdownlint-disable MD030 MD033 -->
+<!-- The tiles use the grid-cards syntax of the docs theme: "-   " items in a div. -->
+
+## Media
+
+<div class="grid cards" markdown>
+
+-   **[Jellyfin](integrations/jellyfin.md)**
+
+    ---
+
+    What is new, what is playing and how big your libraries are on your Jellyfin server.
+
+    ![The jellyfin.latest card](../images/cards/jellyfin.latest.png)
+
+    `jellyfin.latest` · `jellyfin.latest-posters` · `jellyfin.now-playing` · `jellyfin.libraries`
+
+    Guests: see them
+
+-   **[Plex](integrations/plex.md)**
+
+    ---
+
+    What is playing, what was added lately and how big your libraries are on your own Plex Media Server.
+
+    ![The plex.now-playing card](../images/cards/plex.now-playing.png)
+
+    `plex.now-playing` · `plex.latest` · `plex.libraries`
+
+    Guests: see recently added and libraries; must sign in for now playing
+
+-   **[Tautulli](integrations/tautulli.md)**
+
+    ---
+
+    What your Plex server is playing now, what was watched last and what was added recently, read through Tautulli.
+
+    ![The tautulli.activity card](../images/cards/tautulli.activity.png)
+
+    `tautulli.activity` · `tautulli.history` · `tautulli.recently-added`
+
+    Guests: must sign in
+
+-   **[Seerr (Jellyseerr, Overseerr)](integrations/seerr.md)**
+
+    ---
+
+    How many media requests wait for approval in Seerr, Jellyseerr or Overseerr, and which titles were requested last.
+
+    ![The seerr.requests card](../images/cards/seerr.requests.png)
+
+    `seerr.requests` · `seerr.recent`
+
+    Guests: must sign in
+
+</div>
+
+## Media management (\*arr)
+
+<div class="grid cards" markdown>
+
+-   **[Sonarr](integrations/sonarr.md)**
+
+    ---
+
+    The download queue, the upcoming episodes, what is wanted, the disk space and the health of your Sonarr.
+
+    ![The sonarr.queue card](../images/cards/sonarr.queue.png)
+
+    `sonarr.queue` · `sonarr.calendar` · `sonarr.health` · `sonarr.wanted` · `sonarr.disk`
+
+    Guests: see them
+
+-   **[Radarr](integrations/radarr.md)**
+
+    ---
+
+    The download queue, the upcoming movies, what is wanted, the disk space and the health of your Radarr.
+
+    ![The radarr.queue card](../images/cards/radarr.queue.png)
+
+    `radarr.queue` · `radarr.calendar` · `radarr.health` · `radarr.wanted` · `radarr.disk`
+
+    Guests: see them
+
+-   **[Lidarr](integrations/lidarr.md)**
+
+    ---
+
+    The download queue, the upcoming albums, what is wanted, the disk space and the health of your Lidarr.
+
+    ![The lidarr.queue card](../images/cards/lidarr.queue.png)
+
+    `lidarr.queue` · `lidarr.calendar` · `lidarr.health` · `lidarr.wanted` · `lidarr.disk`
+
+    Guests: see them
+
+-   **[Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md)**
+
+    ---
+
+    One list of what is coming from your Sonarr, Radarr and Lidarr.
+
+    ![The arr.upcoming card](../images/cards/arr.upcoming.png)
+
+    `arr.upcoming`
+
+    Guests: see it
+
+-   **[Prowlarr](integrations/prowlarr.md)**
+
+    ---
+
+    The health and the indexers of your Prowlarr.
+
+    ![The prowlarr.health card](../images/cards/prowlarr.health.png)
+
+    `prowlarr.health` · `prowlarr.indexers`
+
+    Guests: see them
+
+-   **[Bazarr](integrations/bazarr.md)**
+
+    ---
+
+    The health and the missing subtitles of your Bazarr.
+
+    ![The bazarr.health card](../images/cards/bazarr.health.png)
+
+    `bazarr.health` · `bazarr.wanted`
+
+    Guests: see them
+
+</div>
+
+## Downloads
+
+<div class="grid cards" markdown>
+
+-   **[qBittorrent](integrations/qbittorrent.md)**
+
+    ---
+
+    The torrents you are downloading, with progress, speed and when they finish.
+
+    ![The qbittorrent.torrents card](../images/cards/qbittorrent.torrents.png)
+
+    `qbittorrent.torrents`
+
+    Guests: must sign in
+
+-   **[Transmission](integrations/transmission.md)**
+
+    ---
+
+    The torrents you are downloading, with progress, speed and when they finish.
+
+    ![The transmission.torrents card](../images/cards/transmission.torrents.png)
+
+    `transmission.torrents`
+
+    Guests: must sign in
+
+-   **[SABnzbd](integrations/sabnzbd.md)**
+
+    ---
+
+    The downloads in SABnzbd's queue, with progress and when they finish.
+
+    ![The sabnzbd.queue card](../images/cards/sabnzbd.queue.png)
+
+    `sabnzbd.queue`
+
+    Guests: must sign in
+
+</div>
+
+## Network
+
+<div class="grid cards" markdown>
+
+-   **[Pi-hole](integrations/pihole.md)**
+
+    ---
+
+    How your Pi-hole is doing: today's DNS queries and how many were blocked, whether blocking is on, and the last 24 hours as a chart.
+
+    ![The pihole.summary card](../images/cards/pihole.summary.png)
+
+    `pihole.summary` · `pihole.blocked` · `pihole.activity`
+
+    Guests: see them
+
+-   **[AdGuard Home](integrations/adguard.md)**
+
+    ---
+
+    How many DNS queries AdGuard Home answered and blocked, whether its protection is on, and the queries over time.
+
+    ![The adguard.summary card](../images/cards/adguard.summary.png)
+
+    `adguard.summary` · `adguard.blocked` · `adguard.activity`
+
+    Guests: see them
+
+-   **[Speedtest Tracker](integrations/speedtest.md)**
+
+    ---
+
+    The speed of your internet line, from your own Speedtest Tracker server.
+
+    ![The speedtest.latest card](../images/cards/speedtest.latest.png)
+
+    `speedtest.latest` · `speedtest.history`
+
+    Guests: see them
+
+</div>
+
+## Servers and containers
+
+<div class="grid cards" markdown>
+
+-   **[Unraid](integrations/unraid.md)**
+
+    ---
+
+    The array, the Docker containers, the virtual machines, the CPU and memory, the shares, the UPS and the notifications of your Unraid server.
+
+    ![The unraid.array card](../images/cards/unraid.array.png)
+
+    `unraid.array` · `unraid.docker` · `unraid.vms` · `unraid.system` · `unraid.load` · `unraid.ups` · `unraid.shares` · `unraid.notifications`
+
+    Guests: see states, no buttons; not shares or notifications
+
+-   **[Proxmox VE](integrations/proxmox.md)**
+
+    ---
+
+    The nodes, virtual machines and containers of your Proxmox VE server, with their state and memory in use.
+
+    ![The proxmox.nodes card](../images/cards/proxmox.nodes.png)
+
+    `proxmox.nodes` · `proxmox.guests`
+
+    Guests: see the guests, nodes need sign-in
+
+-   **[Portainer](integrations/portainer.md)**
+
+    ---
+
+    The Docker environments of your Portainer server and the containers of one of them, with their state.
+
+    ![The portainer.environments card](../images/cards/portainer.environments.png)
+
+    `portainer.environments` · `portainer.containers`
+
+    Guests: see them
+
+-   **[Docker](integrations/docker.md)**
+
+    ---
+
+    The Docker containers of a host with their state, for a setup without Portainer or Unraid.
+
+    ![The docker.containers card](../images/cards/docker.containers.png)
+
+    `docker.containers`
+
+    Guests: see it
+
+</div>
+
+## Monitoring
+
+<div class="grid cards" markdown>
+
+-   **[Uptime Kuma](integrations/uptimekuma.md)**
+
+    ---
+
+    Which of your monitors are up or down, read from one of your Uptime Kuma status pages.
+
+    ![The uptimekuma.monitors card](../images/cards/uptimekuma.monitors.png)
+
+    `uptimekuma.monitors`
+
+    Guests: see it
+
+-   **[Glances](integrations/glances.md)**
+
+    ---
+
+    How busy a server is, read from its Glances: CPU, memory, swap and load as gauges, their last hours as a chart, and how full each disk is.
+
+    ![The glances.system card](../images/cards/glances.system.png)
+
+    `glances.system` · `glances.history` · `glances.disks`
+
+    Guests: see system and history; disks need sign-in
+
+</div>
+
+## Smart home and cameras
+
+<div class="grid cards" markdown>
+
+-   **[Home Assistant entities](integrations/homeassistant.md)**
+
+    ---
+
+    The state of your Home Assistant entities, with a few controls, and the picture of your cameras.
+
+    ![The homeassistant.entities card](../images/cards/homeassistant.entities.png)
+
+    `homeassistant.entities` · `homeassistant.camera` · `homeassistant.history`
+
+    Guests: see states, no controls
+
+-   **[Frigate](integrations/frigate.md)**
+
+    ---
+
+    The latest detections, camera snapshots and camera and detector stats of your Frigate NVR.
+
+    ![The frigate.events card](../images/cards/frigate.events.png)
+
+    `frigate.events` · `frigate.camera` · `frigate.stats`
+
+    Guests: must sign in
+
+</div>
+
+## Apps
+
+<div class="grid cards" markdown>
+
+-   **[Immich](integrations/immich.md)**
+
+    ---
+
+    How many photos and videos your Immich server holds and how full its disk is.
+
+    ![The immich.stats card](../images/cards/immich.stats.png)
+
+    `immich.stats` · `immich.storage`
+
+    Guests: see them
+
+-   **[Paperless-ngx](integrations/paperless.md)**
+
+    ---
+
+    How many documents your Paperless-ngx server holds and which ones arrived last.
+
+    ![The paperless.stats card](../images/cards/paperless.stats.png)
+
+    `paperless.stats` · `paperless.recent`
+
+    Guests: must sign in
+
+-   **[Nextcloud](integrations/nextcloud.md)**
+
+    ---
+
+    How busy your Nextcloud server is and how loaded it is, from its Server info app.
+
+    ![The nextcloud.stats card](../images/cards/nextcloud.stats.png)
+
+    `nextcloud.stats` · `nextcloud.system`
+
+    Guests: must sign in
+
+</div>
+
+## News, weather and calendars
+
+<div class="grid cards" markdown>
+
+-   **[News](integrations/news.md)**
+
+    ---
+
+    Your RSS and Atom feeds merged into one list.
+
+    ![The news.feed card](../images/cards/news.feed.png)
+
+    `news.feed`
+
+    Guests: see it
+
+-   **[YouTube](integrations/youtube.md)**
+
+    ---
+
+    The newest videos of your channels and playlists, from YouTube's public feeds.
+
+    ![The youtube.videos card](../images/cards/youtube.videos.png)
+
+    `youtube.videos`
+
+    Guests: see it
+
+-   **[AEMET forecast](integrations/aemet.md)**
+
+    ---
+
+    The weather of a Spanish town (daily and hourly forecast) and the weather warnings of a region, from the Spanish weather service.
+
+    ![The aemet.forecast card](../images/cards/aemet.forecast.png)
+
+    `aemet.forecast` · `aemet.hourly` · `aemet.warnings`
+
+    Guests: see it
+
+-   **[Open-Meteo forecast](integrations/openmeteo.md)**
+
+    ---
+
+    The weather forecast of any place in the world, with no account or key.
+
+    ![The openmeteo.forecast card](../images/cards/openmeteo.forecast.png)
+
+    `openmeteo.forecast`
+
+    Guests: see it
+
+-   **[Calendar (Upcoming events)](integrations/calendar.md)**
+
+    ---
+
+    The next events of a calendar you publish as a private iCal (`.ics`) address, as Google Calendar, iCloud, Nextcloud, Outlook and Fastmail offer.
+
+    ![The calendar.events card](../images/cards/calendar.events.png)
+
+    `calendar.events`
+
+    Guests: must sign in
+
+</div>
+
+<!-- markdownlint-enable MD030 MD033 -->
 
 ## Connections and secrets
 Most integrations talk to a service of yours. You describe that service once as a **connection** (**Edit** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.

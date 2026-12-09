@@ -55,7 +55,7 @@ func New() News { return News{} }
 func (News) Manifest() integration.Manifest {
 	one, fifty := 1, 50
 	return integration.Manifest{
-		ID: "news", Version: "1.1.0", Contract: integration.ContractVersion,
+		ID: "news", Version: "1.1.0", Contract: integration.ContractVersion, Category: integration.CategoryInfo,
 		Cards: []integration.CardSpec{{
 			Type: "news.feed", LabelKey: "card", View: "list", Stat: true, RemoteImages: true,
 			TTL: 15 * time.Minute, W: 2, H: 3,

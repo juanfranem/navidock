@@ -145,3 +145,24 @@ test.describe('on a phone', () => {
 		}
 	});
 });
+
+// M16a: the integrations overview has a filter box that hides tiles (and the
+// headings left empty) whose text does not contain the query.
+test('the integrations overview filters its tiles', async ({ page }) => {
+	await page.goto('/user/integrations/');
+	const box = page.getByRole('searchbox', { name: /find an integration/i });
+	await expect(box).toBeVisible();
+	const tiles = page.locator('.grid.cards li');
+	const total = await tiles.count();
+	expect(total).toBeGreaterThan(30);
+	await box.fill('PIHOLE.summary');
+	await expect(tiles.filter({ visible: true })).toHaveCount(1);
+	await expect(page.getByRole('heading', { name: /^Network/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /^Downloads/ })).toBeHidden();
+	await box.fill('');
+	await expect(tiles.filter({ visible: true })).toHaveCount(total);
+	await expect(page.getByRole('heading', { name: /^Downloads/ })).toBeVisible();
+	// Other pages get no filter box.
+	await page.goto('/user/integrations/pihole/');
+	await expect(page.locator('#integrations-filter')).toHaveCount(0);
+});

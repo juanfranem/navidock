@@ -46,7 +46,7 @@ const eventsType = "calendar.events"
 func (Calendar) Manifest() integration.Manifest {
 	one, maxD, maxL := 1, maxDays, maxLimit
 	return integration.Manifest{
-		ID: "calendar", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "calendar", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryInfo,
 		// Events are private: guests get sign_in_required and no fetch (ADR 0061 Q3 = B).
 		Private: true,
 		Connection: &integration.ConnectionSpec{

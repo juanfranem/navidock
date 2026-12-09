@@ -35,7 +35,7 @@ func New() Paperless { return Paperless{} }
 func (Paperless) Manifest() integration.Manifest {
 	one, most := 1, maxLimit
 	return integration.Manifest{
-		ID: "paperless", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "paperless", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryApps,
 		Private: true,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",

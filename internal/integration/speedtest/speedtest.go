@@ -35,7 +35,7 @@ func New() Speedtest { return Speedtest{} }
 func (Speedtest) Manifest() integration.Manifest {
 	conn := integration.Field{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", Required: true}
 	return integration.Manifest{
-		ID: "speedtest", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "speedtest", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryNetwork,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

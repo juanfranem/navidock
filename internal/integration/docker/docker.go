@@ -36,7 +36,7 @@ func New() Docker { return Docker{} }
 // Manifest implements integration.Integration.
 func (Docker) Manifest() integration.Manifest {
 	return integration.Manifest{
-		ID: "docker", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "docker", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryServer,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

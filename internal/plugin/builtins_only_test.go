@@ -11,6 +11,7 @@ import (
 // builtinOnlySamples is a value that turns each built-ins-only key on.
 var builtinOnlySamples = map[string]any{
 	"private":  true,
+	"category": "media", // ADR 0070
 	"origin":   "https://api.example.org",
 	"testable": true,
 	"import":   "youtube-takeout",
@@ -86,6 +87,7 @@ func TestBuiltinsOnlyKeysIgnoreCase(t *testing.T) {
 		path string
 	}{
 		{"Private", func(m map[string]any) { m["Private"] = true }, "manifest.private"},
+		{"Category", func(m map[string]any) { m["Category"] = "media" }, "manifest.category"},
 		{"cards[0].Private", func(m map[string]any) { m["cards"].([]any)[0].(map[string]any)["Private"] = true }, "manifest.cards[0].private"},
 		{"TESTABLE", func(m map[string]any) { addConnectionTo(m)["TESTABLE"] = true }, "manifest.connection.testable"},
 		{"import on a connection field", func(m map[string]any) {

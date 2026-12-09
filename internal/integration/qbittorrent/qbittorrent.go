@@ -69,7 +69,7 @@ func (QBittorrent) Manifest() integration.Manifest {
 		"torrentsHelp": "Muestra los torrents que se están descargando con su progreso, estado, velocidad y tiempo restante; la estadística es la velocidad de descarga actual.",
 	})
 	return integration.Manifest{
-		ID: "qbittorrent", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "qbittorrent", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryDownloads,
 		Connection: connection(),
 		// The titles are raw torrent names: guests see nothing (ADR 0062, M14a).
 		Private: true,

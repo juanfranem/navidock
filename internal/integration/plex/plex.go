@@ -44,7 +44,7 @@ func New() Plex { return Plex{} }
 func (Plex) Manifest() integration.Manifest {
 	one, most := 1, maxLimit
 	return integration.Manifest{
-		ID: "plex", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "plex", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryMedia,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

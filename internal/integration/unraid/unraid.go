@@ -50,7 +50,7 @@ const keyCommand = `unraid-api apikey --create --name navidock --permissions "AR
 func (Unraid) Manifest() integration.Manifest {
 	one, most := 1, maxLimit
 	return integration.Manifest{
-		ID: "unraid", Version: "1.2.0", Contract: integration.ContractVersion,
+		ID: "unraid", Version: "1.2.0", Contract: integration.ContractVersion, Category: integration.CategoryServer,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

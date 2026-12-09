@@ -9,3 +9,19 @@
   --md-typeset-a-color: #00c2ff;
   --md-accent-fg-color: #00c2ff;
 }
+
+/* Integration catalog tiles (M16a): keep the card pictures small. */
+.md-typeset .grid.cards img {
+  max-height: 9rem;
+  object-fit: contain;
+}
+.md-typeset .integrations-filter input {
+  margin-left: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  min-width: 14rem;
+}
+/* The filter hides tiles with [hidden]; the theme's display rules must not win. */
+.md-typeset .grid.cards [hidden],
+.md-typeset [hidden].grid.cards {
+  display: none !important;
+}

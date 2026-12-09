@@ -38,7 +38,7 @@ func New() UptimeKuma { return UptimeKuma{} }
 // Manifest implements integration.Integration.
 func (UptimeKuma) Manifest() integration.Manifest {
 	return integration.Manifest{
-		ID: "uptimekuma", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "uptimekuma", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryMonitoring,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

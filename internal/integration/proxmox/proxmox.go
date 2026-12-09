@@ -36,7 +36,7 @@ func New() Proxmox { return Proxmox{} }
 // Manifest implements integration.Integration.
 func (Proxmox) Manifest() integration.Manifest {
 	return integration.Manifest{
-		ID: "proxmox", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "proxmox", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryServer,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

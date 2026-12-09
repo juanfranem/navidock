@@ -40,6 +40,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 | `i18n` | object | yes | yes | Locale → key → text. `en` holds every key the manifest names; `es` and other locales (`xx` or `xx-YY`) are optional and may be partial. |
 | `connection` | object | yes | no | A connection its cards share (server address and secret), see [Connection](#connection). |
 | `private` | boolean | built-ins only | — | Hides an integration's values from guests (cameras). Plugin cards cannot be made private. |
+| `category` | text | built-ins only | — | The kind of service (`media`, `arr`, `downloads`, …) the docs and the card picker group a built-in integration under. Plugins do not set it. |
 
 ## Card
 

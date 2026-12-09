@@ -38,7 +38,7 @@ func (AdGuard) Manifest() integration.Manifest {
 		return integration.Field{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: help, Required: true}
 	}
 	return integration.Manifest{
-		ID: "adguard", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "adguard", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryNetwork,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

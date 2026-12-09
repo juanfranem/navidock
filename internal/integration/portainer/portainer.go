@@ -37,7 +37,7 @@ func New() Portainer { return Portainer{} }
 func (Portainer) Manifest() integration.Manifest {
 	one, most := 1, maxEnvID
 	return integration.Manifest{
-		ID: "portainer", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "portainer", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryServer,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

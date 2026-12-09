@@ -31,7 +31,7 @@ func New() Nextcloud { return Nextcloud{} }
 func (Nextcloud) Manifest() integration.Manifest {
 	conn := integration.Field{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", Required: true}
 	return integration.Manifest{
-		ID: "nextcloud", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "nextcloud", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryApps,
 		// User activity and pending app updates are not for guests.
 		Private: true,
 		Connection: &integration.ConnectionSpec{

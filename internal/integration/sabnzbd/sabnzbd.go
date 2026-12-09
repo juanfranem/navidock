@@ -58,7 +58,7 @@ func (SABnzbd) Manifest() integration.Manifest {
 		i18n["es"][k] = v
 	}
 	return integration.Manifest{
-		ID: "sabnzbd", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "sabnzbd", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryDownloads,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

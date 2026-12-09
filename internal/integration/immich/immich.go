@@ -37,7 +37,7 @@ func (Immich) Manifest() integration.Manifest {
 		return []integration.Field{{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: help, Required: true}}
 	}
 	return integration.Manifest{
-		ID: "immich", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "immich", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryApps,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

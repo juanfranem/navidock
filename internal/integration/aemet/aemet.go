@@ -61,7 +61,7 @@ func (a AEMET) Manifest() integration.Manifest {
 	minH, maxH := minHours, maxHours
 	en, es := texts()
 	return integration.Manifest{
-		ID: "aemet", Version: "1.1.0", Contract: integration.ContractVersion,
+		ID: "aemet", Version: "1.1.0", Contract: integration.ContractVersion, Category: integration.CategoryInfo,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields:   []integration.Field{},

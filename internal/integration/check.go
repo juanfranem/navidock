@@ -63,6 +63,9 @@ func checkManifest(m Manifest, o CheckOptions) []issue {
 	if m.Contract != ContractVersion {
 		add(newIssue("contract", CodeUnsupportedContract, "contract %d, this host implements %d", m.Contract, ContractVersion))
 	}
+	if m.Category != "" && !slices.Contains(Categories, m.Category) {
+		add(newIssue("category", codeInvalidFormat, "category %q is not one of %v", m.Category, Categories))
+	}
 	label := func(path, key string) *issue {
 		for _, loc := range o.RequireLocales {
 			if _, ok := m.I18n[loc][key]; !ok {

@@ -40,7 +40,7 @@ func (Pihole) Manifest() integration.Manifest {
 		return integration.Field{Key: "connection", Type: integration.FieldConnection, LabelKey: "server", HelpKey: help, Required: true}
 	}
 	return integration.Manifest{
-		ID: "pihole", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "pihole", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryNetwork,
 		Connection: connection(),
 		Cards: []integration.CardSpec{{
 			Type: "pihole.summary", LabelKey: "summary", View: "counts", Stat: true,

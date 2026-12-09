@@ -42,7 +42,7 @@ func New() HomeAssistant { return HomeAssistant{} }
 // Manifest implements integration.Integration.
 func (HomeAssistant) Manifest() integration.Manifest {
 	return integration.Manifest{
-		ID: "homeassistant", Version: "1.2.0", Contract: integration.ContractVersion,
+		ID: "homeassistant", Version: "1.2.0", Contract: integration.ContractVersion, Category: integration.CategoryHome,
 		Connection: &integration.ConnectionSpec{
 			LabelKey: "connection",
 			Fields: []integration.Field{

@@ -84,7 +84,7 @@ func (Lidarr) Manifest() integration.Manifest {
 	})
 
 	return integration.Manifest{
-		ID: "lidarr", Version: "1.1.0", Contract: integration.ContractVersion,
+		ID: "lidarr", Version: "1.1.0", Contract: integration.ContractVersion, Category: integration.CategoryArr,
 		Connection: arr.Connection(),
 		Cards: []integration.CardSpec{{
 			// Live (ADR 0026, ADR 0027): downloads move within seconds.

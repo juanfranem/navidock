@@ -49,7 +49,7 @@ func newWithBase(base string) OpenMeteo { return OpenMeteo{base: base} }
 func (OpenMeteo) Manifest() integration.Manifest {
 	one, seven := 1, maxDays
 	return integration.Manifest{
-		ID: "openmeteo", Version: "1.0.0", Contract: integration.ContractVersion,
+		ID: "openmeteo", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryInfo,
 		Cards: []integration.CardSpec{{
 			Type: "openmeteo.forecast", LabelKey: "card", View: "forecast", Stat: true,
 			TTL: 30 * time.Minute, W: 2, H: 2,
