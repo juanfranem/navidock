@@ -43,15 +43,15 @@ Tautulli returns numbers as strings in many fields; the parser accepts both.
 - **Imager**: targets match `^rks?-[1-9][0-9]{0,9}$` and must be in the card's last value (ADR 0047/0064); `ImageURL` = `<url>/api/v2?cmd=pms_image_proxy&rating_key=<id>&width=240&height=360&img_format=jpg&fallback=poster` (`width=300&height=300&fallback=cover` for `rks-`); `ArtworkTarget` is true for all of them. The host adds `X-Api-Key` (bound origin). The `img` parameter is never sent, so Tautulli never fetches a URL chosen from a response.
 
 ## Acceptance criteria
-- [ ] AC1: `tautulli` manifest valid and in `builtin.All()`: `Private`, connection with `url`, `InsecureTLS`, secret header `X-Api-Key`; every text in en and es; the key never appears in a URL (asserted on every request the fake server sees).
-- [ ] AC2: Test calls `get_tautulli_info`; `result: "error"` with a key message or `401` → `upstream_unauthorized`; without a key no request (`missing_secret`).
-- [ ] AC3: `tautulli.activity` maps sessions (movie, episode, track; playing, paused, buffering) to items, states, progress, eta, covers and the stat as specified; with `showUsers` off no user or player name is in the value; with `covers` off no `image` key exists; passes `CheckValueWith`.
-- [ ] AC4: `tautulli.history` sends `length`, `order_column=date`, `order_dir=desc` and maps title, time, percent, link and opt-in user; at most `limit` items; passes `CheckValueWith`.
-- [ ] AC5: `tautulli.recently-added` sends `count` and `media_type` (none for `all`), maps titles per media type, shapes, times and image references; passes `CheckValueWith` for the `posters` view.
-- [ ] AC6: Images: `ImageTargets` returns only `rk-`/`rks-` targets present in the last value; a target not in it, or not matching the pattern, is `404` with no upstream request; `ImageURL` is built from the connection URL and the id only, and the fake server sees `X-Api-Key` on it; `ArtworkTarget` is true.
-- [ ] AC7: Errors: `401`/`403` → `upstream_unauthorized`; `404`, `5xx` → `upstream_status`; `result: "error"` (other message), body over 2 MiB, non-JSON or no `response.data` → `invalid_response`; every request is a `GET`. Guests get `sign_in_required` and nothing is fetched for them.
-- [ ] AC8: Docs: `docs/user/integrations/tautulli.md` (what to type, version 2.18+, why no Plex token is needed, user names opt-in, signed-in only, covers come from your Plex through Tautulli, refresh rates), overview row, gallery entries with screenshots (canned covers as M12a's gallery does), nav; docs tests and the strict build pass.
-- [ ] AC9: Playwright against a local fake Tautulli serving JSON and small JPEG fixtures: add the connection (Test works, key not in `/api/config`), add the three cards, see bars, rows and a cover grid in en and es.
+- [x] AC1: `tautulli` manifest valid and in `builtin.All()`: `Private`, connection with `url`, `InsecureTLS`, secret header `X-Api-Key`; every text in en and es; the key never appears in a URL (asserted on every request the fake server sees).
+- [x] AC2: Test calls `get_tautulli_info`; `result: "error"` with a key message or `401` → `upstream_unauthorized`; without a key no request (`missing_secret`).
+- [x] AC3: `tautulli.activity` maps sessions (movie, episode, track; playing, paused, buffering) to items, states, progress, eta, covers and the stat as specified; with `showUsers` off no user or player name is in the value; with `covers` off no `image` key exists; passes `CheckValueWith`.
+- [x] AC4: `tautulli.history` sends `length`, `order_column=date`, `order_dir=desc` and maps title, time, percent, link and opt-in user; at most `limit` items; passes `CheckValueWith`.
+- [x] AC5: `tautulli.recently-added` sends `count` and `media_type` (none for `all`), maps titles per media type, shapes, times and image references; passes `CheckValueWith` for the `posters` view.
+- [x] AC6: Images: `ImageTargets` returns only `rk-`/`rks-` targets present in the last value; a target not in it, or not matching the pattern, is `404` with no upstream request; `ImageURL` is built from the connection URL and the id only, and the fake server sees `X-Api-Key` on it; `ArtworkTarget` is true.
+- [x] AC7: Errors: `401`/`403` → `upstream_unauthorized`; `404`, `5xx` → `upstream_status`; `result: "error"` (other message), body over 2 MiB, non-JSON or no `response.data` → `invalid_response`; every request is a `GET`. Guests get `sign_in_required` and nothing is fetched for them.
+- [x] AC8: Docs: `docs/user/integrations/tautulli.md` (what to type, version 2.18+, why no Plex token is needed, user names opt-in, signed-in only, covers come from your Plex through Tautulli, refresh rates), overview row, gallery entries with screenshots (canned covers as M12a's gallery does), nav; docs tests and the strict build pass.
+- [x] AC9: Playwright against a local fake Tautulli serving JSON and small JPEG fixtures: add the connection (Test works, key not in `/api/config`), add the three cards, see bars, rows and a cover grid in en and es.
 
 ## Design notes
 - Package `internal/integration/tautulli`, URL connection like `jellyfin`; one `call(ctx, env, base, cmd, params, v)` helper that checks `response.result` and decodes `response.data`.
@@ -67,3 +67,8 @@ Tautulli returns numbers as strings in many fields; the parser accepts both.
 - Not confirmed: that `pms_image_proxy` answers image bytes with an image `Content-Type` (the reference lists "Returns: None"); the host's magic-byte check (ADR 0047) protects either way. The exact error message for a wrong key (the test maps any `result: "error"` on Test with `401` or a message containing "API key" to `upstream_unauthorized`).
 - Not confirmed: the accepted values of `fallback` (`poster` and `cover` are used by Tautulli's own web UI); a wrong value only changes the placeholder Tautulli draws.
 - Tautulli older than 2.18 rejects the header: the docs say 2.18 or later.
+
+## Implementation notes
+- Recently added subtitles: `year` for movies and shows, the episode title for episodes, the season name for seasons, the artist for albums and tracks (the spec said year or artist only; an episode tile with the show year was not useful). A season uses its own poster, an episode its show's.
+- A `result: "error"` whose message contains "apikey" or "api key" is `upstream_unauthorized` for every call, not only Test. Upstream messages are never copied into errors.
+- The gallery picture of the recently added card is drawn at 4 columns by 4 rows so titles and the last tile show; the default size stays 4x2 as specified.

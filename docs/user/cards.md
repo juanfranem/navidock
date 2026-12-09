@@ -6,7 +6,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
 - Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
@@ -544,3 +544,39 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Speedtest Tracker server | required |
+
+## `tautulli.activity`
+
+![The Tautulli activity card: two streams, each with its cover, title, the app, a progress bar and its state](../images/cards/tautulli.activity.png)
+
+**Tautulli: activity.** What Plex is playing right now, read through Tautulli: the cover, title, the app, a progress bar, playing or paused and when it ends. Only signed-in users see this card. Setup: [Tautulli](integrations/tautulli.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tautulli server | required |
+| `showUsers` | Show who is watching and on which player; turn it on only if everyone who sees the board may know | off |
+| `covers` | Show the poster or album cover beside each stream | on |
+
+## `tautulli.history`
+
+![The Tautulli history card: the last things watched, each with how much of it was watched and when](../images/cards/tautulli.history.png)
+
+**Tautulli: history.** What was watched last, newest first, with how much of each was watched and when, each linking to Tautulli. Only signed-in users see this card. Setup: [Tautulli](integrations/tautulli.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tautulli server | required |
+| `limit` | How many items to show, 1 to 25 | 10 |
+| `showUsers` | Show who watched each item; turn it on only if everyone who sees the board may know | off |
+
+## `tautulli.recently-added`
+
+![The Tautulli recently added card: a grid of movie and show posters and a square album cover, each with its title and when it was added](../images/cards/tautulli.recently-added.png)
+
+**Tautulli: recently added.** What was added to your Plex server as a grid of covers, each linking to Tautulli. Only signed-in users see this card. Setup: [Tautulli](integrations/tautulli.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tautulli server | required |
+| `kind` | What to show: everything, movies, TV shows or music | everything |
+| `limit` | How many items to show, 1 to 24 | 12 |

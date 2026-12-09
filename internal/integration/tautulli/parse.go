@@ -156,7 +156,7 @@ const maxLeft = 7 * 24 * time.Hour
 // parseActivity maps get_activity to progress items, in upstream order, and
 // the stream count of the stat. Without showUsers, user and player names are
 // left out of the value entirely; without covers there is no image key.
-func parseActivity(d activityData, base *url.URL, showUsers, covers bool, now time.Time) (progressData, int, error) {
+func parseActivity(d activityData, showUsers, covers bool, now time.Time) (progressData, int, error) {
 	if d.Sessions == nil {
 		return progressData{}, 0, invalid(errors.New("no sessions array"))
 	}

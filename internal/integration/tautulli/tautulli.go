@@ -235,7 +235,7 @@ func activity(ctx context.Context, env integration.Env, base *url.URL, showUsers
 	if env.Now != nil {
 		now = env.Now
 	}
-	out, count, err := parseActivity(d, base, showUsers, covers, now())
+	out, count, err := parseActivity(d, showUsers, covers, now())
 	if err != nil {
 		return integration.Value{}, err
 	}
