@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
+- Home and server: [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory)
 
 ## Card styles
 
@@ -396,6 +396,17 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | Your Home Assistant | required |
 | `entities` | Entity ids, one per line, for example `sensor.living_room_temperature`, up to 20 | required |
+
+## `homeassistant.camera`
+
+![The Home Assistant camera card: the latest picture of one camera, a front yard with a house](../images/cards/homeassistant.camera.png)
+
+**Home Assistant camera.** The latest picture of one camera of your Home Assistant, refreshed while the page is open. Only signed-in users see it. Setup: [Home Assistant](integrations/homeassistant.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your Home Assistant | required |
+| `entity` | The camera's entity id, for example `camera.front_door` (listed in Settings → Entities) | required |
 
 ## `frigate.events`
 

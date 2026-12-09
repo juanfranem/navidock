@@ -241,7 +241,7 @@ func refBuiltinsOnly(t *testing.T, table string, rows []refRow) []string {
 
 func TestReferenceKeys(t *testing.T) {
 	ref := readReference(t)
-	cardKeys := append(marshalledKeys(t, integration.CardSpec{RemoteImages: true}), "fetch")
+	cardKeys := append(marshalledKeys(t, integration.CardSpec{RemoteImages: true}), "fetch", "private") // private is omitted when false
 	tests := []struct {
 		table string
 		code  []string

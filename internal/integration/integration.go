@@ -109,12 +109,19 @@ type CardSpec struct {
 	// browsers load while "Load icons from other sites" is on (ADR 0067).
 	// Built-in card types only: plugin manifests are refused it.
 	RemoteImages bool `json:"remoteImages,omitempty"`
+	// Private makes this card type signed-in only inside an integration that
+	// is public (ADR 0065); built-ins only. See PrivateCard.
+	Private bool `json:"private,omitempty"`
 	// TTL is how long a value is cached (ADR 0016), clamped by the registry.
 	TTL time.Duration `json:"-"`
 	// W and H are the default size of a new card, in grid units (1–4).
 	W int `json:"-"`
 	H int `json:"-"`
 }
+
+// PrivateCard reports whether a card type is signed-in only: its integration
+// or its own spec says so (ADR 0065). It is the only place that decides it.
+func PrivateCard(m Manifest, spec CardSpec) bool { return m.Private || spec.Private }
 
 // MarshalJSON serves TTL in seconds and the default size as "w"/"h".
 func (c CardSpec) MarshalJSON() ([]byte, error) {

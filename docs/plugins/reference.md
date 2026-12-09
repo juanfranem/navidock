@@ -51,6 +51,7 @@ The **Plugins** column says whether a plugin may use the key. A key marked *buil
 | `fields` | array | yes | no | The card's options, see [Field](#field). A card using the connection has exactly one `connection` field. |
 | `view` | text | yes | yes | One of the [views](#views): `list`, `forecast`, `progress`, `counts`, `gauge`, `chart`. |
 | `stat` | boolean | yes | no | `true` lets the card show the compact stat style; the `fetch` block then may have a `stat` mapping. |
+| `private` | boolean | built-ins only | — | Makes one card type signed-in only inside a public integration. Plugin cards cannot be made private. |
 | `ttlSec` | number | yes | no | Seconds a value is cached. Raised to 5 minutes and cut to 24 hours. |
 | `remoteImages` | boolean | built-ins only | — | Lets a `list` card show pictures from other sites (news thumbnails). Plugin cards cannot use it. |
 | `w` | number | yes | yes | Default width of a new card, 1–4 grid units. |

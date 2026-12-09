@@ -70,6 +70,8 @@ export interface CardSpec {
 	 * (ADR 0067); only some built-in card types (news).
 	 */
 	remoteImages?: boolean;
+	/** Only signed-in users see cards of this type (ADR 0065). */
+	private?: boolean;
 	ttlSec: number;
 	w: number;
 	h: number;
@@ -192,6 +194,7 @@ function parseCard(v: unknown): CardSpec | null {
 		view: v.view as View,
 		stat: v.stat === true,
 		...(v.remoteImages === true ? { remoteImages: true } : {}),
+		...(v.private === true ? { private: true } : {}),
 		ttlSec: num(v.ttlSec, 600),
 		w: num(v.w, 1),
 		h: num(v.h, 1)

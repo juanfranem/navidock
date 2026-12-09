@@ -56,6 +56,27 @@ describe('getCatalog', () => {
 		expect(got![0].cards.map((c) => c.remoteImages)).toEqual([true, undefined, undefined]);
 	});
 
+	it('keeps the private flag of a card type, and only when it is true', async () => {
+		const fetcher = json({
+			contract: 1,
+			integrations: [
+				{
+					id: 'demo',
+					version: '1',
+					contract: 1,
+					cards: [
+						{ ...card, type: 'demo.cam', private: true },
+						{ ...card, type: 'demo.open', private: 'yes' }
+					],
+					i18n: { en: {} }
+				}
+			]
+		});
+		const got = await getCatalog(fetcher);
+		expect(got![0].cards[0].private).toBe(true);
+		expect(got![0].cards[1].private).toBeUndefined();
+	});
+
 	it('drops bad manifests and cards', async () => {
 		const got = await getCatalog(
 			json({
