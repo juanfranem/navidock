@@ -211,18 +211,31 @@ func rowOf(wwn string, d disk) integration.StatusRow {
 }
 
 func statusData(disks map[string]disk) integration.StatusData {
-	rows := make([]integration.StatusRow, 0, len(disks))
-	for wwn, d := range disks {
-		rows = append(rows, rowOf(wwn, d))
+	type keyed struct {
+		wwn string
+		row integration.StatusRow
 	}
-	sort.SliceStable(rows, func(a, b int) bool {
-		if oa, ob := stateOrder[rows[a].State], stateOrder[rows[b].State]; oa != ob {
+	all := make([]keyed, 0, len(disks))
+	for wwn, d := range disks {
+		all = append(all, keyed{wwn, rowOf(wwn, d)})
+	}
+	// The WWN is the last tie-break so the order is the same at every refresh.
+	sort.Slice(all, func(a, b int) bool {
+		ra, rb := all[a].row, all[b].row
+		if oa, ob := stateOrder[ra.State], stateOrder[rb.State]; oa != ob {
 			return oa < ob
 		}
-		return strings.ToLower(rows[a].Name) < strings.ToLower(rows[b].Name)
+		if na, nb := strings.ToLower(ra.Name), strings.ToLower(rb.Name); na != nb {
+			return na < nb
+		}
+		return all[a].wwn < all[b].wwn
 	})
-	if len(rows) > maxRows {
-		rows = rows[:maxRows]
+	if len(all) > maxRows {
+		all = all[:maxRows]
+	}
+	rows := make([]integration.StatusRow, len(all))
+	for i, k := range all {
+		rows[i] = k.row
 	}
 	return integration.StatusData{Items: rows}
 }

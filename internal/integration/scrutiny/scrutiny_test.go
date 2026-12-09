@@ -292,6 +292,30 @@ func TestFetchThroughHostWithoutSecret(t *testing.T) {
 	}
 }
 
+// Disks with the same state and name keep a fixed order (by WWN) between refreshes.
+func TestDisksTieBreakByWWN(t *testing.T) {
+	mk := func(temp int64) disk {
+		var d disk
+		d.Device.Name, d.Device.Model = "sda", "Same Disk"
+		st := int64(0)
+		d.Device.Status = &st
+		d.Smart = &struct {
+			Temp *int64 `json:"temp"`
+		}{Temp: &temp}
+		return d
+	}
+	disks := map[string]disk{"0x3": mk(30), "0x1": mk(10), "0x2": mk(20), "0x4": mk(40)}
+	for range 50 {
+		var got []int64
+		for _, r := range statusData(disks).Items {
+			got = append(got, *r.Temp)
+		}
+		if len(got) != 4 || got[0] != 10 || got[1] != 20 || got[2] != 30 || got[3] != 40 {
+			t.Fatalf("order = %v, want by WWN 10 20 30 40", got)
+		}
+	}
+}
+
 func TestBaseURL(t *testing.T) {
 	tests := []struct{ in, want string }{
 		{"http://192.168.1.10:8080", "http://192.168.1.10:8080"},
