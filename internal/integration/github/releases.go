@@ -37,15 +37,15 @@ type row struct {
 }
 
 // clean drops control characters and cuts s to max runes.
-func clean(s string, max int) string {
+func clean(s string, limit int) string {
 	s = strings.TrimSpace(strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {
 			return -1
 		}
 		return r
 	}, s))
-	if r := []rune(s); len(r) > max {
-		s = strings.TrimSpace(string(r[:max]))
+	if r := []rune(s); len(r) > limit {
+		s = strings.TrimSpace(string(r[:limit]))
 	}
 	return s
 }

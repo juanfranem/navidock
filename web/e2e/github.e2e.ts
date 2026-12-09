@@ -73,7 +73,11 @@ test('a GitHub releases card with repositories and no token', async ({ page, req
 		.getByRole('button', { name: 'GitHub releases' })
 		.click();
 	const card = page.getByRole('dialog', { name: 'New card: GitHub releases' });
-	await card.getByLabel('Repositories').fill('jellyfin/jellyfin\nacme/no-releases');
+	const repos = card.getByRole('group', { name: 'Repositories' });
+	await repos.getByRole('button', { name: '+ Add' }).click();
+	await repos.getByLabel('Item 1', { exact: true }).fill('jellyfin/jellyfin');
+	await repos.getByRole('button', { name: '+ Add' }).click();
+	await repos.getByLabel('Item 2', { exact: true }).fill('acme/no-releases');
 	await card.getByRole('button', { name: 'Apply' }).click();
 	await expect(card).toHaveCount(0);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();

@@ -64,7 +64,7 @@ func (g GitHub) Manifest() integration.Manifest {
 			Fields:   []integration.Field{},
 			Origin:   g.origin,
 			Secret: &integration.SecretSpec{
-				LabelKey: "token", HelpKey: "tokenHelp",
+				LabelKey: "access", HelpKey: "accessHelp",
 				In: integration.SecretInHeader, Name: "Authorization", Prefix: "Bearer ", Optional: true,
 			},
 		},
@@ -115,20 +115,20 @@ func texts() (en, es map[string]string) {
 	en = map[string]string{
 		"connection": "GitHub",
 		"account":    "GitHub",
-		"token":      "Access token (optional)",
-		"tokenHelp":  "Leave empty to use GitHub anonymously (60 requests per hour for your whole network). A personal access token with no permissions (GitHub > Settings > Developer settings > Personal access tokens) raises that to 5,000. It may expire: create a new one then.",
+		"access":     "Access token (optional)",
+		"accessHelp": "Leave empty to use GitHub anonymously (60 requests per hour for your whole network). A personal access token with no permissions (GitHub > Settings > Developer settings > Personal access tokens) raises that to 5,000. It may expire: create a new one then.",
 		"card":       "GitHub releases",
 		"repos":      "Repositories",
-		"reposHelp":  "One per line as owner/name, e.g. jellyfin/jellyfin. Up to 10.",
+		"reposHelp":  "Add each as owner/name, e.g. jellyfin/jellyfin. Up to 10.",
 	}
 	es = map[string]string{
 		"connection": "GitHub",
 		"account":    "GitHub",
-		"token":      "Token de acceso (opcional)",
-		"tokenHelp":  "Déjalo vacío para usar GitHub sin cuenta (60 peticiones por hora para toda tu red). Un token personal sin permisos (GitHub > Settings > Developer settings > Personal access tokens) lo sube a 5000. Puede caducar: crea uno nuevo entonces.",
-		"card":       "Versiones de GitHub",
+		"access":     "Token de acceso (opcional)",
+		"accessHelp": "Déjalo vacío para usar GitHub sin cuenta (60 peticiones por hora para toda tu red). Un token personal sin permisos (GitHub > Settings > Developer settings > Personal access tokens) lo sube a 5000. Puede caducar: crea uno nuevo entonces.",
+		"card":       "Lanzamientos de GitHub",
 		"repos":      "Repositorios",
-		"reposHelp":  "Uno por línea como propietario/nombre, p. ej. jellyfin/jellyfin. Hasta 10.",
+		"reposHelp":  "Añade cada uno como propietario/nombre, p. ej. jellyfin/jellyfin. Hasta 10.",
 	}
 	return en, es
 }
