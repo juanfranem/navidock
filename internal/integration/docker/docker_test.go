@@ -454,6 +454,29 @@ func TestBlockedAddress(t *testing.T) {
 	}
 }
 
+// AC4: the connection Test goes through the same outbound rules (and gets the
+// missing_permission of a refused section).
+func TestConnectionTestThroughHost(t *testing.T) {
+	reg, err := integration.NewRegistry(New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := integration.NewFetcher(integration.NewCatalog(reg), integration.FetcherOptions{UserAgent: "NaviDock/test", Secrets: secrets{}})
+	for _, addr := range []string{"http://169.254.169.254", "http://[fe80::1]:2375"} {
+		if info := f.TestConnection(context.Background(), New(), conn(t, addr), nil, nil); info == nil || info.Code != integration.CodeBlockedAddress {
+			t.Errorf("%s: test = %+v, want blocked_address", addr, info)
+		}
+	}
+	p := newProxy(t)
+	if info := f.TestConnection(context.Background(), New(), conn(t, p.srv.URL+prefix), nil, nil); info != nil {
+		t.Errorf("test = %+v", info)
+	}
+	p.answer(403, fixture(t, "forbidden.txt"))
+	if info := f.TestConnection(context.Background(), New(), conn(t, p.srv.URL+prefix), nil, nil); info == nil || info.Code != integration.CodeMissingPermission || info.Permission != "CONTAINERS" {
+		t.Errorf("refused section: test = %+v", info)
+	}
+}
+
 // Only http(s) URLs: no unix socket, no file path, no credentials. Nothing is
 // requested and nothing is dialled.
 func TestOnlyHTTPAddresses(t *testing.T) {

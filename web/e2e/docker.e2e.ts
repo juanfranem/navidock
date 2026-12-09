@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
+import type { APIRequestContext } from '@playwright/test';
 import { expect, seed, SCHEMA_VERSION, test } from './helpers';
 
 // The Docker containers card against the real server (M14f): the socket proxy
@@ -108,46 +109,71 @@ test('Docker containers card: connection with no key, rows and stat', async ({ p
 	}
 });
 
+/** A board with the list card and the same card as a stat tile. */
+async function seedBoard(request: APIRequestContext) {
+	await seed(
+		request,
+		JSON.stringify({
+			version: SCHEMA_VERSION,
+			connections: [
+				{ id: 'cDocker', integration: 'docker', name: 'Proxy', options: { url: base } }
+			],
+			boards: [
+				{
+					id: 'bHome',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 'sServer',
+							title: 'Server',
+							span: 2,
+							cards: [
+								{
+									id: 'dCont',
+									type: 'docker.containers',
+									w: 2,
+									h: 3,
+									options: { connection: 'cDocker' }
+								},
+								{
+									id: 'dStat',
+									type: 'docker.containers',
+									w: 1,
+									h: 1,
+									variant: 'stat',
+									options: { connection: 'cDocker' }
+								}
+							]
+						}
+					]
+				}
+			]
+		})
+	);
+}
+
+test('the stat variant shows running/total with the proxy host', async ({ page, request }) => {
+	await seedBoard(request);
+	await page.goto('/');
+	const stat = page.locator('.stat');
+	await expect(stat).toHaveCount(1);
+	await expect(stat).toContainText('2/9');
+	await expect(stat).toContainText('127.0.0.1');
+});
+
 test.describe('in Spanish', () => {
 	test.use({ locale: 'es-ES' });
 
-	test('states follow the language', async ({ page, request }) => {
-		await seed(
-			request,
-			JSON.stringify({
-				version: SCHEMA_VERSION,
-				connections: [
-					{ id: 'cDocker', integration: 'docker', name: 'Proxy', options: { url: base } }
-				],
-				boards: [
-					{
-						id: 'bHome',
-						slug: 'home',
-						title: 'Home',
-						sections: [
-							{
-								id: 'sServer',
-								title: 'Server',
-								span: 2,
-								cards: [
-									{
-										id: 'dCont',
-										type: 'docker.containers',
-										w: 2,
-										h: 3,
-										options: { connection: 'cDocker' }
-									}
-								]
-							}
-						]
-					}
-				]
-			})
-		);
+	test('states and the stat follow the language', async ({ page, request }) => {
+		await seedBoard(request);
 		await page.goto('/');
 		const rows = page.locator('[data-view="status"]').getByRole('listitem');
 		await expect(rows).toHaveCount(9);
 		await expect(rows.nth(0)).toContainText('En marcha');
 		await expect(rows.nth(4)).toContainText('Detenido');
+		const stat = page.locator('.stat');
+		await expect(stat).toContainText('2/9');
+		await expect(stat).toContainText('127.0.0.1');
 	});
 });

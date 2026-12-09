@@ -31,7 +31,7 @@ services:
       - socket
 
   docker-proxy:
-    image: tecnativa/docker-socket-proxy
+    image: tecnativa/docker-socket-proxy   # add a version tag from the project's releases, and keep it pinned
     restart: unless-stopped
     environment:
       CONTAINERS: 1   # lets the container list through
@@ -52,7 +52,7 @@ volumes:
 The Docker socket is mounted into the proxy only, never into NaviDock. The proxy is on a network of its own and publishes no port, so nothing else on your network can reach it. With this file the address to type is `http://docker-proxy:2375`. Click **Test** in the connection form: it asks for one container.
 
 !!! warning "Keep the proxy read-only"
-    Never point NaviDock at the Docker daemon's own port (2375 or 2376 on the host) or at a proxy that allows `POST`: whoever can reach those can start, stop and create containers. NaviDock only sends one `GET` request, but it cannot tell a proxy from a daemon, so the safety is in what you run. Keep `POST: 0` and turn on `CONTAINERS` only. The `:ro` on the socket does not make the socket read-only (Docker's API still works through it); `POST: 0` is what refuses changes. `CONTAINERS: 1` also lets through the other `GET` requests under `/containers`, such as inspecting a container, which shows its environment variables, so keep the proxy on a network only NaviDock can reach.
+    Never point NaviDock at the Docker daemon's own port (2375 or 2376 on the host) or at a proxy that allows `POST`: whoever can reach those can start, stop and create containers. NaviDock only sends one `GET` request, but it cannot tell a proxy from a daemon, so the safety is in what you run. Keep `POST: 0` and turn on `CONTAINERS` only. The `:ro` on the socket does not make the socket read-only (Docker's API still works through it); `POST: 0` is what refuses changes. `CONTAINERS: 1` also lets through the other `GET` requests under `/containers`: inspecting a container (which shows its environment variables, often with passwords), reading its logs, and exporting or archiving its files. The proxy also leaves a few read-only endpoints on by default (events, ping and version). So keep the proxy on a network only NaviDock can reach, and pin the proxy image to a version tag from the project's releases instead of `latest`, so an update never changes what it allows without you choosing it.
 
 ## Key permissions
 

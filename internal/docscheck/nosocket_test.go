@@ -14,10 +14,60 @@ import (
 // socket into NaviDock's container and no code opens a Unix socket.
 
 var (
-	fence      = regexp.MustCompile("(?ms)^```[ \t]*([A-Za-z0-9_-]*)[^\n]*\n(.*?)^```[ \t]*$")
-	serviceKey = regexp.MustCompile(`^( +)([A-Za-z0-9_.-]+):\s*$`)
-	imageLine  = regexp.MustCompile(`^\s*image:\s*(\S+)`)
+	fence       = regexp.MustCompile("(?ms)^([ \t]*)```[ \t]*([A-Za-z0-9_-]*)[^\n]*\n(.*?)^[ \t]*```[ \t]*$")
+	serviceKey  = regexp.MustCompile(`^( +)([A-Za-z0-9_.-]+):\s*$`)
+	imageLine   = regexp.MustCompile(`^\s*image:\s*(\S+)`)
+	runMount    = regexp.MustCompile(`(^|[\s"'=:-])/(var/)?run(/|:|\s|"|'|$)`)
+	dockerHost  = regexp.MustCompile(`DOCKER_HOST`)
+	hostNetwork = regexp.MustCompile(`(?m)^\s*network_mode:\s*["']?host`)
 )
+
+// fences returns the language and the dedented text of every fenced block,
+// indented fences (inside a list or an admonition) included.
+func fences(text string) (langs, bodies []string) {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	for _, m := range fence.FindAllStringSubmatch(text, -1) {
+		var out []string
+		for _, l := range strings.Split(m[3], "\n") {
+			out = append(out, strings.TrimPrefix(l, m[1]))
+		}
+		langs = append(langs, strings.ToLower(m[2]))
+		bodies = append(bodies, strings.Join(out, "\n"))
+	}
+	return langs, bodies
+}
+
+// naviDockServiceProblems lists what a NaviDock service block must not have:
+// the Docker socket, a mount of /var/run or /run (which holds it), or a
+// DOCKER_HOST variable.
+func naviDockServiceProblems(name, block string) []string {
+	var out []string
+	for _, l := range strings.Split(block, "\n") {
+		code := strings.SplitN(l, "#", 2)[0]
+		switch {
+		case strings.Contains(code, "docker.sock"):
+			out = append(out, "the NaviDock service "+name+" mounts docker.sock: "+strings.TrimSpace(l))
+		case runMount.MatchString(code):
+			out = append(out, "the NaviDock service "+name+" mounts /var/run or /run: "+strings.TrimSpace(l))
+		case dockerHost.MatchString(code):
+			out = append(out, "the NaviDock service "+name+" sets DOCKER_HOST: "+strings.TrimSpace(l))
+		}
+	}
+	return out
+}
+
+// proxyServiceProblems lists what the proxy block of the docker page must not
+// have: a published port or the host network.
+func proxyServiceProblems(block string) []string {
+	var out []string
+	if strings.Contains(block, "ports:") {
+		out = append(out, "the proxy is published to the host")
+	}
+	if hostNetwork.MatchString(block) {
+		out = append(out, "the proxy uses network_mode: host")
+	}
+	return out
+}
 
 // composeServices splits the `services:` block of a compose document into
 // service name → its text. Indentation decides: the first key under
@@ -77,11 +127,13 @@ func socketProblems(file, text string, yamlWhole bool) []string {
 	var problems []string
 	check := func(snippet, lang string) {
 		for name, block := range composeServices(snippet) {
-			if !strings.Contains(block, "docker.sock") {
+			if isNaviDockService(name, block) {
+				for _, p := range naviDockServiceProblems(name, block) {
+					problems = append(problems, file+": "+p)
+				}
 				continue
 			}
-			if isNaviDockService(name, block) {
-				problems = append(problems, file+": the NaviDock service "+name+" mounts docker.sock")
+			if !strings.Contains(block, "docker.sock") {
 				continue
 			}
 			for _, l := range strings.Split(block, "\n") {
@@ -99,8 +151,9 @@ func socketProblems(file, text string, yamlWhole bool) []string {
 		check(text, "yaml")
 		return problems
 	}
-	for _, m := range fence.FindAllStringSubmatch(text, -1) {
-		check(m[2], strings.ToLower(m[1]))
+	langs, bodies := fences(text)
+	for i := range bodies {
+		check(bodies[i], langs[i])
 	}
 	return problems
 }
@@ -121,6 +174,34 @@ func TestSocketProblems(t *testing.T) {
 	run := "```bash\ndocker run -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/juanfranem/navidock:1\n```\n"
 	if got := socketProblems("x.md", run, false); len(got) != 1 {
 		t.Errorf("docker run: %q", got)
+	}
+	navi := "```yaml\nservices:\n  navidock:\n    image: ghcr.io/juanfranem/navidock:1\n"
+	for name, extra := range map[string]string{
+		"/var/run mount": "    volumes:\n      - /var/run:/host-run\n",
+		"/run mount":     "    volumes:\n      - /run:/host-run:ro\n",
+		"DOCKER_HOST":    "    environment:\n      DOCKER_HOST: tcp://docker-proxy:2375\n",
+		"DOCKER_HOST -":  "    environment:\n      - DOCKER_HOST=unix:///x\n",
+	} {
+		if got := socketProblems("x.md", navi+extra+"```\n", false); len(got) != 1 {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+	// An indented fence (in a list or an admonition) is parsed too.
+	indented := "!!! note\n    ```yaml\n    services:\n      navidock:\n        image: ghcr.io/juanfranem/navidock:1\n        volumes:\n          - /var/run/docker.sock:/s\n    ```\n"
+	if got := socketProblems("x.md", indented, false); len(got) != 1 {
+		t.Errorf("indented fence: %q", got)
+	}
+	if _, bodies := fences(indented); len(bodies) != 1 || !strings.HasPrefix(bodies[0], "services:\n  navidock:") {
+		t.Errorf("fences did not dedent: %q", bodies)
+	}
+	if got := proxyServiceProblems("    image: p\n    network_mode: host\n"); len(got) != 1 {
+		t.Errorf("host network: %q", got)
+	}
+	if got := proxyServiceProblems("    image: p\n    ports:\n      - \"2375:2375\"\n"); len(got) != 1 {
+		t.Errorf("published port: %q", got)
+	}
+	if got := proxyServiceProblems("    image: p\n    networks:\n      - socket\n"); len(got) != 0 {
+		t.Errorf("good proxy: %q", got)
 	}
 	good := "```yaml\nservices:\n  navidock:\n    image: ghcr.io/juanfranem/navidock:1\n    environment:\n      A: b\n  docker-proxy:\n    image: tecnativa/docker-socket-proxy\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock:ro   # read-only\n```\n"
 	if got := socketProblems("x.md", good, false); len(got) != 0 {
@@ -191,9 +272,54 @@ func TestNoDockerSocketForNaviDock(t *testing.T) {
 }
 
 var (
-	unixDial     = regexp.MustCompile(`"unix(gram|packet)?"|"npipe"|DialUnix|ListenUnix|ResolveUnixAddr|\bUnixAddr\b|unix://|npipe://`)
+	// A network name "unix" in an interpreted or a raw string, the Unix and
+	// named-pipe APIs, and a Windows pipe path as written in either kind of
+	// string (\\.\pipe or \\\\.\\pipe).
+	unixDial = regexp.MustCompile("[\"`]unix(gram|packet)?[\"`]|[\"`]npipe[\"`]|" +
+		`DialUnix|ListenUnix|ResolveUnixAddr|\bUnixAddr\b|\bUnixConn\b|\bUnixListener\b|AF_UNIX|DialPipe|ListenPipe|unix://|npipe://|` +
+		`\\\\\.\\pipe|\\\\\\\\\.\\\\pipe`)
 	socketInCode = regexp.MustCompile(`docker\.sock|docker_engine`)
+
+	// forbiddenModules would give NaviDock a Docker client or a pipe dialer.
+	forbiddenModules = []string{"github.com/docker/", "github.com/moby/", "github.com/Microsoft/go-winio"}
 )
+
+// socketInGoLine says whether a line of Go code (not a comment) opens or
+// names a socket.
+func socketInGoLine(code string) bool {
+	code = strings.TrimSpace(code)
+	return !strings.HasPrefix(code, "//") && (unixDial.MatchString(code) || socketInCode.MatchString(code))
+}
+
+func TestSocketInGoLine(t *testing.T) {
+	for _, l := range []string{
+		`c, err := net.Dial("unix", "/x")`, "net.Dial(`unix`, p)", `net.Dial("unixgram", p)`, `d.DialContext(ctx, "unixpacket", p)`,
+		`var f = syscall.AF_UNIX`, `var c *net.UnixConn`, `winio.DialPipe(p, nil)`, `p := "\\\\.\\pipe\\docker_engine"`,
+		"p := `\\\\.\\pipe\\x`", `u := "unix:///var/run/docker.sock"`, `const s = "/var/run/docker.sock"`, `l := net.ListenUnix("unix", a)`,
+	} {
+		if !socketInGoLine(l) {
+			t.Errorf("not caught: %s", l)
+		}
+	}
+	for _, l := range []string{`// net.Dial("unix", p) is never used`, `x := "unixtime"`, `return nil`} {
+		if socketInGoLine(l) {
+			t.Errorf("false positive: %s", l)
+		}
+	}
+}
+
+// TestNoDockerModules: go.mod has no Docker client, moby or pipe module.
+func TestNoDockerModules(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(repoRoot(t), "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range forbiddenModules {
+		if strings.Contains(string(b), m) {
+			t.Errorf("go.mod requires %s", m)
+		}
+	}
+}
 
 // TestNoUnixSocketInCode: no Go file of NaviDock (tests aside) opens a Unix
 // socket or a named pipe, and none names the Docker socket outside a comment.
@@ -212,12 +338,8 @@ func TestNoUnixSocketInCode(t *testing.T) {
 			n++
 			rel, _ := filepath.Rel(root, p)
 			for i, l := range strings.Split(string(b), "\n") {
-				code := strings.TrimSpace(l)
-				if strings.HasPrefix(code, "//") {
-					continue
-				}
-				if unixDial.MatchString(code) || socketInCode.MatchString(code) {
-					t.Errorf("%s:%d opens or names a socket: %s", filepath.ToSlash(rel), i+1, code)
+				if socketInGoLine(l) {
+					t.Errorf("%s:%d opens or names a socket: %s", filepath.ToSlash(rel), i+1, strings.TrimSpace(l))
 				}
 			}
 			return nil
@@ -238,8 +360,9 @@ func TestDockerPageSocketProxy(t *testing.T) {
 	}
 	page := string(b)
 	var proxy, navi string
-	for _, m := range fence.FindAllStringSubmatch(page, -1) {
-		for name, block := range composeServices(m[2]) {
+	_, bodies := fences(page)
+	for _, body := range bodies {
+		for name, block := range composeServices(body) {
 			switch {
 			case isNaviDockService(name, block):
 				navi = block
@@ -256,11 +379,11 @@ func TestDockerPageSocketProxy(t *testing.T) {
 			t.Errorf("the proxy service lacks %q:\n%s", want, proxy)
 		}
 	}
-	if strings.Contains(proxy, "ports:") {
-		t.Errorf("the proxy is published to the host:\n%s", proxy)
+	for _, p := range proxyServiceProblems(proxy) {
+		t.Errorf("%s:\n%s", p, proxy)
 	}
-	if strings.Contains(navi, "docker.sock") {
-		t.Errorf("the NaviDock service mounts the socket:\n%s", navi)
+	for _, p := range naviDockServiceProblems("navidock", navi) {
+		t.Error(p)
 	}
 	for _, want := range []string{"2375", "POST", "daemon"} {
 		if !strings.Contains(page, want) {
