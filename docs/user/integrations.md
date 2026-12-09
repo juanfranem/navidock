@@ -21,6 +21,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see them
 
+-   **[Emby](integrations/emby.md)**
+
+    ---
+
+    What is new, what is playing and how big your libraries are on your Emby server.
+
+    ![The emby.latest card](../images/cards/emby.latest.png)
+
+    `emby.latest` · `emby.now-playing` · `emby.libraries`
+
+    Guests: see them
+
 -   **[Plex](integrations/plex.md)**
 
     ---
@@ -560,6 +572,10 @@ The `jellyfin.latest`, `jellyfin.now-playing` and `jellyfin.libraries` cards, wi
 ## qBittorrent
 
 The `qbittorrent.torrents` card, with a "qBittorrent server" connection that signs in with a user name and password: see [qBittorrent](integrations/qbittorrent.md).
+
+## Emby
+
+The `emby.latest`, `emby.now-playing` and `emby.libraries` cards, with an "Emby server" connection: see [Emby](integrations/emby.md).
 
 ## Plex
 

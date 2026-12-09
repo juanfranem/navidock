@@ -307,6 +307,79 @@
 			}
 		}
 	},
+	"emby.latest": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"source": "2025",
+							"time": "@now-3h",
+							"url": "http://media.home.lan:8096/web/index.html#!/item?id=1201"
+						},
+						{
+							"title": "Harbor Lights",
+							"source": "S01E03 · The Fog Bell",
+							"time": "@now-1d",
+							"url": "http://media.home.lan:8096/web/index.html#!/item?id=1202"
+						},
+						{
+							"title": "The Paper Moons",
+							"source": "Quiet Tides",
+							"time": "@now-2d",
+							"url": "http://media.home.lan:8096/web/index.html#!/item?id=1204"
+						}
+					]
+				}
+			}
+		}
+	},
+	"emby.now-playing": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "The Lantern Keeper",
+							"summary": "2025",
+							"subtitle": "Emby for Android TV",
+							"state": "active",
+							"progress": 42,
+							"eta": "@now+54m"
+						},
+						{
+							"title": "Harbor Lights · S02E05",
+							"summary": "The Fog Bell",
+							"subtitle": "Emby Web",
+							"state": "paused",
+							"progress": 71
+						}
+					]
+				}
+			}
+		}
+	},
+	"emby.libraries": {
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "label": "Movies", "value": 312 },
+						{ "label": "Shows", "value": 64 },
+						{ "label": "Music", "value": 980 },
+						{ "label": "Home videos", "value": 41 }
+					]
+				}
+			}
+		}
+	},
 	"tautulli.activity": {
 		"h": 3,
 		"options": { "connection": "conn" },

@@ -30,6 +30,7 @@ nav = [
       { "Overview" = "user/integrations.md" },
       { "Media" = [
         { "Jellyfin" = "user/integrations/jellyfin.md" },
+        { "Emby" = "user/integrations/emby.md" },
         { "Plex" = "user/integrations/plex.md" },
         { "Tautulli" = "user/integrations/tautulli.md" },
         { "Seerr (Jellyseerr, Overseerr)" = "user/integrations/seerr.md" },

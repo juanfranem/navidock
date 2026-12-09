@@ -1,0 +1,12 @@
+{
+  "Items": [
+    {"Name": "The Lantern Keeper", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "1201", "DateCreated": "2026-12-06T21:15:42.0000000Z", "ProductionYear": 2025, "Type": "Movie", "IsFolder": false},
+    {"Name": "The Fog Bell", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "1202", "DateCreated": "2026-12-06T20:00:00.0000000Z", "SeriesName": "Harbor Lights", "ParentIndexNumber": 2, "IndexNumber": 5, "Type": "Episode", "IsFolder": false},
+    {"Name": "Behind the Lights", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "1203", "DateCreated": "2026-12-05T10:30:00.0000000Z", "SeriesName": "Harbor Lights", "Type": "Episode", "IsFolder": false},
+    {"Name": "The Paper Moons", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "1204", "DateCreated": "2026-12-04T07:00:00.0000000Z", "AlbumArtist": "Quiet Tides", "Type": "MusicAlbum", "IsFolder": true},
+    {"Name": "Lantern Collection", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "1205", "DateCreated": "unknown", "Type": "BoxSet", "IsFolder": true},
+    {"ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "1206", "DateCreated": "2026-12-03T07:00:00.0000000Z", "Type": "Movie"},
+    {"Name": "Paper Planets", "ServerId": "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "Id": "not-a-number", "DateCreated": "2026-12-02T12:00:00.0000000Z", "Type": "Video"}
+  ],
+  "TotalRecordCount": 7
+}
