@@ -11,9 +11,9 @@
 - [x] AC1: `getCatalog` keeps a manifest's `category` and drops a non-string one.
 - [x] AC2: `groupEntries` returns groups in the order media, arr, downloads, network, server, monitoring, home, apps, info, other; an entry without a known category (a plugin) goes to "other"; empty groups are left out.
 - [x] AC3: with a query, `groupEntries` keeps only the entries whose card title, card type or integration id contains it, case-insensitively and ignoring surrounding spaces; no match gives no groups.
-- [ ] AC4: the picker shows a titled heading per group (en and es titles, English ones equal the docs titles) and the host cards above them.
-- [ ] AC5: typing in the labelled search box hides the host cards and groups that do not match, and shows a "No card matches" message when nothing does; clearing it brings everything back.
-- [ ] AC6: the search box has an accessible name, takes focus when the picker opens, and picking a result still opens the card form (e2e).
+- [x] AC4: the picker shows a titled heading per group (en and es titles, English ones equal the docs titles) and the host cards above them.
+- [x] AC5: typing in the labelled search box hides the host cards and groups that do not match, and shows a "No card matches" message when nothing does; clearing it brings everything back.
+- [x] AC6: the search box has an accessible name, takes focus when the picker opens, and picking a result still opens the card form (e2e).
 
 ## Design notes
 - `web/src/lib/integrations/pickerGroups.ts`: `groupEntries(entries, query, label)` → `{ category, entries }[]`.
