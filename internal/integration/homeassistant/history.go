@@ -218,15 +218,15 @@ func historyNumber(state string) *float64 {
 	return &f
 }
 
-// attrText is a string attribute, trimmed and cut to max characters.
-func attrText(raw json.RawMessage, max int) string {
+// attrText is a string attribute, trimmed and cut to limit characters.
+func attrText(raw json.RawMessage, limit int) string {
 	var s string
 	if json.Unmarshal(raw, &s) != nil {
 		return ""
 	}
 	r := []rune(strings.TrimSpace(s))
-	if len(r) > max {
-		r = r[:max]
+	if len(r) > limit {
+		r = r[:limit]
 	}
 	return strings.TrimSpace(string(r))
 }
