@@ -1,0 +1,14 @@
+{
+	"latitude": 40.4,
+	"longitude": -3.7,
+	"elevation": 650,
+	"unit_system": {
+		"length": "km",
+		"mass": "g",
+		"temperature": "°C",
+		"volume": "L"
+	},
+	"location_name": "Home",
+	"time_zone": "Europe/Madrid",
+	"version": "2026.12.0"
+}

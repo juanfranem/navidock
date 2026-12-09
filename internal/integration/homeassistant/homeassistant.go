@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -163,7 +164,7 @@ func (HomeAssistant) Fetch(ctx context.Context, card integration.Card, env integ
 			return integration.Value{}, &integration.Error{Code: integration.CodeNotConfigured, Err: fmt.Errorf("entity id %q", id)}
 		}
 	}
-	rows, err := fetchAll(ctx, env, base, o.Entities)
+	rows, err := fetchAll(ctx, env, base, o.Entities, climateUnit(ctx, env, base, o.Entities))
 	if err != nil {
 		return integration.Value{}, err
 	}
@@ -177,7 +178,7 @@ func (HomeAssistant) Fetch(ctx context.Context, card integration.Card, env integ
 // fetchAll asks for every entity with a pool of workers. The first error
 // stops the requests not yet sent; a refused token wins over other errors,
 // so the card says what to fix.
-func fetchAll(ctx context.Context, env integration.Env, base *url.URL, ids []string) ([]integration.Entity, error) {
+func fetchAll(ctx context.Context, env integration.Env, base *url.URL, ids []string, tempUnit string) ([]integration.Entity, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	rows := make([]integration.Entity, len(ids))
@@ -198,7 +199,7 @@ func fetchAll(ctx context.Context, env integration.Env, base *url.URL, ids []str
 	for range min(workers, len(ids)) {
 		wg.Go(func() {
 			for i := range next {
-				row, err := fetchOne(ctx, env, base, ids[i])
+				row, err := fetchOne(ctx, env, base, ids[i], tempUnit)
 				if err != nil {
 					fail(err)
 					continue
@@ -232,7 +233,7 @@ func unauthorized(err error) bool {
 }
 
 // fetchOne reads one state object; 404 is a not_found row.
-func fetchOne(ctx context.Context, env integration.Env, base *url.URL, id string) (integration.Entity, error) {
+func fetchOne(ctx context.Context, env integration.Env, base *url.URL, id, tempUnit string) (integration.Entity, error) {
 	if ctx.Err() != nil {
 		return integration.Entity{}, ctx.Err()
 	}
@@ -250,9 +251,32 @@ func fetchOne(ctx context.Context, env integration.Env, base *url.URL, id string
 	so, err := parseState(body)
 	if err != nil {
 		// One state object NaviDock cannot read: only its row is unavailable.
-		return toEntity(id, stateObject{EntityID: id, State: "unavailable"}), nil
+		return toEntity(id, stateObject{EntityID: id, State: "unavailable"}, tempUnit), nil
 	}
-	return toEntity(id, so), nil
+	return toEntity(id, so, tempUnit), nil
+}
+
+// climateUnit is the temperature unit of the instance, GET /api/config's
+// unit_system.temperature, asked once and only when a climate entity is on
+// the card (state objects of thermostats carry no unit). Any failure gives
+// "": the rows then show no unit and the card still works.
+func climateUnit(ctx context.Context, env integration.Env, base *url.URL, ids []string) string {
+	if !slices.ContainsFunc(ids, func(id string) bool { return strings.HasPrefix(id, "climate.") }) {
+		return ""
+	}
+	status, body, err := get(ctx, env, base.JoinPath("api", "config").String())
+	if err != nil || status < 200 || status > 299 {
+		return ""
+	}
+	var c struct {
+		UnitSystem struct {
+			Temperature string `json:"temperature"`
+		} `json:"unit_system"`
+	}
+	if json.Unmarshal(body, &c) != nil {
+		return ""
+	}
+	return strings.TrimSpace(c.UnitSystem.Temperature)
 }
 
 // TestConnection implements integration.ConnectionTester: GET /api/, which
