@@ -12,6 +12,7 @@
 		help,
 		saved,
 		pending = false,
+		address = false,
 		mode = $bindable(),
 		value = $bindable(),
 		error
@@ -22,6 +23,12 @@
 		saved: boolean;
 		/** The key is not saved yet: it is sent when the dashboard is saved. */
 		pending?: boolean;
+		/**
+		 * The secret is a whole address (ADR 0063): typed in a text box, so a
+		 * pasted address can be checked by eye; it is gone from the screen once
+		 * applied and never shown again.
+		 */
+		address?: boolean;
 		mode: 'keep' | 'replace' | 'remove';
 		value: string;
 		/** A translated problem with the typed value. */
@@ -50,8 +57,8 @@
 			<input
 				bind:this={input}
 				bind:value
-				type="password"
-				autocomplete="new-password"
+				type={address ? 'text' : 'password'}
+				autocomplete={address ? 'off' : 'new-password'}
 				spellcheck="false"
 				data-1p-ignore
 				data-lpignore="true"

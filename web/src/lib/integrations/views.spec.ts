@@ -463,7 +463,7 @@ describe('relativeTime', () => {
 
 describe('styledTime', () => {
 	const now = Date.parse('2026-01-14T12:00:00Z'); // Wednesday
-	const norm = (s: string) => s.replace(/[\s ]/g, ' ');
+	const norm = (s: string) => s.replace(/\s/g, ' '); // \s covers the no-break spaces
 	it.each([
 		['dayTime', '2026-01-14T18:30:00Z', 'en', 'Europe/Madrid', 'Today, 7:30 PM'],
 		['dayTime', '2026-01-14T18:30:00Z', 'es', 'Europe/Madrid', 'Hoy, 19:30'],

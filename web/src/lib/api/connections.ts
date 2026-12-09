@@ -7,7 +7,13 @@ import type { Connection, Problem } from '#lib/config/types.js';
 export type SecretStatus =
 	| { set: false }
 	/** matches: false when it was saved for another address or integration. */
-	| { set: true; matches: boolean; updatedAt: string };
+	| {
+			set: true;
+			matches: boolean;
+			updatedAt: string;
+			/** A saved address secret that starts with http:// (ADR 0063); never its host. */
+			plainHttp?: boolean;
+	  };
 
 export type ConnectionError =
 	| { kind: 'unknown_connection' }
@@ -76,7 +82,8 @@ function parseStatus(v: unknown): SecretStatus | null {
 	return {
 		set: true,
 		matches: v.matches === true,
-		updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : ''
+		updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : '',
+		...(v.plainHttp === true ? { plainHttp: true } : {})
 	};
 }
 
