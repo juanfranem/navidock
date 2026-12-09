@@ -545,7 +545,9 @@ A few cards can do something to the service, not only show it: start or stop a c
 
 The download clients ([qBittorrent](integrations/qbittorrent.md), [Transmission](integrations/transmission.md) and [SABnzbd](integrations/sabnzbd.md)) use the switch for **Pause** / **Resume** on each download and **Pause all** / **Resume all** for the queue, on their own cards only (never on the merged [Downloads](integrations/downloads.md) card).
 
-Stopping or restarting asks for confirmation first; pausing and resuming downloads does not.
+[Pi-hole](integrations/pihole.md) and [AdGuard Home](integrations/adguard.md) use it for **Pause 5 min**, **Pause 30 min**, **Pause until resumed** and **Resume blocking** on their "blocked" card only (never on the merged [DNS](integrations/dns.md) card).
+
+Stopping or restarting asks for confirmation first; pausing and resuming downloads or DNS blocking does not.
 
 The log keeps two kinds of line, never with a key or an address: `card action` for each action (card, connection, target, action, user, how they signed in, result), and `connection actions` when a saved dashboard turns a connection's switch on or off (connection, integration, `allowed`, user). So the log says who opened the switch.
 
