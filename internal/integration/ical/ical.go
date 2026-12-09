@@ -304,7 +304,14 @@ func (p *parser) zone(tzid string) *time.Location {
 	var loc *time.Location
 	if p.loaded < maxZones && p.lookups < maxLookups && len(tzid) <= 64 && tzid != "Local" {
 		p.lookups++
-		if l, err := time.LoadLocation(tzid); err == nil {
+		l, err := time.LoadLocation(tzid)
+		if err != nil {
+			// Not an IANA name: Outlook writes Windows names.
+			if iana, ok := windowsZones[tzid]; ok {
+				l, err = time.LoadLocation(iana)
+			}
+		}
+		if err == nil {
 			loc = l
 			p.loaded++
 		}
