@@ -29,6 +29,13 @@ type item struct {
 	// RunTimeTicks is the length in ticks (10⁷ per second); absent for
 	// live TV.
 	RunTimeTicks *int64 `json:"RunTimeTicks"`
+	// Image fields (ADR 0064): the primary image tag of the item, and the
+	// owner and tag of its series (episodes) or album (tracks) image.
+	ImageTags             map[string]string `json:"ImageTags"`
+	SeriesID              string            `json:"SeriesId"`
+	SeriesPrimaryImageTag string            `json:"SeriesPrimaryImageTag"`
+	AlbumID               string            `json:"AlbumId"`
+	AlbumPrimaryImageTag  string            `json:"AlbumPrimaryImageTag"`
 }
 
 // listData is the list view's value.
@@ -110,6 +117,111 @@ func toListItem(it item, base *url.URL) (li listItem, ok bool) {
 	return li, true
 }
 
+// Shapes of a cover (ADR 0064): movies and series have 2:3 posters, albums
+// square covers.
+const (
+	shapePoster = "poster"
+	shapeSquare = "square"
+)
+
+// imageRef starts an item's card image reference (ADR 0047).
+const imageRef = "card-image:"
+
+// imageTarget is what an image target looks like: an item id as 32 lowercase
+// hex digits (ADR 0064 Decision 5).
+var imageTarget = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+// imageOwner normalises an item id to 32 lowercase hex digits, the form of an
+// image target; ok is false for anything that is not an id.
+func imageOwner(id string) (string, bool) {
+	if !itemID.MatchString(id) {
+		return "", false
+	}
+	return strings.ToLower(strings.ReplaceAll(id, "-", "")), true
+}
+
+// shapeOf is the cover shape of an item type, "" for types without covers.
+func shapeOf(typ string) string {
+	switch typ {
+	case "Movie", "Episode":
+		return shapePoster
+	case "MusicAlbum", "Audio":
+		return shapeSquare
+	}
+	return ""
+}
+
+// cover returns the image target of an item and its shape: the item's own
+// primary image (movies, albums), its series' (episodes) or its album's
+// (tracks), only when the matching image tag says it exists. The target is ""
+// when there is no cover. Upstream image URLs are never used.
+func cover(it item) (target, shape string) {
+	var owner, tag string
+	switch it.Type {
+	case "Movie", "MusicAlbum":
+		owner, tag = it.ID, it.ImageTags["Primary"]
+	case "Episode":
+		owner, tag = it.SeriesID, it.SeriesPrimaryImageTag
+	case "Audio":
+		owner, tag = it.AlbumID, it.AlbumPrimaryImageTag
+	}
+	if tag == "" {
+		return "", shapeOf(it.Type)
+	}
+	id, ok := imageOwner(owner)
+	if !ok {
+		return "", shapeOf(it.Type)
+	}
+	return id, shapeOf(it.Type)
+}
+
+// posterData is the posters view's value (ADR 0064).
+type posterData struct {
+	Items []posterItem `json:"items"`
+}
+
+type posterItem struct {
+	Title    string `json:"title"`
+	Subtitle string `json:"subtitle,omitempty"`
+	Time     string `json:"time,omitempty"`
+	URL      string `json:"url,omitempty"`
+	Image    string `json:"image,omitempty"`
+	Shape    string `json:"shape,omitempty"`
+}
+
+// parsePosters maps a BaseItemDtoQueryResult to at most limit poster items,
+// in upstream order, with the same titles, subtitles, times and links as
+// parseItems.
+func parsePosters(body []byte, base *url.URL, limit int) (posterData, error) {
+	var r struct {
+		Items *[]item `json:"Items"`
+	}
+	if err := json.Unmarshal(body, &r); err != nil {
+		return posterData{}, invalid(err)
+	}
+	if r.Items == nil {
+		return posterData{}, invalid(errors.New("no Items array"))
+	}
+	out := posterData{Items: []posterItem{}}
+	for _, it := range *r.Items {
+		if len(out.Items) == limit {
+			break
+		}
+		li, ok := toListItem(it, base)
+		if !ok {
+			continue
+		}
+		pi := posterItem{Title: li.Title, Subtitle: li.Source, Time: li.Time, URL: li.URL}
+		target, shape := cover(it)
+		pi.Shape = shape
+		if target != "" {
+			pi.Image = imageRef + target
+		}
+		out.Items = append(out.Items, pi)
+	}
+	return out, nil
+}
+
 // ticksPerSecond is Jellyfin's time unit: 100 ns.
 const ticksPerSecond = 10_000_000
 
@@ -146,6 +258,10 @@ type progressItem struct {
 	Progress *int64 `json:"progress,omitempty"`
 	State    string `json:"state,omitempty"`
 	ETA      string `json:"eta,omitempty"`
+	// Image and Shape: the cover of the row (ADR 0064), only with covers on
+	// and an image that exists.
+	Image string `json:"image,omitempty"`
+	Shape string `json:"shape,omitempty"`
 }
 
 // maxSessions is the progress view's item limit.
@@ -154,8 +270,9 @@ const maxSessions = 50
 // parseSessions maps the SessionInfoDto array of GET /Sessions to progress
 // items, in upstream order; sessions that play nothing are skipped. Without
 // showUsers, user and device names are left out of the value entirely
-// (ADR 0025 Decision 3).
-func parseSessions(body []byte, base *url.URL, showUsers bool, now time.Time) (progressData, error) {
+// (ADR 0025 Decision 3). With covers, items carry the image reference of
+// their poster or album cover (ADR 0064); without, no image key at all.
+func parseSessions(body []byte, base *url.URL, showUsers, covers bool, now time.Time) (progressData, error) {
 	var sessions *[]session
 	if err := json.Unmarshal(body, &sessions); err != nil {
 		return progressData{}, invalid(err)
@@ -168,7 +285,7 @@ func parseSessions(body []byte, base *url.URL, showUsers bool, now time.Time) (p
 		if len(out.Items) == maxSessions {
 			break
 		}
-		if pi, ok := toProgressItem(s, base, showUsers, now); ok {
+		if pi, ok := toProgressItem(s, base, showUsers, covers, now); ok {
 			out.Items = append(out.Items, pi)
 		}
 	}
@@ -177,7 +294,7 @@ func parseSessions(body []byte, base *url.URL, showUsers bool, now time.Time) (p
 
 // toProgressItem maps one session; ok is false when it plays nothing with
 // a name.
-func toProgressItem(s session, base *url.URL, showUsers bool, now time.Time) (pi progressItem, ok bool) {
+func toProgressItem(s session, base *url.URL, showUsers, covers bool, now time.Time) (pi progressItem, ok bool) {
 	it := s.NowPlayingItem
 	if it == nil || strings.TrimSpace(it.Name) == "" {
 		return progressItem{}, false
@@ -209,6 +326,11 @@ func toProgressItem(s session, base *url.URL, showUsers bool, now time.Time) (pi
 		}
 	}
 	pi.URL = link(base, *it)
+	if covers {
+		if target, shape := cover(*it); target != "" {
+			pi.Image, pi.Shape = imageRef+target, shape
+		}
+	}
 	pi.State = "active"
 	if s.PlayState.IsPaused {
 		pi.State = "paused"

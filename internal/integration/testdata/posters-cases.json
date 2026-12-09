@@ -1,0 +1,79 @@
+[
+  {
+    "name": "every field",
+    "data": {"items": [{"title": "Dune: Part Two", "subtitle": "2024", "time": "2026-12-07T21:30:00Z", "url": "https://media.example.com/web/#/details?id=1", "image": "card-image:4f1c0a0b0c0d0e0f1011121314151617", "shape": "poster"}]},
+    "want": {"items": [{"title": "Dune: Part Two", "subtitle": "2024", "time": "2026-12-07T21:30:00Z", "url": "https://media.example.com/web/#/details?id=1", "image": "card-image:4f1c0a0b0c0d0e0f1011121314151617", "shape": "poster"}]}
+  },
+  {
+    "name": "a square album cover",
+    "data": {"items": [{"title": "Random Access Memories", "subtitle": "Daft Punk", "image": "card-image:9a0b", "shape": "square"}]},
+    "want": {"items": [{"title": "Random Access Memories", "subtitle": "Daft Punk", "image": "card-image:9a0b", "shape": "square"}]}
+  },
+  {
+    "name": "empty list",
+    "data": {"items": []},
+    "want": {"items": []}
+  },
+  {
+    "name": "only a title",
+    "data": {"items": [{"title": "Night Ferry"}]},
+    "want": {"items": [{"title": "Night Ferry"}]}
+  },
+  {
+    "name": "items without a title are skipped",
+    "data": {"items": [{"subtitle": "x"}, {"title": ""}, {"title": "B"}]},
+    "want": {"items": [{"title": "B"}]}
+  },
+  {
+    "name": "images that are not references are dropped, the item stays",
+    "data": {"items": [
+      {"title": "A", "image": "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"},
+      {"title": "B", "image": "https://x.example/p.jpg"},
+      {"title": "C", "image": "/api/cards/c1/image?target=x"},
+      {"title": "D", "image": "card-image:.."},
+      {"title": "E", "image": "card-image:"},
+      {"title": "F", "image": "card-image:a/b"},
+      {"title": "G", "image": "card-image:ok-1.2_x"}
+    ]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "C"}, {"title": "D"}, {"title": "E"}, {"title": "F"}, {"title": "G", "image": "card-image:ok-1.2_x"}]}
+  },
+  {
+    "name": "shape is poster or square, anything else is omitted",
+    "data": {"items": [{"title": "A", "shape": "poster"}, {"title": "B", "shape": "square"}, {"title": "C", "shape": "wide"}, {"title": "D", "shape": "Poster"}, {"title": "E", "shape": ""}]},
+    "want": {"items": [{"title": "A", "shape": "poster"}, {"title": "B", "shape": "square"}, {"title": "C"}, {"title": "D"}, {"title": "E"}]}
+  },
+  {
+    "name": "a bad time is dropped",
+    "data": {"items": [{"title": "A", "time": "2026-12-07T21:30:00Z"}, {"title": "B", "time": "yesterday"}]},
+    "want": {"items": [{"title": "A", "time": "2026-12-07T21:30:00Z"}, {"title": "B"}]}
+  },
+  {
+    "name": "unsafe links are dropped",
+    "data": {"items": [{"title": "A", "url": "javascript:alert(1)"}, {"title": "B", "url": "/relative"}, {"title": "D", "url": "http://nas.lan:8096/x"}]},
+    "want": {"items": [{"title": "A"}, {"title": "B"}, {"title": "D", "url": "http://nas.lan:8096/x"}]}
+  },
+  {
+    "name": "unknown item key",
+    "data": {"items": [{"title": "A", "badge": "new"}]},
+    "want": null,
+    "read": [{"title": "A"}]
+  },
+  {
+    "name": "missing items",
+    "data": {},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "items is not an array",
+    "data": {"items": "x"},
+    "want": null,
+    "read": null
+  },
+  {
+    "name": "not an object",
+    "data": [1],
+    "want": null,
+    "read": null
+  }
+]

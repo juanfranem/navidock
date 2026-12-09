@@ -24,6 +24,9 @@ const (
 	wantAuth = `MediaBrowser Token="` + testKey + `"`
 )
 
+// testJPEG has the first bytes of a JPEG: the host only checks magic bytes.
+var testJPEG = []byte("\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9")
+
 func fixture(t *testing.T, name string) []byte {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("testdata", name))
@@ -90,6 +93,12 @@ func (u *upstream) serve(w http.ResponseWriter, r *http.Request) {
 	case "/Sessions", "/jellyfin/Sessions":
 		name, status = sessions, sessionsStatus
 	default:
+		p := strings.TrimPrefix(r.URL.Path, "/jellyfin")
+		if strings.HasPrefix(p, "/Items/") && strings.HasSuffix(p, "/Images/Primary") {
+			w.Header().Set("Content-Type", "image/jpeg")
+			_, _ = w.Write(testJPEG)
+			return
+		}
 		http.NotFound(w, r)
 		return
 	}
@@ -199,7 +208,7 @@ func TestManifestIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := j.Manifest()
-	if m.ID != "jellyfin" || m.Version != "1.2.0" {
+	if m.ID != "jellyfin" || m.Version != "1.3.0" {
 		t.Errorf("manifest = %s %s", m.ID, m.Version)
 	}
 	c := m.Connection
@@ -214,7 +223,7 @@ func TestManifestIsValid(t *testing.T) {
 	if c.Secret == nil || *c.Secret != wantSecret {
 		t.Errorf("secret = %+v", c.Secret)
 	}
-	if len(m.Cards) != 3 {
+	if len(m.Cards) != 4 {
 		t.Fatalf("cards = %+v", m.Cards)
 	}
 	spec := m.Cards[0]

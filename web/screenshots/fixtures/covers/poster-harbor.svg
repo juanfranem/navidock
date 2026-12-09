@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+	<!-- An invented poster, drawn for the screenshots: a lighthouse. -->
+	<defs>
+		<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#6fa8c7" />
+			<stop offset="1" stop-color="#e8efe9" />
+		</linearGradient>
+	</defs>
+	<rect width="400" height="600" fill="url(#sky)" />
+	<path d="M170 480 L190 180 L230 180 L250 480 Z" fill="#f4f1ea" />
+	<path d="M178 400 L182 350 L238 350 L242 400 Z" fill="#c9433a" />
+	<path d="M184 300 L187 250 L233 250 L236 300 Z" fill="#c9433a" />
+	<rect x="180" y="150" width="60" height="30" fill="#3c4a57" />
+	<path d="M170 150 L210 110 L250 150 Z" fill="#c9433a" />
+	<path d="M240 165 L400 120 L400 210 Z" fill="#fff6c8" opacity="0.6" />
+	<rect y="470" width="400" height="130" fill="#2f6d8c" />
+	<path d="M0 510 Q50 495 100 510 T200 510 T300 510 T400 510" fill="none" stroke="#a7d3e4" stroke-width="5" />
+	<path d="M0 550 Q50 535 100 550 T200 550 T300 550 T400 550" fill="none" stroke="#a7d3e4" stroke-width="5" />
+	<path d="M120 480 L280 480 L250 500 L150 500 Z" fill="#5b4636" />
+</svg>

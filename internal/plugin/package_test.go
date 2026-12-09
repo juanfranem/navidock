@@ -159,6 +159,9 @@ func TestParseManifest(t *testing.T) {
 		// A host view without a declarative mapping is not offered (ADR 0042).
 		{"status view", func(d doc) { d.card(1)["view"] = "status" },
 			[]Problem{{Path: "manifest.cards[1].view", Code: "unsupported_view"}}},
+		// posters shows images NaviDock fetches: built-ins only (ADR 0064).
+		{"posters view", func(d doc) { d.card(1)["view"] = "posters" },
+			[]Problem{{Path: "manifest.cards[1].view", Code: "unsupported_view"}}},
 		// counts has a mapping shape (ADR 0024, M5c).
 		{"counts view", func(d doc) { d.card(1)["view"] = "counts" }, nil},
 		// gauge and chart have mapping shapes (ADR 0059, M12d).

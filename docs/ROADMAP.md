@@ -70,7 +70,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M11c | Widgets: web search card 🔒 | M11a | done |
 | M11d | Widgets: Open-Meteo forecast (no key) | M4f | done |
 | M11e | Widgets: calendar from an iCal URL 🔒 | M4e | todo |
-| M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | todo |
+| M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | done |
 | M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | todo |
 | M12c | Media: one "upcoming" card across the \*arr apps 🏛 | M5e | done |
 | M12d | Views: `chart` (sparkline) & `gauge` | M4c | done |

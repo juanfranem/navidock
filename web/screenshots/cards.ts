@@ -11,6 +11,8 @@ import { DESKTOP, guard, idle, json, NOW, settled, shootElement } from './lib';
 interface CardFixture {
 	/** Rows tall (default: the card type's own default height). */
 	h?: number;
+	/** Grid columns wide (default 4: one board column); the section widens to fit. */
+	w?: number;
 	options: Record<string, unknown>;
 	/**
 	 * Integrations whose connection the card names through its own fields
@@ -99,9 +101,15 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 						{
 							id: 'sShot',
 							title: 'Card',
-							span: 1,
+							span: Math.ceil((fixture.w ?? 4) / 4),
 							cards: [
-								{ id: ID, type, w: 4, h: fixture.h ?? spec?.h ?? 2, options: fixture.options }
+								{
+									id: ID,
+									type,
+									w: fixture.w ?? 4,
+									h: fixture.h ?? spec?.h ?? 2,
+									options: fixture.options
+								}
 							]
 						}
 					]

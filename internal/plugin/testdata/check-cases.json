@@ -82,6 +82,8 @@
    "want": [["manifest.cards[0].fetch.data.items.title", "invalid_expression"]]},
   {"name": "data key not in the view", "fetch": {"url": "{{options.server}}/", "data": {"items": {"each": "/a", "title": "/t", "colour": "/c"}, "extra": "/x"}},
    "want": [["manifest.cards[0].fetch.data.extra", "unknown_field"], ["manifest.cards[0].fetch.data.items.colour", "unknown_field"]]},
+  {"name": "progress items have no image (plugins have no images, ADR 0064)", "view": "progress", "fetch": {"url": "{{options.server}}/", "data": {"items": {"each": "/a", "title": "/t", "image": "/i"}}},
+   "want": [["manifest.cards[0].fetch.data.items.image", "unknown_field"]]},
   {"name": "items without title", "fetch": {"url": "{{options.server}}/", "data": {"items": {"each": "/a", "summary": "/s"}}},
    "want": [["manifest.cards[0].fetch.data.items.title", "required"]]},
   {"name": "items not an each", "fetch": {"url": "{{options.server}}/", "data": {"items": "/a"}},
