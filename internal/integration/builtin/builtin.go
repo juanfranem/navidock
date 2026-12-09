@@ -15,9 +15,11 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/downloadqueue"
 	"github.com/juanfranem/navidock/internal/integration/emby"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
+	"github.com/juanfranem/navidock/internal/integration/gatus"
 	"github.com/juanfranem/navidock/internal/integration/github"
 	"github.com/juanfranem/navidock/internal/integration/glances"
 	"github.com/juanfranem/navidock/internal/integration/gotify"
+	"github.com/juanfranem/navidock/internal/integration/healthchecks"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/immich"
 	"github.com/juanfranem/navidock/internal/integration/jackett"
@@ -62,6 +64,7 @@ func All() []integration.Integration {
 		plex.New(), emby.New(),
 		audiobookshelf.New(), jackett.New(), tdarr.New(),
 		ntfy.New(), gotify.New(),
+		gatus.New(), healthchecks.New(),
 		transmission.New(), sabnzbd.New(), downloadqueue.New(),
 		pihole.New(),
 		docker.New(),
