@@ -2,6 +2,7 @@ import type {
 	CardVariant,
 	BookmarksOptions,
 	ClockOptions,
+	CountdownOptions,
 	LinkOptions,
 	NoteOptions,
 	SearchOptions,
@@ -24,6 +25,12 @@ export interface LinkValue extends CardBase {
 export interface ClockValue extends CardBase {
 	type: 'clock';
 	options: ClockOptions;
+}
+
+/** What the countdown card form edits. */
+export interface CountdownValue extends CardBase {
+	type: 'countdown';
+	options: CountdownOptions;
 }
 
 /** What the note card form edits. */
@@ -52,7 +59,13 @@ export interface IntegrationValue extends CardBase {
 
 /** What a card form edits. */
 export type CardValue =
-	LinkValue | ClockValue | NoteValue | BookmarksValue | SearchValue | IntegrationValue;
+	| LinkValue
+	| ClockValue
+	| CountdownValue
+	| NoteValue
+	| BookmarksValue
+	| SearchValue
+	| IntegrationValue;
 
 export interface SectionValue {
 	title: string;

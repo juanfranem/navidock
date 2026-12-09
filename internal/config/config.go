@@ -16,7 +16,7 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 14
+const CurrentVersion = 15
 
 // MaxDocumentBytes caps a document, both as sent (PUT /api/config) and as
 // stored (indented): a document that grows past it once stored could not be
@@ -56,6 +56,9 @@ var migrations = map[int]func(*Document){
 	// v14 only adds the optional connections[].allowActions (M17a, ADR 0073);
 	// every v13 document is a valid v14 document.
 	13: func(*Document) {},
+	// v15 only adds the host card type "countdown" and clock.zones (M20c);
+	// every v14 document is a valid v15 document.
+	14: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.

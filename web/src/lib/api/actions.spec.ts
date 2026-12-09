@@ -16,7 +16,17 @@ describe('action vocabulary', () => {
 			'press',
 			'start',
 			'stop',
-			'restart'
+			'restart',
+			'pause',
+			'resume',
+			'pauseAll',
+			'resumeAll',
+			'pause5m',
+			'pause30m',
+			'pauseIndef',
+			'resumeBlocking',
+			'approve',
+			'decline'
 		]);
 	});
 });
@@ -146,9 +156,9 @@ describe('postCardAction', () => {
 });
 
 describe('needsConfirm', () => {
-	it('is true for stop and restart only, over the whole vocabulary', () => {
+	it('is true for stop, restart and decline only, over the whole vocabulary', () => {
 		for (const a of ACTION_NAMES) {
-			expect(needsConfirm(a), a).toBe(a === 'stop' || a === 'restart');
+			expect(needsConfirm(a), a).toBe(a === 'stop' || a === 'restart' || a === 'decline');
 		}
 	});
 });

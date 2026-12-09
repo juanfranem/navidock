@@ -78,6 +78,8 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Home Assistant](docs/user/integrations/homeassistant.md) | entities, with switches, scenes, scripts and buttons |
 | [Jellyfin](docs/user/integrations/jellyfin.md) | recently added, now playing, libraries |
 | [Emby](docs/user/integrations/emby.md) | recently added, now playing, libraries |
+| [Audiobookshelf](docs/user/integrations/audiobookshelf.md) | recently added, libraries, listening |
+| [Tdarr](docs/user/integrations/tdarr.md), [Jackett](docs/user/integrations/jackett.md) | transcode queue and space saved; indexer status |
 | [Plex](docs/user/integrations/plex.md) | now playing, recently added, libraries |
 | [Sonarr](docs/user/integrations/sonarr.md), [Radarr](docs/user/integrations/radarr.md), [Lidarr](docs/user/integrations/lidarr.md) | queue, calendar, health, wanted, disk space, posters |
 | [Prowlarr](docs/user/integrations/prowlarr.md), [Bazarr](docs/user/integrations/bazarr.md) | health, indexers; health, wanted subtitles |
@@ -91,6 +93,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Nextcloud](docs/user/integrations/nextcloud.md) | usage, system load |
 | [Speedtest Tracker](docs/user/integrations/speedtest.md) | last test, history |
 | [Uptime Kuma](docs/user/integrations/uptimekuma.md), [Glances](docs/user/integrations/glances.md) | monitors of a status page; CPU, memory, swap, load, history and disks |
+| [ntfy](docs/user/integrations/ntfy.md), [Gotify](docs/user/integrations/gotify.md) | the latest notifications of a topic or server (signed-in users only) |
 | [Tautulli](docs/user/integrations/tautulli.md) | Plex activity, history, recently added with covers |
 | [Pi-hole](docs/user/integrations/pihole.md) | summary, blocked share, 24-hour activity |
 | [AdGuard Home](docs/user/integrations/adguard.md) | DNS queries and blocked, protection state, activity chart |

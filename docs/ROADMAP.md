@@ -102,27 +102,28 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M16b | Docs: one header template for every integration page | M16a | done |
 | M16c | Add-card picker grouped by category, with search (UI) | M16a | done |
 | M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | done |
-| M17b | Actions: pause/resume downloads 🔒 | M17a | todo |
-| M17c | Actions: pause DNS blocking for a while 🔒 | M17a | todo |
-| M17d | Actions: approve/decline Seerr requests 🔒 | M17a | todo |
-| M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | todo |
+| M17b | Actions: pause/resume downloads 🔒 | M17a | done ([spec](specs/m17b-download-actions.md)) |
+| M17c | Actions: pause DNS blocking for a while 🔒 | M17a | done ([spec](specs/m17c-dns-pause.md)) |
+| M17d | Actions: approve/decline Seerr requests 🔒 | M17a | done ([spec](specs/m17d-seerr-actions.md)) |
+| M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | done ([spec](specs/m17e-container-actions.md)) |
 | M18a | Cards across services: one downloads card 🏛 | M12c | done |
 | M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | done |
 | M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | done ([spec](specs/m18c-merged-calendar.md)) |
-| M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a1 | todo |
+| M18d | Cards across services: one "now playing" (Jellyfin + Plex + Emby) | M18a, M19a1 | done ([spec](specs/m18d-merged-now-playing.md)) |
 | M19a1 | New integrations: Emby | M14d | done ([spec](specs/m19a1-emby.md)) |
 | M19a2 | New integrations: Navidrome | M14d | blocked (needs maintainer) #167 ([spec](specs/m19a2-navidrome.md)) |
-| M19a3 | New integrations: Audiobookshelf | M14d | todo |
+| M19a3 | New integrations: Audiobookshelf | M14d | done ([spec](specs/m19a3-audiobookshelf.md)) |
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | todo |
-| M19c | New integrations: Jackett & Tdarr | M5f | todo |
+| M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
 | M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
 | M19e | New integrations: Beszel, Gatus, Healthchecks, Scrutiny, What's Up Docker | M14e2 | todo |
 | M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
-| M19g | New integrations: ntfy & Gotify notifications | M4d3 | todo |
-| M20a | Widgets: releases of GitHub repos and images | M11a | todo |
-| M20b | Widgets: air quality & UV (Open-Meteo) | M11d | todo |
-| M20c | Widgets: countdown & world clocks | M11a | todo |
+| M19g | New integrations: ntfy & Gotify notifications | M4d3 | done |
+| M20a | Widgets: releases of GitHub repos | M11a | done |
+| M20b | Widgets: air quality & UV (Open-Meteo) | M11d | done |
+| M20c | Widgets: countdown & world clocks | M11a | done |
 | M20d | Widgets: embedded page (iframe) 🔒 | M1e | todo |
+| M20e | Widgets: releases of container images | M20a | todo |
 
 ## M0 — Scaffolding
 Go module, SvelteKit (static) embedded in the Go binary, `Makefile` (dev/test/lint/build/fmt), golangci-lint, eslint/prettier, Vitest + Playwright setup, health endpoint, i18n skeleton (en/es), multi-arch Dockerfile (non-root).
@@ -303,10 +304,11 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 - **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid).
 - **M19e** Beszel (systems grid), Gatus and Healthchecks (check status), Scrutiny (disk SMART health), What's Up Docker (containers with an update).
 - **M19f 🔒** Technitium DNS (as Pi-hole), UniFi controller (clients, devices, WAN), OPNsense/pfSense (gateways, traffic; key + secret), Traefik (routers and services status).
-- **M19g** ntfy and Gotify: the latest notifications of chosen topics/apps (`list` view).
+- **M19g** ntfy and Gotify: the latest notifications of chosen topics/apps (`list` view) ✅ (M19g, `ntfy.messages` and `gotify.messages`, both private cards).
 
 ### M20 — Widgets without a service
-- **M20a** Releases: the latest version of chosen GitHub repositories or container images, with the date (fixed origin `api.github.com`, no key, rate-limited; same outbound rules as YouTube).
-- **M20b** Air quality & UV from Open-Meteo's air-quality API (no key), as a `stat`/`gauge`.
-- **M20c** Countdown to a date, and a clock card with up to 6 cities.
+- **M20a** ([spec](specs/m20a-releases.md), done) Releases: the latest release of up to 10 chosen GitHub repositories, with the date (fixed origin `api.github.com`, optional token as a header secret, rate-limited; same outbound rules as YouTube). Container images split off to M20e.
+- **M20e** Releases of container images (Docker Hub / GHCR tags): needs a decision on what "latest" means for free-form tags and on registry auth; designed before building.
+- **M20b** ([spec](specs/m20b-air-quality.md), done): air quality & UV from Open-Meteo's air-quality API (no key): card `openmeteo.air-quality` (`list` + `stat`, European AQI and UV bands as text, PM2.5, PM10).
+- **M20c** ([spec](specs/m20c-countdown-world-clocks.md), done) Countdown to a date (`countdown` card), and a clock card with up to 6 cities (`clock.zones`).
 - **M20d 🔒** Embedded page: an iframe of a user URL. Widens `frame-src` in the Content-Security-Policy, so which addresses are allowed is a maintainer decision.

@@ -33,6 +33,30 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see them
 
+-   **[Audiobookshelf](integrations/audiobookshelf.md)**
+
+    ---
+
+    What was added lately, how big your libraries are and what you are listening to on your Audiobookshelf server.
+
+    ![The audiobookshelf.latest card](../images/cards/audiobookshelf.latest.png)
+
+    `audiobookshelf.latest` · `audiobookshelf.libraries` · `audiobookshelf.in-progress`
+
+    Guests: see recently added and libraries; must sign in for listening
+
+-   **[Tdarr](integrations/tdarr.md)**
+
+    ---
+
+    How long your transcode queue is and how much disk space transcoding has saved.
+
+    ![The tdarr.queue card](../images/cards/tdarr.queue.png)
+
+    `tdarr.queue` · `tdarr.savings`
+
+    Guests: see them
+
 -   **[Plex](integrations/plex.md)**
 
     ---
@@ -44,6 +68,18 @@ Integration cards show live data from your services; add them in edit mode with 
     `plex.now-playing` · `plex.latest` · `plex.libraries`
 
     Guests: see recently added and libraries; must sign in for now playing
+
+-   **[Now playing (Jellyfin, Plex, Emby)](integrations/nowplaying.md)**
+
+    ---
+
+    What your Jellyfin, Plex and Emby servers are playing right now, in one list that names the server of each stream.
+
+    ![The nowplaying.sessions card](../images/cards/nowplaying.sessions.png)
+
+    `nowplaying.sessions`
+
+    Guests: must sign in
 
 -   **[Tautulli](integrations/tautulli.md)**
 
@@ -134,6 +170,18 @@ Integration cards show live data from your services; add them in edit mode with 
     `prowlarr.health` · `prowlarr.indexers`
 
     Guests: see them
+
+-   **[Jackett](integrations/jackett.md)**
+
+    ---
+
+    How many of your Jackett indexers work and which ones fail.
+
+    ![The jackett.summary card](../images/cards/jackett.summary.png)
+
+    `jackett.summary` · `jackett.indexers`
+
+    Guests: see the summary; must sign in for the indexer list
 
 -   **[Bazarr](integrations/bazarr.md)**
 
@@ -339,6 +387,30 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see system and history; disks need sign-in
 
+-   **[ntfy](integrations/ntfy.md)**
+
+    ---
+
+    The latest notifications of one topic on your own ntfy server.
+
+    ![The ntfy.messages card](../images/cards/ntfy.messages.png)
+
+    `ntfy.messages`
+
+    Guests: need sign-in
+
+-   **[Gotify](integrations/gotify.md)**
+
+    ---
+
+    The latest notifications of your own Gotify server, from every app or from one.
+
+    ![The gotify.messages card](../images/cards/gotify.messages.png)
+
+    `gotify.messages`
+
+    Guests: need sign-in
+
 </div>
 
 ## Smart home and cameras
@@ -461,9 +533,21 @@ Integration cards show live data from your services; add them in edit mode with 
 
     ![The openmeteo.forecast card](../images/cards/openmeteo.forecast.png)
 
-    `openmeteo.forecast`
+    `openmeteo.forecast` · `openmeteo.air-quality`
 
     Guests: see it
+
+-   **[GitHub releases](integrations/github.md)**
+
+    ---
+
+    The latest release and its date of up to 10 GitHub repositories, to know when your apps have an update.
+
+    ![The github.releases card](../images/cards/github.releases.png)
+
+    `github.releases`
+
+    Guests: must sign in
 
 -   **[Calendar (Upcoming events)](integrations/calendar.md)**
 
@@ -531,7 +615,15 @@ A few cards can do something to the service, not only show it: start or stop a c
 - **Integrations with an "Allow actions" switch:** the connection has an **Allow actions** checkbox (off by default) in **Edit** → **Connections**. Actions then need login turned on, a signed-in user *and* the checkbox. Guests never see the controls, and with the checkbox off nobody gets them: NaviDock's server refuses the request (`actions_disabled`) and sends nothing to the service.
 - **Plugins** never run actions and have no switch.
 
-Stopping or restarting asks for confirmation first.
+The download clients ([qBittorrent](integrations/qbittorrent.md), [Transmission](integrations/transmission.md) and [SABnzbd](integrations/sabnzbd.md)) use the switch for **Pause** / **Resume** on each download and **Pause all** / **Resume all** for the queue, on their own cards only (never on the merged [Downloads](integrations/downloads.md) card).
+
+[Pi-hole](integrations/pihole.md) and [AdGuard Home](integrations/adguard.md) use it for **Pause 5 min**, **Pause 30 min**, **Pause until resumed** and **Resume blocking** on their "blocked" card only (never on the merged [DNS](integrations/dns.md) card).
+
+[Seerr](integrations/seerr.md) (and Jellyseerr, Overseerr) uses it for **Approve** and **Decline** on each pending request of its "recent requests" card.
+
+[Portainer](integrations/portainer.md) and [Docker](integrations/docker.md) use it for **Start**, **Stop** and **Restart** on each container of their "containers" card. Docker also needs the socket proxy to allow it: keep `POST=0` and add `ALLOW_START=1`, `ALLOW_STOP=1` and `ALLOW_RESTARTS=1` (`POST=1` also works but lets anything that reaches the proxy create and change containers). Use a proxy only NaviDock can reach.
+
+Stopping, restarting a container or declining a request asks for confirmation first; pausing and resuming downloads or DNS blocking, starting a container and approving a request, does not.
 
 The log keeps two kinds of line, never with a key or an address: `card action` for each action (card, connection, target, action, user, how they signed in, result), and `connection actions` when a saved dashboard turns a connection's switch on or off (connection, integration, `allowed`, user). So the log says who opened the switch.
 
@@ -545,7 +637,11 @@ The `aemet.forecast`, `aemet.hourly` and `aemet.warnings` cards, with an "AEMET 
 
 ## Open-Meteo forecast
 
-The `openmeteo.forecast` card, no connection and no key: see [Open-Meteo forecast](integrations/openmeteo.md).
+The `openmeteo.forecast` and `openmeteo.air-quality` cards, no connection and no key: see [Open-Meteo forecast](integrations/openmeteo.md).
+
+## GitHub releases
+
+The `github.releases` card, with a "GitHub" connection whose access token is optional: see [GitHub releases](integrations/github.md).
 
 ## Calendar
 
@@ -575,9 +671,17 @@ The `qbittorrent.torrents` card, with a "qBittorrent server" connection that sig
 
 The `emby.latest`, `emby.now-playing` and `emby.libraries` cards, with an "Emby server" connection: see [Emby](integrations/emby.md).
 
+## Audiobookshelf
+
+The `audiobookshelf.latest`, `audiobookshelf.libraries` and `audiobookshelf.in-progress` cards, with an "Audiobookshelf server" connection and an API token: see [Audiobookshelf](integrations/audiobookshelf.md).
+
 ## Plex
 
 The `plex.now-playing`, `plex.latest` and `plex.libraries` cards, with a "Plex server" connection and a Plex token, which reaches your whole Plex account: see [Plex](integrations/plex.md).
+
+## Now playing (Jellyfin, Plex, Emby)
+
+The `nowplaying.sessions` card, which uses the Jellyfin, Plex and Emby connections you already made: see [Now playing (Jellyfin, Plex, Emby)](integrations/nowplaying.md).
 
 ## Transmission
 
@@ -605,6 +709,14 @@ The `arr.upcoming` card, which uses the Sonarr, Radarr and Lidarr connections yo
 ## Prowlarr
 
 The `prowlarr.health` and `prowlarr.indexers` cards, with a "Prowlarr server" connection: see [Prowlarr](integrations/prowlarr.md).
+
+## Jackett
+
+The `jackett.summary` and `jackett.indexers` cards, with a "Jackett server" connection and its API key: see [Jackett](integrations/jackett.md).
+
+## Tdarr
+
+The `tdarr.queue` and `tdarr.savings` cards, with a "Tdarr server" connection and an optional API key: see [Tdarr](integrations/tdarr.md).
 
 ## Bazarr
 
@@ -673,3 +785,11 @@ The `uptimekuma.monitors` card, with an "Uptime Kuma status page" connection (th
 ## Glances
 
 The `glances.system`, `glances.history` and `glances.disks` cards, with a "Glances server" connection that sends a user name and password as HTTP Basic when Glances has a password: see [Glances](integrations/glances.md).
+
+## ntfy
+
+The `ntfy.messages` card, with an "ntfy server" connection and an optional access token: see [ntfy](integrations/ntfy.md).
+
+## Gotify
+
+The `gotify.messages` card, with a "Gotify server" connection and a client token: see [Gotify](integrations/gotify.md).

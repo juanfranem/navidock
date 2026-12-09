@@ -48,7 +48,7 @@ func (Transmission) Manifest() integration.Manifest {
 		"username":     "User name",
 		"usernameHelp": "The RPC user. Leave it empty if Transmission lets this address in without a password.",
 		"password":     "Password",
-		"passwordHelp": "The RPC password. NaviDock sends it as HTTP Basic to this address only, and only reads. After a refusal nothing more is sent until you fix the password and press Test (a few requests already on their way may still be refused). Leave it empty if Transmission lets this address in without a password.",
+		"passwordHelp": "The RPC password. NaviDock sends it as HTTP Basic to this address only, and reads; it only pauses or resumes torrents if you turn on Allow actions for this connection. After a refusal nothing more is sent until you fix the password and press Test (a few requests already on their way may still be refused). Leave it empty if Transmission lets this address in without a password.",
 		"torrents":     "Transmission: torrents",
 		"torrentsHelp": "Shows the torrents being downloaded with their progress, state, speed and time left; the stat is the current download speed.",
 	} {
@@ -62,7 +62,7 @@ func (Transmission) Manifest() integration.Manifest {
 		"username":     "Usuario",
 		"usernameHelp": "El usuario del RPC. Déjalo vacío si Transmission deja entrar a esta dirección sin contraseña.",
 		"password":     "Contraseña",
-		"passwordHelp": "La contraseña del RPC. NaviDock la envía como HTTP Basic solo a esta dirección, y solo lee. Tras un rechazo no se envía nada más hasta que corrijas la contraseña y pulses Probar (unas pocas peticiones que ya iban de camino aún pueden ser rechazadas). Déjala vacía si Transmission deja entrar a esta dirección sin contraseña.",
+		"passwordHelp": "La contraseña del RPC. NaviDock la envía como HTTP Basic solo a esta dirección, y lee; solo pausa o reanuda torrents si activas Permitir acciones en esta conexión. Tras un rechazo no se envía nada más hasta que corrijas la contraseña y pulses Probar (unas pocas peticiones que ya iban de camino aún pueden ser rechazadas). Déjala vacía si Transmission deja entrar a esta dirección sin contraseña.",
 		"torrents":     "Transmission: torrents",
 		"torrentsHelp": "Muestra los torrents que se están descargando con su progreso, estado, velocidad y tiempo restante; la estadística es la velocidad de descarga actual.",
 	} {
@@ -108,7 +108,7 @@ func connection() *integration.ConnectionSpec {
 }
 
 // torrentFields are the fields torrent-get asks for.
-var torrentFields = []string{"name", "percentDone", "status", "eta", "rateDownload", "rateUpload", "error", "errorString", "leftUntilDone"}
+var torrentFields = []string{"hashString", "name", "percentDone", "status", "eta", "rateDownload", "rateUpload", "error", "errorString", "leftUntilDone"}
 
 // Fetch implements integration.Integration: Read, ranked and cut to limit.
 func (Transmission) Fetch(ctx context.Context, card integration.Card, env integration.Env) (integration.Value, error) {
@@ -245,6 +245,7 @@ func validToken(s string) bool {
 
 // torrent holds the fields of torrent-get the card uses; others are ignored.
 type torrent struct {
+	HashString    string   `json:"hashString"`
 	Name          string   `json:"name"`
 	PercentDone   *float64 `json:"percentDone"`
 	Status        int      `json:"status"`
@@ -275,7 +276,7 @@ func parseTorrents(args json.RawMessage, hideDone bool, now time.Time) ([]downlo
 		if hideDone && state == "done" {
 			continue
 		}
-		it := downloads.Item{Title: t.Name, State: state}
+		it := downloads.Item{ID: t.HashString, Title: t.Name, State: state}
 		if t.PercentDone != nil {
 			it.Progress = downloads.Percent(*t.PercentDone)
 		}

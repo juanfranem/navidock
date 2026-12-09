@@ -1,0 +1,8 @@
+{
+  "libraries": [
+    {"id": "lib_books01", "name": "Audiobooks", "mediaType": "book", "displayOrder": 1},
+    {"id": "lib_pods02", "name": "Podcasts", "mediaType": "podcast", "displayOrder": 2},
+    {"id": "../admin", "name": "Evil", "mediaType": "book"},
+    {"id": "lib_noname", "name": "  ", "mediaType": "book"}
+  ]
+}

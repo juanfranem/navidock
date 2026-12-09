@@ -31,7 +31,10 @@ nav = [
       { "Media" = [
         { "Jellyfin" = "user/integrations/jellyfin.md" },
         { "Emby" = "user/integrations/emby.md" },
+        { "Audiobookshelf" = "user/integrations/audiobookshelf.md" },
+        { "Tdarr" = "user/integrations/tdarr.md" },
         { "Plex" = "user/integrations/plex.md" },
+        { "Now playing (Jellyfin, Plex, Emby)" = "user/integrations/nowplaying.md" },
         { "Tautulli" = "user/integrations/tautulli.md" },
         { "Seerr (Jellyseerr, Overseerr)" = "user/integrations/seerr.md" },
       ] },
@@ -41,6 +44,7 @@ nav = [
         { "Lidarr" = "user/integrations/lidarr.md" },
         { "Upcoming (Sonarr, Radarr, Lidarr)" = "user/integrations/arr.md" },
         { "Prowlarr" = "user/integrations/prowlarr.md" },
+        { "Jackett" = "user/integrations/jackett.md" },
         { "Bazarr" = "user/integrations/bazarr.md" },
       ] },
       { "Downloads" = [
@@ -64,6 +68,8 @@ nav = [
       { "Monitoring" = [
         { "Uptime Kuma" = "user/integrations/uptimekuma.md" },
         { "Glances" = "user/integrations/glances.md" },
+        { "ntfy" = "user/integrations/ntfy.md" },
+        { "Gotify" = "user/integrations/gotify.md" },
       ] },
       { "Smart home and cameras" = [
         { "Home Assistant" = "user/integrations/homeassistant.md" },
@@ -79,6 +85,7 @@ nav = [
         { "YouTube" = "user/integrations/youtube.md" },
         { "AEMET forecast" = "user/integrations/aemet.md" },
         { "Open-Meteo forecast" = "user/integrations/openmeteo.md" },
+        { "GitHub releases" = "user/integrations/github.md" },
         { "Calendar" = "user/integrations/calendar.md" },
         { "Agenda (calendar, Sonarr, Radarr, Lidarr, Home Assistant)" = "user/integrations/agenda.md" },
       ] },

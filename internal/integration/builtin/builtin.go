@@ -7,6 +7,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/aemet"
 	"github.com/juanfranem/navidock/internal/integration/agenda"
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
+	"github.com/juanfranem/navidock/internal/integration/audiobookshelf"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
 	"github.com/juanfranem/navidock/internal/integration/calendar"
 	"github.com/juanfranem/navidock/internal/integration/dnssummary"
@@ -14,13 +15,18 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/downloadqueue"
 	"github.com/juanfranem/navidock/internal/integration/emby"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
+	"github.com/juanfranem/navidock/internal/integration/github"
 	"github.com/juanfranem/navidock/internal/integration/glances"
+	"github.com/juanfranem/navidock/internal/integration/gotify"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/immich"
+	"github.com/juanfranem/navidock/internal/integration/jackett"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
 	"github.com/juanfranem/navidock/internal/integration/lidarr"
 	"github.com/juanfranem/navidock/internal/integration/news"
 	"github.com/juanfranem/navidock/internal/integration/nextcloud"
+	"github.com/juanfranem/navidock/internal/integration/nowplayingcard"
+	"github.com/juanfranem/navidock/internal/integration/ntfy"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
 	"github.com/juanfranem/navidock/internal/integration/pihole"
@@ -35,6 +41,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
 	"github.com/juanfranem/navidock/internal/integration/speedtest"
 	"github.com/juanfranem/navidock/internal/integration/tautulli"
+	"github.com/juanfranem/navidock/internal/integration/tdarr"
 	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/uptimekuma"
@@ -44,7 +51,7 @@ import (
 // All returns every built-in integration. Adding one is a package under
 // internal/integration plus an entry here (ADR 0014).
 func All() []integration.Integration {
-	return []integration.Integration{news.New(), aemet.New(), openmeteo.New(), jellyfin.New(), youtube.New(), unraid.New(),
+	return []integration.Integration{news.New(), aemet.New(), openmeteo.New(), github.New(), jellyfin.New(), youtube.New(), unraid.New(),
 		sonarr.New(), homeassistant.New(),
 		radarr.New(), lidarr.New(),
 		prowlarr.New(), bazarr.New(),
@@ -53,11 +60,14 @@ func All() []integration.Integration {
 		tautulli.New(),
 		proxmox.New(), portainer.New(),
 		plex.New(), emby.New(),
+		audiobookshelf.New(), jackett.New(), tdarr.New(),
+		ntfy.New(), gotify.New(),
 		transmission.New(), sabnzbd.New(), downloadqueue.New(),
 		pihole.New(),
 		docker.New(),
 		adguard.New(), dnssummary.New(),
 		uptimekuma.New(), glances.New(),
 		calendar.New(), agenda.New(),
+		nowplayingcard.New(),
 	}
 }

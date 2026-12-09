@@ -3,7 +3,7 @@
 // rules on the shared cases in internal/integration/testdata/gauge-cases.json
 // so the UI never shows a shape it does not expect, and ignores keys it does
 // not know.
-import type { Manifest } from '#lib/api/integrations.js';
+import type { ActionName, CardActions, Manifest } from '#lib/api/integrations.js';
 import { integrationText } from './text.js';
 import { LEVELS, percent, type Level } from './views.js';
 
@@ -141,4 +141,15 @@ export function uptimeParts(
 export function uptime(since: string, nowMs: number, locale: string): string {
 	const { n, unit } = uptimeParts(since, nowMs);
 	return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(n);
+}
+
+/** The target of a DNS "blocked" card (M17c), as the server lists it. */
+export const BLOCKING_TARGET = 'blocking';
+const BLOCKING_ORDER: ActionName[] = ['pause5m', 'pause30m', 'pauseIndef', 'resumeBlocking'];
+
+/** The blocking actions the server offered this user, in a fixed order. */
+export function blockingActions(actions: CardActions | undefined): ActionName[] {
+	if (!actions || !Object.hasOwn(actions, BLOCKING_TARGET)) return [];
+	const offered = actions[BLOCKING_TARGET];
+	return BLOCKING_ORDER.filter((a) => offered.includes(a));
 }

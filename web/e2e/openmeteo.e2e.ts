@@ -74,3 +74,47 @@ test('an Open-Meteo forecast card with coordinates and no connection', async ({
 	await expect(forecast.getByRole('heading', { name: 'Madrid' })).toBeVisible();
 	await expect(forecast).toContainText('12°');
 });
+
+test('an Open-Meteo air quality card shows each band as text', async ({ page }) => {
+	await page.route('**/api/values*', async (route) => {
+		const ids = new URL(route.request().url()).searchParams.get('cards')?.split(',') ?? [];
+		const value = {
+			value: {
+				stat: { value: '34', label: 'Madrid' },
+				data: {
+					items: [
+						{ title: 'Air quality', titleKey: 'aqiFair', source: '34' },
+						{ title: 'PM2.5', source: '9.7 µg/m³' },
+						{ title: 'UV index', titleKey: 'uvHigh', source: '6.4', level: 'warning' }
+					]
+				}
+			},
+			fetchedAt: '2026-12-08T10:00:00Z',
+			stale: false,
+			error: null
+		};
+		await route.fulfill({ json: Object.fromEntries(ids.map((id) => [id, value])) });
+	});
+
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('button', { name: '+ Add card' }).click();
+	await page
+		.getByRole('dialog', { name: 'What kind of card?' })
+		.getByRole('button', { name: 'Open-Meteo air quality & UV' })
+		.click();
+	const card = page.getByRole('dialog', { name: 'New card: Open-Meteo air quality & UV' });
+	await card.getByLabel('Place name').fill('Madrid');
+	await card.getByLabel('Latitude').fill('40.4168');
+	await card.getByLabel('Longitude').fill('-3.7038');
+	await card.getByRole('button', { name: 'Apply' }).click();
+	await expect(card).toHaveCount(0);
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+
+	const list = page.locator('[data-view="list"]');
+	await expect(list).toContainText('Air quality: fair');
+	await expect(list).toContainText('34');
+	await expect(list).toContainText('PM2.5');
+	await expect(list).toContainText('UV index: high');
+});

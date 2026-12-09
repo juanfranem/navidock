@@ -15,6 +15,7 @@ const label = (e: CardEntry) => e.spec.type.split('.')[1].toUpperCase() + ' card
 
 const all = [
 	entry('openmeteo', 'openmeteo.forecast', 'info'),
+	entry('openmeteo', 'openmeteo.air-quality', 'info'),
 	entry('plex', 'plex.sessions', 'media'),
 	entry('sonarr', 'sonarr.queue', 'arr'),
 	entry('myplugin', 'myplugin.thing'),

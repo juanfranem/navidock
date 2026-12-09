@@ -27,6 +27,8 @@ const (
 	defaultFilter = "pending"
 	maxBodyBytes  = 1 << 20
 	titleWorkers  = 2
+	// statusPending is MediaRequestStatus.PENDING in Seerr's API.
+	statusPending = 1
 )
 
 // Seerr implements integration.Integration and ConnectionTester.
@@ -88,7 +90,7 @@ func (Seerr) Manifest() integration.Manifest {
 				"requests":      "Seerr: requests",
 				"requestsHelp":  "Shows how many requests wait for approval, and how many are approved, being processed, available or declined. Only signed-in users see this card.",
 				"recent":        "Seerr: recent requests",
-				"recentHelp":    "Shows the titles requested last, each linking to the title in Seerr. Only signed-in users see this card.",
+				"recentHelp":    "Shows the titles requested last, each linking to the title in Seerr. Only signed-in users see this card. With login on and Allow actions ticked on the connection, signed-in users can also approve or decline requests that wait for approval.",
 				"filter":        "Which requests",
 				"filterPending": "Waiting for approval",
 				"filterAll":     "All requests",
@@ -108,7 +110,7 @@ func (Seerr) Manifest() integration.Manifest {
 				"requests":      "Seerr: peticiones",
 				"requestsHelp":  "Muestra cuántas peticiones esperan aprobación y cuántas están aprobadas, en proceso, disponibles o rechazadas. Solo los usuarios con sesión ven esta tarjeta.",
 				"recent":        "Seerr: peticiones recientes",
-				"recentHelp":    "Muestra los últimos títulos pedidos, cada uno con un enlace al título en Seerr. Solo los usuarios con sesión ven esta tarjeta.",
+				"recentHelp":    "Muestra los últimos títulos pedidos, cada uno con un enlace al título en Seerr. Solo los usuarios con sesión ven esta tarjeta. Con el inicio de sesión activado y «Permitir acciones» marcado en la conexión, los usuarios con sesión también pueden aprobar o rechazar las peticiones que esperan aprobación.",
 				"filter":        "Qué peticiones",
 				"filterPending": "Esperando aprobación",
 				"filterAll":     "Todas las peticiones",
@@ -255,6 +257,9 @@ type listData struct {
 }
 
 type listItem struct {
+	// ID is the Seerr request id of a pending request: the target of its
+	// approve and decline actions (M17d). Decided requests have none.
+	ID      string `json:"id,omitempty"`
 	Title   string `json:"title"`
 	URL     string `json:"url,omitempty"`
 	Source  string `json:"source,omitempty"`
@@ -265,6 +270,7 @@ type listItem struct {
 
 // mediaRequest is what is read of one MediaRequest of GET /api/v1/request.
 type mediaRequest struct {
+	ID        int64  `json:"id"`
 	Status    int    `json:"status"`
 	CreatedAt string `json:"createdAt"`
 	Type      string `json:"type"`
@@ -408,6 +414,9 @@ func recent(ctx context.Context, env integration.Env, base *url.URL, o options) 
 		}
 		if m.Status == 3 {
 			it.Level = "warning"
+		}
+		if m.Status == statusPending && m.ID > 0 {
+			it.ID = strconv.FormatInt(m.ID, 10)
 		}
 		data.Items = append(data.Items, it)
 	}

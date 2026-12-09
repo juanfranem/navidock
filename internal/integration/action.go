@@ -19,11 +19,27 @@ const (
 	ActionStart    = "start"
 	ActionStop     = "stop"
 	ActionRestart  = "restart"
+	// M17b: downloads. The "All" names act on the client's whole queue.
+	ActionPause     = "pause"
+	ActionResume    = "resume"
+	ActionPauseAll  = "pauseAll"
+	ActionResumeAll = "resumeAll"
+	// M17c: DNS blocking. One name per duration; the host builds the request.
+	ActionPause5m        = "pause5m"
+	ActionPause30m       = "pause30m"
+	ActionPauseIndef     = "pauseIndef"
+	ActionResumeBlocking = "resumeBlocking"
+	// M17d: media requests (Seerr).
+	ActionApprove = "approve"
+	ActionDecline = "decline"
 )
 
 var actionNames = []string{
 	ActionToggle, ActionTurnOn, ActionTurnOff, ActionActivate, ActionRun, ActionPress,
 	ActionStart, ActionStop, ActionRestart,
+	ActionPause, ActionResume, ActionPauseAll, ActionResumeAll,
+	ActionPause5m, ActionPause30m, ActionPauseIndef, ActionResumeBlocking,
+	ActionApprove, ActionDecline,
 }
 
 // ActionNames returns the host action vocabulary.

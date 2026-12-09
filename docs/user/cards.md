@@ -4,11 +4,11 @@ Every card type NaviDock can show, with a picture of it, what it is for and its 
 
 Options marked "required" must be filled in. A card's **Style**, **Width** and **Height** work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
 
-- Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
-- News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
-- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`emby.latest`](#embylatest) · [`emby.now-playing`](#embynow-playing) · [`emby.libraries`](#embylibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
+- Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`countdown`](#countdown) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
+- News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast) · [`openmeteo.air-quality`](#openmeteoair-quality) · [`github.releases`](#githubreleases)
+- Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`emby.latest`](#embylatest) · [`emby.now-playing`](#embynow-playing) · [`emby.libraries`](#embylibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`audiobookshelf.latest`](#audiobookshelflatest) · [`audiobookshelf.libraries`](#audiobookshelflibraries) · [`audiobookshelf.in-progress`](#audiobookshelfin-progress) · [`nowplaying.sessions`](#nowplayingsessions) · [`tdarr.queue`](#tdarrqueue) · [`tdarr.savings`](#tdarrsavings) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`jackett.summary`](#jackettsummary) · [`jackett.indexers`](#jackettindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
+- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`ntfy.messages`](#ntfymessages) · [`gotify.messages`](#gotifymessages) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
 
 ## Card styles
 
@@ -49,6 +49,19 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `showDate` | Show the weekday and date under the time | on |
 | `showSeconds` | Show the seconds | off |
 | `label` | A short name above the time, up to 60 characters | empty |
+| `zones` | World clocks: up to 6 cities, each with a `timeZone` (required) and a `label` (up to 60 characters; empty shows the city part of the zone name). The card then shows one row per city and `timeZone` must be empty | empty |
+
+## `countdown`
+
+![A countdown card: the title "Holidays", then 42 days and 3h 0m in large digits](../images/cards/countdown.png)
+
+**Countdown.** The time left until a date and time, as days, hours and minutes, and "Done" once it has passed. It needs no connection and no server: your browser works it out and refreshes it once a minute. See [Clock, world clock, countdown and note cards](dashboards.md#clock-and-note-cards).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `title` | A short name above the time, up to 60 characters | empty |
+| `target` | The date and time as `YYYY-MM-DDTHH:MM`, for example `2027-07-01T09:30` | required |
+| `timeZone` | The time zone `target` is read in, such as `Europe/Madrid`; empty reads it in each viewer's own time zone | empty |
 
 ## `note`
 
@@ -156,6 +169,29 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `units` | `metric` (°C) or `imperial` (°F) | `metric` |
 | `days` | How many days to show, 1 to 7 | 5 |
 
+## `openmeteo.air-quality`
+
+![The Open-Meteo air quality card: the air quality band and index, PM2.5, PM10 and the UV index with its band](../images/cards/openmeteo.air-quality.png)
+
+**Open-Meteo air quality & UV.** The current air quality of any place in the world (European AQI with its band from good to extremely poor, PM2.5 and PM10 in µg/m³) and the UV index with its band from low to extreme, with no account or key. Every band is written out, and from moderate upwards a warning marker is added, so colour is never the only signal. Setup: [Open-Meteo forecast](integrations/openmeteo.md). Air quality data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `name` | A label shown on the card, up to 60 characters | empty |
+| `latitude` | Latitude in degrees, with a dot, from -90 to 90, for example 40.4168 | required |
+| `longitude` | Longitude in degrees, with a dot, from -180 to 180, for example -3.7038 | required |
+
+## `github.releases`
+
+![The GitHub releases card: one row per repository with its latest version and the date it was published](../images/cards/github.releases.png)
+
+**GitHub releases.** The latest release of up to 10 GitHub repositories, one row each with the version and how long ago it was published; a row links to the repository's latest release page. A repository with no release, or one GitHub did not answer for, shows a warning marker with a dash instead of a version. Setup: [GitHub releases](integrations/github.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | Your GitHub connection (its access token is optional) | required |
+| `repos` | Repositories as `owner/name`, for example `jellyfin/jellyfin`, up to 10 | required |
+
 ## `jellyfin.latest`
 
 ![The Jellyfin recently added card: new movies, episodes and albums with when they were added](../images/cards/jellyfin.latest.png)
@@ -234,6 +270,71 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Emby server | required |
+
+## `nowplaying.sessions`
+
+![The Now playing card: streams from a Jellyfin, a Plex and an Emby server in one list, each row naming its server](../images/cards/nowplaying.sessions.png)
+
+**Now playing (Jellyfin, Plex, Emby).** What the servers you choose are playing right now, in one list with a progress bar per stream; each row starts its second line with the name of its connection. If one server does not answer, its row at the top says so and the others are still shown. Only signed-in users see it. Setup: [Now playing (Jellyfin, Plex, Emby)](integrations/nowplaying.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `jellyfin` | The Jellyfin server, or "Not used" | not used |
+| `plex` | The Plex server, or "Not used" | not used |
+| `emby` | The Emby server, or "Not used" | not used |
+| `showUsers` | Show who is watching and on which device; turn it on only if everyone who sees the board may know | off |
+| `limit` | How many items to show | 10 |
+
+## `audiobookshelf.latest`
+
+![The Audiobookshelf recently added card: new books and podcasts with their author and when they were added](../images/cards/audiobookshelf.latest.png)
+
+**Audiobookshelf: recently added.** The newest books and podcasts of all libraries the token's user can see, each linking to Audiobookshelf. Setup: [Audiobookshelf](integrations/audiobookshelf.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Audiobookshelf server | required |
+| `limit` | How many items to show, 1 to 20 | 10 |
+
+## `audiobookshelf.libraries`
+
+![The Audiobookshelf libraries card: one big number per library, such as Audiobooks and Podcasts](../images/cards/audiobookshelf.libraries.png)
+
+**Audiobookshelf: libraries.** How many items each of your Audiobookshelf libraries holds. Setup: [Audiobookshelf](integrations/audiobookshelf.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Audiobookshelf server | required |
+
+## `audiobookshelf.in-progress`
+
+![The Audiobookshelf listening card: two items with a progress bar each](../images/cards/audiobookshelf.in-progress.png)
+
+**Audiobookshelf: listening.** What the token's user has started and not finished, with a progress bar. Signed-in users only. Setup: [Audiobookshelf](integrations/audiobookshelf.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Audiobookshelf server | required |
+
+## `tdarr.queue`
+
+![The Tdarr queue card: files waiting for transcoding, waiting for a health check and failed](../images/cards/tdarr.queue.png)
+
+**Tdarr: queue.** How many files wait to be transcoded, how many wait for a health check and how many failed. Setup: [Tdarr](integrations/tdarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tdarr server | required |
+
+## `tdarr.savings`
+
+![The Tdarr space saved card: gigabytes saved and files processed](../images/cards/tdarr.savings.png)
+
+**Tdarr: space saved.** How much disk space transcoding has saved, in GB, and how many files were processed (transcoded or not required). Setup: [Tdarr](integrations/tdarr.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Tdarr server | required |
 
 ## `qbittorrent.torrents`
 
@@ -519,6 +620,26 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Prowlarr server | required |
+
+## `jackett.summary`
+
+![The Jackett indexers card: how many indexers are set up and how many report an error](../images/cards/jackett.summary.png)
+
+**Jackett: indexers.** How many indexers are set up in Jackett and how many currently report an error. Setup: [Jackett](integrations/jackett.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Jackett server | required |
+
+## `jackett.indexers`
+
+![The Jackett indexer status card: one row per indexer with OK or error](../images/cards/jackett.indexers.png)
+
+**Jackett: indexer status.** Every configured indexer with its state, failing ones first. Signed-in users only. Setup: [Jackett](integrations/jackett.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Jackett server | required |
 
 ## `bazarr.health`
 
@@ -926,6 +1047,31 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Glances server | required |
+
+## `ntfy.messages`
+
+![The ntfy messages card: the latest notifications of a topic, each with its time and a marker for important ones](../images/cards/ntfy.messages.png)
+
+**ntfy: messages.** The newest messages of one ntfy topic as plain text. Only signed-in users see this card. Setup: [ntfy](integrations/ntfy.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The ntfy server | required |
+| `topic` | The topic name: letters, digits, `_` and `-`, up to 64 characters | required |
+| `hours` | How far back to read messages, 1 to 168 hours | 24 |
+| `limit` | How many messages to show, 1 to 20 | 10 |
+
+## `gotify.messages`
+
+![The Gotify messages card: the latest notifications, each with its app, its time and a marker for important ones](../images/cards/gotify.messages.png)
+
+**Gotify: messages.** The newest messages of a Gotify server as plain text, from every app or from one. Only signed-in users see this card. Setup: [Gotify](integrations/gotify.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Gotify server | required |
+| `appId` | The number of one app, to show only its messages | all apps |
+| `limit` | How many messages to show, 1 to 20 | 10 |
 
 ## `tautulli.activity`
 

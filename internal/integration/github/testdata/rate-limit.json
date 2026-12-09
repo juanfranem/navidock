@@ -1,0 +1,6 @@
+{
+  "resources": {
+    "core": {"limit": 60, "remaining": 59, "reset": 1372700873, "used": 1}
+  },
+  "rate": {"limit": 60, "remaining": 59, "reset": 1372700873, "used": 1}
+}

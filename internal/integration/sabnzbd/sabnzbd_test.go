@@ -22,6 +22,8 @@ type fake struct {
 	reqs   []*http.Request
 	body   string
 	status int
+	// actionBody answers the pause and resume calls.
+	actionBody string
 	// echo puts the request's query into the answer.
 	echo bool
 }
@@ -40,6 +42,10 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Query().Get("apikey") != apiKey {
 		_, _ = w.Write([]byte(`{"status": false, "error": "API Key Incorrect"}`))
+		return
+	}
+	if q := r.URL.Query(); q.Get("mode") != "queue" || q.Get("name") != "" {
+		_, _ = w.Write([]byte(f.actionBody))
 		return
 	}
 	_, _ = w.Write([]byte(f.body))
@@ -65,7 +71,7 @@ func newRig(t *testing.T) *rig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &fake{body: string(b)}
+	f := &fake{body: string(b), actionBody: `{"status": true}`}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	reg, err := integration.NewRegistry(New())

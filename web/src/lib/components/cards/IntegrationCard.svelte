@@ -365,13 +365,34 @@
 						</p>
 					{:else if list}
 						<div class="scroll">
-							<ListView items={list} {now} titleOf={itemTitle} cardId={card.id} />
+							<ListView
+								items={list}
+								{now}
+								titleOf={itemTitle}
+								cardId={card.id}
+								{actions}
+								{busy}
+								{rowError}
+								{noteOf}
+								disabled={busy !== null || coolingDown}
+								onAction={act}
+							/>
 						</div>
 					{:else if forecast}
 						<ForecastView {forecast} />
 					{:else if progress}
 						<div class="scroll">
-							<ProgressView items={progress} {now} cardId={card.id} manifest={entry?.manifest} />
+							<ProgressView
+								items={progress}
+								{now}
+								cardId={card.id}
+								manifest={entry?.manifest}
+								{actions}
+								{busy}
+								{rowError}
+								disabled={busy !== null || coolingDown}
+								onAction={act}
+							/>
 						</div>
 					{:else if posters}
 						<div class="scroll">
@@ -391,6 +412,11 @@
 							{title}
 							upSince={gauge.upSince}
 							{now}
+							{actions}
+							{busy}
+							{rowError}
+							disabled={busy !== null || coolingDown}
+							onAction={act}
 						/>
 					{:else if chart}
 						<ChartView series={chart.series} labelOf={seriesName} {title} {now} />

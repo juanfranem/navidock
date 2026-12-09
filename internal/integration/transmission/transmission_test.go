@@ -46,6 +46,8 @@ type fake struct {
 	badToken bool
 	// status makes every answer this status (after the handshake).
 	status int
+	// actionAnswer is the body torrent-stop and torrent-start answer.
+	actionAnswer string
 }
 
 func read(t *testing.T, name string) string {
@@ -93,6 +95,8 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch call.Method {
 	case "torrent-get":
 		_, _ = w.Write([]byte(f.torrents))
+	case "torrent-stop", "torrent-start":
+		_, _ = w.Write([]byte(f.actionAnswer))
 	case "session-get":
 		_, _ = w.Write([]byte(f.session))
 	default:
@@ -120,7 +124,8 @@ func newRig(t *testing.T) *rig { return newRigAt(t, "") }
 // newRigAt serves the daemon behind the sub-path prefix.
 func newRigAt(t *testing.T, prefix string) *rig {
 	t.Helper()
-	f := &fake{needAuth: true, prefix: prefix, torrents: read(t, "torrent-get.json"), session: read(t, "session-get.json")}
+	f := &fake{needAuth: true, prefix: prefix, torrents: read(t, "torrent-get.json"), session: read(t, "session-get.json"),
+		actionAnswer: `{"result":"success","arguments":{}}`}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	reg, err := integration.NewRegistry(New())
@@ -345,7 +350,7 @@ func TestHandshake(t *testing.T) {
 	if err := json.Unmarshal([]byte(second.body), &body); err != nil {
 		t.Fatal(err)
 	}
-	wantFields := []string{"name", "percentDone", "status", "eta", "rateDownload", "rateUpload", "error", "errorString", "leftUntilDone"}
+	wantFields := []string{"hashString", "name", "percentDone", "status", "eta", "rateDownload", "rateUpload", "error", "errorString", "leftUntilDone"}
 	if body.Method != "torrent-get" || !slices.Equal(body.Arguments.Fields, wantFields) {
 		t.Errorf("body %s", second.body)
 	}

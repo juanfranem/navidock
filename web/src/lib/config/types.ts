@@ -82,6 +82,23 @@ export interface ClockOptions {
 	showDate?: boolean;
 	showSeconds?: boolean;
 	label?: string;
+	/** World clocks (M20c): up to 6 cities, instead of timeZone. */
+	zones?: ClockZone[];
+}
+
+/** One city of a world clock. */
+export interface ClockZone {
+	timeZone: string;
+	label?: string;
+}
+
+/** Options of a "countdown" card (M20c): the time left until a date. */
+export interface CountdownOptions {
+	title?: string;
+	/** "YYYY-MM-DDTHH:MM", read in timeZone. */
+	target: string;
+	/** IANA name; empty or absent = the viewer's own zone. */
+	timeZone?: string;
 }
 
 /** Options of a "note" card (M11a, ADR 0058): plain text. */

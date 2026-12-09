@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -27,7 +28,12 @@ type fake struct {
 	transfer string
 	version  string
 	wrongPW  bool
+	webapi   string // answer of app/webapiVersion
+	posts    []post // every authenticated POST, for the actions
 }
+
+// post is one POST the fake saw.
+type post struct{ path, contentType, body string }
 
 func read(t *testing.T, name string) string {
 	t.Helper()
@@ -57,7 +63,15 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
+	if r.Method == http.MethodPost {
+		b, _ := io.ReadAll(r.Body)
+		f.posts = append(f.posts, post{r.URL.Path, r.Header.Get("Content-Type"), string(b)})
+	}
 	switch r.URL.Path {
+	case "/api/v2/app/webapiVersion":
+		_, _ = w.Write([]byte(f.webapi))
+	case "/api/v2/torrents/stop", "/api/v2/torrents/start", "/api/v2/torrents/pause", "/api/v2/torrents/resume":
+		_, _ = w.Write([]byte("Ok."))
 	case "/api/v2/torrents/info":
 		_, _ = w.Write([]byte(f.torrents))
 	case "/api/v2/transfer/info":
@@ -85,7 +99,7 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	f := &fake{torrents: read(t, "torrents-info.json"), transfer: read(t, "transfer-info.json"), version: "v5.0.2"}
+	f := &fake{torrents: read(t, "torrents-info.json"), transfer: read(t, "transfer-info.json"), version: "v5.0.2", webapi: "2.11.2"}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	reg, err := integration.NewRegistry(New())
