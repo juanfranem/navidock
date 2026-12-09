@@ -456,6 +456,9 @@ Integration cards show live data from your services; add them in edit mode with 
     ![The healthchecks.checks card](../images/cards/healthchecks.checks.png)
 
     `healthchecks.checks`
+
+    Guests: need sign-in
+
 -   **[Scrutiny](integrations/scrutiny.md)**
 
     ---
@@ -862,6 +865,7 @@ The `gatus.endpoints` card, with a "Gatus server" connection and an optional acc
 ## Healthchecks
 
 The `healthchecks.checks` card, with a "Healthchecks project" connection and a read-only API key: see [Healthchecks](integrations/healthchecks.md).
+
 ## Scrutiny
 
 The `scrutiny.disks` card, with a "Scrutiny server" connection (the address, no key): see [Scrutiny](integrations/scrutiny.md).

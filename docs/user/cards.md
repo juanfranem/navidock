@@ -1116,6 +1116,7 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | The Healthchecks project | required |
 | `show` | All checks, or only those that are late, down or new | all |
+
 ## `scrutiny.disks`
 
 ![The Scrutiny disks card: one row per disk with its health and temperature](../images/cards/scrutiny.disks.png)
