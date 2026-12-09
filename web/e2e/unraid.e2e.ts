@@ -412,3 +412,81 @@ test('system, load and shares cards, and a missing permission (M13b1)', async ({
 		expect(r.body.toLowerCase()).not.toContain('mutation');
 	}
 });
+
+test.describe('with login on', () => {
+	const USER = 'admin';
+	const PASSWORD = 'password1';
+
+	test.afterEach(async ({ page }) => {
+		const body = { enabled: false, guestView: false };
+		let res = await page.request.put('/api/auth/settings', { data: body });
+		if (res.status() === 401) {
+			await page.request.post('/api/auth/login', { data: { username: USER, password: PASSWORD } });
+			res = await page.request.put('/api/auth/settings', { data: body });
+		}
+		expect(res.ok()).toBe(true);
+	});
+
+	test('guests get no shares card and Unraid sees no shares request', async ({ page, request }) => {
+		await seed(
+			request,
+			JSON.stringify({
+				version: SCHEMA_VERSION,
+				connections: [
+					{ id: 'cTower', integration: 'unraid', name: 'Tower', options: { url: base } }
+				],
+				boards: [
+					{
+						id: 'bHome',
+						slug: 'home',
+						title: 'Home',
+						sections: [
+							{
+								id: 'sServer',
+								title: 'Server',
+								span: 2,
+								cards: [
+									{
+										id: 'uShares',
+										type: 'unraid.shares',
+										w: 2,
+										h: 3,
+										options: { connection: 'cTower' }
+									},
+									{
+										id: 'uSystem',
+										type: 'unraid.system',
+										w: 2,
+										h: 3,
+										options: { connection: 'cTower' }
+									}
+								]
+							}
+						]
+					}
+				]
+			})
+		);
+		const put = await request.put('/api/connections/cTower/secret', { data: { value: KEY } });
+		expect(put.ok()).toBe(true);
+		const res = await page.request.put('/api/auth/settings', {
+			data: { enabled: true, guestView: true, admin: { username: USER, password: PASSWORD } }
+		});
+		expect(res.ok()).toBe(true);
+
+		// Signed in (the settings call signs this cookie jar in): the names show.
+		await page.goto('/');
+		await expect(page.locator('[data-view="status"]').getByRole('listitem')).toHaveCount(3);
+
+		await page.context().clearCookies();
+		seen = [];
+		await page.reload();
+		await expect(page.getByText('Sign in to see this card')).toBeVisible();
+		await expect(page.getByTestId('gauge').first()).toBeVisible();
+		await expect(page.getByText('Appdata')).toHaveCount(0);
+		const values = await (await page.request.get('/api/values?cards=uShares')).text();
+		expect(values).toContain('sign_in_required');
+		expect(values).not.toContain('Appdata');
+		expect(seen.filter((r) => r.body.includes('shares'))).toEqual([]);
+	});
+});

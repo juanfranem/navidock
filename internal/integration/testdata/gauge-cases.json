@@ -269,5 +269,15 @@
 		"name": "upSince null is dropped",
 		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": null },
 		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "upSince with a comma fraction is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T08:00:00,5Z" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
+	},
+	{
+		"name": "upSince with an offset of 24 hours is dropped",
+		"data": { "items": [{ "label": "CPU", "percent": 1 }], "upSince": "2026-11-27T08:00:00+24:00" },
+		"want": { "items": [{ "label": "CPU", "percent": 1 }] }
 	}
 ]

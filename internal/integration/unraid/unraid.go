@@ -84,6 +84,8 @@ func (Unraid) Manifest() integration.Manifest {
 			func() integration.CardSpec {
 				c := statusCard("unraid.shares", "shares", "sharesHelp")
 				c.TTL = 5 * time.Minute
+				// Share names are for signed-in users only (ADR 0065).
+				c.Private = true
 				return c
 			}(),
 		},
@@ -108,7 +110,7 @@ func (Unraid) Manifest() integration.Manifest {
 				"load":                       "Unraid: CPU and memory history",
 				"loadHelp":                   "Draws the CPU and memory in use over time; the stat is the CPU now. NaviDock keeps the history in memory while a board with this card is open: it has gaps while nobody looks and starts empty after a restart. Needs the INFO:READ_ANY permission.",
 				"shares":                     "Unraid: shares",
-				"sharesHelp":                 "Shows every share with its used space; the stat is the number of shares. Disk shares such as disk1 and cache appear next to user shares. Needs the SHARE:READ_ANY permission.",
+				"sharesHelp":                 "Shows every share with its used space; the stat is the number of shares. Disk shares such as disk1 and cache appear next to user shares. Only signed-in users see this card. Needs the SHARE:READ_ANY permission.",
 				"cpu":                        "CPU",
 				"memory":                     "Memory",
 				"unraid.docker.confirm.stop": "Docker gives the container 10 seconds to stop, then kills it.",
@@ -133,7 +135,7 @@ func (Unraid) Manifest() integration.Manifest {
 				"load":                       "Unraid: historial de CPU y memoria",
 				"loadHelp":                   "Dibuja la CPU y la memoria en uso a lo largo del tiempo; la estadística es la CPU ahora. NaviDock guarda el historial en memoria mientras hay un tablero abierto con esta tarjeta: tiene huecos mientras nadie mira y empieza vacío tras un reinicio. Necesita el permiso INFO:READ_ANY.",
 				"shares":                     "Unraid: recursos compartidos",
-				"sharesHelp":                 "Muestra cada recurso compartido con su espacio usado; la estadística es el número de recursos. Los discos compartidos, como disk1 y cache, aparecen junto a los recursos de usuario. Necesita el permiso SHARE:READ_ANY.",
+				"sharesHelp":                 "Muestra cada recurso compartido con su espacio usado; la estadística es el número de recursos. Los discos compartidos, como disk1 y cache, aparecen junto a los recursos de usuario. Solo los usuarios con sesión iniciada ven esta tarjeta. Necesita el permiso SHARE:READ_ANY.",
 				"cpu":                        "CPU",
 				"memory":                     "Memoria",
 				"unraid.docker.confirm.stop": "Docker da al contenedor 10 segundos para detenerse y después lo mata.",

@@ -486,7 +486,7 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 
 ![The Unraid shares card: five shares, each with its used space](../images/cards/unraid.shares.png)
 
-**Unraid: shares.** Every share of your Unraid server with its used space. Setup: [Unraid](integrations/unraid.md).
+**Unraid: shares.** Every share of your Unraid server with its used space. Only signed-in users see it. Setup: [Unraid](integrations/unraid.md).
 
 | Option | Meaning | Default |
 |---|---|---|

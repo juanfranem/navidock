@@ -54,8 +54,10 @@ func fetchShares(ctx context.Context, env integration.Env, base *url.URL) (integ
 	slices.SortStableFunc(rows, func(a, b integration.StatusRow) int {
 		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
 	})
-	if len(rows) > maxShares {
+	// The stat counts every share; the list shows the first 50.
+	count := len(rows)
+	if count > maxShares {
 		rows = rows[:maxShares]
 	}
-	return statusValue(integration.StatusData{Items: rows}, &integration.Stat{Value: strconv.Itoa(len(rows))})
+	return statusValue(integration.StatusData{Items: rows}, &integration.Stat{Value: strconv.Itoa(count)})
 }

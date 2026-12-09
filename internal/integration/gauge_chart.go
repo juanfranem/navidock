@@ -3,6 +3,7 @@ package integration
 import (
 	"encoding/json"
 	"math"
+	"regexp"
 	"slices"
 	"time"
 )
@@ -38,17 +39,25 @@ type GaugeData struct {
 	UpSince string `json:"upSince,omitempty"`
 }
 
-// gaugeNow is the clock the gauge's upSince is checked against.
+// gaugeNow is the clock upSince is checked against; the checkers run outside
+// the fetcher (they get no Env), so it is a package variable tests replace.
 var gaugeNow = time.Now
 
 // maxClockSkew is how far ahead of the clock an upSince may be.
 const maxClockSkew = 5 * time.Minute
+
+// rfc3339Shape is RFC 3339 as the browser reader accepts it: a "." fraction
+// and an offset of at most 23:59 (Go alone also takes a "," fraction).
+var rfc3339Shape = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-](0\d|1\d|2[0-3]):[0-5]\d)$`)
 
 // upSince reads the boot time of a gauge: RFC 3339, in UTC whole seconds,
 // not later than 5 minutes from now; "" when it is not one.
 func upSince(raw json.RawMessage) string {
 	var s string
 	if len(raw) == 0 || json.Unmarshal(raw, &s) != nil {
+		return ""
+	}
+	if !rfc3339Shape.MatchString(s) {
 		return ""
 	}
 	t, err := time.Parse(time.RFC3339, s)

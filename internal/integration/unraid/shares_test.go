@@ -62,13 +62,13 @@ func TestSharesEdgeCases(t *testing.T) {
 		{"empty", `{"data":{"shares":[]}}`, "", "0"},
 		{"blank and long names are skipped", `{"data":{"shares":[{"name":"","free":1,"used":1},{"name":"  ","free":1,"used":1},{"name":"` + strings.Repeat("x", 101) + `","free":1,"used":1},{"name":"ok","free":1,"used":1}]}}`, "ok", "1"},
 		{"a name of 100 characters is kept", `{"data":{"shares":[{"name":"` + strings.Repeat("x", 100) + `","free":1,"used":1}]}}`, strings.Repeat("x", 100), "1"},
-		{"at most 50, after sorting", `{"data":{"shares":[` + strings.Join(many, ",") + `]}}`, func() string {
+		{"at most 50 rows, all 60 counted", `{"data":{"shares":[` + strings.Join(many, ",") + `]}}`, func() string {
 			var n []string
 			for i := range 50 {
 				n = append(n, fmt.Sprintf("s%02d", i))
 			}
 			return strings.Join(n, ",")
-		}(), "50"},
+		}(), "60"},
 		{"same name in another case keeps the given order", `{"data":{"shares":[{"name":"b","free":1,"used":1},{"name":"B","free":1,"used":1},{"name":"a","free":1,"used":1}]}}`, "a,b,B", "3"},
 	}
 	for _, tt := range tests {
@@ -124,6 +124,16 @@ func TestSharesUsage(t *testing.T) {
 				t.Errorf("items = %+v (usage %v), want %v", items, items[0].Usage, tt.want)
 			}
 		})
+	}
+}
+
+// Share names are for signed-in users only; the other cards stay public.
+func TestOnlySharesIsPrivate(t *testing.T) {
+	m := New().Manifest()
+	for _, c := range m.Cards {
+		if got, want := integration.PrivateCard(m, c), c.Type == "unraid.shares"; got != want {
+			t.Errorf("%s: private = %v, want %v", c.Type, got, want)
+		}
 	}
 }
 

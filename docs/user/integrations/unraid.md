@@ -38,7 +38,7 @@ The array, the Docker containers, the virtual machines, the CPU and memory and t
 
 ![The Unraid shares card: five shares, each with its used space](../../images/cards/unraid.shares.png)
 
-`unraid.shares`: Every share (sorted by name, up to 50) with its used space; the compact style shows the number of shares. Unraid does not tell disk shares (such as `disk1` or `cache`) from user shares, so both appear. Needs the `SHARE:READ_ANY` permission. ([in the gallery](../cards.md#unraidshares))
+`unraid.shares`: Every share (sorted by name, up to 50) with its used space; the compact style shows the number of shares. Unraid does not tell disk shares (such as `disk1` or `cache`) from user shares, so both appear. Only signed-in users see this card (everyone while login is off). Needs the `SHARE:READ_ANY` permission. ([in the gallery](../cards.md#unraidshares))
 
 **Start and Stop.** While login is on, signed-in users get **Start** / **Stop** buttons on containers and VMs: only those two actions, nothing else (no restart, pause or removal). Stop asks first: docker gives a container 10 seconds before killing it, and **Unraid forces a VM off if it has not shut down after about 10 seconds**.
 
@@ -123,4 +123,4 @@ The system, history and shares cards need a current Unraid API: Unraid 7.2 or la
 
 ## What guests see
 
-Guests see the states, the meters, the history lines and the shares with their used space, never the **Start** / **Stop** buttons (and neither does anyone while login is off). Guests never see the connection's address or key, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)).
+Guests see the states, the meters and the history lines, never the **Start** / **Stop** buttons (and neither does anyone while login is off). The shares card is for signed-in users only: it shows "Sign in to see this card" to guests, who never get the names of your shares or their sizes. Guests never see the connection's address or key, and links to your server are removed from the cards they see (see [Connections and secrets](../integrations.md#connections-and-secrets)).
