@@ -36,16 +36,17 @@
 		{@const title = titleOf(item)}
 		{@const img = listImage(item.image, cardId)}
 		{@const image = img && !(img.remote && blockRemote) && !failed[img.src] ? img.src : undefined}
-		<li data-level={item.level} class:has-image={image}>
+		{@const shape = item.shape ?? 'wide'}
+		<li data-level={item.level} class:has-image={image} data-shape={shape}>
 			{#if image}
 				<img
-					class="thumb"
+					class="thumb {shape}"
 					src={image}
 					alt=""
 					loading="lazy"
 					referrerpolicy="no-referrer"
-					width="96"
-					height="54"
+					width={shape === 'wide' ? 96 : 40}
+					height={shape === 'poster' ? 60 : shape === 'square' ? 40 : 54}
 					onerror={() => (failed[image] = true)}
 				/>
 			{/if}
@@ -95,6 +96,10 @@
 		gap: 0.5rem;
 		align-items: start;
 	}
+	li.has-image[data-shape='poster'],
+	li.has-image[data-shape='square'] {
+		grid-template-columns: 2.5rem minmax(0, 1fr);
+	}
 	.text {
 		display: grid;
 		gap: 0.125rem;
@@ -117,9 +122,23 @@
 		background: var(--border);
 		object-fit: cover;
 	}
+	/* Covers of media cards (ADR 0064): a 2:3 poster or a square, 2.5 rem wide. */
+	.thumb.poster,
+	.thumb.square {
+		width: 2.5rem;
+		height: auto;
+	}
+	.thumb.poster {
+		aspect-ratio: 2 / 3;
+	}
+	.thumb.square {
+		aspect-ratio: 1;
+	}
 	/* Too narrow for a thumbnail and a readable title: text only. */
 	@container (max-width: 16rem) {
-		li.has-image {
+		li.has-image,
+		li.has-image[data-shape='poster'],
+		li.has-image[data-shape='square'] {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.thumb {

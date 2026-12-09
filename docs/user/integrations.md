@@ -14,9 +14,9 @@ Integration cards show live data from your services; add them in edit mode with 
 | [Plex](integrations/plex.md) | `plex.now-playing`, `plex.latest`, `plex.libraries` | Plex server (its token reaches your whole Plex account) | see recently added and libraries; must sign in for now playing |
 | [Transmission](integrations/transmission.md) | `transmission.torrents` | Transmission server | must sign in |
 | [SABnzbd](integrations/sabnzbd.md) | `sabnzbd.queue` | SABnzbd server | must sign in |
-| [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health` | Sonarr server | see them |
-| [Radarr](integrations/radarr.md) | `radarr.queue`, `radarr.calendar`, `radarr.health` | Radarr server | see them |
-| [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health` | Lidarr server | see them |
+| [Sonarr](integrations/sonarr.md) | `sonarr.queue`, `sonarr.calendar`, `sonarr.health`, `sonarr.wanted`, `sonarr.disk` | Sonarr server | see them |
+| [Radarr](integrations/radarr.md) | `radarr.queue`, `radarr.calendar`, `radarr.health`, `radarr.wanted`, `radarr.disk` | Radarr server | see them |
+| [Lidarr](integrations/lidarr.md) | `lidarr.queue`, `lidarr.calendar`, `lidarr.health`, `lidarr.wanted`, `lidarr.disk` | Lidarr server | see them |
 | [Upcoming (Sonarr, Radarr, Lidarr)](integrations/arr.md) | `arr.upcoming` | the Sonarr, Radarr and Lidarr ones you already have | see it |
 | [Prowlarr](integrations/prowlarr.md) | `prowlarr.health`, `prowlarr.indexers` | Prowlarr server | see them |
 | [Bazarr](integrations/bazarr.md) | `bazarr.health`, `bazarr.wanted` | Bazarr server | see them |
@@ -91,7 +91,7 @@ The `sabnzbd.queue` card, with a "SABnzbd server" connection and its API key: se
 
 ## Sonarr
 
-The `sonarr.queue`, `sonarr.calendar` and `sonarr.health` cards, with a "Sonarr server" connection: see [Sonarr](integrations/sonarr.md).
+The `sonarr.queue`, `sonarr.calendar`, `sonarr.health`, `sonarr.wanted` and `sonarr.disk` cards, with a "Sonarr server" connection: see [Sonarr](integrations/sonarr.md).
 
 ## Radarr and Lidarr
 

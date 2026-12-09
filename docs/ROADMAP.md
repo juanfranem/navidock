@@ -74,7 +74,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M11e3 | Widgets: calendar, repeating events & time zones | M11e2 | todo |
 | M11e4 | Widgets: calendar, up to 5 calendars 🔒 | M11e2, M12c | todo |
 | M12a | Artwork: `posters` view & Jellyfin artwork 🔒 | M6d | done |
-| M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | todo |
+| M12b | Artwork: \*arr posters, wanted counts & disk space 🔒 | M12a | done |
 | M12c | Media: one "upcoming" card across the \*arr apps 🏛 | M5e | done |
 | M12d | Views: `chart` (sparkline) & `gauge` | M4c | done |
 | M12e | Views: chart history kept by the host | M12d | done |

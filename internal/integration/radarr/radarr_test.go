@@ -1,6 +1,7 @@
 package radarr
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,8 +11,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -43,6 +46,10 @@ type request struct {
 // Base. Every request must be a GET.
 type upstream struct {
 	srv *httptest.Server
+	// remote stands for TMDB and fanart: the fixtures point their image
+	// addresses at it and it must never be asked (ADR 0061 Q5 = A).
+	remote      *httptest.Server
+	remoteAsked atomic.Int64
 
 	mu   sync.Mutex
 	seen []request
@@ -50,14 +57,30 @@ type upstream struct {
 }
 
 var routes = map[string]string{
-	"/api/v3/system/status": "system-status.json",
-	"/api/v3/health":        "health.json",
-	"/api/v3/queue":         "queue.json",
-	"/api/v3/calendar":      "calendar.json",
+	"/api/v3/system/status":  "system-status.json",
+	"/api/v3/health":         "health.json",
+	"/api/v3/queue":          "queue.json",
+	"/api/v3/calendar":       "calendar.json",
+	"/api/v3/wanted/missing": "wanted-missing.json",
+	"/api/v3/wanted/cutoff":  "wanted-cutoff.json",
+	"/api/v3/rootfolder":     "rootfolder.json",
+	"/api/v3/diskspace":      "diskspace.json",
 }
+
+// testJPEG has the first bytes of a JPEG: the host only checks magic bytes.
+var testJPEG = []byte("\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9")
+
+// poster is a poster path of the app: /api/v3/mediacover/<id>/poster-500.jpg.
+var poster = regexp.MustCompile(`^/api/v3/mediacover/[1-9][0-9]*/poster-500\.jpg$`)
 
 func newUpstream(t *testing.T) *upstream {
 	u := &upstream{body: map[string][]byte{}}
+	u.remote = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u.remoteAsked.Add(1)
+		t.Errorf("the remote image server was asked: %s %s", r.Method, r.URL)
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(u.remote.Close)
 	u.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u.mu.Lock()
 		u.seen = append(u.seen, request{r.Method, r.URL.Path, r.Header.Get("X-Api-Key"), r.URL.Query()})
@@ -70,6 +93,14 @@ func newUpstream(t *testing.T) *upstream {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
+		if poster.MatchString(strings.TrimPrefix(r.URL.Path, "/radarr")) {
+			if r.URL.RawQuery != "" {
+				t.Errorf("poster request has a query: %s", r.URL.RawQuery)
+			}
+			w.Header().Set("Content-Type", "image/jpeg")
+			_, _ = w.Write(testJPEG)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		if overridden {
 			_, _ = w.Write(override)
@@ -80,7 +111,7 @@ func newUpstream(t *testing.T) *upstream {
 			http.NotFound(w, r)
 			return
 		}
-		_, _ = w.Write(fixture(t, name))
+		_, _ = w.Write(bytes.ReplaceAll(fixture(t, name), []byte("REMOTE_BASE"), []byte(u.remote.URL)))
 	}))
 	t.Cleanup(u.srv.Close)
 	return u
@@ -185,6 +216,8 @@ func TestManifestIsValid(t *testing.T) {
 		"radarr.queue":    {"progress", true, 30 * time.Second},
 		"radarr.calendar": {"list", false, 30 * time.Minute},
 		"radarr.health":   {"list", true, 5 * time.Minute},
+		"radarr.wanted":   {"counts", true, 10 * time.Minute},
+		"radarr.disk":     {"status", false, 10 * time.Minute},
 	}
 	if len(m.Cards) != len(want) {
 		t.Fatalf("cards = %d", len(m.Cards))
@@ -269,14 +302,14 @@ func TestQueue(t *testing.T) {
 	pct := func(p int64) *int64 { return &p }
 	base := u.srv.URL + "/radarr"
 	want := []arr.ProgressItem{
-		{Title: "Lantern Bay (2026)", Subtitle: "Bluray-1080p", URL: base + "/movie/915001", Progress: pct(75), State: "active", ETA: "2026-12-08T10:52:00Z"},
+		{Title: "Lantern Bay (2026)", Subtitle: "Bluray-1080p", URL: base + "/movie/915001", Progress: pct(75), State: "active", ETA: "2026-12-08T10:52:00Z", Image: "card-image:movie-1", Shape: "poster"},
 		// A pre-v4 slug (title-tmdbid) is a slug too.
-		{Title: "Copper Moon (2025)", Subtitle: "WEBDL-2160p", URL: base + "/movie/copper-moon-915002", Progress: pct(25), State: "paused"},
+		{Title: "Copper Moon (2025)", Subtitle: "WEBDL-2160p", URL: base + "/movie/copper-moon-915002", Progress: pct(25), State: "paused", Image: "card-image:movie-2", Shape: "poster"},
 		// Radarr does not know the movie: the release title stays.
 		{Title: "Unknown.Movie.2024.1080p.WEB", Progress: pct(0), State: "queued"},
-		{Title: "The Last Orchard (2025)", Subtitle: "WEBDL-1080p", URL: base + "/movie/915003", Progress: pct(100), State: "warning", Summary: "Not an upgrade for existing movie file"},
+		{Title: "The Last Orchard (2025)", Subtitle: "WEBDL-1080p", URL: base + "/movie/915003", Progress: pct(100), State: "warning", Summary: "Not an upgrade for existing movie file", Image: "card-image:movie-3", Shape: "poster"},
 		// A slug that is not one gives no link.
-		{Title: "Quiet Signal (2024)", Subtitle: "Bluray-720p", Progress: pct(50), State: "error", Summary: "Download failed"},
+		{Title: "Quiet Signal (2024)", Subtitle: "Bluray-720p", Progress: pct(50), State: "error", Summary: "Download failed", Image: "card-image:movie-4", Shape: "poster"},
 	}
 	if !reflect.DeepEqual(d.Items, want) {
 		got, _ := json.Marshal(d.Items)
@@ -302,11 +335,11 @@ func TestCalendar(t *testing.T) {
 	}
 	sameAsChecked(t, card(t, "radarr.calendar", u.srv.URL, `{"connection":"c1"}`), r.Value)
 
-	lantern := arr.ListItem{Title: "Lantern Bay (2026)", Time: "2026-12-10T00:00:00Z", URL: u.srv.URL + "/movie/915001"}
-	paper := arr.ListItem{Title: "Paper Harbor (2026)", Time: "2026-12-09T00:00:00Z", URL: u.srv.URL + "/movie/915005"}
-	orchard := arr.ListItem{Title: "The Last Orchard (2025)", Time: "2026-12-11T00:00:00Z", URL: u.srv.URL + "/movie/the-last-orchard-915003"}
+	lantern := arr.ListItem{Title: "Lantern Bay (2026)", Time: "2026-12-10T00:00:00Z", URL: u.srv.URL + "/movie/915001", Image: "card-image:movie-1", Shape: "poster"}
+	paper := arr.ListItem{Title: "Paper Harbor (2026)", Time: "2026-12-09T00:00:00Z", URL: u.srv.URL + "/movie/915005", Image: "card-image:movie-5", Shape: "poster"}
+	orchard := arr.ListItem{Title: "The Last Orchard (2025)", Time: "2026-12-11T00:00:00Z", URL: u.srv.URL + "/movie/the-last-orchard-915003", Image: "card-image:movie-3", Shape: "poster"}
 	// No year, and a slug that is not one: no "(year)", no link.
-	quiet := arr.ListItem{Title: "Quiet Signal", Time: "2026-12-14T00:00:00Z"}
+	quiet := arr.ListItem{Title: "Quiet Signal", Time: "2026-12-14T00:00:00Z", Image: "card-image:movie-4", Shape: "poster"}
 	physical := orchard
 	physical.Time = "2026-12-12T00:00:00Z"
 
@@ -322,7 +355,7 @@ func TestCalendar(t *testing.T) {
 		{`{"connection":"c1","release":"digital"}`, []arr.ListItem{lantern, orchard, quiet}},
 		// Lantern Bay's physical release (12-22) is outside the 7 days.
 		{`{"connection":"c1","release":"physical"}`, []arr.ListItem{physical}},
-		{`{"connection":"c1","release":"physical","days":30}`, []arr.ListItem{physical, {Title: "Lantern Bay (2026)", Time: "2026-12-22T00:00:00Z", URL: u.srv.URL + "/movie/915001"}}},
+		{`{"connection":"c1","release":"physical","days":30}`, []arr.ListItem{physical, {Title: "Lantern Bay (2026)", Time: "2026-12-22T00:00:00Z", URL: u.srv.URL + "/movie/915001", Image: "card-image:movie-1", Shape: "poster"}}},
 		// One day: only Paper Harbor (12-09T00:00) is before 12-09T10:30.
 		{`{"connection":"c1","days":1}`, []arr.ListItem{paper}},
 	} {
@@ -433,7 +466,7 @@ func TestNoKeyNoRequest(t *testing.T) {
 		"no secret":                  secrets{},
 		"secret for another service": secrets{"c1": {Integration: "sonarr", Origin: conn(t, u.srv.URL).Origin, Value: testKey, Rev: "1"}},
 	} {
-		for _, typ := range []string{"radarr.queue", "radarr.calendar", "radarr.health"} {
+		for _, typ := range []string{"radarr.queue", "radarr.calendar", "radarr.health", "radarr.wanted", "radarr.disk"} {
 			r := fetch(t, card(t, typ, u.srv.URL, `{"connection":"c1"}`), src)
 			if r.Error == nil || r.Error.Code != integration.CodeMissingSecret {
 				t.Errorf("%s %s: error = %+v, want missing_secret", name, typ, r.Error)
