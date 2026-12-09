@@ -550,6 +550,78 @@
 			}
 		}
 	},
+	"navidrome.now-playing": {
+		"connectionOptions": { "user": "ana" },
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Roygbiv",
+							"summary": "Boards of Canada · Music Has the Right to Children",
+							"subtitle": "DSub",
+							"state": "active"
+						},
+						{
+							"title": "Windowlicker",
+							"summary": "Aphex Twin · Windowlicker",
+							"subtitle": "Symfonium",
+							"state": "active"
+						}
+					]
+				}
+			}
+		}
+	},
+	"navidrome.library": {
+		"connectionOptions": { "user": "ana" },
+		"h": 2,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "labelKey": "artists", "value": 412 },
+						{ "labelKey": "albums", "value": 1380 },
+						{ "labelKey": "songs", "value": 16240 }
+					]
+				}
+			}
+		}
+	},
+	"navidrome.recent": {
+		"connectionOptions": { "user": "ana" },
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{
+							"title": "Music Has the Right to Children",
+							"source": "Boards of Canada",
+							"time": "@now-5h",
+							"url": "http://music.home.lan:4533/app/#/album/al-1/show"
+						},
+						{
+							"title": "Syro",
+							"source": "Aphex Twin",
+							"time": "@now-1d",
+							"url": "http://music.home.lan:4533/app/#/album/al-2/show"
+						},
+						{
+							"title": "Confield",
+							"source": "Autechre",
+							"time": "@now-3d",
+							"url": "http://music.home.lan:4533/app/#/album/al-3/show"
+						}
+					]
+				}
+			}
+		}
+	},
 	"tautulli.activity": {
 		"h": 3,
 		"options": { "connection": "conn" },
