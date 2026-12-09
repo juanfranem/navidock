@@ -5,7 +5,7 @@ Every card type NaviDock can show, with a picture of it, what it is for and its 
 Options marked "required" must be filled in. A card's **Style**, **Width** and **Height** work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`countdown`](#countdown) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
-- News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
+- News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast) · [`openmeteo.air-quality`](#openmeteoair-quality)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`emby.latest`](#embylatest) · [`emby.now-playing`](#embynow-playing) · [`emby.libraries`](#embylibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`audiobookshelf.latest`](#audiobookshelflatest) · [`audiobookshelf.libraries`](#audiobookshelflibraries) · [`audiobookshelf.in-progress`](#audiobookshelfin-progress) · [`nowplaying.sessions`](#nowplayingsessions) · [`tdarr.queue`](#tdarrqueue) · [`tdarr.savings`](#tdarrsavings) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`jackett.summary`](#jackettsummary) · [`jackett.indexers`](#jackettindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
 - Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
@@ -168,6 +168,18 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `longitude` | Longitude in degrees, with a dot, from -180 to 180, for example -3.7038 | required |
 | `units` | `metric` (°C) or `imperial` (°F) | `metric` |
 | `days` | How many days to show, 1 to 7 | 5 |
+
+## `openmeteo.air-quality`
+
+![The Open-Meteo air quality card: the air quality band and index, PM2.5, PM10 and the UV index with its band](../images/cards/openmeteo.air-quality.png)
+
+**Open-Meteo air quality & UV.** The current air quality of any place in the world (European AQI with its band from good to extremely poor, PM2.5 and PM10 in µg/m³) and the UV index with its band from low to extreme, with no account or key. Every band is written out, and from moderate upwards a warning marker is added, so colour is never the only signal. Setup: [Open-Meteo forecast](integrations/openmeteo.md). Air quality data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `name` | A label shown on the card, up to 60 characters | empty |
+| `latitude` | Latitude in degrees, with a dot, from -90 to 90, for example 40.4168 | required |
+| `longitude` | Longitude in degrees, with a dot, from -180 to 180, for example -3.7038 | required |
 
 ## `jellyfin.latest`
 
