@@ -9,6 +9,7 @@ edit_uri = "edit/main/docs/"
 copyright = "NaviDock is MIT licensed"
 docs_dir = "docs"
 extra_css = ["assets/extra.css"]
+extra_javascript = ["assets/integrations-filter.js"]
 site_dir = "site"
 # Agent instructions are for the repository's coding agents, not readers.
 exclude_docs = """
@@ -134,6 +135,7 @@ toggle.name = "Switch to light mode"
 [project.markdown_extensions]
 admonition = {}
 attr_list = {}
+md_in_html = {}
 tables = {}
 toc.permalink = true
 pymdownx.details = {}
