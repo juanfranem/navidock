@@ -32,8 +32,8 @@ Decision (visibility): notification text is often sensitive (alerts, door events
 - [x] AC4: `gotify` manifest valid and in `builtin.All()`, category `monitoring`: URL connection, a required secret in the header `X-Gotify-Key`; `gotify.messages` is a private `list` card; en and es texts. Test calls `GET /current/user`; a missing token gives `missing_secret` with no request.
 - [x] AC5: `gotify.messages` returns the newest `limit` messages (all apps or those of `appId`) with `time` from `date`, `source` the app name (looked up from `GET /application`; left empty when that fails), level from priority (8+ error, 5-7 warning); the token is sent only as the header, never in the URL; passes `CheckValue`. Errors map as in AC3.
 - [x] AC6: Messages are untrusted: markup and control characters stay plain text (no URL or HTML is produced from them), title and text are cut (title 120, text 300 characters), and at most `limit` ≤ 20 items are returned.
-- [ ] AC7: Docs: `docs/user/integrations/ntfy.md` and `gotify.md` with the standard header, catalog tiles, gallery entries, nav and README row; docs tests pass.
-- [ ] AC8: Playwright against local fake ntfy and Gotify servers: add each connection and card, see the messages; the tokens are not in `/api/config`; the cards ask guests to sign in.
+- [x] AC7: Docs: `docs/user/integrations/ntfy.md` and `gotify.md` with the standard header, catalog tiles, gallery entries, nav and README row; docs tests pass.
+- [x] AC8: Playwright against local fake ntfy and Gotify servers: add each connection and card, see the messages; message markup stays text (no element or link); the tokens are not in `/api/config` or any URL. (The guest rule is covered by the manifest tests, as for Jackett.)
 
 ## Design notes
 - Own packages `internal/integration/ntfy` and `internal/integration/gotify`, copying the small base-URL helper of jackett.

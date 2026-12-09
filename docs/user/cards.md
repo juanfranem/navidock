@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`emby.latest`](#embylatest) · [`emby.now-playing`](#embynow-playing) · [`emby.libraries`](#embylibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`audiobookshelf.latest`](#audiobookshelflatest) · [`audiobookshelf.libraries`](#audiobookshelflibraries) · [`audiobookshelf.in-progress`](#audiobookshelfin-progress) · [`nowplaying.sessions`](#nowplayingsessions) · [`tdarr.queue`](#tdarrqueue) · [`tdarr.savings`](#tdarrsavings) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`jackett.summary`](#jackettsummary) · [`jackett.indexers`](#jackettindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
+- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`ntfy.messages`](#ntfymessages) · [`gotify.messages`](#gotifymessages) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
 
 ## Card styles
 
@@ -1024,6 +1024,31 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | Option | Meaning | Default |
 |---|---|---|
 | `connection` | The Glances server | required |
+
+## `ntfy.messages`
+
+![The ntfy messages card: the latest notifications of a topic, each with its time and a marker for important ones](../images/cards/ntfy.messages.png)
+
+**ntfy: messages.** The newest messages of one ntfy topic as plain text. Only signed-in users see this card. Setup: [ntfy](integrations/ntfy.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The ntfy server | required |
+| `topic` | The topic name: letters, digits, `_` and `-`, up to 64 characters | required |
+| `hours` | How far back to read messages, 1 to 168 hours | 24 |
+| `limit` | How many messages to show, 1 to 20 | 10 |
+
+## `gotify.messages`
+
+![The Gotify messages card: the latest notifications, each with its app, its time and a marker for important ones](../images/cards/gotify.messages.png)
+
+**Gotify: messages.** The newest messages of a Gotify server as plain text, from every app or from one. Only signed-in users see this card. Setup: [Gotify](integrations/gotify.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Gotify server | required |
+| `appId` | The number of one app, to show only its messages | all apps |
+| `limit` | How many messages to show, 1 to 20 | 10 |
 
 ## `tautulli.activity`
 

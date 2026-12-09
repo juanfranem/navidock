@@ -77,7 +77,7 @@ func (Gotify) Manifest() integration.Manifest {
 				"url":          "Dirección del servidor",
 				"urlHelp":      "La dirección con la que abres Gotify, p. ej. http://192.168.1.10:8080 o https://gotify.example.com.",
 				"key":          "Token de cliente",
-				"keyHelp":      "En la web de Gotify abre Clientes, crea un cliente para NaviDock y copia su token. Un token de cliente puede leer todos los mensajes, así que usa uno exclusivo; borra el cliente para revocarlo. No caduca.",
+				"keyHelp":      "En la web de Gotify abre la sección \"Clients\", crea un cliente para NaviDock y copia su token. Un token de cliente puede leer todos los mensajes, así que usa uno exclusivo; borra el cliente para revocarlo. No caduca.",
 				"server":       "Servidor Gotify",
 				"messages":     "Gotify: mensajes",
 				"messagesHelp": "Los últimos mensajes. Solo lo ven los usuarios con sesión iniciada, porque las notificaciones pueden tener datos privados.",
@@ -151,7 +151,7 @@ func get(ctx context.Context, env integration.Env, u *url.URL) ([]byte, error) {
 
 // clean makes untrusted text plain: control characters dropped, whitespace
 // collapsed, cut to max characters.
-func clean(s string, max int) string {
+func clean(s string, limit int) string {
 	s = strings.Map(func(r rune) rune {
 		switch {
 		case unicode.IsSpace(r):
@@ -162,8 +162,8 @@ func clean(s string, max int) string {
 		return r
 	}, s)
 	s = strings.Join(strings.Fields(s), " ")
-	if r := []rune(s); len(r) > max {
-		s = strings.TrimSpace(string(r[:max]))
+	if r := []rune(s); len(r) > limit {
+		s = strings.TrimSpace(string(r[:limit]))
 	}
 	return s
 }

@@ -101,7 +101,7 @@ func (Ntfy) Manifest() integration.Manifest {
 				"topic":        "Tema",
 				"topicHelp":    "El nombre del tema: letras, dígitos, _ y -, hasta 64 caracteres. Quien conozca el nombre de un tema público puede leerlo, así que elige uno difícil de adivinar o protégelo con un token.",
 				"hours":        "Mirar atrás (horas)",
-				"hoursHelp":    "Hasta cuánto tiempo atrás leer mensajes, de 1 a 168 horas. Por defecto 24.",
+				"hoursHelp":    "Horas hacia atrás desde las que leer mensajes, de 1 a 168. Por defecto 24.",
 				"limit":        "Mensajes a mostrar",
 				"limitHelp":    "De 1 a 20. Por defecto 10.",
 			},
@@ -170,7 +170,7 @@ func get(ctx context.Context, env integration.Env, u *url.URL) ([]byte, error) {
 
 // clean makes untrusted text plain: control characters dropped, whitespace
 // collapsed, cut to max characters.
-func clean(s string, max int) string {
+func clean(s string, limit int) string {
 	s = strings.Map(func(r rune) rune {
 		switch {
 		case unicode.IsSpace(r):
@@ -181,8 +181,8 @@ func clean(s string, max int) string {
 		return r
 	}, s)
 	s = strings.Join(strings.Fields(s), " ")
-	if r := []rune(s); len(r) > max {
-		s = strings.TrimSpace(string(r[:max]))
+	if r := []rune(s); len(r) > limit {
+		s = strings.TrimSpace(string(r[:limit]))
 	}
 	return s
 }
@@ -257,7 +257,7 @@ func listData(topic string, msgs []message) any {
 		title, text := clean(m.Title, maxTitle), clean(m.Message, maxText)
 		it := listItem{Title: title, Source: topic, Level: level(m.Priority)}
 		if title == "" {
-			it.Title, text = clean(m.Message, maxTitle), ""
+			it.Title = clean(m.Message, maxTitle)
 		} else {
 			it.Summary = text
 		}
