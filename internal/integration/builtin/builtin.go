@@ -28,6 +28,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/tautulli"
 	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
+	"github.com/juanfranem/navidock/internal/integration/uptimekuma"
 	"github.com/juanfranem/navidock/internal/integration/youtube"
 )
 
@@ -44,5 +45,6 @@ func All() []integration.Integration {
 		proxmox.New(), portainer.New(),
 		plex.New(),
 		transmission.New(), sabnzbd.New(),
+		uptimekuma.New(),
 	}
 }
