@@ -29,8 +29,8 @@ Decision (visibility): Uptime Kuma is public because its status page is public b
 - [x] AC3: Gatus errors: `401`/`403`, `404`, `5xx` through `StatusError`; non-JSON, a non-array body or a body over 2 MiB is `invalid_response`; unusable address is `not_configured`; the token reaches only the connection's origin and never the URL; with no secret no header is sent.
 - [x] AC4: `healthchecks` manifest valid and in `builtin.All()`, category `monitoring`: URL connection (hosted `https://healthchecks.io` or self-hosted), a required secret in the header `X-Api-Key`; `healthchecks.checks` is a private `status` card with a stat; en and es texts. Test calls `GET /api/v3/checks/`; a missing key gives `missing_secret` with no request.
 - [x] AC5: `healthchecks.checks` maps `up` to `ok`, `grace` to `warning`, `down` to `error`, `paused` to `paused`, `new` and anything else to `unknown`; stat `up/total`, `show=problems` leaves out `ok` and `paused`; plain-text names cut to 100, at most 50 rows; the key is sent only as the header; errors map as in AC3; passes `CheckValue`.
-- [ ] AC6: Docs: `docs/user/integrations/gatus.md` and `healthchecks.md` with the standard header, catalog tiles, gallery entries, nav and README row; docs tests pass.
-- [ ] AC7: Playwright against local fake Gatus and Healthchecks servers: add each connection and card, see the rows; names with markup stay text; the key is not in `/api/config` or any URL.
+- [x] AC6: Docs: `docs/user/integrations/gatus.md` and `healthchecks.md` with the standard header, catalog tiles, gallery entries, nav and README row; docs tests pass.
+- [x] AC7: Playwright against local fake Gatus and Healthchecks servers: add each connection and card, see the rows; names with markup stay text; the key is not in `/api/config` or any URL.
 
 ## Design notes
 - Own packages, copying the base-URL helper of gotify and the `status` value building of uptimekuma.
