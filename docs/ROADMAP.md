@@ -98,14 +98,14 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M14g1 | Apps: Immich & Paperless-ngx | M12d | done |
 | M14g2 | Apps: Nextcloud & Speedtest Tracker | M12d | done |
 | M15 | Tooling: a model per skill and agent, by kind of work | – | done |
-| M16a | Docs: integration catalog page (categories, card pictures, filter) | M10c | doing |
+| M16a | Docs: integration catalog page (categories, card pictures, filter) | M10c | done |
 | M16b | Docs: one header template for every integration page | M16a | todo |
 | M16c | Add-card picker grouped by category, with search (UI) | M16a | todo |
-| M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | todo |
-| M17b | Actions: pause/resume downloads 🔒 | M17a | todo |
-| M17c | Actions: pause DNS blocking for a while 🔒 | M17a | todo |
-| M17d | Actions: approve/decline Seerr requests 🔒 | M17a | todo |
-| M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | todo |
+| M17a | Actions: who may use them, per connection 🔒🏛 | M6b, M7d | blocked (needs maintainer) #157 |
+| M17b | Actions: pause/resume downloads 🔒 | M17a | blocked (needs maintainer) #157 |
+| M17c | Actions: pause DNS blocking for a while 🔒 | M17a | blocked (needs maintainer) #157 |
+| M17d | Actions: approve/decline Seerr requests 🔒 | M17a | blocked (needs maintainer) #157 |
+| M17e | Actions: start/stop/restart Docker & Portainer containers 🔒 | M17a | blocked (needs maintainer) #157 |
 | M18a | Cards across services: one downloads card 🏛 | M12c | todo |
 | M18b | Cards across services: one DNS card (Pi-hole + AdGuard) | M18a | todo |
 | M18c | Cards across services: one calendar (iCal + \*arr + Home Assistant) | M18a | todo |
