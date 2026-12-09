@@ -16,7 +16,7 @@ A board has a search box: type, press Enter, and the chosen search engine opens 
 - [x] AC6: the board's Content-Security-Policy is unchanged and the card works under it (Playwright under the real server's headers).
 - [x] AC7: the form (engine select; address field shown only for `custom`, with the `%s` hint) adds, edits and removes the card in edit mode; in edit mode the search box does not navigate.
 - [x] AC8: strings in `en` and `es` (engine names are proper nouns in a table, not translated); gallery page, screenshot and docs test cover `search`; the docs say the text goes straight from the browser to the engine.
-- [ ] AC9: initial JS under 150 kB gzip; report the number.
+- [x] AC9: initial JS under 150 kB gzip; report the number.
 
 ## Design notes
 Navigation uses `window.open(url, '_blank', 'noopener,noreferrer')` or `location.assign(url)` from the submit handler, not an HTML form `action`, so no `form-action` CSP change is needed. Engine templates live in one TS table mirrored by the Go list of engine ids (shared cases keep them equal).
