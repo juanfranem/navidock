@@ -43,7 +43,7 @@ Every step re-sends the whole conversation, so what enters it is paid many times
 - Find with Grep/Glob, then Read only the lines you need (`offset`/`limit`); prefer them over `cat`/`grep`/`find`/`ls` in Bash. Don't re-read a file you just edited.
 - Filter long command output to failures; never paste whole logs or diffs. A lot to read goes to an `Explore` agent (`haiku`) that returns a summary.
 - Only the session that owns a PR waits for its CI; agents never poll (`sleep`, `gh run watch`, monitors).
-- Where an `rtk` hook rewrites Bash commands (the maintainer's machine: `rtk --version` works), write them already rewritten, or auto mode rejects each one once: prefix `rtk` (`rtk git status`, `rtk go test ./...`, `rtk make lint`, `rtk gh pr view 1`, `rtk grep`, `rtk ls`), `cat f` → `rtk read f`, `npx prettier` → `rtk prettier`. Unsure: `rtk hook check "<cmd>"`. `cd`, `python`, `sed`, `tail` stay as they are.
+- Use normal shell commands (`git status`, `go test ./...`, `make lint`, `gh pr view 1`, etc.). The RTK PreToolUse hook transparently rewrites supported commands and optimizes their output. Do not manually prefix commands with `rtk` unless explicitly troubleshooting RTK.
 
 ## Conventions
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`).
