@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/nzbget"
 	"github.com/juanfranem/navidock/internal/integration/qbittorrent"
 	"github.com/juanfranem/navidock/internal/integration/sabnzbd"
 	"github.com/juanfranem/navidock/internal/integration/transmission"
@@ -24,11 +26,12 @@ import (
 var now = time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 
 const (
-	qbPassword = "qb-password-1"
-	trPassword = "tr-password-2"
-	sabKey     = "0123456789abcdef0123456789abcdef"
-	qbSession  = "qb-session-value"
-	trToken    = "tr-session-token-ABCDEF"
+	qbPassword  = "qb-password-1"
+	trPassword  = "tr-password-2"
+	sabKey      = "0123456789abcdef0123456789abcdef"
+	qbSession   = "qb-session-value"
+	trToken     = "tr-session-token-ABCDEF"
+	nzbPassword = "nzb-password-3"
 )
 
 // seen is one request a fake saw.
@@ -194,7 +197,7 @@ type rig struct {
 func newRig(t *testing.T) *rig {
 	t.Helper()
 	r := &rig{qb: newQB(t), tr: newTR(t), sab: newSAB(t)}
-	reg, err := integration.NewRegistry(qbittorrent.New(), transmission.New(), sabnzbd.New(), New())
+	reg, err := integration.NewRegistry(qbittorrent.New(), transmission.New(), sabnzbd.New(), nzbget.New(), New())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +234,7 @@ func (r *rig) conn(t *testing.T, s *server) integration.Connection {
 	switch s.id {
 	case "qbittorrent":
 		opts = fmt.Sprintf(`{"url":%q,"username":"admin"}`, s.URL)
-	case "transmission":
+	case "transmission", "nzbget":
 		opts = fmt.Sprintf(`{"url":%q,"username":"ana"}`, s.URL)
 	}
 	m, _, _ := r.reg.Integration(s.id)
@@ -304,7 +307,7 @@ func TestManifest(t *testing.T) {
 	for _, f := range c.Fields {
 		keys = append(keys, f.Key)
 		switch f.Key {
-		case "qbittorrent", "transmission", "sabnzbd":
+		case "qbittorrent", "transmission", "sabnzbd", "nzbget":
 			if f.Type != integration.FieldConnection || f.Integration != f.Key || f.Required {
 				t.Errorf("field %+v", f)
 			}
@@ -318,18 +321,18 @@ func TestManifest(t *testing.T) {
 			}
 		}
 	}
-	if strings.Join(keys, ",") != "qbittorrent,transmission,sabnzbd,show,limit" {
+	if strings.Join(keys, ",") != "qbittorrent,transmission,sabnzbd,nzbget,show,limit" {
 		t.Fatalf("fields %v", keys)
 	}
 	for _, loc := range []string{"en", "es"} {
-		for _, k := range []string{"queue", "clientHelp", "qbittorrent", "transmission", "sabnzbd", "show", "showDownloading", "showAll", "limit",
-			"qbittorrentDown", "qbittorrentAuth", "transmissionDown", "transmissionAuth", "sabnzbdDown", "sabnzbdAuth"} {
+		for _, k := range []string{"queue", "clientHelp", "qbittorrent", "transmission", "sabnzbd", "nzbget", "show", "showDownloading", "showAll", "limit",
+			"qbittorrentDown", "qbittorrentAuth", "transmissionDown", "transmissionAuth", "sabnzbdDown", "sabnzbdAuth", "nzbgetDown", "nzbgetAuth"} {
 			if m.I18n[loc][k] == "" {
 				t.Errorf("%s text %q missing", loc, k)
 			}
 		}
 	}
-	if m.I18n["en"]["queue"] != "Downloads (qBittorrent, Transmission, SABnzbd)" || m.I18n["es"]["queue"] != "Descargas (qBittorrent, Transmission, SABnzbd)" {
+	if m.I18n["en"]["queue"] != "Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)" || m.I18n["es"]["queue"] != "Descargas (qBittorrent, Transmission, SABnzbd, NZBGet)" {
 		t.Errorf("names %q / %q", m.I18n["en"]["queue"], m.I18n["es"]["queue"])
 	}
 }
@@ -339,8 +342,8 @@ func TestOptionsNeedAtLeastOneClient(t *testing.T) {
 		opts string
 		want []integration.Problem
 	}{
-		{`{}`, []integration.Problem{{Path: "options.qbittorrent", Code: "required"}, {Path: "options.transmission", Code: "required"}, {Path: "options.sabnzbd", Code: "required"}}},
-		{`{"limit":3,"qbittorrent":""}`, []integration.Problem{{Path: "options.qbittorrent", Code: "required"}, {Path: "options.transmission", Code: "required"}, {Path: "options.sabnzbd", Code: "required"}}},
+		{`{}`, []integration.Problem{{Path: "options.qbittorrent", Code: "required"}, {Path: "options.transmission", Code: "required"}, {Path: "options.sabnzbd", Code: "required"}, {Path: "options.nzbget", Code: "required"}}},
+		{`{"limit":3,"qbittorrent":""}`, []integration.Problem{{Path: "options.qbittorrent", Code: "required"}, {Path: "options.transmission", Code: "required"}, {Path: "options.sabnzbd", Code: "required"}, {Path: "options.nzbget", Code: "required"}}},
 		{`{"sabnzbd":"c1"}`, nil},
 		{`{"transmission":"c1","show":"all"}`, nil},
 	}
@@ -439,6 +442,66 @@ func TestNothingGoesToAClientThatIsNotChosen(t *testing.T) {
 		if it.Subtitle != "SABnzbd" {
 			t.Errorf("row %+v", it)
 		}
+	}
+}
+
+// M19b AC5: NZBGet is the fourth client of the card.
+func TestNZBGetJoinsTheCard(t *testing.T) {
+	r := newRig(t)
+	statusBody, groupsBody := fixture(t, "../nzbget/testdata/status.json"), fixture(t, "../nzbget/testdata/listgroups.json")
+	nzb := &server{id: "nzbget"}
+	nzb.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		body, _ := io.ReadAll(req.Body)
+		nzb.mu.Lock()
+		nzb.reqs = append(nzb.reqs, seen{req.Method, req.URL.Path, req.URL.RawQuery, req.Header.Get("Authorization"), "", ""})
+		nzb.mu.Unlock()
+		if req.Header.Get("Authorization") != "Basic "+base64.StdEncoding.EncodeToString([]byte("ana:"+nzbPassword)) {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+		if strings.Contains(string(body), `"listgroups"`) {
+			nzb.answer(w, groupsBody)
+			return
+		}
+		nzb.answer(w, statusBody)
+	}))
+	t.Cleanup(nzb.Close)
+	r.secrets["c-nzbget"] = integration.Secret{Integration: "nzbget", Origin: origin(t, nzb.URL), Value: nzbPassword, Rev: "r1"}
+
+	res := r.fetch(t, r.card(t, `{"nzbget":"c-nzbget","sabnzbd":"c-sabnzbd","limit":50}`, nzb, r.sab))
+	if res.Error != nil {
+		t.Fatalf("error %+v", res.Error)
+	}
+	var fromNZB, fromSAB int
+	for _, it := range rows(t, res.Value) {
+		switch {
+		case strings.HasPrefix(it.Subtitle, "NZBGet"):
+			fromNZB++
+		case strings.HasPrefix(it.Subtitle, "SABnzbd"):
+			fromSAB++
+		}
+	}
+	if fromNZB != 6 || fromSAB == 0 {
+		t.Errorf("rows from NZBGet %d, SABnzbd %d", fromNZB, fromSAB)
+	}
+	for _, q := range nzb.requests() {
+		if q.method != http.MethodPost || q.path != "/jsonrpc" {
+			t.Errorf("NZBGet request %+v", q)
+		}
+	}
+	// 5 MiB/s from each, and no upload from either.
+	if s := res.Value.Stat; s == nil || s.Value != "10.0" || s.Unit != "MiB/s" || s.Label != "" {
+		t.Errorf("stat %+v", s)
+	}
+
+	// A refused password is a translated warning row, not an error.
+	r.secrets["c-nzbget"] = integration.Secret{Integration: "nzbget", Origin: origin(t, nzb.URL), Value: "wrong", Rev: "r1"}
+	res = r.fetch(t, r.card(t, `{"nzbget":"c-nzbget","sabnzbd":"c-sabnzbd","limit":50}`, nzb, r.sab))
+	if res.Error != nil {
+		t.Fatalf("error %+v", res.Error)
+	}
+	if got := rows(t, res.Value); got[0].TitleKey != "nzbgetAuth" || got[0].State != "warning" {
+		t.Errorf("first row %+v", got[0])
 	}
 }
 
