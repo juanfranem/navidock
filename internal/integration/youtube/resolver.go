@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -41,7 +43,95 @@ func (y YouTube) resolve(ctx context.Context, env integration.Env, handle string
 	if !ok {
 		return "", &integration.Error{Code: integration.CodeNotConfigured, Err: errors.New("not a handle")}
 	}
-	return y.fetchChannelID(ctx, env, h.id)
+	now := env.Now()
+	if c, ok := y.cache.get(h.id, now); ok {
+		return c.id, c.err
+	}
+	id, err := y.fetchChannelID(ctx, env, h.id)
+	switch {
+	case err == nil:
+		y.cache.put(h.id, id, nil, idTTL, now)
+	case cacheableFailure(err):
+		y.cache.put(h.id, "", err, failureTTL, now)
+	}
+	return id, err
+}
+
+// cacheableFailure: the page does not exist (404) or has no channel in it.
+// Transport errors, 5xx, rate limits and consent redirects may pass, so they
+// are tried again next time.
+func cacheableFailure(err error) bool {
+	var e *integration.Error
+	if !errors.As(err, &e) {
+		return false
+	}
+	return e.Code == integration.CodeUpstreamStatus && e.Status == http.StatusNotFound ||
+		e.Code == integration.CodeInvalidResponse && errors.Is(e.Err, errNoChannelID)
+}
+
+// The in-memory cache of resolved handles, shared by every card of the
+// process and empty after a restart.
+const (
+	idTTL           = 7 * 24 * time.Hour
+	failureTTL      = time.Hour
+	maxCacheEntries = 1000
+)
+
+type cached struct {
+	id    string
+	err   error
+	until time.Time
+	added uint64
+}
+
+// handleCache maps a lower-cased handle to its channel id or its failure.
+type handleCache struct {
+	mu  sync.Mutex
+	m   map[string]cached
+	seq uint64
+}
+
+func newHandleCache() *handleCache { return &handleCache{m: map[string]cached{}} }
+
+// get returns the live entry of h; an expired one is dropped.
+func (c *handleCache) get(h string, now time.Time) (cached, bool) {
+	if c == nil { // a zero YouTube value has no cache
+		return cached{}, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e, ok := c.m[h]
+	if ok && !now.Before(e.until) {
+		delete(c.m, h)
+		return cached{}, false
+	}
+	return e, ok
+}
+
+// put keeps an answer for ttl; at the cap the oldest entry makes room.
+func (c *handleCache) put(h, id string, err error, ttl time.Duration, now time.Time) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.m[h]; !ok && len(c.m) >= maxCacheEntries {
+		oldest, first := "", true
+		for k, e := range c.m {
+			if first || e.added < c.m[oldest].added {
+				oldest, first = k, false
+			}
+		}
+		delete(c.m, oldest)
+	}
+	c.seq++
+	c.m[h] = cached{id: id, err: err, until: now.Add(ttl), added: c.seq}
+}
+
+func (c *handleCache) len() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.m)
 }
 
 // onOrigin reports whether u is on the scheme and host this integration

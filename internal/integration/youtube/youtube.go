@@ -42,6 +42,9 @@ const (
 // YouTube implements integration.Integration and OptionsValidator.
 type YouTube struct {
 	base string
+	// cache holds the channel ids of resolved @handles (M13d2); copies of the
+	// value share it.
+	cache *handleCache
 }
 
 // New returns the YouTube integration for the real service.
@@ -49,7 +52,7 @@ func New() YouTube { return newWithBase(defaultBase) }
 
 // newWithBase points the integration at another server (tests only); user
 // text never chooses the host.
-func newWithBase(base string) YouTube { return YouTube{base: base} }
+func newWithBase(base string) YouTube { return YouTube{base: base, cache: newHandleCache()} }
 
 // Manifest implements integration.Integration.
 func (YouTube) Manifest() integration.Manifest {

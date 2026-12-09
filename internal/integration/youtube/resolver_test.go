@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
 )
@@ -292,5 +294,178 @@ func TestFindChannelIDPropagatesReadError(t *testing.T) {
 	var e *integration.Error
 	if errors.As(err, &e) {
 		t.Fatalf("a read error must not be an integration error: %v", err)
+	}
+}
+
+// envAt is env() with a clock the test moves.
+func envAt(clock *time.Time) integration.Env {
+	e := env()
+	e.Now = func() time.Time { return *clock }
+	return e
+}
+
+// AC3: a resolved id is kept 7 days, a 404 or a page without a channel 1
+// hour, anything else not at all.
+func TestCacheTTLs(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		handle  string
+		ttl     time.Duration // 0: not cached
+		wantErr string
+	}{
+		{"id", hOK, 7 * 24 * time.Hour, ""},
+		{"404", h404, time.Hour, integration.CodeUpstreamStatus},
+		{"no match", hNone, time.Hour, integration.CodeInvalidResponse},
+		{"500", h500, 0, integration.CodeUpstreamStatus},
+		{"429", h429, 0, integration.CodeUpstreamRateLimited},
+		{"off-host redirect", hConsent, 0, integration.CodeInvalidResponse},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			u := newUpstream(t)
+			y := newWithBase(u.URL)
+			clock := now
+			get := func() {
+				t.Helper()
+				id, err := y.resolve(context.Background(), envAt(&clock), tt.handle)
+				if tt.wantErr == "" {
+					if err != nil || id != chanA {
+						t.Fatalf("id = %q, %v", id, err)
+					}
+					return
+				}
+				assertCode(t, err, tt.wantErr)
+			}
+			get()
+			get()
+			if n := len(u.pageRequests()); tt.ttl == 0 && n != 2 || tt.ttl > 0 && n != 1 {
+				t.Fatalf("%d page requests after 2 reads", n)
+			}
+			if tt.ttl == 0 {
+				return
+			}
+			clock = now.Add(tt.ttl - time.Second)
+			get()
+			if n := len(u.pageRequests()); n != 1 {
+				t.Fatalf("%d page requests just before the end", n)
+			}
+			clock = now.Add(tt.ttl)
+			get()
+			if n := len(u.pageRequests()); n != 2 {
+				t.Fatalf("%d page requests at the end", n)
+			}
+			get()
+			if n := len(u.pageRequests()); n != 2 {
+				t.Fatalf("%d page requests after the refill", n)
+			}
+		})
+	}
+}
+
+// A cached 404 keeps its status.
+func TestCachedFailureKeepsItsStatus(t *testing.T) {
+	u := newUpstream(t)
+	y := newWithBase(u.URL)
+	for range 2 {
+		_, err := y.resolve(context.Background(), env(), h404)
+		if st := assertCode(t, err, integration.CodeUpstreamStatus); st != 404 {
+			t.Fatalf("status = %d", st)
+		}
+	}
+}
+
+func TestCacheNotForTransportErrorsOrCancel(t *testing.T) {
+	u := newUpstream(t)
+	y := newWithBase(u.URL)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := y.resolve(ctx, env(), hOK); err == nil {
+		t.Fatal("cancelled context did not fail")
+	}
+	if id, err := y.resolve(context.Background(), env(), hOK); err != nil || id != chanA {
+		t.Fatalf("id = %q, %v", id, err)
+	}
+	dead := newUpstream(t)
+	dy := newWithBase(dead.URL)
+	dead.Close()
+	for range 2 {
+		if _, err := dy.resolve(context.Background(), env(), hOK); err == nil {
+			t.Fatal("closed server did not fail")
+		}
+	}
+}
+
+// Handles are not case-sensitive: one entry, one request.
+func TestCacheIsCaseInsensitive(t *testing.T) {
+	u := newUpstream(t)
+	y := newWithBase(u.URL)
+	for _, h := range []string{"Navidock", "NAVIDOCK", hOK} {
+		if id, err := y.resolve(context.Background(), env(), h); err != nil || id != chanA {
+			t.Fatalf("%s: %q, %v", h, id, err)
+		}
+	}
+	if reqs := u.pageRequests(); len(reqs) != 1 || reqs[0].URL.Path != "/@"+hOK {
+		t.Fatalf("requests = %v", reqs)
+	}
+}
+
+// The cache belongs to the value New() or newWithBase makes, shared by its
+// copies (the registry's, every card's) and by nothing else.
+func TestCacheScope(t *testing.T) {
+	u := newUpstream(t)
+	y := newWithBase(u.URL)
+	copyOfY := y
+	for _, v := range []YouTube{y, copyOfY} {
+		if _, err := v.resolve(context.Background(), env(), hOK); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := len(u.pageRequests()); n != 1 {
+		t.Fatalf("%d requests for two copies", n)
+	}
+	if _, err := newWithBase(u.URL).resolve(context.Background(), env(), hOK); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(u.pageRequests()); n != 2 {
+		t.Fatalf("%d requests with a new value", n)
+	}
+	if New().cache == nil || New().cache == New().cache {
+		t.Fatal("New() must make its own cache")
+	}
+}
+
+func TestCacheCapDropsTheOldest(t *testing.T) {
+	c := newHandleCache()
+	at := now
+	for i := range maxCacheEntries {
+		c.put(fmt.Sprintf("h%d", i), chanA, nil, time.Hour, at)
+	}
+	if c.len() != maxCacheEntries {
+		t.Fatalf("len = %d", c.len())
+	}
+	// Refreshing a key does not grow the cache or drop another one.
+	c.put("h5", chanB, nil, time.Hour, at)
+	if c.len() != maxCacheEntries {
+		t.Fatalf("len after refresh = %d", c.len())
+	}
+	if _, ok := c.get("h0", at); !ok {
+		t.Fatal("h0 dropped by a refresh")
+	}
+	// A new key drops the oldest one: h0, then h1; h5 was refreshed, so it is young.
+	c.put("new1", chanA, nil, time.Hour, at)
+	if _, ok := c.get("h0", at); ok || c.len() != maxCacheEntries {
+		t.Fatalf("h0 kept or len = %d", c.len())
+	}
+	c.put("new2", chanA, nil, time.Hour, at)
+	if _, ok := c.get("h1", at); ok {
+		t.Fatal("h1 kept")
+	}
+	for _, k := range []string{"h2", "h5", "new1", "new2"} {
+		if _, ok := c.get(k, at); !ok {
+			t.Errorf("%s dropped", k)
+		}
+	}
+	// Expired entries are not served.
+	if _, ok := c.get("h2", at.Add(time.Hour)); ok {
+		t.Fatal("expired entry served")
 	}
 }
