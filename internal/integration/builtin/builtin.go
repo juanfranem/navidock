@@ -17,6 +17,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/paperless"
 	"github.com/juanfranem/navidock/internal/integration/prowlarr"
 	"github.com/juanfranem/navidock/internal/integration/radarr"
+	"github.com/juanfranem/navidock/internal/integration/seerr"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
 	"github.com/juanfranem/navidock/internal/integration/speedtest"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
@@ -31,6 +32,6 @@ func All() []integration.Integration {
 		radarr.New(), lidarr.New(),
 		prowlarr.New(), bazarr.New(),
 		frigate.New(), immich.New(), paperless.New(), nextcloud.New(), speedtest.New(),
-		arrupcoming.New(),
+		arrupcoming.New(), seerr.New(),
 	}
 }
