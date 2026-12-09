@@ -1,0 +1,52 @@
+[
+  {
+    "device_name": "/dev/sdc1",
+    "fs_type": "xfs",
+    "mnt_point": "/mnt/media",
+    "size": 8001563222016,
+    "used": 6401250577612,
+    "free": 1600312644404,
+    "percent": 80.0,
+    "key": "mnt_point"
+  },
+  {
+    "device_name": "/dev/nvme0n1p2",
+    "fs_type": "ext4",
+    "mnt_point": "/",
+    "size": 500107862016,
+    "used": 125026965504,
+    "free": 375080896512,
+    "percent": 25.0,
+    "key": "mnt_point"
+  },
+  {
+    "device_name": "/dev/sdb1",
+    "fs_type": "btrfs",
+    "mnt_point": "/mnt/data",
+    "size": 4000787030016,
+    "used": 3880763419915,
+    "free": 120023610101,
+    "percent": 97.0,
+    "key": "mnt_point"
+  },
+  {
+    "device_name": "/dev/nvme0n1p1",
+    "fs_type": "vfat",
+    "mnt_point": "/boot/efi",
+    "size": 536870912,
+    "used": 457003315,
+    "free": 79867597,
+    "percent": 85.1,
+    "key": "mnt_point"
+  },
+  {
+    "device_name": "tmpfs",
+    "fs_type": "tmpfs",
+    "mnt_point": "/run/empty",
+    "size": 0,
+    "used": 0,
+    "free": 0,
+    "percent": 0.0,
+    "key": "mnt_point"
+  }
+]

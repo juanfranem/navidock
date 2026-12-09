@@ -7,6 +7,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
 	"github.com/juanfranem/navidock/internal/integration/frigate"
+	"github.com/juanfranem/navidock/internal/integration/glances"
 	"github.com/juanfranem/navidock/internal/integration/homeassistant"
 	"github.com/juanfranem/navidock/internal/integration/immich"
 	"github.com/juanfranem/navidock/internal/integration/jellyfin"
@@ -45,6 +46,6 @@ func All() []integration.Integration {
 		proxmox.New(), portainer.New(),
 		plex.New(),
 		transmission.New(), sabnzbd.New(),
-		uptimekuma.New(),
+		uptimekuma.New(), glances.New(),
 	}
 }
