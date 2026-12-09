@@ -247,7 +247,7 @@ func Read(ctx context.Context, conn *integration.Connection, env integration.Env
 		return dnsstats.Snapshot{}, invalid(errors.New("statistics without usable queries or blocked"))
 	}
 	share, _ := share(s)
-	return dnsstats.Snapshot{Queries: q, Blocked: b, Share: share}, nil
+	return dnsstats.Snapshot{Queries: q, Blocked: b, Share: share, URL: base.String() + "/#"}, nil
 }
 
 // TestConnection implements integration.ConnectionTester: GET /control/status,

@@ -171,7 +171,7 @@ func Read(ctx context.Context, conn *integration.Connection, env integration.Env
 	if p, ok := percent(s); ok {
 		share = round1(p)
 	}
-	return dnsstats.Snapshot{Queries: q, Blocked: b, Share: share}, nil
+	return dnsstats.Snapshot{Queries: q, Blocked: b, Share: share, URL: base.JoinPath("admin").String() + "/"}, nil
 }
 
 type connOptions struct {

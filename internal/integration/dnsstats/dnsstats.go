@@ -10,6 +10,8 @@ type Snapshot struct {
 	Queries, Blocked int64
 	// Share is the blocked share in percent with one decimal; 0 with no queries.
 	Share float64
+	// URL is the server's own web interface, for the card row's link.
+	URL string
 }
 
 // ShareOf is blocked over queries in percent with one decimal; 0 with no
