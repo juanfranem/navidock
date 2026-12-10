@@ -183,7 +183,9 @@ test.describe('signed in', () => {
 		await fillSecrets(request);
 		await page.goto('/settings/connections');
 		await expect(page.getByRole('heading', { level: 1, name: 'Connections' })).toBeVisible();
-		await expect(page.getByTestId('connection')).toHaveCount(7);
+		await expect(
+			page.locator('[data-testid="service-tile"][data-status="connected"]').first()
+		).toBeVisible();
 		await idle(page);
 		await shoot(page, 'connections.png');
 	});

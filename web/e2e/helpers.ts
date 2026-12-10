@@ -75,6 +75,37 @@ export async function openConnections(page: Page): Promise<Locator> {
 	return page.locator('section.content');
 }
 
+/** A service's tile in the Connections grid (the first one: a connected service also shows under "Your connections"). */
+function serviceTile(page: Page, service: string): Locator {
+	const escaped = service.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	return page
+		.locator('section.content')
+		.getByTestId('service-tile')
+		.filter({ has: page.locator('strong', { hasText: new RegExp(`^${escaped}$`) }) })
+		.first();
+}
+
+/**
+ * Starts a new connection from the Connections grid: the service's tile, then
+ * "Add another" when it already has connections. The form dialog is open after.
+ */
+export async function chooseService(page: Page, service: string): Promise<void> {
+	const tile = serviceTile(page, service);
+	const connected = (await tile.getAttribute('data-status')) !== 'none';
+	await tile.click();
+	if (connected) await page.getByRole('button', { name: 'Add another' }).click();
+}
+
+/** Opens a connected service's detail, checks it lists a connection (with `text`, if given) and closes it. */
+export async function expectConnection(page: Page, service: string, text?: string): Promise<void> {
+	await serviceTile(page, service).click();
+	const detail = page.getByRole('dialog', { name: service });
+	const rows = detail.getByTestId('connection');
+	await expect(text ? rows.filter({ hasText: text }).first() : rows.first()).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(detail).toHaveCount(0);
+}
+
 /** Back from the settings page to the first board; the edit toolbar is still there if the draft changed. */
 export async function closeConnections(page: Page): Promise<void> {
 	await page.getByRole('navigation', { name: 'Boards' }).getByRole('link').first().click();

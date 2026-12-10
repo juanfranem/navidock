@@ -3,7 +3,15 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService
+} from './helpers';
 
 // The built-in Home Assistant integration (M6a). Rendering is checked with an
 // intercepted /api/values; the whole flow runs against the real server and a
@@ -324,11 +332,10 @@ test('a Home Assistant connection and an entities card against a local Home Assi
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Home Assistant');
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Home Assistant' });
 	await expect(form).toContainText('Use a dedicated Home Assistant user');
 	await form.getByLabel('Name', { exact: true }).fill('House');
 	await form.getByLabel('Address', { exact: true }).fill(`${base}/`);

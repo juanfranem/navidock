@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService
+} from './helpers';
 
 // Synology DSM and OpenMediaVault (M19d2) against local servers this file
 // starts, never the network. Both sign in with a user name and password the
@@ -141,10 +149,9 @@ async function connect(page: import('@playwright/test').Page, service: string, a
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, service);
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: service });
 	await form.getByLabel('Name', { exact: true }).fill('NAS');
 	await form.getByLabel('Server address').fill(address);
 	await form.getByLabel('User name').fill('navidock');

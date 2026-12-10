@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in Radarr and Lidarr integrations against the real server (M5e):
 // both APIs are served by local servers this file starts, never the network.
@@ -110,11 +119,10 @@ test('a Radarr connection and a calendar card for digital releases', async ({ pa
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Radarr server');
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Radarr server' });
 	await expect(form).toContainText('In Radarr: Settings → General → Security → API Key');
 	await form.getByLabel('Name', { exact: true }).fill('Movies');
 	await form.getByLabel('Server address').fill(`${base.radarr}/`);
@@ -122,7 +130,7 @@ test('a Radarr connection and a calendar card for digital releases', async ({ pa
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection')).toContainText('Radarr server');
+	await expectConnection(page, 'Radarr server');
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();

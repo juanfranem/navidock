@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, openSettings, SCHEMA_VERSION, test } from './helpers';
+import { chooseService, expect, openSettings, SCHEMA_VERSION, test } from './helpers';
 
 // The "Allow actions" switch of the Connections section of the settings page (M17a, ADR 0073). No
 // built-in offers the switch yet, so the catalog, config and session are mocked.
@@ -77,14 +77,14 @@ async function mock(page: Page, opts: { login: boolean; allowActions?: boolean }
 	return puts;
 }
 
-async function openForm(page: Page, edit: boolean) {
+async function openForm(page: Page, edit: boolean, service = 'Ops server') {
 	await openSettings(page, 'connections');
-	const list = page.locator('section.content');
 	if (edit) {
-		await list.getByRole('button', { name: 'Edit Home ops' }).click();
+		await page.getByTestId('service-tile').filter({ hasText: 'Ops server' }).first().click();
+		await page.getByRole('button', { name: 'Edit Home ops' }).click();
 		return page.getByRole('dialog', { name: 'Edit connection' });
 	}
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await chooseService(page, service);
 	return page.getByRole('dialog', { name: 'New connection' });
 }
 
@@ -98,8 +98,10 @@ test('the switch is offered only by integrations that have it, and starts off', 
 	await expect(box).not.toBeChecked();
 	await expect(form.getByText('Lets signed-in users run actions')).toBeVisible();
 
-	await form.getByLabel('Service').selectOption('plain');
-	await expect(form.getByLabel('Allow actions')).toHaveCount(0);
+	await form.getByRole('button', { name: 'Cancel' }).click();
+
+	const plain = await openForm(page, false, 'Plain server');
+	await expect(plain.getByLabel('Allow actions')).toHaveCount(0);
 });
 
 test('checking it saves allowActions: true; unchecking drops the key', async ({ page }) => {
@@ -120,15 +122,6 @@ test('checking it saves allowActions: true; unchecking drops the key', async ({ 
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	expect(puts).toHaveLength(2);
 	expect(Object.hasOwn(puts[1].connections[0], 'allowActions')).toBe(false);
-});
-
-test('changing the integration unchecks it', async ({ page }) => {
-	await mock(page, { login: true });
-	const form = await openForm(page, false);
-	await form.getByLabel('Allow actions').check();
-	await form.getByLabel('Service').selectOption('plain');
-	await form.getByLabel('Service').selectOption('ops');
-	await expect(form.getByLabel('Allow actions')).not.toBeChecked();
 });
 
 test('with login off, a hint says actions also need login', async ({ page }) => {

@@ -1,4 +1,13 @@
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in GitHub releases card against the real server (M20a): the
 // connection (token left empty: it is optional) and the card are saved for
@@ -56,14 +65,13 @@ test('a GitHub releases card with repositories and no token', async ({ page, req
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'GitHub');
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'GitHub' });
 	await form.getByLabel('Name', { exact: true }).fill('GitHub');
 	await expect(form).toContainText('Access token (optional)');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection')).toContainText('GitHub · https://api.github.com');
+	await expectConnection(page, 'GitHub', 'https://api.github.com');
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();

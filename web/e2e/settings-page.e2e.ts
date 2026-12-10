@@ -294,7 +294,7 @@ test('?open=<id> opens that connection of the draft; an unknown id opens nothing
 	await expect(page).toHaveURL(/\/settings\/connections$/);
 
 	await page.goto('/settings/connections?open=nope');
-	await expect(content(page).getByTestId('connection')).toHaveCount(1);
+	await expect(content(page).getByTestId('service-tile').first()).toContainText('1 connection');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(saveButton(page)).toBeDisabled();
 });
@@ -306,7 +306,8 @@ test('editing a connection enables Save; Users and login and Plugins do not need
 	await seed(request, withConnection());
 	await openSettings(page, 'connections');
 	await expect(saveButton(page)).toBeDisabled();
-	await content(page).getByRole('button', { name: 'Edit Home Sonarr' }).click();
+	await content(page).getByTestId('service-tile').filter({ hasText: 'Sonarr' }).first().click();
+	await page.getByRole('button', { name: 'Edit Home Sonarr' }).click();
 	const form = page.getByRole('dialog', { name: 'Edit connection' });
 	await form.getByLabel('Name', { exact: true }).fill('Renamed');
 	await form.getByRole('button', { name: 'Apply' }).click();

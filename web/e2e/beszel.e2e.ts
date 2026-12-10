@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService
+} from './helpers';
 
 // The Beszel card against the real server (M19e1, ADR 0083): a local fake
 // PocketBase signs the user in and then serves the systems only to the token
@@ -86,10 +94,9 @@ test('Beszel card signs in and shows systems as plain text', async ({ page, requ
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Beszel hub');
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Beszel hub' });
 	await form.getByLabel('Name', { exact: true }).fill('Hub');
 	await form.getByLabel('Hub address').fill(`${base}/hub`);
 	await form.getByLabel('E-mail').fill(EMAIL);

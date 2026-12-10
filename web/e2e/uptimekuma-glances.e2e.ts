@@ -9,7 +9,9 @@ import {
 	openConnections as openConnectionsPanel,
 	seed,
 	SCHEMA_VERSION,
-	test
+	test,
+	chooseService,
+	expectConnection
 } from './helpers';
 
 // The built-in Uptime Kuma and Glances integrations (M14e2) against local fake
@@ -108,16 +110,15 @@ async function addConnection(
 	address: string,
 	fill: (form: Locator) => Promise<void>
 ) {
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await chooseService(page, service);
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: service });
 	await form.getByLabel('Name', { exact: true }).fill(service);
 	await form.getByLabel('Server address').fill(address);
 	await fill(form);
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection').filter({ hasText: service })).toHaveCount(1);
+	await expectConnection(page, service);
 }
 
 async function addCard(page: Page, card: string) {
