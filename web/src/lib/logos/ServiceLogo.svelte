@@ -13,7 +13,14 @@
 
 <span class="tile" style:--size="{size}px" aria-hidden="true">
 	{#if shown.kind === 'logo'}
-		<img src={shown.url} alt="" width={size - 8} height={size - 8} loading="lazy" decoding="async" />
+		<img
+			src={shown.url}
+			alt=""
+			width={size - 8}
+			height={size - 8}
+			loading="lazy"
+			decoding="async"
+		/>
 	{:else if shown.kind === 'glyph'}
 		<Glyph id={shown.glyph} size={size - 8} />
 	{:else}

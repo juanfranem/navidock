@@ -6,6 +6,7 @@
 	import FormDialog from '#lib/edit/FormDialog.svelte';
 	import type { Editor, SecretChange } from '#lib/edit/editor.svelte.js';
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
+	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
 	import { catalogState } from './catalog.svelte.js';
 	import ConnectionForm from './ConnectionForm.svelte';
 	import {
@@ -99,6 +100,7 @@
 				{@const origin = m?.connection ? connectionOrigin(m.connection, c.options) : ''}
 				{@const state = stateOf(c)}
 				<li data-testid="connection">
+					<ServiceLogo manifest={{ id: c.integration, category: m?.category, name: c.name }} />
 					<div class="info">
 						<strong title={c.name}>{c.name}</strong>
 						<span class="meta" title={origin}>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
+	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
 	import type { CardEntry } from './catalog.svelte.js';
 	import { groupEntries } from './pickerGroups.js';
 	import { integrationText } from './text.js';
@@ -77,7 +78,10 @@
 				<ul>
 					{#each g.entries as e (e.spec.type)}
 						<li>
-							<button type="button" onclick={() => onpick(e.spec.type)}>
+							<button type="button" class="svc" onclick={() => onpick(e.spec.type)}>
+								<ServiceLogo
+									manifest={{ id: e.manifest.id, category: e.manifest.category, name: title(e) }}
+								/>
 								<strong>{title(e)}</strong>
 							</button>
 						</li>
@@ -158,6 +162,11 @@
 		width: 100%;
 		padding: 0.625rem 0.75rem;
 		text-align: left;
+	}
+	ul button.svc {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
 	}
 	ul span {
 		color: var(--muted);
