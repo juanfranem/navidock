@@ -220,15 +220,16 @@ var lists = []list{
 
 // fetchLists reads the first page of the six lists, two requests at a time.
 // A 404 on a tcp or udp list (no such entry point) is an empty list; the first
-// error in list order wins.
+// error that happens wins and stops the rest.
 func fetchLists(ctx context.Context, env integration.Env, base *url.URL) ([]entry, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	type result struct {
-		entries []entry
-		err     error
+	out := make([][]entry, len(lists))
+	var once sync.Once
+	var first error
+	fail := func(err error) {
+		once.Do(func() { first = err; cancel() })
 	}
-	out := make([]result, len(lists))
 	sem := make(chan struct{}, maxParallel)
 	var wg sync.WaitGroup
 	for i, l := range lists {
@@ -239,7 +240,6 @@ func fetchLists(ctx context.Context, env integration.Env, base *url.URL) ([]entr
 			case sem <- struct{}{}:
 				defer func() { <-sem }()
 			case <-ctx.Done():
-				out[i].err = ctx.Err()
 				return
 			}
 			body, err := get(ctx, env, base, "per_page="+pageSize, l.proto, l.kind)
@@ -247,21 +247,21 @@ func fetchLists(ctx context.Context, env integration.Env, base *url.URL) ([]entr
 			if err != nil && l.proto != "http" && errors.As(err, &ie) && ie.Status == http.StatusNotFound {
 				return
 			}
-			if err != nil {
-				out[i].err = err
-				cancel()
-				return
+			if err == nil {
+				out[i], err = parseList(body, l)
 			}
-			out[i].entries, out[i].err = parseList(body, l)
+			if err != nil {
+				fail(err)
+			}
 		}()
 	}
 	wg.Wait()
+	if first != nil {
+		return nil, first
+	}
 	var all []entry
-	for _, r := range out {
-		if r.err != nil {
-			return nil, r.err
-		}
-		all = append(all, r.entries...)
+	for _, es := range out {
+		all = append(all, es...)
 	}
 	return all, nil
 }
