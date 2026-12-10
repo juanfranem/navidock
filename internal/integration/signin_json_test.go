@@ -51,6 +51,8 @@ type pihole struct {
 	// holdLogin holds every login until it is closed; loginIn is told of each.
 	holdLogin chan struct{}
 	loginIn   chan struct{}
+	// header is the header the session travels in ("" is X-FTL-SID).
+	header string
 	// refuseSession makes every data request answer 401.
 	refuseSession bool
 }
@@ -61,6 +63,13 @@ func newPihole(t *testing.T) (*pihole, *httptest.Server) {
 	srv := httptest.NewServer(p)
 	t.Cleanup(srv.Close)
 	return p, srv
+}
+
+func (p *pihole) sidHeader() string {
+	if p.header != "" {
+		return p.header
+	}
+	return "X-FTL-SID"
 }
 
 func (p *pihole) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -75,12 +84,12 @@ func (p *pihole) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.data = append(p.data, r.Clone(context.Background()))
-	p.sidsSeen = append(p.sidsSeen, r.Header.Get("X-FTL-SID"))
+	p.sidsSeen = append(p.sidsSeen, r.Header.Get(p.sidHeader()))
 	if r.URL.Path == "/redirect" {
 		http.Redirect(w, r, p.redirectTo, http.StatusFound)
 		return
 	}
-	if p.refuseSession || p.sid == "" || r.Header.Get("X-FTL-SID") != p.sid {
+	if p.refuseSession || p.sid == "" || r.Header.Get(p.sidHeader()) != p.sid {
 		w.WriteHeader(http.StatusUnauthorized)
 		_, _ = io.WriteString(w, `{"error":{"key":"unauthorized","message":"Unauthorized","hint":null},"took":0.0}`)
 		return
@@ -177,10 +186,16 @@ func (p *pihole) sids() []string {
 // login without a user name, session in X-FTL-SID, logout. Fetch asks for
 // r.path with X-FTL-SID already set by the integration, which the host must
 // replace.
-func newPiholeRig(t *testing.T, srvURL string) *rig {
+func newPiholeRig(t *testing.T, srvURL string) *rig { return newPiholeRigWith(t, srvURL, nil) }
+
+// newPiholeRigWith is newPiholeRig after change edited the manifest.
+func newPiholeRigWith(t *testing.T, srvURL string, change func(*Manifest)) *rig {
 	t.Helper()
 	r := &rig{t: t, clk: &clock{t: time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}, path: "/api/stats/summary"}
 	m := jsonSessionManifest()
+	if change != nil {
+		change(&m)
+	}
 	r.spec = *m.Connection.Secret
 	conn, err := ResolveConnection(m.Connection, "c1", json.RawMessage(fmt.Sprintf(`{"url":%q}`, srvURL)), false)
 	if err != nil {
@@ -363,6 +378,35 @@ func TestJSONSessionNotSentToAnotherOrigin(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(got, ""), ownSID) {
 		t.Fatal("the integration's own header followed the redirect")
+	}
+}
+
+// ADR 0083: with the manifest's opt-in the session travels as Authorization,
+// raw, to the bound origin only.
+func TestJSONSessionAsAuthorization(t *testing.T) {
+	p, srv := newPihole(t)
+	other, otherSrv := newPihole(t)
+	p.header, other.header = "Authorization", "Authorization"
+	p.redirectTo = otherSrv.URL + "/api/stats/summary"
+	r := newPiholeRigWith(t, srv.URL, func(m *Manifest) {
+		s := m.Connection.Secret.Session
+		s.Send = SessionSend{In: "header", Name: "Authorization"}
+		s.AllowAuthorization = true
+	})
+	r.mustOK(1)
+	r.mustOK(2)
+	if n := p.loginCount(); n != 1 {
+		t.Fatalf("%d logins, want 1", n)
+	}
+	for i, got := range p.sids() {
+		if got != p.sidNow() || got == "" {
+			t.Errorf("request %d carried Authorization %q, want the raw session", i, got)
+		}
+	}
+	r.path = "/redirect"
+	wantCode(t, r.run(3), CodeUpstreamUnauthorized)
+	if got := other.sids(); len(got) != 1 || got[0] != "" {
+		t.Fatalf("second server saw Authorization %q", got)
 	}
 }
 

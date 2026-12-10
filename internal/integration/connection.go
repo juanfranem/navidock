@@ -366,11 +366,14 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 			add(newIssue(q+".send.name", codeInvalidFormat, "name is for send in header only"))
 		}
 	case "header":
-		if !headerToken.MatchString(send.Name) || deniedHeader(send.Name) || strings.EqualFold(send.Name, "Authorization") {
+		if !headerToken.MatchString(send.Name) || deniedHeader(send.Name) || strings.EqualFold(send.Name, "Authorization") && !s.Session.AllowAuthorization {
 			add(newIssue(q+".send.name", codeInvalidFormat, "header %q cannot carry a session", send.Name))
 		}
 	default:
 		add(newIssue(q+".send.in", codeInvalidFormat, "send.in must be cookie or header"))
+	}
+	if s.Session.AllowAuthorization && !(send.In == "header" && strings.EqualFold(send.Name, "Authorization")) {
+		add(newIssue(q+".allowAuthorization", codeInvalidFormat, "allowAuthorization is for a session sent as the Authorization header"))
 	}
 	// A cookie value goes back as a cookie, a JSON value as a header: the other
 	// pairs have no name to send under.

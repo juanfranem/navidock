@@ -166,6 +166,10 @@ type SessionSpec struct {
 	// ExpiredBody lists codes in a "200" answer that mean "sign in again"
 	// (ADR 0081); Expired may then be empty.
 	ExpiredBody *SessionExpiredBody `json:"expiredBody,omitempty"`
+	// AllowAuthorization lets Send.Name be "Authorization": the session is then
+	// sent raw, as read from the login answer (Beszel's PocketBase token, ADR
+	// 0083). Built-ins only, like every session secret.
+	AllowAuthorization bool `json:"allowAuthorization,omitempty"`
 }
 
 // SessionExtra reads a string at Pointer in the JSON login answer and sends
