@@ -2,6 +2,48 @@
 
 All notable changes to NaviDock are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and NaviDock follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described in [ADR 0051](docs/adr/0051-versioning.md). Sections are written at release time by `make release-prepare` from the Conventional Commits on `main` and may be edited in the release PR.
 
+## [1.3.0] - 2026-12-10
+
+### Features
+
+- M20d embedded page card ([#199](https://github.com/juanfranem/navidock/pull/199))
+- M19f3 OPNsense integration ([#197](https://github.com/juanfranem/navidock/pull/197))
+- M19f4 Traefik integration ([#198](https://github.com/juanfranem/navidock/pull/198))
+- M19e1 Beszel integration ([#196](https://github.com/juanfranem/navidock/pull/196))
+- M19b Deluge integration (JSON-RPC session sign-in) ([#195](https://github.com/juanfranem/navidock/pull/195))
+- M19d2 Synology DSM and OpenMediaVault integrations ([#193](https://github.com/juanfranem/navidock/pull/193))
+- M19d1 TrueNAS integration (JSON-RPC over WebSocket) ([#194](https://github.com/juanfranem/navidock/pull/194))
+- M19f2 UniFi Network integration ([#192](https://github.com/juanfranem/navidock/pull/192))
+- M19f1 Technitium DNS integration ([#191](https://github.com/juanfranem/navidock/pull/191))
+- M19d1 PeaNUT (NUT) UPS card and M19d design ([#189](https://github.com/juanfranem/navidock/pull/189))
+- M20e container image releases card ([#188](https://github.com/juanfranem/navidock/pull/188))
+- M19a2 Navidrome integration ([#186](https://github.com/juanfranem/navidock/pull/186))
+- M19e1 Gatus and Healthchecks integrations ([#185](https://github.com/juanfranem/navidock/pull/185))
+- M19e2 Scrutiny and What's Up Docker integrations ([#184](https://github.com/juanfranem/navidock/pull/184))
+- M19b NZBGet integration ([#182](https://github.com/juanfranem/navidock/pull/182))
+- M20a latest GitHub releases card ([#178](https://github.com/juanfranem/navidock/pull/178))
+- M17e start, stop and restart containers ([#177](https://github.com/juanfranem/navidock/pull/177))
+- M19g ntfy and Gotify integrations ([#176](https://github.com/juanfranem/navidock/pull/176))
+- M20b air quality and UV card ([#174](https://github.com/juanfranem/navidock/pull/174))
+- M17d approve and decline Seerr requests ([#175](https://github.com/juanfranem/navidock/pull/175))
+- M20c countdown and world clocks ([#173](https://github.com/juanfranem/navidock/pull/173))
+- M18d one now playing card over Jellyfin, Plex and Emby ([#172](https://github.com/juanfranem/navidock/pull/172))
+- M19c Jackett and Tdarr integrations ([#171](https://github.com/juanfranem/navidock/pull/171))
+- M17c pause DNS blocking for a while ([#170](https://github.com/juanfranem/navidock/pull/170))
+- M19a3 Audiobookshelf integration ([#169](https://github.com/juanfranem/navidock/pull/169))
+- M17b pause and resume downloads ([#168](https://github.com/juanfranem/navidock/pull/168))
+- M19a1 Emby integration ([#166](https://github.com/juanfranem/navidock/pull/166))
+- M17a action permissions per connection ([#164](https://github.com/juanfranem/navidock/pull/164))
+- M18c one agenda over iCal, *arr and Home Assistant ([#163](https://github.com/juanfranem/navidock/pull/163))
+- M18b one DNS card for Pi-hole and AdGuard ([#162](https://github.com/juanfranem/navidock/pull/162))
+- M16c add-card picker grouped by category ([#161](https://github.com/juanfranem/navidock/pull/161))
+- M18a merged downloads card ([#160](https://github.com/juanfranem/navidock/pull/160))
+- M16a integration catalog page ([#158](https://github.com/juanfranem/navidock/pull/158))
+
+### Bug fixes
+
+- clear Allow actions switches when login is turned on ([#181](https://github.com/juanfranem/navidock/pull/181))
+
 ## [1.2.0] - 2026-12-09
 
 ### Highlights
