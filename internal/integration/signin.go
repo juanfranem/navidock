@@ -67,9 +67,15 @@ func SessionKey(integrationID string, conn Connection) string {
 type session struct {
 	// name is the cookie name or the header name the session is sent under.
 	name, value string
-	lastUsed    time.Time
+	// extra is the value of the spec's extra header ("" when the login gave none).
+	extra    string
+	lastUsed time.Time
 	// out is how to log the session out; nil when the spec has no logout.
 	out *logoutTarget
+	// used: a request already got this stored session. fresh is set only on the
+	// copy a request gets the first time (the login's own result): an "expired"
+	// answer to it is a storm sign (see expiredStraight).
+	used, fresh bool
 }
 
 // gate is the credential gate of one session key (ADR 0062 Decision 3). A
@@ -116,6 +122,9 @@ type signInStore struct {
 	live map[string]bool
 	// logouts frees sessions the store drops while the service may hold them.
 	logouts *logoutQueue
+	// straight counts, per key, the fresh sessions in a row that the service
+	// called expired on their first request.
+	straight map[string]int
 }
 
 func newSignInStore() *signInStore {
@@ -126,6 +135,7 @@ func newSignInStore() *signInStore {
 		lastLogin: map[string]lastLogin{},
 		logouts:   newLogoutQueue(),
 		verified:  map[string]time.Time{},
+		straight:  map[string]int{},
 	}
 }
 
@@ -143,6 +153,11 @@ func (s *signInStore) retain(live map[string]bool) {
 	for k := range s.gates {
 		if !live[k] {
 			delete(s.gates, k)
+		}
+	}
+	for k := range s.straight {
+		if !live[k] {
+			delete(s.straight, k)
 		}
 	}
 	for k := range s.lastLogin {
@@ -368,8 +383,17 @@ func (t signInTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 		return nil, err
 	}
 	resp, err := t.send(r, sess)
-	if err != nil || !slices.Contains(t.s.spec.Expired, resp.StatusCode) {
+	if err != nil {
 		return resp, err
+	}
+	if !t.expired(resp) {
+		if sess.fresh {
+			t.s.expiredStraight(sess, false)
+		}
+		return resp, nil
+	}
+	if sess.fresh && t.s.expiredStraight(sess, true) {
+		return resp, nil // a login storm: the gate is closed, the answer goes on as it is
 	}
 	// The session was refused: sign in once more and repeat the request once,
 	// when it can be sent again.
@@ -392,7 +416,55 @@ func (t signInTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	_ = resp.Body.Close()
 	r2 := r.Clone(r.Context())
 	r2.Body = body
-	return t.send(r2, next)
+	resp2, err := t.send(r2, next)
+	if err == nil && next.fresh {
+		t.s.expiredStraight(next, t.expired(resp2))
+	}
+	return resp2, err
+}
+
+// expired says whether the service called the session of resp expired.
+func (t signInTransport) expired(resp *http.Response) bool {
+	return slices.Contains(t.s.spec.Expired, resp.StatusCode) || expiredByBody(resp, t.s.spec.ExpiredBody)
+}
+
+// maxStraightExpired is how many fresh sessions in a row may be called expired
+// on their first request before it counts as a refusal.
+const maxStraightExpired = 2
+
+// expiredStraight records how a fresh session's first request went. Two in a
+// row called "expired" (the login gives a session the service rejects at once,
+// or the extra token is missing) close the gate like a refused password, so the
+// budget of ADR 0062 applies and NaviDock stops signing in every minute; the
+// session is dropped and logged out. It reports whether the gate was closed.
+func (s *signIn) expiredStraight(sess session, expired bool) bool {
+	st := s.store
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if !expired {
+		delete(st.straight, s.key)
+		return false
+	}
+	st.straight[s.key]++
+	if st.straight[s.key] < maxStraightExpired {
+		return false
+	}
+	delete(st.straight, s.key)
+	if cur := st.sessions[s.key]; cur != nil && cur.name == sess.name && cur.value == sess.value {
+		st.logouts.send(cur)
+		delete(st.sessions, s.key)
+	}
+	if st.mayKeep(s.key, s.forced) {
+		g := st.gates[s.key]
+		if g == nil {
+			g = &gate{}
+			st.gates[s.key] = g
+		}
+		g.refusals++
+		g.refused = true
+		s.budget.reserve(s.origin, s.key, s.now())
+	}
+	return true
 }
 
 // send sends r with the session; the response points at r, the integration's
@@ -403,6 +475,10 @@ func (t signInTransport) send(r *http.Request, sess session) (*http.Response, er
 		setSessionHeader(sent.Header, sess.name, sess.value)
 	} else {
 		sent.Header.Set("Cookie", sess.name+"="+sess.value)
+	}
+	if sess.extra != "" && t.s.spec.Extra != nil {
+		setSessionHeader(sent.Header, t.s.spec.Extra.Header, sess.extra)
+		t.s.noteSent(sess.extra)
 	}
 	if t.s.spec.Referer {
 		sent.Header.Set("Referer", t.s.origin+"/")
@@ -464,6 +540,8 @@ func (s *signIn) acquire(ctx context.Context, base http.RoundTripper) (session, 
 	if cur := st.sessions[s.key]; cur != nil {
 		cur.lastUsed = now
 		out := *cur
+		out.fresh = !cur.used
+		cur.used = true
 		st.mu.Unlock()
 		return out, nil
 	}
@@ -576,7 +654,9 @@ func (s *signIn) runLogin(base http.RoundTripper, call *loginCall) {
 		}
 		// The waiters get their own copy: the stored session is written
 		// (lastUsed) under st.mu, and they read theirs without it.
+		sess.used = true
 		result := *sess
+		result.fresh = true
 		call.sess = &result
 	case loginRefused:
 		if keep {
@@ -650,13 +730,25 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 	}
 	defer func() { _ = resp.Body.Close() }()
 	var answer []byte
-	if s.spec.Value.From == "json" {
+	readAnswer := s.spec.Value.From == "json" || l.Success != nil || s.spec.Extra != nil
+	if readAnswer {
 		answer, _ = io.ReadAll(io.LimitReader(resp.Body, maxJSONLoginBody+1))
 	} else {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxLoginBody))
 	}
 	switch st := resp.StatusCode; {
 	case st == http.StatusOK || st == http.StatusNoContent:
+		// A service that answers 200 to a wrong password says so in the body: the
+		// status alone is not a sign-in (ADR 0081).
+		if m := l.Success; m != nil {
+			if got, ok := jsonScalarAt(answer, m.Pointer); !ok || got != m.Equals {
+				return nil, loginRefused, 0, &Error{Code: CodeUpstreamUnauthorized}
+			}
+		}
+		var extra string
+		if x := s.spec.Extra; x != nil {
+			extra, _ = jsonSessionValue(answer, x.Pointer)
+		}
 		if s.spec.Value.From == "json" {
 			// A missing, null, non-string, malformed or oversized session id is a
 			// refusal, as a login without a cookie is (ADR 0069).
@@ -664,7 +756,7 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 			if !ok {
 				return nil, loginRefused, 0, &Error{Code: CodeUpstreamUnauthorized}
 			}
-			return &session{name: s.spec.Send.Name, value: value, out: s.logoutTarget(base, value)}, loginOK, 0, nil
+			return &session{name: s.spec.Send.Name, value: value, extra: extra, out: s.logoutTarget(base, value, extra)}, loginOK, 0, nil
 		}
 		name, value, found, ok := sessionCookie(resp.Header.Values("Set-Cookie"), s.spec.Value.Names)
 		switch {
@@ -674,7 +766,7 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 		case !ok:
 			return nil, loginOther, 0, &Error{Code: CodeInvalidResponse, Err: errors.New("malformed session value")}
 		}
-		return &session{name: name, value: value, out: s.logoutTarget(base, value)}, loginOK, 0, nil
+		return &session{name: name, value: value, extra: extra, out: s.logoutTarget(base, value, extra)}, loginOK, 0, nil
 	case st >= 300 && st < 400:
 		return nil, loginOther, 0, &Error{Code: CodeInvalidResponse, Err: errors.New("login answered with a redirect")}
 	case st == http.StatusUnauthorized || st == http.StatusForbidden:

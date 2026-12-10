@@ -384,8 +384,10 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 		case !loginPath.MatchString(lo.Path) || badPathSegments(lo.Path):
 			add(newIssue(q+".logout.path", codeInvalidFormat, "path must start with / and have no query, fragment, escape or . / .. / empty segment"))
 		}
+		out = append(out, checkLogoutRequest(*lo, login.Body, q)...)
 	}
-	if len(s.Session.Expired) == 0 {
+	out = append(out, checkSessionExtension(s.Session, q)...)
+	if len(s.Session.Expired) == 0 && s.Session.ExpiredBody == nil {
 		add(newIssue(q+".expired", codeRequired, "expired needs a status"))
 	}
 	for i, st := range s.Session.Expired {
@@ -394,6 +396,102 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 			add(newIssue(fmt.Sprintf("%s.expired[%d]", q, i), codeOutOfRange, "expired status must be 401 or 403"))
 		case slices.Contains(s.Session.Expired[:i], st):
 			add(newIssue(fmt.Sprintf("%s.expired[%d]", q, i), codeDuplicate, "duplicate status %d", st))
+		}
+	}
+	return out
+}
+
+// Limits of the session extension (ADR 0081).
+const (
+	maxLoginConstants = 8
+	maxConstantValue  = 128
+	maxLogoutBody     = 512
+	maxExpiredCodes   = 8
+)
+
+func printableASCII(v string) bool {
+	return !strings.ContainsFunc(v, func(r rune) bool { return r < ' ' || r > '~' })
+}
+
+// checkLogoutRequest checks the method and constant body of a logout.
+func checkLogoutRequest(lo SessionLogout, loginBody, q string) []issue {
+	var out []issue
+	switch {
+	case lo.Method != "" && lo.Method != http.MethodPost:
+		out = append(out, *newIssue(q+".logout.method", codeInvalidFormat, "method must be empty (DELETE) or POST"))
+	case lo.Method == "" && lo.Body != "":
+		out = append(out, *newIssue(q+".logout.body", codeInvalidFormat, "body is for a POST logout only"))
+	case lo.Method == http.MethodPost && lo.Body == "":
+		out = append(out, *newIssue(q+".logout.body", codeRequired, "a POST logout needs a body"))
+	case len(lo.Body) > maxLogoutBody:
+		out = append(out, *newIssue(q+".logout.body", codeTooLong, "body longer than %d bytes", maxLogoutBody))
+	case lo.Body != "" && (!printableASCII(lo.Body) || loginBody == "json" && !json.Valid([]byte(lo.Body))):
+		out = append(out, *newIssue(q+".logout.body", codeInvalidFormat, "body must be printable ASCII, and JSON when the login body is json"))
+	}
+	return out
+}
+
+// checkSessionExtension checks the login constants, success match, extra
+// header and expired body codes (ADR 0081).
+func checkSessionExtension(sp *SessionSpec, q string) []issue {
+	var out []issue
+	add := func(code, path, format string, args ...any) {
+		out = append(out, *newIssue(q+path, code, format, args...))
+	}
+	l := sp.Login
+	if len(l.Constants) > maxLoginConstants {
+		add(codeTooMany, ".login.constants", "at most %d constants", maxLoginConstants)
+	}
+	for k, v := range l.Constants {
+		switch {
+		case !queryName.MatchString(k) || !printableASCII(v) || len(v) > maxConstantValue:
+			add(codeInvalidFormat, ".login.constants", "constant %q: a plain name and a printable ASCII value of at most %d characters", k, maxConstantValue)
+		case k == l.User || k == l.Password || l.Nest != "" && k == l.Nest:
+			add(codeDuplicate, ".login.constants", "constant %q collides with the user, password or nest member", k)
+		}
+	}
+	switch {
+	case l.Nest == "":
+	case l.Body != "json":
+		add(codeInvalidFormat, ".login.nest", "nest is for a json body only")
+	case !queryName.MatchString(l.Nest):
+		add(codeInvalidFormat, ".login.nest", "nest must match %s", queryName)
+	case l.Nest == l.User || l.Nest == l.Password:
+		add(codeDuplicate, ".login.nest", "nest collides with the user or password member")
+	}
+	if m := l.Success; m != nil {
+		if !validJSONPointer(m.Pointer) {
+			add(codeInvalidFormat, ".login.success.pointer", "pointer must be an RFC 6901 pointer of printable ASCII, starting with /")
+		}
+		if m.Equals == "" || len(m.Equals) > 64 || !printableASCII(m.Equals) {
+			add(codeRequired, ".login.success.equals", "equals needs 1 to 64 printable ASCII characters")
+		}
+	}
+	if x := sp.Extra; x != nil {
+		if !validJSONPointer(x.Pointer) {
+			add(codeInvalidFormat, ".extra.pointer", "pointer must be an RFC 6901 pointer of printable ASCII, starting with /")
+		}
+		switch {
+		case !headerToken.MatchString(x.Header) || deniedHeader(x.Header) || strings.EqualFold(x.Header, "Authorization"):
+			add(codeInvalidFormat, ".extra.header", "header %q cannot carry a session value", x.Header)
+		case strings.EqualFold(x.Header, sp.Send.Name):
+			add(codeDuplicate, ".extra.header", "header %q is already the session header", x.Header)
+		}
+	}
+	if b := sp.ExpiredBody; b != nil {
+		if !validJSONPointer(b.Pointer) {
+			add(codeInvalidFormat, ".expiredBody.pointer", "pointer must be an RFC 6901 pointer of printable ASCII, starting with /")
+		}
+		if len(b.Codes) == 0 || len(b.Codes) > maxExpiredCodes {
+			add(codeRequired, ".expiredBody.codes", "1 to %d codes", maxExpiredCodes)
+		}
+		for i, c := range b.Codes {
+			switch {
+			case c < 1 || c > 9999:
+				add(codeOutOfRange, fmt.Sprintf(".expiredBody.codes[%d]", i), "code must be 1 to 9999")
+			case slices.Contains(b.Codes[:i], c):
+				add(codeDuplicate, fmt.Sprintf(".expiredBody.codes[%d]", i), "duplicate code %d", c)
+			}
 		}
 	}
 	return out

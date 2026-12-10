@@ -393,6 +393,30 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see pools and disks, not alerts
 
+-   **[Synology DSM](integrations/synology.md)**
+
+    ---
+
+    The processor load, the memory in use and the volumes of your Synology NAS, read with a dedicated user and password.
+
+    ![The synology.system card](../images/cards/synology.system.png)
+
+    `synology.system` · `synology.volumes`
+
+    Guests: see them
+
+-   **[OpenMediaVault](integrations/openmediavault.md)**
+
+    ---
+
+    The processor load, the memory in use, the uptime and the file systems of your OpenMediaVault server, read with a dedicated user and password.
+
+    ![The openmediavault.system card](../images/cards/openmediavault.system.png)
+
+    `openmediavault.system` · `openmediavault.filesystems`
+
+    Guests: see them
+
 -   **[Proxmox VE](integrations/proxmox.md)**
 
     ---
@@ -885,6 +909,14 @@ The `peanut.ups` card, with a "PeaNUT server" connection (the address, and a use
 ## TrueNAS
 
 The `truenas.pools`, `truenas.disks` and `truenas.alerts` cards, with a "TrueNAS server" connection (the https address, a user name and an API key): see [TrueNAS](integrations/truenas.md).
+
+## Synology DSM
+
+The `synology.system` and `synology.volumes` cards, with a "Synology DiskStation" connection (the address, and the user name and password of a dedicated administrator without 2FA): see [Synology DSM](integrations/synology.md).
+
+## OpenMediaVault
+
+The `openmediavault.system` and `openmediavault.filesystems` cards, with an "OpenMediaVault server" connection (the address, and the user name and password of a dedicated administrator): see [OpenMediaVault](integrations/openmediavault.md).
 
 ## Unraid
 

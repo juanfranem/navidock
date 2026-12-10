@@ -3503,5 +3503,85 @@
 				}
 			}
 		}
+	},
+	"synology.system": {
+		"options": { "connection": "conn" },
+		"connectionOptions": { "username": "navidock" },
+		"result": {
+			"value": {
+				"stat": { "value": "22", "unit": "%" },
+				"data": {
+					"items": [
+						{ "labelKey": "cpu", "percent": 22 },
+						{ "labelKey": "memory", "percent": 41 }
+					]
+				}
+			}
+		}
+	},
+	"synology.volumes": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"connectionOptions": { "username": "navidock" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/2" },
+				"data": {
+					"items": [
+						{
+							"name": "Volume 1",
+							"state": "ok",
+							"usage": { "used": 3996104101888, "total": 7992208203776 }
+						},
+						{
+							"name": "Backups",
+							"state": "warning",
+							"usage": { "used": 250000000000, "total": 1000000000000 }
+						}
+					]
+				}
+			}
+		}
+	},
+	"openmediavault.system": {
+		"options": { "connection": "conn" },
+		"connectionOptions": { "username": "navidock" },
+		"result": {
+			"value": {
+				"stat": { "value": "18", "unit": "%" },
+				"data": {
+					"items": [
+						{ "labelKey": "cpu", "percent": 18 },
+						{ "labelKey": "memory", "percent": 40, "value": 3.2, "unit": "GB" }
+					],
+					"upSince": "@now-9d"
+				}
+			}
+		}
+	},
+	"openmediavault.filesystems": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"connectionOptions": { "username": "navidock" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3" },
+				"data": {
+					"items": [
+						{
+							"name": "data",
+							"state": "ok",
+							"usage": { "used": 3000000000000, "total": 4000000000000 }
+						},
+						{
+							"name": "media",
+							"state": "ok",
+							"usage": { "used": 1500000000000, "total": 8000000000000 }
+						},
+						{ "name": "/dev/sdc1", "state": "stopped" }
+					]
+				}
+			}
+		}
 	}
 }

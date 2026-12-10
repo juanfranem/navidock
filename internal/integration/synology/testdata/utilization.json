@@ -1,0 +1,8 @@
+{
+  "success": true,
+  "data": {
+    "cpu": { "device": "System", "user_load": 12, "system_load": 5, "other_load": 1, "1min_load": 40, "5min_load": 35, "15min_load": 30 },
+    "memory": { "device": "Memory", "real_usage": 41, "total_real": 8000000, "avail_real": 4700000, "swap_usage": 3 },
+    "network": [{ "device": "total", "rx": 1000, "tx": 500 }]
+  }
+}

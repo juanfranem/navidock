@@ -32,6 +32,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/nowplayingcard"
 	"github.com/juanfranem/navidock/internal/integration/ntfy"
 	"github.com/juanfranem/navidock/internal/integration/nzbget"
+	"github.com/juanfranem/navidock/internal/integration/openmediavault"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
 	"github.com/juanfranem/navidock/internal/integration/peanut"
@@ -47,6 +48,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/seerr"
 	"github.com/juanfranem/navidock/internal/integration/sonarr"
 	"github.com/juanfranem/navidock/internal/integration/speedtest"
+	"github.com/juanfranem/navidock/internal/integration/synology"
 	"github.com/juanfranem/navidock/internal/integration/tautulli"
 	"github.com/juanfranem/navidock/internal/integration/tdarr"
 	"github.com/juanfranem/navidock/internal/integration/technitium"
@@ -76,6 +78,7 @@ func All() []integration.Integration {
 		gatus.New(), healthchecks.New(), peanut.New(), truenas.New(),
 		transmission.New(), sabnzbd.New(), nzbget.New(), downloadqueue.New(),
 		pihole.New(),
+		synology.New(), openmediavault.New(),
 		docker.New(),
 		adguard.New(), technitium.New(), dnssummary.New(),
 		uptimekuma.New(), glances.New(),
