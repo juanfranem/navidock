@@ -9,7 +9,7 @@
 
 ## Acceptance criteria
 - [x] AC1: `cardPicture(type)` returns a same-origin hashed URL for every card type of the catalog fixture and for the basic cards, and `undefined` for an unknown type; the pictures folder is under 2.5 MB.
-- [ ] AC2: `pickerServices(entries, query, label)` returns the services grouped by category in `GROUP_ORDER` with their card types; with a query it keeps services whose name or id matches and services with a matching card title.
+- [x] AC2: `pickerServices(entries, query, label)` returns the services grouped by category in `GROUP_ORDER` with their card types; with a query it keeps services whose name or id matches and services with a matching card title.
 - [ ] AC3: step 1 shows the basic cards first, then one tile per service by category with logo, name and number of cards; services that already have a connection are marked.
 - [ ] AC4: choosing a service shows step 2: its cards as tiles with picture, translated name and no other service's cards; a card without a picture shows the logo or glyph instead.
 - [ ] AC5: **Back** (and the Backspace-free keyboard path: a visible button first in the tab order) returns to step 1 with the search text and scroll position kept; Escape closes the picker.
