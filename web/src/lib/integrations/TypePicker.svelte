@@ -53,7 +53,7 @@
 				? integrationText(m, m.cards[0].labelKey, $locale)
 				: m.id.charAt(0).toUpperCase() + m.id.slice(1);
 	// The services show only while the search box is empty; typing lists cards (`hits`).
-	const groups = $derived(pickerServices(entries, '', serviceName, title));
+	const groups = $derived(pickerServices(entries, serviceName));
 	// Typing lists the matching cards at once, whichever service they belong to.
 	const hits = $derived(groupEntries(entries, query, title));
 	const cardsText = (n: number) =>

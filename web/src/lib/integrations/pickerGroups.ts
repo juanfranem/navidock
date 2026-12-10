@@ -62,17 +62,13 @@ export interface PickerServiceGroup {
 /**
  * The services of the picker's first step (M22h) by category in docs order (a
  * plugin goes under "other"), each with its card types in catalog order.
- * `label` names a service. `query` keeps the services whose name or id, or one
- * of whose card titles (`title`), contains it, ignoring case and surrounding
- * spaces; a kept service lists all its cards.
+ * `label` names a service. The picker shows them only while its search box is
+ * empty: typing lists card types instead (`groupEntries`).
  */
 export function pickerServices(
 	entries: CardEntry[],
-	query: string,
-	label: (m: Manifest) => string,
-	title: (e: CardEntry) => string = (e) => e.spec.type
+	label: (m: Manifest) => string
 ): PickerServiceGroup[] {
-	const q = query.trim().toLowerCase();
 	const byId = new Map<string, PickerService>();
 	for (const e of entries) {
 		const found = byId.get(e.manifest.id);
@@ -81,10 +77,7 @@ export function pickerServices(
 	}
 	const groups = GROUP_ORDER.map((category): PickerServiceGroup => ({ category, services: [] }));
 	for (const s of byId.values()) {
-		const hit =
-			q === '' ||
-			[s.name, s.manifest.id, ...s.entries.map(title)].some((x) => x.toLowerCase().includes(q));
-		if (hit) groups[GROUP_ORDER.indexOf(groupOf(s.entries[0]))].services.push(s);
+		groups[GROUP_ORDER.indexOf(groupOf(s.entries[0]))].services.push(s);
 	}
 	return groups.filter((g) => g.services.length > 0);
 }

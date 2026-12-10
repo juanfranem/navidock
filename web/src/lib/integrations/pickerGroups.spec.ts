@@ -54,10 +54,8 @@ describe('groupEntries (M16c)', () => {
 
 describe('pickerServices (M22h)', () => {
 	const name = (m: Manifest) => ({ openmeteo: 'Open-Meteo', plex: 'Plex' })[m.id] ?? m.id;
-	const title = (e: CardEntry) => label(e);
-
 	it('groups the services by category in docs order, each with its card types', () => {
-		const got = pickerServices(all, '', name, title);
+		const got = pickerServices(all, name);
 		expect(got.map((g) => g.category)).toEqual(['media', 'arr', 'info', 'other']);
 		const info = got[2].services;
 		expect(info).toHaveLength(1);
@@ -68,22 +66,5 @@ describe('pickerServices (M22h)', () => {
 			'openmeteo.air-quality'
 		]);
 		expect(got[3].services.map((s) => s.manifest.id)).toEqual(['myplugin', 'odd']);
-	});
-
-	it.each([
-		['  PLEX ', ['plex']],
-		['open-meteo', ['openmeteo']],
-		['openmeteo', ['openmeteo']],
-		['AIR-QUALITY card', ['openmeteo']],
-		['sonarr', ['sonarr']],
-		['zzz', []]
-	])('keeps the services whose name, id or card title matches: %j', (q, ids) => {
-		const got = pickerServices(all, q, name, title);
-		expect(got.flatMap((g) => g.services.map((s) => s.manifest.id))).toEqual(ids);
-	});
-
-	it('keeps all the cards of a service found by its name', () => {
-		const got = pickerServices(all, 'open-meteo', name, title);
-		expect(got[0].services[0].entries).toHaveLength(2);
 	});
 });
