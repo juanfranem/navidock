@@ -30,21 +30,16 @@ test.afterAll(() => new Promise<void>((done) => server.close(() => done())));
 const bodyBg = (page: Page) =>
 	page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor);
 
-async function openDialog(page: Page) {
-	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page
-		.getByRole('toolbar', { name: 'Edit mode' })
-		.getByRole('button', { name: 'Theme' })
-		.click();
-	const dlg = page.getByRole('dialog', { name: 'Theme' });
-	return { dlg, url: dlg.getByRole('textbox', { name: 'Theme web address' }) };
+async function openAppearance(page: Page, name = 'Theme web address') {
+	await page.goto('/settings/appearance');
+	const dlg = page.getByRole('main');
+	return { dlg, url: dlg.getByRole('textbox', { name }) };
 }
 
 test('a theme imported from a web address previews and saves', async ({ page, request }) => {
 	await seed(request, fixture('config.json'));
 	await page.emulateMedia({ colorScheme: 'light' });
-	await page.goto('/');
-	const { dlg, url } = await openDialog(page);
+	const { dlg, url } = await openAppearance(page);
 
 	// Errors are translated and leave the current theme alone.
 	await url.fill('not a web address');
@@ -57,7 +52,7 @@ test('a theme imported from a web address previews and saves', async ({ page, re
 	expect(msgBox!.y).toBeGreaterThanOrEqual(fieldBox!.y + fieldBox!.height);
 
 	await url.fill(`${base}/config.json`);
-	await url.press('Enter'); // imports; does not apply the dialog
+	await url.press('Enter'); // imports; does not submit anything
 	await expect(dlg.getByText('does not contain a valid NaviDock theme')).toBeVisible();
 
 	await url.fill(`${base}/missing.json`);
@@ -65,17 +60,16 @@ test('a theme imported from a web address previews and saves', async ({ page, re
 	await expect(dlg.getByText('Could not download the theme')).toBeVisible();
 	await expect.poll(() => bodyBg(page)).toBe(LIGHT_BG);
 
-	// The imported theme previews behind the dialog.
+	// The imported theme previews on the page.
 	await url.fill(`${base}/red.json`);
 	await dlg.getByRole('button', { name: 'Import' }).click();
 	await expect(dlg.getByText('Theme imported.')).toBeVisible();
 	await expect(dlg.getByRole('radio', { name: 'Dark' })).toBeChecked();
 	await expect.poll(() => bodyBg(page)).toBe(RED);
 
-	// Apply + Save stores it.
-	await dlg.getByRole('button', { name: 'Apply' }).click();
+	// Save stores it.
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	const doc = (await (await request.get('/api/config')).json()) as { settings?: unknown };
 	expect(doc.settings).toEqual({ theme: { mode: 'dark', dark: { bg: '#ff0000' } } });
 });
@@ -83,12 +77,13 @@ test('a theme imported from a web address previews and saves', async ({ page, re
 test('cancelling an imported theme puts the old one back', async ({ page, request }) => {
 	await seed(request, fixture('config.json'));
 	await page.emulateMedia({ colorScheme: 'dark' });
-	await page.goto('/');
-	const { dlg, url } = await openDialog(page);
+	const { url } = await openAppearance(page);
 	await url.fill(`${base}/red.json`);
 	await url.press('Enter');
 	await expect.poll(() => bodyBg(page)).toBe(RED);
-	await dlg.getByRole('button', { name: 'Cancel' }).click();
+	page.once('dialog', (d) => void d.accept()); // "discard changes?"
+	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(page).toHaveURL(/\/$/);
 	await expect.poll(() => bodyBg(page)).toBe(DARK_BG);
 });
 
@@ -97,11 +92,8 @@ test.describe('es', () => {
 
 	test('import errors are translated', async ({ page, request }) => {
 		await seed(request, fixture('config.json'));
-		await page.goto('/');
-		await page.getByRole('button', { name: 'Editar', exact: true }).click();
-		await page.getByRole('button', { name: 'Tema' }).click();
-		const dlg = page.getByRole('dialog', { name: 'Tema' });
-		await dlg.getByRole('textbox', { name: 'Dirección web del tema' }).fill(`${base}/config.json`);
+		const { dlg, url } = await openAppearance(page, 'Dirección web del tema');
+		await url.fill(`${base}/config.json`);
 		await dlg.getByRole('button', { name: 'Importar' }).click();
 		await expect(dlg.getByText('no contiene un tema de NaviDock válido')).toBeVisible();
 	});

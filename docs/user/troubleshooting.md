@@ -28,7 +28,7 @@ Upgrades need no manual step. When a new version changes the format of `config.j
 Stop NaviDock and run `navidock -reset-auth` (Docker: `docker run --rm -v <data>:/data ghcr.io/juanfranem/navidock:1 -reset-auth`, with the same volume or folder). It turns login off, keeps the users and signs everyone out. To also forget every user and password, delete `auth.json` from the data directory instead; turning login on then creates a new first admin. Password sign-in keeps working when a single sign-on provider is down. See [Login](login.md).
 
 ## Broken custom CSS
-Open the dashboard with `?safe` at the end of the address (`http://navidock.home.lan:8080/?safe`): your custom CSS is turned off while you fix or remove it in **Edit** → **Custom CSS**. See [Themes](themes.md#broken-custom-css).
+Open the dashboard with `?safe` at the end of the address (`http://navidock.home.lan:8080/?safe`): your custom CSS is turned off while you fix or remove it in **Settings** → **CSS**. See [Themes](themes.md#broken-custom-css).
 
 ## A plugin gets in the way
 Start NaviDock with `-no-plugins` (or `NAVIDOCK_NO_PLUGINS=1`), remove or roll back the plugin in **Edit** → **Plugins**, then restart without the flag. See [Plugins](plugins.md#when-a-plugin-causes-trouble).

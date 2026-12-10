@@ -4,6 +4,9 @@
 	import type { ConfigDocument, Problem } from '#lib/config/types.js';
 	import { t } from '#lib/i18n/index.js';
 
+	/** Called after a file replaced the stored config; `disabled` turns both buttons off. */
+	let { onimported, disabled = false }: { onimported?: () => void; disabled?: boolean } = $props();
+
 	let fileInput: HTMLInputElement;
 	let dialog: HTMLDialogElement;
 
@@ -59,6 +62,7 @@
 			pending = null;
 			dialog.close();
 			message = { key: 'import.done' };
+			onimported?.();
 			return;
 		}
 		if (error.kind === 'stale') {
@@ -96,14 +100,14 @@
 	<button
 		type="button"
 		onclick={exportConfig}
-		disabled={configState.status !== 'ready' || configState.redacted}
+		disabled={disabled || configState.status !== 'ready' || configState.redacted}
 	>
 		{$t('menu.export')}
 	</button>
 	<button
 		type="button"
 		onclick={() => fileInput.click()}
-		disabled={configState.status !== 'ready' || configState.redacted}
+		disabled={disabled || configState.status !== 'ready' || configState.redacted}
 	>
 		{$t('menu.import')}
 	</button>

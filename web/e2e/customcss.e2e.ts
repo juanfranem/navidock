@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
+import { expect, fixture, openSettings, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -42,24 +42,22 @@ test('safe mode skips custom CSS and says so', async ({ page, request }) => {
 	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
 });
 
-test('custom CSS is edited in a dialog and removed when emptied', async ({ page, request }) => {
+test('custom CSS is edited on its page and removed when emptied', async ({ page, request }) => {
 	await seedCss(request);
 	await page.goto('/');
 	await expect(cssLink(page)).toHaveCount(0);
-	await editButton(page).click();
-	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
+	await openSettings(page, 'css');
+	const field = page.getByLabel('CSS', { exact: true });
+	const save = page.getByRole('button', { name: 'Save', exact: true });
 
-	await toolbar.getByRole('button', { name: 'Custom CSS' }).click();
-	let dlg = page.getByRole('dialog', { name: 'Custom CSS' });
-	await dlg.getByLabel('CSS', { exact: true }).fill('x'.repeat(64 * 1024 + 1));
-	await dlg.getByRole('button', { name: 'Apply' }).click();
-	await expect(dlg).toContainText('too long');
-	await expect(dlg.getByLabel('CSS', { exact: true })).toBeFocused();
+	await field.fill('x'.repeat(64 * 1024 + 1));
+	await save.click();
+	await expect(page.getByTestId('save-problems')).toContainText('too long');
 
-	await dlg.getByLabel('CSS', { exact: true }).fill(CSS);
-	await dlg.getByRole('button', { name: 'Apply' }).click();
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(toolbar).toHaveCount(0);
+	await field.fill(CSS);
+	await save.click();
+	await expect(save).toBeDisabled();
+	await page.reload();
 	await expect(cssLink(page)).toHaveCount(1);
 	await expect.poll(() => bodyBg(page)).toBe(CUSTOM);
 	let doc = (await (await request.get('/api/config')).json()) as {
@@ -69,14 +67,11 @@ test('custom CSS is edited in a dialog and removed when emptied', async ({ page,
 	expect(doc.version).toBe(SCHEMA_VERSION);
 	expect(doc.settings).toEqual({ customCss: CSS });
 
-	await editButton(page).click();
-	await toolbar.getByRole('button', { name: 'Custom CSS' }).click();
-	dlg = page.getByRole('dialog', { name: 'Custom CSS' });
-	await expect(dlg.getByLabel('CSS', { exact: true })).toHaveValue(CSS);
-	await dlg.getByLabel('CSS', { exact: true }).fill('');
-	await dlg.getByRole('button', { name: 'Apply' }).click();
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(toolbar).toHaveCount(0);
+	await expect(field).toHaveValue(CSS);
+	await field.fill('');
+	await save.click();
+	await expect(save).toBeDisabled();
+	await page.reload();
 	await expect(cssLink(page)).toHaveCount(0);
 	await expect.poll(() => bodyBg(page)).not.toBe(CUSTOM);
 	doc = (await (await request.get('/api/config')).json()) as typeof doc;
@@ -86,15 +81,12 @@ test('custom CSS is edited in a dialog and removed when emptied', async ({ page,
 test.describe('es', () => {
 	test.use({ locale: 'es-ES' });
 
-	test('safe mode and the dialog are translated', async ({ page, request }) => {
+	test('safe mode and the page are translated', async ({ page, request }) => {
 		await seedCss(request, CSS);
 		await page.goto('/?safe');
 		await expect(page.getByRole('status').filter({ hasText: 'Modo seguro' })).toBeVisible();
-		await page.getByRole('button', { name: 'Editar', exact: true }).click();
-		await page.getByRole('button', { name: 'CSS personalizado' }).click();
-		await expect(
-			page.getByRole('dialog', { name: 'CSS personalizado' }).getByLabel('CSS', { exact: true })
-		).toHaveValue(CSS);
+		await page.goto('/settings/css');
+		await expect(page.getByLabel('CSS', { exact: true })).toHaveValue(CSS);
 	});
 });
 

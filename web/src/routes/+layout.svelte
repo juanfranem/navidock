@@ -5,7 +5,6 @@
 	import icon from '#lib/assets/icon.png';
 	import { fetchHealth, type Health } from '#lib/api/health.js';
 	import BoardNav from '#lib/components/BoardNav.svelte';
-	import ImportExport from '#lib/components/ImportExport.svelte';
 	import UserMenu from '#lib/auth/UserMenu.svelte';
 	import { canEdit, mustSignIn, showSignIn } from '#lib/auth/rules.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
@@ -14,7 +13,6 @@
 	import { detectLocale, locale, t } from '#lib/i18n/index.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { applyTheme } from '#lib/theme/apply.js';
-	import { themePreview } from '#lib/theme/preview.svelte.js';
 	import '#lib/theme/theme.css';
 	import '#lib/components/cards/card.css';
 	import type { LayoutProps } from './$types';
@@ -80,11 +78,10 @@
 		document.documentElement.lang = $locale;
 	});
 
-	// While editing, the theme follows the draft, or the theme dialog while it
-	// is open (live preview, ADR 0009).
+	// While editing, the theme follows the draft (live preview, ADR 0009).
 	$effect(() => {
 		const doc = editMode.editor?.draft ?? configState.doc;
-		applyTheme(document.documentElement, themePreview.theme ?? doc?.settings?.theme);
+		applyTheme(document.documentElement, doc?.settings?.theme);
 	});
 
 	// Custom CSS (ADR 0011) is our own /api/custom.css, linked only for the
@@ -148,7 +145,11 @@
 			{#if editMode.failed}
 				<p class="edit-error" role="alert">{$t('edit.loadFailed')}</p>
 			{/if}
-			<ImportExport />
+		{/if}
+		{#if canEdit(sessionState.current) && !configState.redacted}
+			<a class="settings" href={resolve('/settings/[section]', { section: 'general' })}>
+				{$t('menu.settings')}
+			</a>
 		{/if}
 		{#if sessionState.current.user}
 			<UserMenu
@@ -227,6 +228,7 @@
 		font: inherit;
 		cursor: pointer;
 	}
+	.settings,
 	.sign-in {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);

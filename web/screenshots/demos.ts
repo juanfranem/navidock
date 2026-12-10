@@ -138,10 +138,13 @@ test('demo-theme', async ({ page }) => {
 	await settled(page);
 	await record(page, 'demo-theme', async () => {
 		await beat(page, 900);
-		const toolbar = await edit(page);
-		await toolbar.getByRole('button', { name: 'Theme' }).click();
-		const dlg = page.getByRole('dialog', { name: 'Theme' });
-		await expect(dlg).toBeVisible();
+		await page.getByRole('link', { name: 'Settings', exact: true }).click();
+		await page
+			.getByRole('navigation', { name: 'Settings sections' })
+			.getByRole('link', { name: 'Appearance' })
+			.click();
+		const dlg = page.getByRole('main');
+		await expect(dlg.getByRole('heading', { level: 1, name: 'Appearance' })).toBeVisible();
 		await beat(page, 900);
 		await dlg.getByRole('radio', { name: 'Dark' }).check();
 		await beat(page, 1100);
@@ -151,10 +154,9 @@ test('demo-theme', async ({ page }) => {
 		await pointAt(page, accent);
 		await accent.fill('#f59e0b');
 		await beat(page, 1100);
-		await dlg.getByRole('button', { name: 'Apply' }).click();
-		await expect(dlg).toHaveCount(0);
 		await beat(page);
-		await save(page);
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 		await beat(page, 1800);
 	});
 });
@@ -212,15 +214,18 @@ test.describe('tour', () => {
 			await expect(connections).toHaveCount(0);
 
 			await chapter('Make it yours', 'Light and dark themes, a colour editor, custom CSS');
-			await toolbar.getByRole('button', { name: 'Theme' }).click();
-			const theme = page.getByRole('dialog', { name: 'Theme' });
-			await expect(theme).toBeVisible();
+			await toolbar.getByRole('link', { name: 'Settings', exact: true }).click();
+			await page
+				.getByRole('navigation', { name: 'Settings sections' })
+				.getByRole('link', { name: 'Appearance' })
+				.click();
+			const theme = page.getByRole('main');
+			await expect(theme.getByRole('heading', { level: 1, name: 'Appearance' })).toBeVisible();
 			await beat(page, 1000);
 			await theme.getByRole('radio', { name: 'Dark' }).check();
 			await beat(page, 1400);
-			await theme.getByRole('button', { name: 'Apply' }).click();
-			await expect(theme).toHaveCount(0);
-			await save(page);
+			await page.getByRole('button', { name: 'Save', exact: true }).click();
+			await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 			await beat(page, 2000);
 
 			await chapter('One small binary, no database', 'github.com/juanfranem/navidock');

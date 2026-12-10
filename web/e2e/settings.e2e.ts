@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
+import { expect, fixture, openSettings, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -26,11 +26,14 @@ test.beforeEach(async ({ page, request }) => {
 const jellyfin = (page: Page) => page.getByRole('link', { name: /Jellyfin/ });
 
 async function setRemoteIcons(page: Page, load: boolean) {
-	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page.getByRole('button', { name: 'Dashboard settings' }).click();
-	const dlg = page.getByRole('dialog', { name: 'Dashboard settings' });
-	await dlg.getByLabel('Load icons from other sites').setChecked(load);
-	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await openSettings(page, 'general');
+	await page.getByLabel('Load icons from other sites').setChecked(load);
+	// Back to the board; the draft stays open (ADR 0088).
+	await page
+		.getByRole('navigation', { name: 'Boards' })
+		.getByRole('link', { name: 'Home' })
+		.click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
 }
 
 test('remote icons load by default', async ({ page }) => {
@@ -78,14 +81,8 @@ test('blocking remote icons shows the letter and makes no request', async ({ pag
 test.describe('es', () => {
 	test.use({ locale: 'es-ES' });
 
-	test('the settings dialog is translated', async ({ page }) => {
-		await page.goto('/');
-		await page.getByRole('button', { name: 'Editar', exact: true }).click();
-		await page.getByRole('button', { name: 'Ajustes del panel' }).click();
-		await expect(
-			page
-				.getByRole('dialog', { name: 'Ajustes del panel' })
-				.getByLabel('Cargar iconos de otros sitios')
-		).toBeChecked();
+	test('the settings page is translated', async ({ page }) => {
+		await page.goto('/settings/general');
+		await expect(page.getByLabel('Cargar iconos de otros sitios')).toBeChecked();
 	});
 });

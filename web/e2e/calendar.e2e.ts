@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { APIRequestContext } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, openSettings, seed, SCHEMA_VERSION, test } from './helpers';
 
 // The built-in Calendar integration (M11e2) against the real server and a
 // local calendar server this file starts, never the network. The address of
@@ -249,6 +249,7 @@ test('a Calendar connection with a secret address and an events card', async ({
 	const status = await request.get(`/api/connections/${id}/secret`);
 	expect(await status.json()).toMatchObject({ set: true, matches: true, plainHttp: true });
 	expect(await status.text()).not.toContain(TOKEN);
+	await openSettings(page);
 	const download = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Export config' }).click();
 	const file = await download;
@@ -262,6 +263,7 @@ test('a Calendar connection with a secret address and an events card', async ({
 
 	// Edit the connection: only "Saved · Replace · Remove", the plain-http
 	// warning still shows, and the address is nowhere in the page.
+	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await toolbar.getByRole('button', { name: 'Connections' }).click();
 	await list

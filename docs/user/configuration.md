@@ -72,16 +72,18 @@ See [Host names](login.md#host-names).
 See [Plugins](plugins.md) and the [plugin author guide](../plugins/README.md).
 
 ## Settings in the web UI
-These are not environment variables. Open **Edit** (top of the page) and use the edit toolbar:
+These are not environment variables. General options, the theme and custom CSS are on the **Settings** page (the **Settings** link in the header, next to **Edit**); everything else is in the edit toolbar after **Edit**. Both are saved with **Save**:
 
 | Setting | Where |
 |---|---|
 | Boards, sections and cards | **Edit** → **Add board**, **Add section**, **Add card**, or the settings button of each (see [Dashboards](dashboards.md)) |
-| Load icons from other sites | **Edit** → **Dashboard settings** (see [Icons and privacy](dashboards.md#icons-and-privacy)) |
-| Colour scheme and colours, themes from a web address | **Edit** → **Theme** |
-| Custom CSS | **Edit** → **Custom CSS** |
+| Load icons from other sites | **Settings** → **General** (see [Icons and privacy](dashboards.md#icons-and-privacy)) |
+| Colour scheme and colours, themes from a web address | **Settings** → **Appearance** |
+| Custom CSS | **Settings** → **CSS** |
 | Services cards connect to, and their keys | **Edit** → **Connections** (see [Connections and secrets](integrations.md#connections-and-secrets)) |
 | Login on/off, guest view, users | **Edit** → **Users & login** (see [Login](login.md)) |
 | Plugins | **Edit** → **Plugins** (see [Plugins](plugins.md)) |
 | Your password, single sign-on link | the menu with your name |
-| Export and import the whole dashboard | **Export config** / **Import config** in the dashboard menu of the header (see [Import and export](dashboards.md#import-and-export)) |
+| Export and import the whole dashboard | **Settings** → **General**, **Export config** / **Import config** (see [Import and export](dashboards.md#import-and-export)) |
+
+![The Settings page, General section: the icons setting and Export config / Import config](../images/settings.png)

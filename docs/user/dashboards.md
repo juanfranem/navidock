@@ -75,15 +75,15 @@ Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** 
 - A section's **Layout** can be **Grid** (cards in cells) or **List** (one dense row per card, full width). Switching a list back to a grid restores each card's size.
 
 ## Themes and custom CSS
-**Edit** → **Theme** sets the colour scheme (automatic, light or dark) and the colours of each scheme, with a live preview; it can also import a theme someone published at a web address. **Edit** → **Custom CSS** restyles the dashboard beyond the colours. Both are explained, with how to create and publish your own theme, in [Themes](themes.md).
+**Settings** → **Appearance** sets the colour scheme (automatic, light or dark) and the colours of each scheme, with a live preview; it can also import a theme someone published at a web address. **Settings** → **CSS** restyles the dashboard beyond the colours. Both are explained, with how to create and publish your own theme, in [Themes](themes.md).
 
 ## Icons and privacy
-A card icon given as a web address (`https://…`) is downloaded by each visitor's browser straight from that site, so that site sees the visitor's IP address. To avoid this, turn off **Edit → Dashboard settings → Load icons from other sites**: those cards then show the first letter of their label instead, and no request is made. Every page is also served with a strict Content-Security-Policy (only NaviDock's own scripts run; images may come from any `http`/`https` site so icons keep working).
+A card icon given as a web address (`https://…`) is downloaded by each visitor's browser straight from that site, so that site sees the visitor's IP address. To avoid this, turn off **Settings → General → Load icons from other sites**: those cards then show the first letter of their label instead, and no request is made. Every page is also served with a strict Content-Security-Policy (only NaviDock's own scripts run; images may come from any `http`/`https` site so icons keep working).
 
 The same setting covers YouTube thumbnails (downloaded by the browser from `i.ytimg.com`): with it off, YouTube cards show no thumbnails and the browser never contacts YouTube. It covers the pictures of [News](integrations/news.md#pictures) cards too, which the browser downloads from whatever site each feed names (`https` only, never an IP address): with it off, News cards show text only. Camera snapshots and Frigate thumbnails are different: NaviDock fetches them and serves them from its own address.
 
 ## Import and export
-In the dashboard menu of the header:
+In **Settings** → **General**:
 - **Export config** downloads `navidock-config-<date>.json`: boards, sections, cards with their options, connections (name, address and options), theme, custom CSS and dashboard settings.
 - **Import config** replaces the whole dashboard with such a file, after asking. The previous version is kept as `config.json.bak` on the server. Files from older NaviDock versions are upgraded; a file from a newer version is refused. To start from a ready-made board, see the [example dashboards](examples.md).
 

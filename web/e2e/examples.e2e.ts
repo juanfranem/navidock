@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test } from './helpers';
+import { expect, openSettings, test } from './helpers';
 
 // M10d: the example dashboards (examples/dashboards/*.json) import through
 // Import config and show their board with cards that are not set up yet. The
@@ -18,7 +18,7 @@ test('an example dashboard imports and shows cards waiting for their keys', asyn
 	const cards = example.boards[0].sections.flatMap((s) => s.cards);
 	const integrations = cards.filter((c) => c.type !== 'link' && c.type !== 'note');
 
-	await page.goto('/');
+	await openSettings(page);
 	await expect(page.getByRole('button', { name: 'Import config' })).toBeEnabled();
 	await page.getByTestId('import-file').setInputFiles({
 		name: 'media.json',
@@ -28,6 +28,7 @@ test('an example dashboard imports and shows cards waiting for their keys', asyn
 	const dialog = page.getByRole('dialog', { name: 'Replace the whole dashboard?' });
 	await dialog.getByRole('button', { name: 'Replace dashboard' }).click();
 	await expect(page.getByTestId('import-notice')).toContainText('Dashboard imported.');
+	await page.goto('/');
 
 	// The board and every section are there, and no error dialog opened.
 	for (const section of example.boards[0].sections) {
