@@ -20,6 +20,8 @@ The Web UI must be connected to its Deluge daemon (the Connection Manager shows 
 
 NaviDock signs in to the Web UI with the password and keeps the session only in memory, sending it only to the connection's own address. The password is not kept anywhere but the secrets file, like a key. When the session expires NaviDock signs in again by itself, once.
 
+The Web UI is plain `http://` unless you put it behind a reverse proxy with TLS. Over `http://` anyone on your network could read the password and the session, so prefer an `https://` address.
+
 A refused password is not retried: after Deluge refuses it the card keeps saying so and NaviDock does not send that password again by itself, however long you wait. To try again, fix the password and press **Test**. Saving a new password also starts fresh.
 
 ## Key permissions

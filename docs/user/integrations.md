@@ -877,7 +877,7 @@ The `deluge.torrents` card, with a "Deluge server" connection that signs in to t
 
 ## Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)
 
-The `downloads.queue` card, which uses the qBittorrent, Transmission, SABnzbd and NZBGet connections you already made: see [Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)](integrations/downloads.md).
+The `downloads.queue` card, which uses the qBittorrent, Transmission, SABnzbd, NZBGet and Deluge connections you already made: see [Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)](integrations/downloads.md).
 
 ## Sonarr
 
