@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
-	"strings"
 	"unicode/utf8"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -136,20 +135,21 @@ func parseList(body []byte, l list) ([]entry, error) {
 	return out, nil
 }
 
-var urlToken = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://\S*`)
+var (
+	urlToken = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://\S*`)
+	// configWord is where Traefik starts to quote the configuration in an
+	// error text: the router rule or the backend URL follows the word, after
+	// a space, a colon or a quote ("parsing rule Host(...)", "invalid rule:
+	// \"HostSNI(...)\"", "server URL http://...").
+	configWord = regexp.MustCompile(`\b(rule|server URL)\b`)
+)
 
-// scrub removes what Traefik embeds in its error texts. After "rule " or
-// "server URL " comes the router rule or the backend URL, so only the fixed
-// words before are kept; any other scheme://... token becomes "<url>".
+// scrub removes what Traefik embeds in its error texts: everything after the
+// first "rule" or "server URL" goes, so only the fixed words before stay; any
+// other scheme://... token becomes "<url>".
 func scrub(s string) string {
-	cutAt := -1
-	for _, marker := range []string{"rule ", "server URL "} {
-		if i := strings.Index(s, marker); i >= 0 && (cutAt < 0 || i+len(marker)-1 < cutAt) {
-			cutAt = i + len(marker) - 1
-		}
-	}
-	if cutAt >= 0 {
-		s = s[:cutAt]
+	if loc := configWord.FindStringIndex(s); loc != nil {
+		s = s[:loc[1]]
 	}
 	return urlToken.ReplaceAllString(s, "<url>")
 }

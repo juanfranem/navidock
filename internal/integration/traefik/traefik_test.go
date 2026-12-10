@@ -378,6 +378,9 @@ func TestProblemsScrubsErrorTexts(t *testing.T) {
 	r.f.body["http/services"] = `[
 	 {"name":"d@file","status":"disabled","error":["error parsing server URL http://user:pass@192.0.2.9: invalid port"]},
 	 {"name":"e@file","status":"disabled","error":["error building proxy for server URL http://192.0.2.9:80: x"]}]`
+	r.f.body["tcp/routers"] = `[
+	 {"name":"f@file","status":"disabled","error":["invalid rule: \"HostSNI(` + "`db.internal.lan`" + `)\" , has HostSNI matcher, but no TLS on router"]},
+	 {"name":"g@file","status":"disabled","error":["invalid rule: \"HostSNI(` + "`db.internal.lan`" + `) && ClientIP(` + "`10.0.0.1`" + `)\" , boom"]}]`
 	v := r.data("traefik.problems", conf)
 	var got struct {
 		Items []struct{ Title, Summary string }
@@ -386,6 +389,8 @@ func TestProblemsScrubsErrorTexts(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
+		"f@file": "invalid rule",
+		"g@file": "invalid rule",
 		"a@file": "error while parsing rule",
 		"b@file": "error while adding rule",
 		"c@file": "dial failed for <url> ok",
@@ -400,7 +405,7 @@ func TestProblemsScrubsErrorTexts(t *testing.T) {
 			t.Errorf("%s: summary %q, want %q", it.Title, it.Summary, want[it.Title])
 		}
 	}
-	for _, leak := range []string{"internal.lan", "secret", "user", "pass", "192.0.2", "Host(", "PathPrefix", "http://", "https://"} {
+	for _, leak := range []string{"internal.lan", "secret", "user", "pass", "192.0.2", "Host(", "HostSNI", "10.0.0.1", "PathPrefix", "http://", "https://"} {
 		if strings.Contains(string(v.Data), leak) {
 			t.Errorf("the value holds %q", leak)
 		}
