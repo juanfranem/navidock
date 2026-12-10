@@ -1,0 +1,10 @@
+{"status":"ok","items":[
+{"name":"WAN_DHCP","address":"198.51.100.1","status":"none","status_translated":"Online","loss":"0.0 %","delay":"1.2 ms","stddev":"0.1 ms","monitor":"198.51.100.1","monitor_disable":false},
+{"name":"BACKUP_LTE","address":"203.0.113.1","status":"delay","status_translated":"Latency","loss":"0.0 %","delay":"180.5 ms","stddev":"4.0 ms","monitor":"203.0.113.1","monitor_disable":false},
+{"name":"CABLE","address":"192.0.2.1","status":"loss","status_translated":"Packetloss","loss":"12.0 %","delay":"9.1 ms","stddev":"1.0 ms","monitor":"192.0.2.1","monitor_disable":false},
+{"name":"SAT","address":"198.51.100.9","status":"delay+loss","status_translated":"Latency, Packetloss","loss":"8.0 %","delay":"620.0 ms","stddev":"30.0 ms","monitor":"198.51.100.9","monitor_disable":false},
+{"name":"VPN_OFFICE","address":"203.0.113.9","status":"down","status_translated":"Offline","loss":"100.0 %","delay":"~","stddev":"~","monitor":"203.0.113.9","monitor_disable":false},
+{"name":"MANUAL_OFF","address":"192.0.2.9","status":"force_down","status_translated":"Offline (forced)","loss":"~","delay":"~","stddev":"~","monitor":"192.0.2.9","monitor_disable":false},
+{"name":"NEW_LINK","address":"198.51.100.20","status":"pending","status_translated":"Pending","loss":"~","delay":"~","stddev":"~","monitor":"198.51.100.20","monitor_disable":false},
+{"name":"IDLE","address":"203.0.113.20","status":"none","status_translated":"Online","loss":"~","delay":"~","stddev":"~","monitor":"~","monitor_disable":true}
+]}
