@@ -108,9 +108,12 @@ async function mock(
 		configError?: unknown;
 		/** Status answered to secret PUT requests instead of success. */
 		secretStatus?: number;
+		/** Replaces the dashboard's connections. */
+		connections?: unknown[];
 	} = {}
 ): Promise<Mock> {
 	let doc: unknown = makeDoc();
+	if (opts.connections) (doc as { connections: unknown[] }).connections = opts.connections;
 	let etag = 1;
 	let release!: () => void;
 	const gate = opts.holdTest ? new Promise<void>((r) => (release = r)) : Promise.resolve();
@@ -298,6 +301,45 @@ test('a connection is deleted from its form; the last one leaves the service unc
 		.click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(tile(page, 'Cloud account')).toContainText('No connections');
+	// "Your connections" lost the tile that opened the form: focus moves to the one in "All services".
+	await expect(page.locator('[data-testid="service-tile"]:focus')).toContainText('Cloud account');
+	await expect(page.locator('[data-service-id="cloud"]:focus')).toHaveCount(1);
+});
+
+test('at the connection limit no way of adding opens a form', async ({ page }) => {
+	const many = Array.from({ length: 50 }, (_, i) => ({
+		id: `m${i}`,
+		integration: 'media',
+		name: `Media ${i}`,
+		options: { url: 'https://media.lan' }
+	}));
+	await mock(page, { secret: savedKey, connections: many });
+	const list = await openConnections(page);
+	await tile(page, 'Media server').click();
+	const detail = page.getByRole('dialog', { name: 'Media server' });
+	await expect(detail.getByRole('button', { name: 'Add another' })).toBeDisabled();
+	await detail.getByRole('button', { name: 'Close' }).click();
+
+	await tile(page, 'Cloud account').click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(list.getByRole('status')).toHaveText(
+		'The limit of 50 connections is reached: delete one to add another'
+	);
+});
+
+test('connections of an integration missing from the catalog stay listed, read-only', async ({
+	page
+}) => {
+	await mock(page, {
+		connections: [{ id: 'g1', integration: 'gone-plugin', name: 'Old thing', options: {} }]
+	});
+	const list = await openConnections(page);
+	await expect(list.getByText('No connections yet.')).toHaveCount(0);
+	const row = list.getByTestId('orphan-connection');
+	await expect(row).toHaveCount(1);
+	await expect(row).toContainText('Old thing');
+	await expect(row).toContainText('gone-plugin');
+	await expect(row.getByRole('button')).toHaveCount(0);
 });
 
 test('the search box filters the tiles and says when nothing matches', async ({ page }) => {
@@ -314,6 +356,23 @@ test('the search box filters the tiles and says when nothing matches', async ({ 
 	await expect(list.getByRole('status')).toHaveText('');
 	// The connected service shows twice: under "Your connections" and by category.
 	await expect(list.getByTestId('service-tile')).toHaveCount(3);
+});
+
+test('Escape in a filled search box clears it and keeps the dialog around it open', async ({
+	page
+}) => {
+	await mock(page, { secret: savedKey });
+	await startEditing(page);
+	await page.getByTestId('integration-face').click();
+	const card = page.getByRole('dialog', { name: 'Edit card: Latest media' });
+	await card.getByRole('button', { name: 'Manage connections' }).click();
+	const list = page.getByRole('dialog', { name: 'Connections' });
+	const search = list.getByLabel('Search services');
+	await search.fill('cloud');
+	await search.press('Escape');
+	await expect(search).toHaveValue('');
+	await expect(list).toBeVisible();
+	await expect(card).toBeVisible();
 });
 
 test('tiles are buttons in reading order, in one or two columns on a phone', async ({ page }) => {
