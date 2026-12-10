@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { deleteBackground, uploadBackground } from './background';
+import { deleteBackground, MAX_BACKGROUND_BYTES, uploadBackground } from './background';
 
 const file = new Blob(['x'], { type: 'image/png' });
 const reply = (status: number, body = '') =>
@@ -20,6 +20,20 @@ describe('uploadBackground', () => {
 		[401, 'background.error.generic']
 	])('maps %i to %s', async (status, error) => {
 		expect(await uploadBackground(file, reply(status, '{}'))).toEqual({ ok: false, error });
+	});
+
+	it('refuses a file over 5 MiB without sending it', async () => {
+		// The server answers 413 and closes before a big body is sent, so the
+		// browser's fetch fails and could only show the generic error.
+		const f = reply(200, '{"version":"0123456789abcdef"}');
+		const big = new Blob([new Uint8Array(MAX_BACKGROUND_BYTES + 1)]);
+		expect(await uploadBackground(big, f)).toEqual({
+			ok: false,
+			error: 'background.error.tooLarge'
+		});
+		expect(f).not.toHaveBeenCalled();
+		const limit = new Blob([new Uint8Array(MAX_BACKGROUND_BYTES)]);
+		expect(await uploadBackground(limit, f)).toMatchObject({ ok: true });
 	});
 
 	it('rejects a bad version in a 200', async () => {
