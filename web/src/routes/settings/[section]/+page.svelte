@@ -6,6 +6,7 @@
 	import { editMode, startEditing, stopEditing } from '#lib/config/mode.svelte.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import SaveBar from '#lib/edit/SaveBar.svelte';
+	import SaveMessages from '#lib/edit/SaveMessages.svelte';
 	import { t } from '#lib/i18n/index.js';
 	import { sectionFrom, visibleSections } from '#lib/settings/sections.js';
 	import SettingsShell from '#lib/settings/SettingsShell.svelte';
@@ -17,6 +18,7 @@
 	let shown = $state.raw<NonNullable<typeof editMode.editor> | undefined>();
 	$effect(() => {
 		if (editMode.editor) shown = editMode.editor;
+		else if (known && !allowed) shown = undefined;
 	});
 	const editor = $derived(shown);
 
@@ -71,6 +73,7 @@
 		<span class="spacer"></span>
 		<SaveBar {editor} onsaved={stopEditing} onleave={leave} />
 	</div>
+	<SaveMessages {editor} />
 	<SettingsShell {sections} {current}>
 		{#if current === 'appearance'}
 			{#await import('#lib/settings/AppearancePanel.svelte') then { default: Panel }}
