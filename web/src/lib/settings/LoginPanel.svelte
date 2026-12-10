@@ -164,7 +164,7 @@
 	{#if loaded}
 		<button type="submit" class="primary" disabled={busy}>{$t('form.apply')}</button>
 	{/if}
-	<p class="hint" role="status" data-testid="login-applied">
+	<p class="hint" aria-live="polite" data-testid="login-applied">
 		{#if applied}{$t('settings.applied')}{/if}
 	</p>
 </form>
