@@ -3515,6 +3515,7 @@
 	"beszel.systems": {
 		"h": 3,
 		"options": { "connection": "conn" },
+		"connectionOptions": { "email": "ana@example.com" },
 		"result": {
 			"value": {
 				"stat": { "value": "3/4" },

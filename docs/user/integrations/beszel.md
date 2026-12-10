@@ -14,7 +14,7 @@ The systems your own Beszel hub monitors, each shown as up, down or paused. Add 
 
 ## Connect
 
-Add a "Beszel hub" in **Connections** with the address you open Beszel at, and the e-mail and password of a Beszel user (a read-only user is enough). NaviDock signs in by itself with them and keeps only the session in memory: it asks Beszel for a new one when it expires, and it does not try a password again once Beszel has refused it (save the connection again to try again). Users with two-factor sign-in are not supported. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
+Add a "Beszel hub" in **Connections** with the address you open Beszel at, and the e-mail and password of a Beszel user (a read-only user is enough). NaviDock signs in by itself with them and keeps only the session in memory: it asks Beszel for a new one when it expires, and it does not try a password again once Beszel has refused it (save the connection again to try again). Users with two-factor sign-in are not supported. Any `400` answer to the sign-in counts as a wrong password, so a proxy that answers `400` (for example plain `http` sent to an `https` port) shows the same error: check the address first. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
 ## Key permissions
 
