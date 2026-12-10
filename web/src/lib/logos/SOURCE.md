@@ -30,7 +30,6 @@ The files in `svg/` are copied, unmodified, from
 | `jackett.svg`        | `jackett.svg`        |
 | `jellyfin.svg`       | `jellyfin.svg`       |
 | `lidarr.svg`         | `lidarr.svg`         |
-| `navidrome.svg`      | `navidrome.svg`      |
 | `nextcloud.svg`      | `nextcloud.svg`      |
 | `ntfy.svg`           | `ntfy.svg`           |
 | `nzbget.svg`         | `nzbget.svg`         |
@@ -65,12 +64,13 @@ The files in `svg/` are copied, unmodified, from
 
 They show the glyph of their category, or the first letter of their name.
 
-| Integration                                                                                                        | Reason                                                                     |
-| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `gotify`                                                                                                           | The upstream file contains `<foreignObject`, which the guard test rejects. |
-| `wud`                                                                                                              | The upstream file (`whats-up-docker.svg`) is 96 kB, over the 48 kB limit.  |
-| `arr`, `aemet`, `openmeteo`, `speedtest`, `agenda`, `calendar`, `news`, `images`, `downloads`, `dns`, `nowplaying` | No upstream logo for them, or merged cards that are not one service.       |
-| Plugins                                                                                                            | Plugins cannot bring a logo in this milestone.                             |
+| Integration                                                                                                        | Reason                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `gotify`                                                                                                           | The upstream file contains `<foreignObject`, which the guard test rejects.                                              |
+| `wud`                                                                                                              | The upstream file (`whats-up-docker.svg`) is 96 kB, over the 48 kB limit.                                               |
+| `navidrome`                                                                                                        | The upstream file spins forever (`<animateTransform>`), which ignores reduced motion; the guard test rejects animation. |
+| `arr`, `aemet`, `openmeteo`, `speedtest`, `agenda`, `calendar`, `news`, `images`, `downloads`, `dns`, `nowplaying` | No upstream logo for them, or merged cards that are not one service.                                                    |
+| Plugins                                                                                                            | Plugins cannot bring a logo in this milestone.                                                                          |
 
 ## Updating
 

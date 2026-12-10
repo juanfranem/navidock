@@ -14,12 +14,31 @@ test.beforeEach(async ({ request }) => {
 		request,
 		JSON.stringify({
 			version: SCHEMA_VERSION,
+			connections: [
+				{ id: 'k1', integration: 'jellyfin', name: 'Media', options: { url: 'http://127.0.0.1:9' } }
+			],
 			boards: [
 				{
 					id: 'bHome',
 					slug: 'home',
 					title: 'Home',
-					sections: [{ id: 'sMedia', title: 'Media', span: 4, cards: [] }]
+					sections: [
+						{
+							id: 'sMedia',
+							title: 'Media',
+							span: 4,
+							// A card that has a logo, so "no logo in view mode" can fail (AC6).
+							cards: [
+								{
+									id: 'cPlaying',
+									type: 'jellyfin.now-playing',
+									w: 2,
+									h: 2,
+									options: { connection: 'k1' }
+								}
+							]
+						}
+					]
 				}
 			]
 		})
@@ -74,7 +93,9 @@ test('connections and edit-mode faces show the logo before the name', async ({ p
 	await form.getByLabel('Server address').fill('http://127.0.0.1:9');
 	await form.getByLabel('API key').fill('k');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection').locator('img')).toHaveAttribute('src', JELLYFIN_URL);
+	await expect(
+		list.getByTestId('connection').filter({ hasText: 'Den' }).locator('img')
+	).toHaveAttribute('src', JELLYFIN_URL);
 	await list.getByRole('button', { name: 'Close' }).click();
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
@@ -82,11 +103,10 @@ test('connections and edit-mode faces show the logo before the name', async ({ p
 		.getByRole('dialog', { name: 'What kind of card?' })
 		.getByRole('button', { name: 'Jellyfin: recently added', exact: true })
 		.click();
-	await page
-		.getByRole('dialog', { name: 'New card: Jellyfin: recently added' })
-		.getByRole('button', { name: 'Apply' })
-		.click();
-	const face = page.getByTestId('integration-face');
+	const card = page.getByRole('dialog', { name: 'New card: Jellyfin: recently added' });
+	await card.getByLabel('Jellyfin server').selectOption({ label: 'Den' });
+	await card.getByRole('button', { name: 'Apply' }).click();
+	const face = page.getByTestId('integration-face').filter({ hasText: 'Jellyfin: recently added' });
 	await expect(face).toHaveText('Jellyfin: recently added');
 	await expect(face.locator('xpath=preceding-sibling::*[1]').locator('img')).toBeVisible();
 });

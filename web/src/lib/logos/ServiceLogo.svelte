@@ -11,7 +11,7 @@
 	const shown = $derived(logoKind(manifest));
 </script>
 
-<span class="tile" style:--size="{size}px" aria-hidden="true">
+<span class="tile" class:logo={shown.kind === 'logo'} style:--size="{size}px" aria-hidden="true">
 	{#if shown.kind === 'logo'}
 		<img
 			src={shown.url}
@@ -40,6 +40,12 @@
 		border-radius: var(--radius-sm);
 		background: var(--icon-bg);
 		color: var(--muted);
+	}
+	/* Brand logos are drawn for a light page: a dark one (GitHub, Docker...) would vanish
+	   on a dark plate, so a logo always sits on a light plate, whatever the theme. */
+	.tile.logo {
+		background: #fff;
+		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%);
 	}
 	img {
 		object-fit: contain;

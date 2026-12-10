@@ -49,12 +49,21 @@ describe('vendored logos (ADR 0087)', () => {
 			// Comments are not loads; XML namespace declarations (xmlns, xmlns:inkscape,
 			// sodipodi, adobe...) are identifiers, not requests, and are allowed.
 			const s = read(f).replace(/<!--[\s\S]*?-->/g, '');
-			expect(s, f).not.toMatch(/<script/i);
-			expect(s, f).not.toMatch(/<foreignObject/i);
+			// Active or embedding elements, also with a namespace prefix (svg:script).
+			expect(s, f).not.toMatch(
+				/<\s*(?:[\w-]+:)?(?:script|foreignObject|iframe|embed|object|animate\w*|set|handler|listener)\b/i
+			);
+			expect(s, f).not.toMatch(/<!DOCTYPE|<!ENTITY/i);
+			expect(s, f).not.toMatch(/javascript:|@import/i);
 			expect(s, f).not.toMatch(/\son[a-z]+\s*=/i);
-			expect(s, f).not.toMatch(/(?:xlink:)?href\s*=\s*["']\s*(?:https?:)?\/\//i);
-			expect(s, f).not.toMatch(/\ssrc\s*=\s*["']\s*(?:https?:)?\/\//i);
-			expect(s, f).not.toMatch(/url\(\s*["']?\s*(?:https?:)?\/\//i);
+			expect(s, f).not.toMatch(/\ssrc\s*=/i);
+			// Allowlist: a reference points inside the file, or is an embedded PNG/JPEG.
+			for (const m of s.matchAll(/(?:xlink:)?href\s*=\s*["']([^"']*)["']/gi)) {
+				expect(m[1], f).toMatch(/^#|^data:image\/(?:png|jpeg);base64,/);
+			}
+			for (const m of s.matchAll(/url\(\s*["']?([^)"']*)/gi)) {
+				expect(m[1], f).toMatch(/^#/);
+			}
 		}
 	});
 
