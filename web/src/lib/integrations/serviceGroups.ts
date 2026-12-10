@@ -44,6 +44,24 @@ export function serviceGroups(
 	return groups.filter((g) => g.services.length > 0);
 }
 
+/**
+ * The connections whose integration is not in the catalog (or has no
+ * connection spec), for instance after a plugin was removed (ADR 0023 keeps
+ * them). `query` keeps those whose name or integration id contains it.
+ */
+export function orphanConnections(
+	manifests: readonly Manifest[],
+	connections: readonly Connection[],
+	query: string
+): Connection[] {
+	const q = query.trim().toLowerCase();
+	return connections.filter(
+		(c) =>
+			!manifests.some((m) => m.id === c.integration && m.connection) &&
+			(q === '' || [c.name, c.integration].some((s) => s.toLowerCase().includes(q)))
+	);
+}
+
 /** connected, needs attention, or no connection at all. */
 export type ServiceStatus = 'connected' | 'attention' | 'none';
 

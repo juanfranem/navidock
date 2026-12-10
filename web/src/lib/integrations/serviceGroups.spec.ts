@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Manifest } from '#lib/api/integrations.js';
 import type { Connection } from '#lib/config/types.js';
-import { serviceStatus, serviceGroups } from './serviceGroups.js';
+import { serviceStatus, serviceGroups, orphanConnections } from './serviceGroups.js';
 
 function manifest(id: string, category?: string, withConnection = true): Manifest {
 	return {
@@ -63,6 +63,27 @@ describe('serviceGroups (M22g)', () => {
 	it('matches the label as well as the id', () => {
 		const got = serviceGroups(ms, conns, 'jelly', (m) => (m.id === 'jellyfin' ? 'Jelly' : m.id));
 		expect(got.flatMap((g) => g.services.map((s) => s.manifest.id))).toEqual(['jellyfin']);
+	});
+});
+
+describe('orphanConnections (M22g)', () => {
+	const all = [
+		...conns,
+		conn('c3', 'gone', 'Old plugin'),
+		conn('c4', 'weather', 'No spec')
+	];
+	it('keeps the connections whose integration has no connection spec in the catalog', () => {
+		expect(orphanConnections(ms, all, '').map((c) => c.id)).toEqual(['c3', 'c4']);
+	});
+	it.each([
+		['name', ' OLD ', ['c3']],
+		['integration id', 'weath', ['c4']],
+		['nothing', 'zzz', []]
+	])('filters by %s', (_n, q, ids) => {
+		expect(orphanConnections(ms, all, q).map((c) => c.id)).toEqual(ids);
+	});
+	it('is empty when every connection has its service', () => {
+		expect(orphanConnections(ms, conns, '')).toEqual([]);
 	});
 });
 
