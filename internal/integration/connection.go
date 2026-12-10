@@ -327,7 +327,7 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 	switch {
 	case !queryName.MatchString(login.Password):
 		add(newIssue(q+".login.password", codeInvalidFormat, "password must match %s", queryName))
-	case login.Password == login.User:
+	case login.Password == login.User && login.User != "":
 		add(newIssue(q+".login.password", codeDuplicate, "user and password need different names"))
 	}
 	switch value.From {
@@ -458,6 +458,9 @@ func checkSessionExtension(sp *SessionSpec, q string) []issue {
 		add(codeInvalidFormat, ".login.nest", "nest must match %s", queryName)
 	case l.Nest == l.User || l.Nest == l.Password:
 		add(codeDuplicate, ".login.nest", "nest collides with the user or password member")
+	}
+	if l.Array && (l.Body != "json" || l.Nest == "" || l.User != "") {
+		add(codeInvalidFormat, ".login.array", "array needs a json body and a nest, and takes no user")
 	}
 	if m := l.Success; m != nil {
 		if !validJSONPointer(m.Pointer) {

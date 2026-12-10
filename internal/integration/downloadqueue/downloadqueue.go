@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/deluge"
 	"github.com/juanfranem/navidock/internal/integration/downloads"
 	"github.com/juanfranem/navidock/internal/integration/nzbget"
 	"github.com/juanfranem/navidock/internal/integration/qbittorrent"
@@ -52,6 +53,7 @@ var clients = []client{
 	{"transmission", "Transmission", transmission.Read, true, "Transmission: check the user and password"},
 	{"sabnzbd", "SABnzbd", sabnzbd.Read, false, "SABnzbd: check the API key"},
 	{"nzbget", "NZBGet", nzbget.Read, false, "NZBGet: check the user and password"},
+	{"deluge", "Deluge", deluge.Read, true, "Deluge: check the password"},
 }
 
 // Manifest implements integration.Integration.
@@ -69,8 +71,8 @@ func (Queue) Manifest() integration.Manifest {
 			Default: json.RawMessage(strconv.Itoa(downloads.DefaultLimit))})
 
 	i18n := downloads.Texts()
-	i18n["en"]["queue"] = "Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)"
-	i18n["es"]["queue"] = "Descargas (qBittorrent, Transmission, SABnzbd, NZBGet)"
+	i18n["en"]["queue"] = "Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)"
+	i18n["es"]["queue"] = "Descargas (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)"
 	i18n["en"]["clientHelp"] = "Optional. Leave it as “Not used” to skip this client; choose at least one. The server and its credential are the ones saved in Connections."
 	i18n["es"]["clientHelp"] = "Opcional. Déjalo en «No usar» para omitir este cliente; elige al menos uno. El servidor y su credencial son los guardados en Conexiones."
 	for _, c := range clients {
@@ -82,6 +84,7 @@ func (Queue) Manifest() integration.Manifest {
 	i18n["en"]["transmissionAuth"], i18n["es"]["transmissionAuth"] = "Transmission: check the user and password", "Transmission: revisa el usuario y la contraseña"
 	i18n["en"]["sabnzbdAuth"], i18n["es"]["sabnzbdAuth"] = "SABnzbd: check the API key", "SABnzbd: revisa la clave de la API"
 	i18n["en"]["nzbgetAuth"], i18n["es"]["nzbgetAuth"] = "NZBGet: check the user and password", "NZBGet: revisa el usuario y la contraseña"
+	i18n["en"]["delugeAuth"], i18n["es"]["delugeAuth"] = "Deluge: check the password", "Deluge: revisa la contraseña"
 	return integration.Manifest{
 		ID: "downloads", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryDownloads,
 		// The titles are raw torrent and release names: guests see nothing, as
