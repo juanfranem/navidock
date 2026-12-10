@@ -44,6 +44,12 @@ var styleOptions = map[string][]string{
 	"background": {"plain", "gradient", "aurora", "dots"},
 }
 
+// UsesV3Words reports whether the style uses a word that only theme files of
+// format version 3 may carry (glass, aurora, dots; ADR 0089).
+func (s Style) UsesV3Words() bool {
+	return s.Cards == "glass" || s.Background == "aurora" || s.Background == "dots"
+}
+
 // Palette overrides colour tokens for one scheme; empty means the default.
 type Palette struct {
 	Bg          string `json:"bg,omitempty"`

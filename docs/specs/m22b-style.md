@@ -14,8 +14,8 @@ The default dashboard has depth and a clear hierarchy of text, and a theme can c
 - [x] AC4: the server and the web validator accept `cards: glass`, `background: aurora` and `background: dots`, and still reject any other word (shared `cases.json`).
 - [x] AC5: with `cards: glass` a card's background colour has alpha below 1 and its `backdrop-filter` is not `none`; with any other word both are as today.
 - [ ] AC6: `aurora` and `dots` set `--page-bg` to a value that contains no `url(`; the page background changes with the theme's `bg` and `accent`.
-- [ ] AC7: `config.CurrentVersion` goes up by one with a migration that leaves a document unchanged; `SCHEMA_VERSION` in `web/e2e/helpers.ts` follows.
-- [ ] AC8: a theme that uses a new word is exported as `"navidockTheme": 3`; a version 1 or 2 file with a new word is refused; version 3 is refused if it has an unknown word; version 1 and 2 files still import.
+- [x] AC7: `config.CurrentVersion` goes up by one with a migration that leaves a document unchanged; `SCHEMA_VERSION` in `web/e2e/helpers.ts` follows.
+- [x] AC8: a theme that uses a new word is exported as `"navidockTheme": 3`; a version 1 or 2 file with a new word is refused; version 3 is refused if it has an unknown word; version 1 and 2 files still import.
 - [ ] AC9: a saved Custom CSS that sets `--card-shadow: none` and `--text-lg` wins over the built-in values (e2e).
 - [ ] AC10: the theme editor offers the new words with translated names in `en` and `es`.
 
