@@ -13,7 +13,6 @@
 	import { detectLocale, locale, t } from '#lib/i18n/index.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { applyTheme } from '#lib/theme/apply.js';
-	import { themePreview } from '#lib/theme/preview.svelte.js';
 	import '#lib/theme/theme.css';
 	import '#lib/components/cards/card.css';
 	import type { LayoutProps } from './$types';
@@ -79,11 +78,10 @@
 		document.documentElement.lang = $locale;
 	});
 
-	// While editing, the theme follows the draft, or the theme dialog while it
-	// is open (live preview, ADR 0009).
+	// While editing, the theme follows the draft (live preview, ADR 0009).
 	$effect(() => {
 		const doc = editMode.editor?.draft ?? configState.doc;
-		applyTheme(document.documentElement, themePreview.theme ?? doc?.settings?.theme);
+		applyTheme(document.documentElement, doc?.settings?.theme);
 	});
 
 	// Custom CSS (ADR 0011) is our own /api/custom.css, linked only for the
