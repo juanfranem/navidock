@@ -375,7 +375,7 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 	default:
 		add(newIssue(q+".send.in", codeInvalidFormat, "send.in must be cookie or header"))
 	}
-	if s.Session.AllowAuthorization && !(send.In == "header" && strings.EqualFold(send.Name, "Authorization")) {
+	if s.Session.AllowAuthorization && (send.In != "header" || !strings.EqualFold(send.Name, "Authorization")) {
 		add(newIssue(q+".allowAuthorization", codeInvalidFormat, "allowAuthorization is for a session sent as the Authorization header"))
 	}
 	// A cookie value goes back as a cookie, a JSON value as a header: the other

@@ -152,6 +152,9 @@ func TestManifest(t *testing.T) {
 	if m.Category != integration.CategoryMonitoring || !m.Connection.Testable {
 		t.Errorf("manifest %+v", m)
 	}
+	if f := m.Connection.Fields; len(f) != 2 || f[1].Key != "email" || !f[1].Required {
+		t.Errorf("email must be required: %+v", f)
+	}
 	s := m.Connection.Secret
 	if s == nil || s.In != integration.SecretInSession || s.Optional || s.UserField != "email" ||
 		s.Session == nil || !s.Session.AllowAuthorization || s.Session.Send.Name != "Authorization" ||
@@ -257,7 +260,7 @@ func TestWrongPasswordIsRefusedOnce(t *testing.T) {
 
 // AC10: errors and limits, with Fetch called directly (no sign-in needed: the
 // fake accepts the token the test sets).
-func directFetch(t *testing.T, f *fake, srvURL, options string) (integration.Value, error) {
+func directFetch(t *testing.T, _ *fake, srvURL, options string) (integration.Value, error) {
 	t.Helper()
 	c := newConn(t, srvURL)
 	card := integration.Card{Type: "beszel.systems", Options: json.RawMessage(options), Connection: &c}

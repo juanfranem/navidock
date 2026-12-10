@@ -43,7 +43,7 @@ func (Beszel) Manifest() integration.Manifest {
 			LabelKey: "connection",
 			Fields: []integration.Field{
 				{Key: "url", Type: integration.FieldURL, LabelKey: "url", HelpKey: "urlHelp", Required: true},
-				{Key: "email", Type: integration.FieldText, LabelKey: "email", HelpKey: "emailHelp", MaxLength: 200},
+				{Key: "email", Type: integration.FieldText, LabelKey: "email", HelpKey: "emailHelp", Required: true, MaxLength: 200},
 			},
 			URLField:    "url",
 			InsecureTLS: true,
@@ -85,7 +85,7 @@ func (Beszel) Manifest() integration.Manifest {
 				"showAll":      "All systems",
 				"showProblems": "Only problems",
 			},
-			"es": {
+			"es": { //nolint:gosec // UI labels, not credentials
 				"connection":   "Hub de Beszel",
 				"url":          "Dirección del hub",
 				"urlHelp":      "La dirección con la que abres Beszel, p. ej. http://192.168.1.10:8090 o https://beszel.example.com.",

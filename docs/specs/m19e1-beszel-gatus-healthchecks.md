@@ -43,7 +43,7 @@ Nothing new is open: both secrets use the existing host-side header mode (ADR 00
 ## Beszel (part 2)
 Decision (issue #183, answer **A**): the host may send a session token as `Authorization`, only when the built-in manifest opts in with `session.allowAuthorization` ([ADR 0083](../adr/0083-session-authorization-header.md)). Everything else of ADR 0062/0069 applies unchanged (secrets stored by the host, token in memory, origin binding, credential gate, no retry of a refused password, one re-login on 401/403, built-ins only).
 
-Upstream (Beszel is PocketBase): `POST /api/collections/users/auth-with-password` with JSON `{identity, password}` answers `{token, record}`; later requests carry `Authorization: <token>` (raw, no `Bearer`). `GET /api/collections/systems/records?perPage=50&sort=name` answers `{items:[{name, status}]}`, `status` is `up`, `down`, `paused`, `pending`. Fixtures are handcrafted from the PocketBase and Beszel docs with fictional names.
+Upstream (Beszel is PocketBase): `POST /api/collections/users/auth-with-password` with JSON `{identity, password}` answers `{token, record}`; later requests carry `Authorization: <token>` (raw, no `Bearer`). `GET /api/collections/systems/records?perPage=200&sort=name` answers `{items:[{name, status}]}`, `status` is `up`, `down`, `paused`, `pending`. Fixtures are handcrafted from the PocketBase and Beszel docs with fictional names.
 
 | Card | View | Options | TTL | Size | Guests |
 |---|---|---|---|---|---|
