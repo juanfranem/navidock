@@ -8,16 +8,16 @@ NaviDock's look has two layers:
 Both are saved in the dashboard, so they travel with [export and import](dashboards.md#import-and-export).
 
 ## Changing the theme
-**Edit** → **Theme** opens the theme dialog, with a live preview behind it:
+**Settings** → **Appearance** (the **Settings** link in the header) shows the theme editor; the page repaints as you change a colour:
 
 - **Colour scheme**: **Automatic (follow the system)** uses the light or dark colours to match each visitor's device; **Light** or **Dark** always uses one of them.
 - **Style**: one list per [style option](#style): corners, cards, buttons, spacing, font and background.
 - **Light colours** and **Dark colours**: one colour picker per [colour](#colours). **Default** puts one colour back to NaviDock's own.
 - **Import from a web address** loads a published theme file (see [Importing a theme](#importing-a-theme)).
 
-Close the dialog with **Apply**, then **Save** the dashboard to keep the changes. **Cancel** in edit mode throws them away.
+**Save** keeps the changes; **Cancel** throws them away.
 
-![The Theme dialog: import from a web address, colour scheme, the six style options, and the light and dark colours](../images/theme-editor.png)
+![The Appearance page: import from a web address, colour scheme, the six style options, and the light and dark colours](../images/theme-editor.png)
 
 ## Ready-made themes
 NaviDock's repository has ten themes ready to import, in its [`themes/`](https://github.com/juanfranem/navidock/tree/main/themes) folder. To use one, follow [Importing a theme](#importing-a-theme) with this address, putting the theme's file name at the end:
@@ -157,9 +157,9 @@ Put the file anywhere NaviDock can download it with a plain `GET` that answers `
 A page that shows the file (like GitHub's normal file view) is not the file itself: use the raw address. Tell people which NaviDock version you tested it with and add a screenshot.
 
 ## Importing a theme
-1. **Edit** → **Theme** → **Import from a web address**.
+1. **Settings** → **Appearance** → **Import from a web address**.
 2. Paste the theme's address and choose **Import**. The colours appear in the preview; nothing is stored yet.
-3. Adjust any colour if you like, then **Apply** and **Save**.
+3. Adjust any colour if you like, then **Save**.
 
 Importing replaces the whole theme (mode, style and both palettes) with the file's. When login is on, only a signed-in user can import.
 
@@ -168,7 +168,7 @@ How the download works, for the curious or the cautious: the NaviDock server dow
 If the import fails, the dialog says why: the address is not a web address, NaviDock could not download it (it is down, not `200`, or NaviDock cannot reach it), the file is too large, or it is not a valid theme (see the [rules](#creating-a-theme)).
 
 ## Custom CSS
-**Edit** → **Custom CSS** takes your own stylesheet, up to 64 KiB, to restyle the dashboard beyond the theme colours. It applies after you save.
+**Settings** → **CSS** takes your own stylesheet, up to 64 KiB, to restyle the dashboard beyond the theme colours. It applies after you save.
 
 The CSS is served by NaviDock itself under the page's Content-Security-Policy, so:
 

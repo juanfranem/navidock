@@ -13,11 +13,11 @@ Settings have their own page with a side menu. General options, the theme and cu
 - [x] AC3: a visitor on the guest view who opens `/settings/general` is sent to `/` and no editor is started.
 - [x] AC4: opening a settings section starts the editor; the page shows the same Save and Cancel as edit mode; Save is disabled until something changed.
 - [x] AC5: changing a theme colour on Appearance repaints the page at once, without Apply; **Save** stores it, the user stays on the page and a reload shows it; **Cancel** asks to discard when the draft changed, and leaves to `/` with the saved theme back.
-- [ ] AC6: a card moved in edit mode and then a visit to Settings and back keeps the move in the draft; Save from either place stores both the move and the setting.
-- [ ] AC7: leaving the settings for a board with nothing changed leaves the dashboard in view mode; leaving with unsaved changes leaves it in edit mode.
-- [ ] AC8: a server validation error on save (for example custom CSS over the size limit) is listed by the save bar on the settings page; a stale-copy conflict shows the same reload/overwrite dialog as in edit mode.
-- [ ] AC9: General holds "Load icons from other sites" and the config export and import, which behave as before; saving a change of the icons setting reloads the page as today.
-- [ ] AC10: the edit toolbar no longer has Dashboard settings, Theme and Custom CSS; it has a **Settings** link. Initial JS (gzip) is reported and does not grow by more than 1 kB.
+- [x] AC6: a card moved in edit mode and then a visit to Settings and back keeps the move in the draft; Save from either place stores both the move and the setting.
+- [x] AC7: leaving the settings for a board with nothing changed leaves the dashboard in view mode; leaving with unsaved changes leaves it in edit mode.
+- [x] AC8: a server validation error on save (for example custom CSS over the size limit) is listed by the save bar on the settings page; a stale-copy conflict shows the same reload/overwrite dialog as in edit mode.
+- [x] AC9: General holds "Load icons from other sites" and the config export and import, which behave as before; saving a change of the icons setting reloads the page as today.
+- [x] AC10: the edit toolbar no longer has Dashboard settings, Theme and Custom CSS; it has a **Settings** link. Initial JS (gzip) is reported and does not grow by more than 1 kB (73.3 kB, was 74.0 kB).
 
 ## Design notes
 - Decision: [ADR 0088](../adr/0088-settings-page.md) (routing, access, one draft, what moves).
@@ -29,7 +29,7 @@ Settings have their own page with a side menu. General options, the theme and cu
 
 ## Tests
 - Vitest: `settings/sections.spec.ts` (section from a path, menu entries for a session: AC1, AC2 conditions as a pure function `visibleSections(session, catalog, redacted)`).
-- Playwright: new `settings.e2e.ts` (AC1–AC8, AC10); `theme.e2e.ts`, `customcss.e2e.ts`, the import/export tests and `auth.e2e.ts` switch to `openSettings` (AC5, AC8, AC9, AC2, AC3).
+- Playwright: new `settings-page.e2e.ts` (AC1–AC8; `settings.e2e.ts` already holds the remote-icons tests, which now use `openSettings`); `theme.e2e.ts`, `customcss.e2e.ts`, the import/export tests and `auth.e2e.ts` switch to `openSettings` (AC5, AC8, AC9, AC2, AC3).
 - ui-verifier: each of the three sections at desktop, tablet and mobile width, light and dark; keyboard path header → menu → first field; the save bar with an error; the theme editor's live preview; `?safe` mode.
 
 ## Screenshots
