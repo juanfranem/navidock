@@ -74,6 +74,7 @@
 	--weight-title: 600;
 	/* What a card face paints and its backdrop-filter. */
 	--card-surface: var(--card-bg);
+	--card-surface-hover: var(--card-bg-hover);
 	--card-backdrop: none;
 	--btn-bg: var(--accent);
 	--btn-fg: var(--accent-fg);
@@ -105,7 +106,8 @@
 	--card-shadow: var(--shadow-2);
 }
 :root:where([data-nd-cards='glass']) {
-	--card-surface: color-mix(in srgb, var(--card-bg) 70%, transparent);
+	--card-surface: color-mix(in srgb, var(--card-bg) 80%, transparent);
+	--card-surface-hover: color-mix(in srgb, var(--card-bg-hover) 85%, transparent);
 	--card-backdrop: blur(12px) saturate(1.2);
 }
 :root:where([data-nd-buttons='outline']) {
@@ -136,21 +138,23 @@
 :root:where([data-nd-background='aurora']) {
 	--page-bg:
 		radial-gradient(
-			ellipse 60% 50% at 15% 10%,
-			color-mix(in srgb, var(--accent) 30%, transparent),
-			transparent
-		),
+				ellipse 60% 50% at 15% 10%,
+				color-mix(in srgb, var(--accent) 30%, transparent),
+				transparent
+			)
+			no-repeat fixed,
 		radial-gradient(
-			ellipse 55% 45% at 85% 90%,
-			color-mix(in srgb, var(--accent) 22%, transparent),
-			transparent
-		),
+				ellipse 55% 45% at 85% 90%,
+				color-mix(in srgb, var(--accent) 22%, transparent),
+				transparent
+			)
+			no-repeat fixed,
 		var(--bg) fixed;
 }
 :root:where([data-nd-background='dots']) {
 	--page-bg:
 		radial-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1.5px) 0 0 /
-			1.25rem 1.25rem,
+			1.25rem 1.25rem fixed,
 		var(--bg) fixed;
 }
 :root:where([data-nd-background='gradient']) {

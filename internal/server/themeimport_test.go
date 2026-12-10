@@ -67,6 +67,8 @@ func TestThemeImport(t *testing.T) {
 			_, _ = w.Write([]byte(`{"navidockTheme":2,"style":{"background":"dots"}}`))
 		case "/bad-word-v3.json":
 			_, _ = w.Write([]byte(`{"navidockTheme":3,"style":{"cards":"frosted"}}`))
+		case "/styled-v1-case.json":
+			_, _ = w.Write([]byte(`{"navidockTheme":1,"Style":{"cards":"glass"}}`))
 		case "/html":
 			_, _ = w.Write([]byte(`<html>nope</html>`))
 		case "/big.json":
@@ -118,6 +120,7 @@ func TestThemeImport(t *testing.T) {
 		{"new word in a version 2 file", `{"url":"` + remote.URL + `/glass-v2.json"}`, 422, "invalid_theme"},
 		{"new background in a version 2 file", `{"url":"` + remote.URL + `/dots-v2.json"}`, 422, "invalid_theme"},
 		{"unknown word in a version 3 file", `{"url":"` + remote.URL + `/bad-word-v3.json"}`, 422, "invalid_theme"},
+		{"Style key in a version 1 file", `{"url":"` + remote.URL + `/styled-v1-case.json"}`, 422, "invalid_theme"},
 		{"styled", `{"url":"` + remote.URL + `/styled.json"}`, 200, ""},
 		{"style in a version 1 file", `{"url":"` + remote.URL + `/styled-v1.json"}`, 422, "invalid_theme"},
 		{"unknown style value", `{"url":"` + remote.URL + `/bad-style.json"}`, 422, "invalid_theme"},

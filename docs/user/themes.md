@@ -102,7 +102,7 @@ The style is the shape of the interface. It is the same in the light and the dar
 | `font` | Font | `sans`, `serif`, `mono` | the font family, taken from each visitor's device |
 | `background` | Background | `plain`, `gradient`, `aurora`, `dots` | the page behind the cards: the background colour, a gradient from it towards the accent colour, two soft blurs of the accent colour, or a faint grid of dots |
 
-`glass` and `aurora` look best together. `glass` uses `backdrop-filter`, which is slow on weak devices such as an old tablet or a Raspberry Pi driving a screen; it is off unless a theme chooses it. A background picture is still a [Custom CSS](#custom-css) recipe, and `glass` cards work over it too.
+`glass` and `aurora` look best together. `glass` uses `backdrop-filter`, which is slow on weak devices such as an old tablet or a Raspberry Pi driving a screen; it is off unless a theme chooses it. A background picture is still a [Custom CSS](#custom-css) recipe, and `glass` cards work over it too. Text on glass is easiest to read over a calm picture; with a busy or very bright one, make the cards more solid by setting `--card-surface` (for example `--card-surface: color-mix(in srgb, var(--card-bg) 92%, transparent)`) in Custom CSS.
 
 ## Creating a theme
 A theme file is a small JSON document:

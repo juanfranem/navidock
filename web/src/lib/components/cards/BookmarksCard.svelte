@@ -77,7 +77,7 @@
 	}
 	a:hover,
 	a:focus-visible {
-		background: var(--card-bg-hover);
+		background: var(--card-surface-hover);
 	}
 	/* Long labels wrap instead of being cut, in narrow cards too. */
 	.label {

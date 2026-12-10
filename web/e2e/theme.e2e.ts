@@ -283,3 +283,15 @@ test('the theme dialog offers the new words', async ({ page, request }) => {
 	);
 	await expect(style.getByLabel('Background').getByRole('option', { name: 'Dots' })).toHaveCount(1);
 });
+
+test('a glass link card stays translucent on hover', async ({ page, request }) => {
+	await seedStyle(request, { cards: 'glass' });
+	await page.goto('/');
+	const link = page.locator('a.card-face').first();
+	await link.hover();
+	await expect
+		.poll(() => link.evaluate((el) => getComputedStyle(el).backgroundColor))
+		.toMatch(/\//);
+	const alpha = await link.evaluate((el) => getComputedStyle(el).backgroundColor);
+	expect(Number(/\/\s*([\d.]+)\)$/.exec(alpha)?.[1] ?? 1)).toBeLessThan(1);
+});

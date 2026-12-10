@@ -87,7 +87,7 @@
 	}
 	a.card:hover,
 	a.card:focus-visible {
-		background: var(--card-bg-hover);
+		background: var(--card-surface-hover);
 	}
 	/* Only a card whose whole face is a link lifts (ADR 0086). */
 	@media (hover: hover) {
