@@ -113,7 +113,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19a1 | New integrations: Emby | M14d | done ([spec](specs/m19a1-emby.md)) |
 | M19a2 | New integrations: Navidrome | M14d | done ([spec](specs/m19a2-navidrome.md)) |
 | M19a3 | New integrations: Audiobookshelf | M14d | done ([spec](specs/m19a3-audiobookshelf.md)) |
-| M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet); Deluge waits on #180 |
+| M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | in progress (NZBGet done; Deluge, #180 = A, [ADR 0082](adr/0082-session-json-rpc-password-list.md)) |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
 | M19d1 | New integrations: NUT (PeaNUT) and TrueNAS 🔒 | M14e1 | done (decided #187) ([spec](specs/m19d1-truenas-nut.md)) |
 | M19d2 | New integrations: Synology DSM and OpenMediaVault 🔒 | M19d1 | done ([ADR 0081](adr/0081-session-constants-extra-expired-body.md), [spec](specs/m19d2-synology-openmediavault.md)) |
