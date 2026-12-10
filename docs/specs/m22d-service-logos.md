@@ -16,7 +16,7 @@ Services are recognised by their logo: the add-card picker, the connections list
 - [x] AC6: opening the dashboard in view mode requests no logo file; opening the picker requests only same-origin URLs (e2e records the requests).
 - [x] AC7: responses under `/_app/immutable/` carry `Cache-Control: public, max-age=31536000, immutable`; `index.html` and `/api/*` are unchanged.
 - [x] AC8: `GET /licenses/dashboard-icons.txt` returns the Apache-2.0 text, and `docs/about/licenses.md` has the "Service logos" entry (set, copyright line, licence, commit, "unmodified") and names the logos in "Trademarks and services".
-- [ ] AC9: the PR reports initial JS (gzip) and binary size before and after; initial JS stays under 150 kB.
+- [x] AC9: the PR reports initial JS (gzip) and binary size before and after; initial JS stays under 150 kB.
 
 ## Design notes
 - Decision, licence duties and guards: [ADR 0087](../adr/0087-service-logos.md). The upstream name of each file is found in the set's `svg/` folder (for example `adguard-home.svg` → `adguard.svg`, `pi-hole.svg` → `pihole.svg`, `paperless-ngx.svg` → `paperless.svg`); the pinned commit is the newest one on the day of vendoring.
