@@ -1,4 +1,4 @@
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // Service logos (M22d, ADR 0087): files under /_app/immutable/, fetched only
 // when a logo is on screen, never from another origin.
@@ -83,9 +83,7 @@ test('logos load only where they are shown, from this origin', async ({ page, ba
 test('connections and edit-mode faces show the logo before the name', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 	const form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Service').selectOption({ label: 'Jellyfin server' });
@@ -96,7 +94,7 @@ test('connections and edit-mode faces show the logo before the name', async ({ p
 	await expect(
 		list.getByTestId('connection').filter({ hasText: 'Den' }).locator('img')
 	).toHaveAttribute('src', JELLYFIN_URL);
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	await page

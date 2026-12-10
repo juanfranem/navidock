@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // Synology DSM and OpenMediaVault (M19d2) against local servers this file
 // starts, never the network. Both sign in with a user name and password the
@@ -141,8 +141,7 @@ async function connect(page: import('@playwright/test').Page, service: string, a
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 	const form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Service').selectOption({ label: service });
@@ -153,7 +152,7 @@ async function connect(page: import('@playwright/test').Page, service: string, a
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 	return toolbar;
 }
 

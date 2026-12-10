@@ -1,7 +1,7 @@
 import type { Page, Request } from '@playwright/test';
-import { expect, SCHEMA_VERSION, test } from './helpers';
+import { expect, openSettings, SCHEMA_VERSION, test } from './helpers';
 
-// M8e: the Plugins dialog. Every plugin, catalog, values and config call is
+// M8e: the Plugins section of the settings page (M22f). Every plugin, catalog, values and config call is
 // answered here (page.route): no GitHub, no backend plugins.
 
 test.use({ locale: 'en-US', viewport: { width: 1280, height: 900 } });
@@ -191,23 +191,18 @@ async function mock(page: Page, init: Partial<State> = {}): Promise<State> {
 }
 
 async function openPlugins(page: Page) {
-	await page.goto('/');
-	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page.getByRole('button', { name: 'Plugins', exact: true }).click();
-	const dlg = page.getByRole('dialog', { name: 'Plugins' });
-	await expect(dlg).toBeVisible();
-	return dlg;
+	await openSettings(page, 'plugins');
+	return page.locator('section.content');
 }
 
-test.describe('plugins dialog', () => {
+test.describe('plugins section', () => {
 	test('the entry is shown only to a signed-in user; login_required asks to sign in', async ({
 		page
 	}) => {
 		const s = await mock(page, { user: false });
-		await page.goto('/');
-		await page.getByRole('button', { name: 'Edit', exact: true }).click();
-		await expect(page.getByRole('button', { name: 'Users & login' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Plugins', exact: true })).toHaveCount(0);
+		await openSettings(page, 'users');
+		const menu = page.getByRole('navigation', { name: 'Settings sections' });
+		await expect(menu.getByRole('link', { name: 'Plugins', exact: true })).toHaveCount(0);
 
 		s.user = true;
 		s.answers['GET /api/plugins'] = { status: 403, json: { error: 'login_required' } };
@@ -240,12 +235,8 @@ test.describe('plugins dialog', () => {
 			const context = await browser.newContext({ locale });
 			const page = await context.newPage();
 			await mock(page, { installed: true, list });
-			await page.goto('/');
-			await page
-				.getByRole('button', { name: locale === 'en-US' ? 'Edit' : 'Editar', exact: true })
-				.click();
-			await page.getByRole('button', { name: 'Plugins', exact: true }).click();
-			const dlg = page.getByRole('dialog', { name: 'Plugins' });
+			await page.goto('/settings/plugins');
+			const dlg = page.locator('section.content');
 			const items = dlg.getByTestId('plugin');
 			await expect(items).toHaveCount(2);
 			await expect(items.first()).toContainText(texts[0]);
@@ -261,26 +252,26 @@ test.describe('plugins dialog', () => {
 		}
 	});
 
-	test('loads only when opened; empty state; Escape closes the dialog', async ({ page }) => {
+	test('loads only when opened; empty state', async ({ page }) => {
 		await mock(page);
-		await page.goto('/');
-		await page.getByRole('button', { name: 'Edit', exact: true }).click();
-		await expect(page.getByRole('button', { name: 'Plugins', exact: true })).toBeVisible();
-		// The dialog's code comes with a dynamic import when it is opened (AC8).
+		await openSettings(page, 'general');
+		const menu = page.getByRole('navigation', { name: 'Settings sections' });
+		await expect(menu.getByRole('link', { name: 'Plugins', exact: true })).toBeVisible();
+		// The panel's code comes with a dynamic import when it is opened (AC8).
 		const chunks: string[] = [];
 		page.on('request', (r) => {
 			if (r.url().includes('/_app/immutable/')) chunks.push(r.url());
 		});
-		await page.getByRole('button', { name: 'Plugins', exact: true }).click();
-		const dlg = page.getByRole('dialog', { name: 'Plugins' });
+		await menu.getByRole('link', { name: 'Plugins', exact: true }).click();
+		const dlg = page.locator('section.content');
 		await expect(dlg.getByTestId('plugins-empty')).toContainText('No plugins installed');
 		expect(chunks.length).toBeGreaterThan(0);
 		await expect(dlg.getByRole('button', { name: /Add plugin/ })).toHaveAccessibleName(
 			'+ Add plugin'
 		);
-		await page.keyboard.press('Escape');
-		await expect(dlg).toBeHidden();
-		await expect(page.getByRole('button', { name: 'Plugins', exact: true })).toBeFocused();
+		// Nothing here goes through Save (AC3).
+		await expect(dlg.getByTestId('saved-at-once')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	});
 
 	test('add → preview → install: exact digest, catalog reload, card goes live', async ({
@@ -363,7 +354,9 @@ test.describe('plugins dialog', () => {
 			'Installed <img src=x onerror=alert(1)>RSS reader 1.0.0. Its card types are in “Add card”.'
 		);
 		await expect(dlg.getByTestId('plugin')).toHaveCount(1);
-		await page.keyboard.press('Escape');
+		await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+		await page.getByRole('navigation', { name: 'Boards' }).getByRole('link').first().click();
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
 
 		// The catalog reloaded: the new type is in the picker, no page reload.
 		await page.getByRole('button', { name: /Add card/ }).click();
@@ -434,9 +427,7 @@ test.describe('plugins dialog', () => {
 				versions: [{ version: '2.0.0', error: 'host_too_old' }]
 			}
 		};
-		await page.goto('/');
-		await page.getByRole('button', { name: 'Editar', exact: true }).click();
-		await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+		await page.goto('/settings/plugins');
 		await page.getByRole('button', { name: /Añadir plugin/ }).click();
 		const add = page.getByRole('dialog', { name: 'Añadir plugin' });
 		await add.getByLabel('Repositorio de GitHub').fill('acme/rss');
@@ -609,7 +600,6 @@ test.describe('plugins dialog', () => {
 		);
 		await expect(dlg.getByTestId('plugins-empty')).toBeVisible();
 		await expect(dlg.getByRole('button', { name: /Add plugin/ })).toBeFocused();
-		await page.keyboard.press('Escape');
 		await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 		await expect(page.getByTestId('integration-error')).toHaveText('Plugin “rss” is not installed');
 	});

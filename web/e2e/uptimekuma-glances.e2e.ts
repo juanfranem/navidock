@@ -3,7 +3,14 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import {
+	closeConnections,
+	expect,
+	openConnections as openConnectionsPanel,
+	seed,
+	SCHEMA_VERSION,
+	test
+} from './helpers';
 
 // The built-in Uptime Kuma and Glances integrations (M14e2) against local fake
 // servers, never the network. Uptime Kuma serves a public status page; the
@@ -91,8 +98,7 @@ async function openConnections(page: Page) {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	return { toolbar, list: page.getByRole('dialog', { name: 'Connections' }) };
+	return { toolbar, list: await openConnectionsPanel(page) };
 }
 
 async function addConnection(
@@ -142,7 +148,7 @@ test.describe('added through the UI', () => {
 			await expect(form).toContainText('The password will be sent unencrypted');
 		});
 		expect(glSeen.map((r) => r.path)).toEqual(['/api/5/cpu']);
-		await list.getByRole('button', { name: 'Close' }).click();
+		await closeConnections(page);
 
 		await addCard(page, 'Uptime Kuma: monitors');
 		await addCard(page, 'Glances: system');

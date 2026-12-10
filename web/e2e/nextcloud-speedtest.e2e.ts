@@ -3,7 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // The Nextcloud and Speedtest Tracker cards against the real server (M14g2):
 // both services are local servers this file starts, never the network. Each
@@ -103,8 +103,7 @@ async function addCards(
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 	const form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Service').selectOption({ label: o.service });
@@ -114,7 +113,7 @@ async function addCards(
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form.getByRole('status')).toHaveText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 	for (const label of o.cards) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
 		await page

@@ -1,4 +1,10 @@
-import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
+import {
+	test as base,
+	expect,
+	type APIRequestContext,
+	type Locator,
+	type Page
+} from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -45,11 +51,34 @@ export async function allowAllActions(request: APIRequestContext): Promise<void>
  */
 export async function openSettings(
 	page: Page,
-	section: 'general' | 'appearance' | 'css' = 'general'
+	section: 'general' | 'appearance' | 'css' | 'connections' | 'users' | 'plugins' = 'general'
 ): Promise<void> {
 	await page.goto(`/settings/${section}`);
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
+/**
+ * From the board's edit toolbar, opens the settings page's Connections section
+ * (the draft is kept) and returns its panel.
+ */
+export async function openConnections(page: Page): Promise<Locator> {
+	await page
+		.getByRole('toolbar', { name: 'Edit mode' })
+		.getByRole('link', { name: 'Settings' })
+		.click();
+	await page
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('link', { name: 'Connections' })
+		.click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Connections' })).toBeVisible();
+	return page.locator('section.content');
+}
+
+/** Back from the settings page to the first board; the edit toolbar is still there if the draft changed. */
+export async function closeConnections(page: Page): Promise<void> {
+	await page.getByRole('navigation', { name: 'Boards' }).getByRole('link').first().click();
+	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
 }
 
 /**

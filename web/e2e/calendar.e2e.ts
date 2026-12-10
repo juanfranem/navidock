@@ -1,7 +1,15 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { APIRequestContext } from '@playwright/test';
-import { expect, openSettings, seed, SCHEMA_VERSION, test } from './helpers';
+import {
+	expect,
+	openSettings,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections
+} from './helpers';
 
 // The built-in Calendar integration (M11e2) against the real server and a
 // local calendar server this file starts, never the network. The address of
@@ -161,8 +169,7 @@ test('a Calendar connection with a secret address and an events card', async ({
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
@@ -193,7 +200,7 @@ test('a Calendar connection with a secret address and an events card', async ({
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await expect(list.getByTestId('connection')).toContainText('Calendar (iCal address)');
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	await page
@@ -265,8 +272,9 @@ test('a Calendar connection with a secret address and an events card', async ({
 	// warning still shows, and the address is nowhere in the page.
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	await list
+	await (
+		await openConnections(page)
+	)
 		.getByTestId('connection')
 		.getByRole('button', { name: /Family/ })
 		.click();
@@ -380,12 +388,8 @@ test.describe('in Spanish', () => {
 		await expect(items.nth(1)).toContainText('Mañana, 9:00');
 		await expect(items.nth(3)).toContainText('Weekly sync');
 
-		await page.getByRole('button', { name: 'Editar', exact: true }).click();
-		await page
-			.getByRole('toolbar', { name: 'Modo edición' })
-			.getByRole('button', { name: 'Conexiones' })
-			.click();
-		const list = page.getByRole('dialog', { name: 'Conexiones' });
+		await page.goto('/settings/connections');
+		const list = page.locator('section.content');
 		await list.getByRole('button', { name: '+ Añadir conexión' }).click();
 		const form = page.getByRole('dialog', { name: 'Nueva conexión' });
 		await form.getByLabel('Servicio').selectOption({ label: 'Calendario (dirección iCal)' });

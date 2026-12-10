@@ -3,7 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { APIRequestContext } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // The Docker containers card against the real server (M14f): the socket proxy
 // is a local server this file starts, never the network. It answers only
@@ -62,8 +62,7 @@ test('Docker containers card: connection with no key, rows and stat', async ({ p
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 	const form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Service').selectOption({ label: 'Docker socket proxy' });
@@ -75,7 +74,7 @@ test('Docker containers card: connection with no key, rows and stat', async ({ p
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form.getByRole('status')).toHaveText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	await page
 		.getByRole('dialog', { name: 'What kind of card?' })

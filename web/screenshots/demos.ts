@@ -206,19 +206,14 @@ test.describe('tour', () => {
 			await expect(kinds).toHaveCount(0);
 
 			await chapter('Connect your services', 'Keys stay on the server, out of the config');
-			await toolbar.getByRole('button', { name: 'Connections' }).click();
-			const connections = page.getByRole('dialog', { name: 'Connections' });
-			await expect(connections.getByTestId('connection')).toHaveCount(7);
+			await toolbar.getByRole('link', { name: 'Settings', exact: true }).click();
+			const menu = page.getByRole('navigation', { name: 'Settings sections' });
+			await menu.getByRole('link', { name: 'Connections' }).click();
+			await expect(page.getByTestId('connection')).toHaveCount(7);
 			await beat(page, 2400);
-			await page.keyboard.press('Escape');
-			await expect(connections).toHaveCount(0);
 
 			await chapter('Make it yours', 'Light and dark themes, a colour editor, custom CSS');
-			await toolbar.getByRole('link', { name: 'Settings', exact: true }).click();
-			await page
-				.getByRole('navigation', { name: 'Settings sections' })
-				.getByRole('link', { name: 'Appearance' })
-				.click();
+			await menu.getByRole('link', { name: 'Appearance' }).click();
 			const theme = page.getByRole('main');
 			await expect(theme.getByRole('heading', { level: 1, name: 'Appearance' })).toBeVisible();
 			await beat(page, 1000);

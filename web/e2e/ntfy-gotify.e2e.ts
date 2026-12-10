@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // The ntfy and Gotify cards against the real server (M19g): both APIs are
 // served by a local server this file starts, never the network. ntfy's token
@@ -84,8 +84,7 @@ test('ntfy and Gotify cards list messages as plain text', async ({ page, request
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 
 	const addConnection = async (
 		service: string,
@@ -104,7 +103,7 @@ test('ntfy and Gotify cards list messages as plain text', async ({ page, request
 	};
 	await addConnection('ntfy server', 'Alerts', `${base}/ntfy`, /^Access token/, NTFY_TOKEN);
 	await addConnection('Gotify server', 'Push', `${base}/gotify`, /^Client token/, GOTIFY_TOKEN);
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 
 	const addCard = async (name: string, connection: string, topic?: string) => {
 		await page.getByRole('button', { name: '+ Add card' }).click();

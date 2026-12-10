@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test';
-import { expect, SCHEMA_VERSION, test } from './helpers';
+import { expect, openSettings, SCHEMA_VERSION, test } from './helpers';
 
-// The Connections dialog (M4d3). The server has no integration with a
+// The Connections section of the settings page (M4d3, M22f). The server has no integration with a
 // connection until M4f, so these tests answer /api/integrations, /api/config,
 // /api/values and the connection routes themselves.
 
@@ -165,13 +165,11 @@ async function startEditing(page: Page) {
 	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
 }
 
+const panel = (page: Page) => page.locator('section.content');
+
 async function openConnections(page: Page) {
-	await startEditing(page);
-	await page
-		.getByRole('toolbar', { name: 'Edit mode' })
-		.getByRole('button', { name: 'Connections' })
-		.click();
-	return page.getByRole('dialog', { name: 'Connections' });
+	await openSettings(page, 'connections');
+	return panel(page);
 }
 
 async function editK1(page: Page) {
@@ -182,10 +180,12 @@ async function editK1(page: Page) {
 
 async function save(page: Page) {
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 }
 
-test('without integrations that use one, there is no Connections button', async ({ page }) => {
+test('without integrations that use one, the settings have no Connections section', async ({
+	page
+}) => {
 	await page.route('**/api/integrations', (route) =>
 		route.fulfill({
 			json: {
@@ -194,10 +194,10 @@ test('without integrations that use one, there is no Connections button', async 
 			}
 		})
 	);
-	await startEditing(page);
-	await expect(
-		page.getByRole('toolbar', { name: 'Edit mode' }).getByRole('button', { name: 'Connections' })
-	).toHaveCount(0);
+	await openSettings(page, 'general');
+	const menu = page.getByRole('navigation', { name: 'Settings sections' });
+	await expect(menu.getByRole('link', { name: 'Users and login' })).toBeVisible();
+	await expect(menu.getByRole('link', { name: 'Connections' })).toHaveCount(0);
 });
 
 test('lists connections and adds one for the chosen integration', async ({ page }) => {
@@ -251,12 +251,11 @@ test('a new key is typed once and saved after the dashboard', async ({ page }) =
 	await input.fill(KEY);
 	await form.getByRole('button', { name: 'Apply' }).click();
 
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = panel(page);
 	await expect(list.getByTestId('connection')).toContainText(
 		'Key saved when you save the dashboard'
 	);
 	await expect(list).not.toContainText(KEY);
-	await list.getByRole('button', { name: 'Close' }).click();
 	await save(page);
 
 	expect(m.log).toEqual(['PUT /api/config', 'PUT /api/connections/k1/secret']);
@@ -271,14 +270,13 @@ test('a key can be removed, and a new connection gets its key', async ({ page })
 	await expect(form.getByTestId('secret-field')).toContainText('Removed when you save');
 	await form.getByRole('button', { name: 'Apply' }).click();
 
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = panel(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 	form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Name', { exact: true }).fill('Office');
 	await form.getByLabel('Server address').fill('https://office.lan');
 	await form.getByLabel('API key').fill(KEY);
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await list.getByRole('button', { name: 'Close' }).click();
 	await save(page);
 
 	const sent = m.bodies['PUT /api/config'] as { connections: { id: string; name: string }[] };
@@ -304,17 +302,12 @@ test('a key that fails to save stays pending and is reported', async ({ page }) 
 	await form.getByRole('button', { name: 'Replace' }).click();
 	await form.getByLabel('API key').fill(KEY);
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await page
-		.getByRole('dialog', { name: 'Connections' })
-		.getByRole('button', { name: 'Close' })
-		.click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 
 	const alert = page.getByRole('alert');
 	await expect(alert).toContainText(
 		'The dashboard was saved, but not the key of “Home media”: Saving failed (HTTP 500).'
 	);
-	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
 	await alert.getByRole('button', { name: 'Connections' }).click();
 	await expect(page.getByRole('dialog', { name: 'Edit connection' })).toBeVisible();
@@ -327,10 +320,6 @@ test('a saved key is removed when the address changes and no key is typed', asyn
 	await form.getByLabel('Server address').fill('https://other.lan');
 	await expect(form.getByText(/saved key was for another address/)).toBeVisible();
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await page
-		.getByRole('dialog', { name: 'Connections' })
-		.getByRole('button', { name: 'Close' })
-		.click();
 	await save(page);
 	expect(m.log).toEqual(['PUT /api/config', 'DELETE /api/connections/k1/secret']);
 });
@@ -356,7 +345,6 @@ test('a key waiting for Save does not follow a new address', async ({ page }) =>
 	await expect(form.getByRole('status')).toHaveText('There is no key to test with: type it first');
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await expect(list.getByTestId('connection').nth(1)).toContainText('Key not set');
-	await list.getByRole('button', { name: 'Close' }).click();
 	await save(page);
 	expect(m.log).toEqual(['PUT /api/config']);
 	expect(m.log.some((l) => l.includes('/test'))).toBe(false);
@@ -368,13 +356,12 @@ test('going back to the saved address keeps the saved key', async ({ page }) => 
 	await form.getByLabel('Server address').fill('https://other.lan');
 	await form.getByLabel('API key').fill(KEY);
 	await form.getByRole('button', { name: 'Apply' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = panel(page);
 	await list.getByRole('button', { name: 'Edit Home media' }).click();
 	form = page.getByRole('dialog', { name: 'Edit connection' });
 	await form.getByLabel('Server address').fill('https://media.lan');
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await expect(list.getByTestId('connection')).toContainText('Key saved');
-	await list.getByRole('button', { name: 'Close' }).click();
 	// Nothing changed in the end: no key is sent or removed.
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	expect(m.log).toEqual([]);
@@ -462,7 +449,7 @@ test.describe('in card forms', () => {
 		await expect(server.getByRole('option')).toHaveText(['Home media']);
 
 		await card.getByRole('button', { name: 'Manage connections' }).click();
-		const list = page.getByRole('dialog', { name: 'Connections' });
+		const list = panel(page);
 		await list.getByRole('button', { name: 'Edit Home media' }).click();
 		const form = page.getByRole('dialog', { name: 'Edit connection' });
 		await expect(
@@ -470,8 +457,7 @@ test.describe('in card forms', () => {
 		).toBeVisible();
 		await expect(form.getByRole('button', { name: 'Delete connection' })).toHaveCount(0);
 		await form.getByRole('button', { name: 'Cancel' }).click();
-		await list.getByRole('button', { name: 'Close' }).click();
-		await expect(card).toBeVisible();
+		await expect(page).toHaveURL(/\/settings\/connections$/);
 	});
 
 	test('a new card picks the only connection', async ({ page }) => {
@@ -529,8 +515,9 @@ test('a card without its key points to Connections', async ({ page }) => {
 		'Key missing — set it in Connections'
 	);
 	await card.getByRole('button', { name: 'Connections' }).click();
-	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+	await expect(page).toHaveURL(/\/settings\/connections/);
 	const form = page.getByRole('dialog', { name: 'Edit connection' });
 	await expect(form.getByLabel('API key')).toBeVisible();
-	await expect(page.getByRole('dialog', { name: 'Connections' })).toBeAttached();
+	await expect(page.getByRole('heading', { level: 1, name: 'Connections' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 });
