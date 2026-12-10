@@ -769,7 +769,7 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 		return &session{name: name, value: value, extra: extra, out: s.logoutTarget(base, value, extra)}, loginOK, 0, nil
 	case st >= 300 && st < 400:
 		return nil, loginOther, 0, &Error{Code: CodeInvalidResponse, Err: errors.New("login answered with a redirect")}
-	case st == http.StatusUnauthorized || st == http.StatusForbidden:
+	case st == http.StatusUnauthorized || st == http.StatusForbidden || slices.Contains(l.Refused, st):
 		return nil, loginRefused, 0, &Error{Code: CodeUpstreamUnauthorized, Status: st}
 	case st == http.StatusTooManyRequests:
 		return nil, loginRateLimited, retryAfter(resp.Header.Get("Retry-After"), s.now()),

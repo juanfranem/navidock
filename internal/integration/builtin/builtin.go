@@ -9,6 +9,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/arrupcoming"
 	"github.com/juanfranem/navidock/internal/integration/audiobookshelf"
 	"github.com/juanfranem/navidock/internal/integration/bazarr"
+	"github.com/juanfranem/navidock/internal/integration/beszel"
 	"github.com/juanfranem/navidock/internal/integration/calendar"
 	"github.com/juanfranem/navidock/internal/integration/deluge"
 	"github.com/juanfranem/navidock/internal/integration/dnssummary"
@@ -76,7 +77,7 @@ func All() []integration.Integration {
 		plex.New(), emby.New(),
 		audiobookshelf.New(), navidrome.New(), jackett.New(), tdarr.New(),
 		ntfy.New(), gotify.New(),
-		gatus.New(), healthchecks.New(), peanut.New(), truenas.New(),
+		gatus.New(), healthchecks.New(), beszel.New(), peanut.New(), truenas.New(),
 		transmission.New(), sabnzbd.New(), nzbget.New(), deluge.New(), downloadqueue.New(),
 		pihole.New(),
 		synology.New(), openmediavault.New(),
