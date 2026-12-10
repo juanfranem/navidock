@@ -404,6 +404,7 @@ describe('conditions and errors', () => {
 		const err = (permission?: string) => ({ code: 'missing_permission', at: '', permission });
 		expect(permissionName(err('SHARE:READ_ANY'))).toBe('SHARE:READ_ANY');
 		expect(permissionName(err('Sys.Audit'))).toBe('Sys.Audit');
+		expect(permissionName(err('Dashboard: View'))).toBe('Dashboard: View');
 		expect(permissionName(err('<b>x</b>'))).toBe('');
 		expect(permissionName(err('1A'))).toBe('');
 		expect(permissionName(err('A' + 'B'.repeat(64)))).toBe('');

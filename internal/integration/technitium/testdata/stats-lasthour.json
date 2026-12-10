@@ -1,0 +1,13 @@
+{
+  "response": {
+    "stats": {
+      "totalQueries": 523,
+      "totalBlocked": 40
+    },
+    "mainChartData": {
+      "labels": [],
+      "datasets": []
+    }
+  },
+  "status": "ok"
+}

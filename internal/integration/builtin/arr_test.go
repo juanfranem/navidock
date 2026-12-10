@@ -23,7 +23,7 @@ func TestDNSIsBuiltIn(t *testing.T) {
 	for _, in := range All() {
 		ids[in.Manifest().ID] = true
 	}
-	for _, id := range []string{"dns", "pihole", "adguard"} {
+	for _, id := range []string{"dns", "pihole", "adguard", "technitium"} {
 		if !ids[id] {
 			t.Errorf("%s is not in All()", id)
 		}
