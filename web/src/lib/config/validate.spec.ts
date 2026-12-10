@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isTimeZone } from '#lib/components/cards/clock.js';
 import cases from './testdata/cases.json';
 import hostCases from './testdata/host-cases.json';
+import iconCases from './testdata/section-icons.json';
 import {
 	validateBoard,
 	validateBookmarks,
@@ -99,5 +100,13 @@ describe('validateSection', () => {
 	it('title is optional but limited', () => {
 		expect(validateSection({ title: '' })).toEqual({});
 		expect(validateSection({ title: 'x'.repeat(101) })).toEqual({ title: 'too_long' });
+	});
+});
+
+describe('validateSection icon (shared with Go: testdata/section-icons.json)', () => {
+	it.each(iconCases.cases.map((c) => [c.name, c] as const))('%s', (_, c) => {
+		expect(validateSection({ title: 'x', icon: c.icon })).toEqual(
+			c.problem ? { icon: c.problem } : {}
+		);
 	});
 });

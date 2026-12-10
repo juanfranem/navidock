@@ -3,6 +3,7 @@
 	import type { Section } from '#lib/config/types.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { pluginId } from '#lib/integrations/views.js';
+	import Glyph from '#lib/icons/Glyph.svelte';
 	import IntegrationCard from './cards/IntegrationCard.svelte';
 	import { cardComponents } from './cards/registry.js';
 
@@ -18,7 +19,10 @@
 	data-testid="section"
 >
 	{#if section.title}
-		<h2>{section.title}</h2>
+		<h2>
+			{#if section.icon}<Glyph id={section.icon} size={20} />{/if}
+			<span>{section.title}</span>
+		</h2>
 	{/if}
 	<div class="cards" style:--cols={columns}>
 		{#each section.cards as card, i (card.id)}
@@ -51,6 +55,9 @@
 		min-width: 0;
 	}
 	h2 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 		margin: 0 0 0.5rem;
 		font-size: var(--text-lg);
 		font-weight: var(--weight-title);

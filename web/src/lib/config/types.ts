@@ -1,6 +1,7 @@
 // Mirrors the config document schema v13 (docs/adr/0004, 0009, 0010, 0011, 0023, 0057, 0058, 0061). Kept by hand: the
 // document is small and the Go side is the source of truth for validation.
 import type { SearchEngineId } from './searchEngines.js';
+import type { GlyphId } from '#lib/icons/glyphs.js';
 import type { Theme } from '#lib/theme/tokens.js';
 
 export interface ConfigDocument {
@@ -44,6 +45,8 @@ export interface Section {
 	span: number;
 	/** One column of short rows instead of the grid; omitted = grid (ADR 0010). */
 	layout?: SectionLayout;
+	/** A built-in glyph drawn before the title (ADR 0089); omitted = none. */
+	icon?: GlyphId;
 	cards: Card[];
 }
 

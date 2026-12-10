@@ -2,6 +2,7 @@
 // inline form errors before saving. The server stays the authority; the
 // shared table in testdata/cases.json keeps both sides in sync.
 import { targetInstant } from './time.js';
+import { isGlyphId } from '#lib/icons/glyphs.js';
 import { SEARCH_ENGINES, SEARCH_SLOT } from './searchEngines.js';
 import type {
 	BookmarksOptions,
@@ -258,8 +259,14 @@ export function validateBoard(
 	return compact(p);
 }
 
-export function validateSection(s: { title: string }): FieldProblems<'title'> {
-	return compact({ title: text(s.title, false, 100) });
+export function validateSection(s: {
+	title: string;
+	icon?: string;
+}): FieldProblems<'title' | 'icon'> {
+	return compact({
+		title: text(s.title, false, 100),
+		icon: s.icon === undefined || s.icon === '' || isGlyphId(s.icon) ? undefined : 'invalid_format'
+	});
 }
 
 function compact<T extends Record<string, string | undefined>>(p: T): T {
