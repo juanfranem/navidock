@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // Synology DSM and OpenMediaVault (M19d2) against local servers this file
@@ -165,10 +166,7 @@ async function connect(page: import('@playwright/test').Page, service: string, a
 
 async function addCard(page: import('@playwright/test').Page, kind: string) {
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: kind })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), kind);
 	const dialog = page.getByRole('dialog', { name: `New card: ${kind}` });
 	await dialog.getByRole('button', { name: 'Apply' }).click();
 	await expect(dialog).toHaveCount(0);

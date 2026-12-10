@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Calendar integration (M11e2) against the real server and a
@@ -204,10 +205,7 @@ test('a Calendar connection with a secret address and an events card', async ({
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Upcoming events' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Upcoming events');
 	const card = page.getByRole('dialog', { name: 'New card: Upcoming events' });
 	await expect(card.getByRole('combobox', { name: 'Calendar', exact: true })).toHaveValue(/.+/);
 	await expect(card.getByLabel('Days ahead')).toHaveValue('7');

@@ -1,3 +1,4 @@
+import type { Manifest } from '#lib/api/integrations.js';
 import type { CardEntry } from './catalog.svelte.js';
 
 /** The categories of internal/integration.Categories (ADR 0070), then "other". */
@@ -44,4 +45,39 @@ export function groupEntries(
 		if (hit(e)) groups[GROUP_ORDER.indexOf(groupOf(e))].entries.push(e);
 	}
 	return groups.filter((g) => g.entries.length > 0);
+}
+
+/** A service of the picker's first step: its name and the card types it offers. */
+export interface PickerService {
+	manifest: Manifest;
+	name: string;
+	entries: CardEntry[];
+}
+
+export interface PickerServiceGroup {
+	category: GroupId;
+	services: PickerService[];
+}
+
+/**
+ * The services of the picker's first step (M22h) by category in docs order (a
+ * plugin goes under "other"), each with its card types in catalog order.
+ * `label` names a service. The picker shows them only while its search box is
+ * empty: typing lists card types instead (`groupEntries`).
+ */
+export function pickerServices(
+	entries: CardEntry[],
+	label: (m: Manifest) => string
+): PickerServiceGroup[] {
+	const byId = new Map<string, PickerService>();
+	for (const e of entries) {
+		const found = byId.get(e.manifest.id);
+		if (found) found.entries.push(e);
+		else byId.set(e.manifest.id, { manifest: e.manifest, name: label(e.manifest), entries: [e] });
+	}
+	const groups = GROUP_ORDER.map((category): PickerServiceGroup => ({ category, services: [] }));
+	for (const s of byId.values()) {
+		groups[GROUP_ORDER.indexOf(groupOf(s.entries[0]))].services.push(s);
+	}
+	return groups.filter((g) => g.services.length > 0);
 }

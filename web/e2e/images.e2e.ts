@@ -1,4 +1,4 @@
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // The built-in container image releases integration against the real server
 // (M20e): the card is saved for real; its value is answered by an intercepted
@@ -63,10 +63,10 @@ test('an image releases card with no connection shows one row per image with its
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Container image releases' })
-		.click();
+	await pickCard(
+		page.getByRole('dialog', { name: 'What kind of card?' }),
+		'Container image releases'
+	);
 	const card = page.getByRole('dialog', { name: 'New card: Container image releases' });
 	await expect(card.getByLabel('Account')).toHaveCount(0);
 	const images = card.getByRole('group', { name: 'Images' });

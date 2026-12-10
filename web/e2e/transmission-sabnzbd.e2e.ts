@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Transmission and SABnzbd integrations (M14a2) against local
@@ -134,10 +135,7 @@ async function addCard(
 	card: string
 ) {
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: card })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), card);
 	const dialog = page.getByRole('dialog', { name: `New card: ${card}` });
 	await dialog.getByRole('button', { name: 'Apply' }).click();
 	await expect(dialog).toHaveCount(0);

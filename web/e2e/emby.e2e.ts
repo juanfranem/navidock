@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Emby cards against the real server (M19a1): the Emby API is served by a
@@ -100,10 +101,7 @@ test('Emby cards: recently added, now playing and libraries', async ({ page, req
 
 	for (const name of ['Emby: recently added', 'Emby: now playing', 'Emby: libraries']) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name, exact: true })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name, { exact: true });
 		await page
 			.getByRole('dialog', { name: `New card: ${name}` })
 			.getByRole('button', { name: 'Apply' })

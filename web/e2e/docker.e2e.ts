@@ -10,7 +10,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Docker containers card against the real server (M14f): the socket proxy
@@ -83,10 +84,7 @@ test('Docker containers card: connection with no key, rows and stat', async ({ p
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await closeConnections(page);
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Docker: containers' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Docker: containers');
 	await page
 		.getByRole('dialog', { name: 'New card: Docker: containers' })
 		.getByRole('button', { name: 'Apply' })

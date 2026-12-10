@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // The Upcoming card (M12c, ADR 0060) against the real server: the Sonarr,
 // Radarr and Lidarr APIs are served by three local servers this file starts,
@@ -143,7 +143,7 @@ test('an Upcoming card added through the form shows the three calendars together
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
-	await kinds.getByRole('button', { name: 'Upcoming (Sonarr, Radarr, Lidarr)' }).click();
+	await pickCard(kinds, 'Upcoming (Sonarr, Radarr, Lidarr)');
 	const form = page.getByRole('dialog', { name: 'New card: Upcoming (Sonarr, Radarr, Lidarr)' });
 	// A select sits in its label, so its name also holds its options.
 	const server = (app: App) =>

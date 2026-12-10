@@ -14,7 +14,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The TrueNAS cards against the real server (M19d1): TrueNAS is a local wss
@@ -179,10 +180,7 @@ test('a TrueNAS connection with pools and disks cards', async ({ page, request }
 
 	for (const name of ['TrueNAS: pools', 'TrueNAS: disks']) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name);
 		const dialog = page.getByRole('dialog', { name: `New card: ${name}` });
 		await dialog.getByRole('button', { name: 'Apply' }).click();
 		await expect(dialog).toHaveCount(0);

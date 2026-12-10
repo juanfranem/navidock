@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, SCHEMA_VERSION, seed, test } from './helpers';
+import { expect, SCHEMA_VERSION, seed, test, pickCard } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -50,10 +50,7 @@ async function startEditing(page: Page) {
 
 async function pickType(page: Page, name: RegExp) {
 	await page.getByRole('button', { name: '+ Add card' }).first().click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name);
 }
 
 test('clock shows the time of its zone and moves on without reloading (AC4)', async ({

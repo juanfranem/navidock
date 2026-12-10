@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in AdGuard Home integration (M14b2) against a local fake that
@@ -89,10 +90,7 @@ test('an AdGuard Home connection and its three cards', async ({ page, request })
 
 	for (const name of ['AdGuard Home: summary', 'AdGuard Home: blocked', 'AdGuard Home: activity']) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name);
 		const dialog = page.getByRole('dialog', { name: `New card: ${name}` });
 		await dialog.getByRole('button', { name: 'Apply' }).click();
 		await expect(dialog).toHaveCount(0);

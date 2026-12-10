@@ -10,7 +10,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Scrutiny and What's Up Docker cards against the real server (M19e2):
@@ -110,10 +111,7 @@ test('Scrutiny shows disk health and WUD the containers with an update', async (
 
 	const addCard = async (name: string, connection: string) => {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name, exact: true })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name, { exact: true });
 		const dialog = page.getByRole('dialog', { name: `New card: ${name}` });
 		await expect(dialog).toContainText(connection);
 		await dialog.getByRole('button', { name: 'Apply' }).click();

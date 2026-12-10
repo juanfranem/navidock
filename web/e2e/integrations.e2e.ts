@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { expect, SCHEMA_VERSION, test } from './helpers';
+import { expect, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // These tests answer /api/integrations, /api/values and /api/config
 // themselves, to cover every field type and view (M4c spec). news.e2e.ts
@@ -351,11 +351,10 @@ test.describe('editing', () => {
 			/Note/,
 			/Bookmarks/,
 			/Web search/,
-			'News',
-			'Weather',
+			/^\s*Demo/,
 			'Cancel'
 		]);
-		await picker.getByRole('button', { name: /Link/ }).click();
+		await pickCard(picker, /Link/);
 		await expect(page.getByRole('dialog', { name: 'New card' })).toBeVisible();
 	});
 
@@ -387,8 +386,179 @@ test.describe('editing', () => {
 		await search.fill('');
 		await expect(picker.getByRole('button', { name: /Link/ })).toBeVisible();
 		await search.fill('weather');
-		await picker.getByRole('button', { name: 'Weather' }).click();
+		await pickCard(picker, 'Weather');
 		await expect(page.getByRole('dialog', { name: 'New card' })).toBeVisible();
+	});
+
+	test('the picker asks for the service, then shows its cards with pictures (M22h)', async ({
+		page
+	}) => {
+		const spec = catalog.integrations[0].cards[0];
+		const arr = {
+			id: 'sonarr',
+			version: '1',
+			contract: 1,
+			category: 'arr',
+			cards: [
+				{ ...spec, type: 'sonarr.queue', labelKey: 'queue' },
+				{ ...spec, type: 'sonarr.calendar', labelKey: 'calendar' }
+			],
+			i18n: { en: { queue: 'Sonarr: queue', calendar: 'Sonarr: calendar' } }
+		};
+		const plugin = {
+			id: 'extra',
+			version: '1',
+			contract: 1,
+			cards: [
+				{ ...spec, type: 'extra.tool', labelKey: 'tool' },
+				{ ...spec, type: 'extra.more', labelKey: 'more' }
+			],
+			i18n: { en: { tool: 'Gadget', more: 'Gizmo' } }
+		};
+		const doc = {
+			...makeDoc(),
+			connections: [{ id: 'k1', integration: 'sonarr', name: 'Main', options: {} }]
+		};
+		await mock(page, {
+			doc,
+			catalog: { contract: 1, integrations: [catalog.integrations[0], arr, plugin] }
+		});
+		const pictures: string[] = [];
+		page.on('request', (r) => {
+			if (/\/sonarr\.\w+\.[^/]+\.png$/.test(r.url())) pictures.push(new URL(r.url()).pathname);
+		});
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+
+		// Step 1: services with their card count; the one with a connection is marked.
+		const sonarr = picker.locator('button.svc[data-service-id="sonarr"]');
+		await expect(sonarr).toContainText('2 cards');
+		await expect(sonarr).toContainText('Connected');
+		await expect(picker.locator('button.svc[data-service-id="extra"]')).not.toContainText(
+			'Connected'
+		);
+		expect(pictures).toEqual([]);
+
+		// Step 2: only that service's cards, each with its picture.
+		await sonarr.click();
+		await expect(picker.locator('button.card')).toHaveText([/Sonarr: queue/, /Sonarr: calendar/]);
+		await expect(picker.getByRole('button', { name: /Gadget/ })).toHaveCount(0);
+		const img = picker.locator('button.card img').first();
+		await expect(img).toHaveAttribute(
+			'src',
+			/^http:\/\/127\.0\.0\.1:\d+\/_app\/immutable\/assets\/sonarr\.queue\..+\.png$/
+		);
+		await expect.poll(() => pictures.length).toBeGreaterThan(0);
+		await picker.getByRole('button', { name: 'Back' }).click();
+
+		// A card without a picture shows the service's logo or glyph instead.
+		await picker.locator('button.svc[data-service-id="extra"]').click();
+		await expect(picker.locator('button.card')).toHaveText([/Gadget/, /Gizmo/]);
+		await expect(picker.locator('button.card img[src$=".png"]')).toHaveCount(0);
+		await expect(picker.locator('button.card .tile')).toHaveCount(2);
+		await pickCard(picker, 'Gizmo');
+		await expect(page.getByRole('dialog', { name: 'New card: Gizmo' })).toBeVisible();
+	});
+
+	/** Services for the navigation tests: many with two cards, one with a single card. */
+	function navCatalog() {
+		const spec = catalog.integrations[0].cards[0];
+		const svc = (id: string, labels: Record<string, string>) => ({
+			id,
+			version: '1',
+			contract: 1,
+			category: 'arr',
+			cards: Object.keys(labels).map((k) => ({ ...spec, type: `${id}.${k}`, labelKey: k })),
+			i18n: { en: labels }
+		});
+		const many = Array.from({ length: 30 }, (_, i) =>
+			svc(`svc${String(i).padStart(2, '0')}`, { a: `Alpha ${i}`, b: `Beta ${i}` })
+		);
+		return {
+			contract: 1,
+			integrations: [catalog.integrations[0], ...many, svc('solo', { only: 'Solo thing' })]
+		};
+	}
+
+	test('Back keeps the scroll; Escape closes (M22h AC5)', async ({ page }) => {
+		await mock(page, { catalog: navCatalog() });
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		const search = picker.getByRole('searchbox');
+		const list = picker.locator('.list');
+		// Changing step must not close and reopen the modal (focus would leave it).
+		await picker.evaluate((d) => {
+			(window as unknown as { closes: number }).closes = 0;
+			d.addEventListener('close', () => (window as unknown as { closes: number }).closes++);
+		});
+		const closes = () => page.evaluate(() => (window as unknown as { closes: number }).closes);
+		await picker.locator('button.svc[data-service-id="svc25"]').scrollIntoViewIfNeeded();
+		const before = await list.evaluate((el) => el.scrollTop);
+		expect(before).toBeGreaterThan(0);
+		await picker.locator('button.svc[data-service-id="svc25"]').click();
+		await picker.getByRole('button', { name: 'Alpha 25' }).waitFor();
+		await page.keyboard.press('Tab');
+		await expect(picker.getByRole('button', { name: 'Back' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(search).toBeFocused();
+		await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(before);
+		expect(await closes()).toBe(0);
+		await page.keyboard.press('Escape');
+		await expect(picker).toHaveCount(0);
+	});
+
+	test('a service with one card skips step 2 (M22h AC6)', async ({ page }) => {
+		await mock(page, { catalog: navCatalog() });
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		await expect(picker.locator('button.svc[data-service-id="solo"]')).toContainText('1 card');
+		await picker.locator('button.svc[data-service-id="solo"]').click();
+		await expect(page.getByRole('dialog', { name: 'New card: Solo thing' })).toBeVisible();
+	});
+
+	test('typing a card name lists the cards directly (M22h AC7)', async ({ page }) => {
+		await mock(page, { catalog: navCatalog() });
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		await picker.getByRole('searchbox').fill('beta 7');
+		await expect(picker.locator('button.svc')).toHaveCount(0);
+		await expect(picker.locator('button.card')).toHaveText([/Beta 7/]);
+		await picker.locator('button.card').click();
+		await expect(page.getByRole('dialog', { name: 'New card: Beta 7' })).toBeVisible();
+	});
+
+	test('the step change moves the focus to its title and follows motion (M22h AC9)', async ({
+		page
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await mock(page, { catalog: navCatalog() });
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		const step = () =>
+			picker.locator('.step').evaluate((el) => getComputedStyle(el).animationDuration);
+		expect(await step()).toBe('0.2s');
+		await picker.locator('button.svc[data-service-id="svc01"]').click();
+		const heading = picker.getByRole('heading', { name: 'Cards of Svc01' });
+		await expect(heading).toBeFocused();
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		expect(await step()).toBe('0s');
+	});
+
+	test('the dashboard in view mode requests no card picture (M22h AC8)', async ({ page }) => {
+		await mock(page);
+		const pictures: string[] = [];
+		page.on('request', (r) => {
+			if (/\/assets\/[\w-]+\.[\w-]+\.[\w-]+\.png$/.test(r.url())) pictures.push(r.url());
+		});
+		await page.goto('/');
+		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+		await page.waitForLoadState('networkidle');
+		expect(pictures).toEqual([]);
 	});
 
 	test('without integrations "Add card" still offers the host cards', async ({ page }) => {
@@ -406,7 +576,7 @@ test.describe('editing', () => {
 			/Web search/,
 			'Cancel'
 		]);
-		await picker.getByRole('button', { name: /Link/ }).click();
+		await pickCard(picker, /Link/);
 		await expect(page.getByRole('dialog', { name: 'New card' })).toBeVisible();
 	});
 
@@ -414,10 +584,7 @@ test.describe('editing', () => {
 		const m = await mock(page);
 		await startEditing(page);
 		await page.getByRole('button', { name: '+ Add card' }).first().click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name: 'News' })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'News');
 
 		const dlg = page.getByRole('dialog', { name: 'New card: News' });
 		await expect(dlg.getByLabel('Items')).toHaveValue('5');
@@ -471,10 +638,7 @@ test.describe('editing', () => {
 		const m = await mock(page);
 		await startEditing(page);
 		await page.getByRole('button', { name: '+ Add card' }).first().click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name: 'Weather' })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Weather');
 		const weather = page.getByRole('dialog', { name: 'New card: Weather' });
 		await expect(weather.getByLabel('Place')).toBeVisible();
 		await expect(weather.getByLabel('Style')).toHaveCount(0);

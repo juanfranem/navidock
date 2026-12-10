@@ -66,9 +66,16 @@ Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** 
 
 ![Edit mode: the toolbar on top, each section and card with its handle and settings button](../images/edit-mode.png)
 
-**Add card** first asks what kind of card: a link, a [clock or a note](#clock-and-note-cards), an [embedded page](#embedded-pages), [bookmarks](#bookmarks-cards), a [web search box](#web-search-cards), or one of the integration cards (see [Integrations](integrations.md)).
+**Add card** works in two steps:
 
-![The "What kind of card?" dialog listing Link, Clock and date, Note, Bookmarks, Web search and the integration card types](../images/add-card.png)
+1. **Choose the service.** The basic cards come first: a link, a [clock or a note](#clock-and-note-cards), an [embedded page](#embedded-pages), [bookmarks](#bookmarks-cards) and a [web search box](#web-search-cards). Below them each service (see [Integrations](integrations.md)) has a tile with its logo, the number of cards it offers and a **Connected** mark when you already added a connection for it. Services are grouped by category.
+2. **Choose the card.** The service's cards appear with a picture of each one. Pick one to open its form. A service with a single card skips this step. **Back** returns to the list where you left it, and `Escape` closes the dialog.
+
+To find a card quickly, type in the search box: the matching cards are listed at once, from any service.
+
+![Step 1 of "What kind of card?": the basic cards and one tile per service](../images/add-card-services.png)
+
+![Step 2: the cards of Jellyfin, each with a picture](../images/add-card.png)
 
 ## Card styles and list sections
 - Each card has a **Style**: **Compact** (icon beside the label, the default), **Tile** (icon above the label), or, for integration cards that summarise a number, **Glance** (one big value, e.g. new news items in the last 24 hours).

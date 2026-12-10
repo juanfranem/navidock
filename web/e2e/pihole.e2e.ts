@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The built-in Pi-hole integration against the real server (M14b1): a Pi-hole
@@ -156,10 +157,7 @@ test('a Pi-hole connection and its three cards', async ({ page, request }) => {
 
 	for (const label of ['Pi-hole: summary', 'Pi-hole: blocked', 'Pi-hole: activity']) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name: label })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), label);
 		await page
 			.getByRole('dialog', { name: `New card: ${label}` })
 			.getByRole('button', { name: 'Apply' })

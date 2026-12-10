@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, SCHEMA_VERSION, seed, test } from './helpers';
+import { expect, SCHEMA_VERSION, seed, test, pickCard } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -142,10 +142,7 @@ test('countdown and cities are added and edited in edit mode, with no value requ
 	await startEditing(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).first().click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: /Countdown/ })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), /Countdown/);
 	let dlg = page.getByRole('dialog', { name: 'New card' });
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await expect(dlg.getByText('required', { exact: true })).toBeVisible();
@@ -158,10 +155,7 @@ test('countdown and cities are added and edited in edit mode, with no value requ
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 
 	await page.getByRole('button', { name: '+ Add card' }).first().click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: /Clock and date/ })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), /Clock and date/);
 	dlg = page.getByRole('dialog', { name: 'New card' });
 	await dlg.getByRole('button', { name: 'Add city' }).click();
 	await dlg.getByLabel('Time zone').nth(0).fill('Asia/Tokyo');

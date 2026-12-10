@@ -10,7 +10,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Jellyfin "now playing" card against the real server (M5b): the
@@ -104,10 +105,7 @@ test('a Jellyfin now playing card: live, private by default', async ({ page }) =
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Jellyfin: now playing' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Jellyfin: now playing');
 	const card = page.getByRole('dialog', { name: 'New card: Jellyfin: now playing' });
 	await expect(card.getByLabel('Show user and device names')).not.toBeChecked();
 	await expect(card).toContainText('who is watching what');

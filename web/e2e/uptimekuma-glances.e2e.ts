@@ -11,7 +11,8 @@ import {
 	SCHEMA_VERSION,
 	test,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Uptime Kuma and Glances integrations (M14e2) against local fake
@@ -123,10 +124,7 @@ async function addConnection(
 
 async function addCard(page: Page, card: string) {
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: card })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), card);
 	const dialog = page.getByRole('dialog', { name: `New card: ${card}` });
 	await dialog.getByRole('button', { name: 'Apply' }).click();
 	await expect(dialog).toHaveCount(0);

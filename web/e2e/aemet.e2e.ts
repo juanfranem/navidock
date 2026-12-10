@@ -6,7 +6,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in AEMET integration against the real server (M4f): the
@@ -69,10 +70,7 @@ test('an AEMET connection with its key and a forecast card', async ({ page, requ
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'AEMET forecast' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'AEMET forecast');
 	const card = page.getByRole('dialog', { name: 'New card: AEMET forecast' });
 	await expect(card.getByLabel('AEMET account')).toHaveValue(/.+/);
 	await card.getByRole('combobox', { name: 'Municipality' }).fill('11012');
@@ -140,10 +138,7 @@ test('pick the municipality by name, typing a code still works', async ({ page, 
 
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'AEMET forecast' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'AEMET forecast');
 	const card = page.getByRole('dialog', { name: 'New card: AEMET forecast' });
 	const field = card.getByRole('combobox', { name: 'Municipality' });
 	await field.fill('CADIZ');
@@ -161,10 +156,7 @@ test('pick the municipality by name, typing a code still works', async ({ page, 
 
 	// A name that matches nothing says so; a typed code still works.
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'AEMET forecast' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'AEMET forecast');
 	const second = page.getByRole('dialog', { name: 'New card: AEMET forecast' });
 	await second.getByRole('combobox', { name: 'Municipality' }).fill('qqqqq');
 	await expect(

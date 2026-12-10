@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Sonarr integration against the real server (M5d): the Sonarr
@@ -105,9 +106,10 @@ test('a Sonarr connection and a queue card', async ({ page, request }) => {
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
+	await kinds.locator('button.svc[data-service-id="sonarr"]').click();
 	await expect(kinds.getByRole('button', { name: 'Sonarr: calendar' })).toBeVisible();
 	await expect(kinds.getByRole('button', { name: 'Sonarr: health' })).toBeVisible();
-	await kinds.getByRole('button', { name: 'Sonarr: queue' }).click();
+	await pickCard(kinds, 'Sonarr: queue');
 	const card = page.getByRole('dialog', { name: 'New card: Sonarr: queue' });
 	await expect(card.getByLabel('Sonarr server')).toHaveValue(/.+/);
 	await expect(card.getByLabel('Items shown')).toHaveValue('10');

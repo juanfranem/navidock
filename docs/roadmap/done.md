@@ -135,6 +135,7 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M22f | Settings page: Users and login, Connections, Plugins | [spec](../specs/m22f-settings-users-connections-plugins.md) |
 | M22n | Background picture upload in Settings → Appearance | [spec](../specs/m22n-background-upload.md) |
 | M22g | Connections by service: grid with status and search | [spec](../specs/m22g-connections-by-service.md) |
+| M22h | Add card in two steps: service, then its cards with a picture | [spec](../specs/m22h-add-card-two-steps.md) |
 
 ## Not taken
 

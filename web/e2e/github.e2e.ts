@@ -6,7 +6,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in GitHub releases card against the real server (M20a): the
@@ -75,10 +76,7 @@ test('a GitHub releases card with repositories and no token', async ({ page, req
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'GitHub releases' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'GitHub releases');
 	const card = page.getByRole('dialog', { name: 'New card: GitHub releases' });
 	const repos = card.getByRole('group', { name: 'Repositories' });
 	await repos.getByRole('button', { name: '+ Add' }).click();

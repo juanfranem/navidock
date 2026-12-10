@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // The merged Downloads card (M18a, ADR 0071) against local fake qBittorrent,
 // Transmission and SABnzbd servers, never the network. The fixtures are the
@@ -165,10 +165,10 @@ test('a Downloads card added through the form shows the three clients together',
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)' })
-		.click();
+	await pickCard(
+		page.getByRole('dialog', { name: 'What kind of card?' }),
+		'Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)'
+	);
 	const form = page.getByRole('dialog', {
 		name: 'New card: Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)'
 	});

@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The NUT (PeaNUT) UPS card against the real server (M19d1): PeaNUT is a local
@@ -90,19 +91,13 @@ test('a PeaNUT connection and a UPS card', async ({ page, request }) => {
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'NUT (PeaNUT): UPS' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'NUT (PeaNUT): UPS');
 	const dialog = page.getByRole('dialog', { name: 'New card: NUT (PeaNUT): UPS' });
 	await dialog.getByRole('button', { name: 'Apply' }).click();
 	await expect(dialog).toHaveCount(0);
 	// A second card in the stat style shows the runtime and the status words.
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'NUT (PeaNUT): UPS' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'NUT (PeaNUT): UPS');
 	const second = page.getByRole('dialog', { name: 'New card: NUT (PeaNUT): UPS' });
 	await second.getByLabel('Style').selectOption('stat');
 	await second.getByRole('button', { name: 'Apply' }).click();

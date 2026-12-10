@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Radarr and Lidarr integrations against the real server (M5e):
@@ -135,10 +136,12 @@ test('a Radarr connection and a calendar card for digital releases', async ({ pa
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
+	await expect(kinds.locator('button.svc[data-service-id="lidarr"]')).toBeVisible();
+	await kinds.locator('button.svc[data-service-id="radarr"]').click();
 	await expect(kinds.getByRole('button', { name: 'Radarr: queue' })).toBeVisible();
 	await expect(kinds.getByRole('button', { name: 'Radarr: health' })).toBeVisible();
-	await expect(kinds.getByRole('button', { name: 'Lidarr: calendar' })).toBeVisible();
-	await kinds.getByRole('button', { name: 'Radarr: calendar' }).click();
+	await expect(kinds.getByRole('button', { name: 'Lidarr: calendar' })).toHaveCount(0);
+	await pickCard(kinds, 'Radarr: calendar');
 	const card = page.getByRole('dialog', { name: 'New card: Radarr: calendar' });
 	await expect(card.getByLabel('Radarr server')).toHaveValue(/.+/);
 	await expect(card.getByLabel('Days ahead')).toHaveValue('7');

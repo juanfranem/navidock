@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in NZBGet integration (M19b) against a local fake server, never
@@ -98,10 +99,7 @@ test('an NZBGet connection and a queue card', async ({ page, request }) => {
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'NZBGet: queue' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'NZBGet: queue');
 	const dialog = page.getByRole('dialog', { name: 'New card: NZBGet: queue' });
 	await dialog.getByRole('button', { name: 'Apply' }).click();
 	await expect(dialog).toHaveCount(0);

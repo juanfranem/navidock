@@ -10,7 +10,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The built-in Home Assistant integration (M6a). Rendering is checked with an
@@ -346,10 +347,10 @@ test('a Home Assistant connection and an entities card against a local Home Assi
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Home Assistant entities' })
-		.click();
+	await pickCard(
+		page.getByRole('dialog', { name: 'What kind of card?' }),
+		'Home Assistant entities'
+	);
 	const dlg = page.getByRole('dialog', { name: 'New card: Home Assistant entities' });
 	await expect(dlg.getByLabel('Home Assistant')).toHaveValue(/.+/);
 	await expect(dlg).toContainText('Settings → Entities in Home Assistant');

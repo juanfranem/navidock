@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Manifest } from '#lib/api/integrations.js';
 import type { CardEntry } from './catalog.svelte.js';
-import { GROUP_ORDER, groupEntries } from './pickerGroups.js';
+import { GROUP_ORDER, groupEntries, pickerServices } from './pickerGroups.js';
 
 function entry(id: string, type: string, category?: string): CardEntry {
 	const manifest = { id, version: '1', contract: 1, cards: [], i18n: {}, category } as Manifest;
@@ -49,5 +49,22 @@ describe('groupEntries (M16c)', () => {
 		['zzz', []]
 	])('filters by title, type or integration id: %j', (q, cats) => {
 		expect(groupEntries(all, q, label).map((g) => g.category)).toEqual(cats);
+	});
+});
+
+describe('pickerServices (M22h)', () => {
+	const name = (m: Manifest) => ({ openmeteo: 'Open-Meteo', plex: 'Plex' })[m.id] ?? m.id;
+	it('groups the services by category in docs order, each with its card types', () => {
+		const got = pickerServices(all, name);
+		expect(got.map((g) => g.category)).toEqual(['media', 'arr', 'info', 'other']);
+		const info = got[2].services;
+		expect(info).toHaveLength(1);
+		expect(info[0].name).toBe('Open-Meteo');
+		expect(info[0].manifest.id).toBe('openmeteo');
+		expect(info[0].entries.map((e) => e.spec.type)).toEqual([
+			'openmeteo.forecast',
+			'openmeteo.air-quality'
+		]);
+		expect(got[3].services.map((s) => s.manifest.id)).toEqual(['myplugin', 'odd']);
 	});
 });

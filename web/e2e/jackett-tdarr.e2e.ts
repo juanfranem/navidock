@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Jackett and Tdarr cards against the real server (M19c): both APIs are
@@ -109,10 +110,7 @@ test('Jackett and Tdarr cards: counts and indexer status', async ({ page, reques
 
 	const addCard = async (name: string, connection: string) => {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name, exact: true })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name, { exact: true });
 		const dialog = page.getByRole('dialog', { name: `New card: ${name}` });
 		// Only the connections of the card's own service are offered, so the
 		// single one is already chosen.

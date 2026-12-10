@@ -116,7 +116,7 @@ test('demo-edit', async ({ page }) => {
 		const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
 		await expect(kinds).toBeVisible();
 		await beat(page, 1100);
-		await kinds.getByRole('button', { name: /Link/ }).click();
+		await kinds.getByRole('button', { name: /^Link/ }).click();
 		const card = page.getByRole('dialog', { name: 'New card' });
 		await card.getByLabel('Label').pressSequentially('Grafana', { delay: 60 });
 		await card.getByLabel('URL', { exact: true }).pressSequentially('http://grafana.lan', {
@@ -201,7 +201,10 @@ test.describe('tour', () => {
 			await page.getByRole('button', { name: '+ Add card' }).first().click();
 			const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
 			await expect(kinds).toBeVisible();
-			await beat(page, 2200);
+			await beat(page, 1400);
+			await kinds.locator('button.svc[data-service-id="jellyfin"]').click();
+			await expect(kinds.locator('button.card').first()).toBeVisible();
+			await beat(page, 1800);
 			await page.keyboard.press('Escape');
 			await expect(kinds).toHaveCount(0);
 

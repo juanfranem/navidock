@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Technitium DNS integration (M19f1) against a local fake that
@@ -85,10 +86,7 @@ test('a Technitium DNS connection and its two cards', async ({ page, request }) 
 
 	for (const name of ['Technitium DNS: summary', 'Technitium DNS: activity']) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name);
 		const dialog = page.getByRole('dialog', { name: `New card: ${name}` });
 		await dialog.getByRole('button', { name: 'Apply' }).click();
 		await expect(dialog).toHaveCount(0);

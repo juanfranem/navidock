@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The ntfy and Gotify cards against the real server (M19g): both APIs are
@@ -114,10 +115,7 @@ test('ntfy and Gotify cards list messages as plain text', async ({ page, request
 
 	const addCard = async (name: string, connection: string, topic?: string) => {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name, exact: true })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name, { exact: true });
 		const dialog = page.getByRole('dialog', { name: `New card: ${name}` });
 		await expect(dialog).toContainText(connection);
 		if (topic) await dialog.getByLabel('Topic').fill(topic);

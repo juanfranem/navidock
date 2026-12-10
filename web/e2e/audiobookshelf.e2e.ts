@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Audiobookshelf cards against the real server (M19a3): the API is served
@@ -97,10 +98,7 @@ test('Audiobookshelf cards: recently added, libraries and listening', async ({ p
 		'Audiobookshelf: listening'
 	]) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name, exact: true })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name, { exact: true });
 		await page
 			.getByRole('dialog', { name: `New card: ${name}` })
 			.getByRole('button', { name: 'Apply' })

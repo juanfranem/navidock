@@ -10,7 +10,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Nextcloud and Speedtest Tracker cards against the real server (M14g2):
@@ -123,10 +124,7 @@ async function addCards(
 	await closeConnections(page);
 	for (const label of o.cards) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name: label })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), label);
 		await page
 			.getByRole('dialog', { name: `New card: ${label}` })
 			.getByRole('button', { name: 'Apply' })

@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The OPNsense cards against the real server (M19f3): the firewall is a local
@@ -109,10 +110,7 @@ test('OPNsense gateways card: connection tested in the UI, rows, and a secret ke
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await closeConnections(page);
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'OPNsense: gateways' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'OPNsense: gateways');
 	await page
 		.getByRole('dialog', { name: 'New card: OPNsense: gateways' })
 		.getByRole('button', { name: 'Apply' })

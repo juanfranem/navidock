@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Jellyfin integration against the real server (M5a): the
@@ -91,10 +92,11 @@ test('a Jellyfin connection and a recently added card', async ({ page, request }
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Jellyfin: recently added', exact: true })
-		.click();
+	await pickCard(
+		page.getByRole('dialog', { name: 'What kind of card?' }),
+		'Jellyfin: recently added',
+		{ exact: true }
+	);
 	const card = page.getByRole('dialog', { name: 'New card: Jellyfin: recently added' });
 	await expect(card.getByLabel('Jellyfin server')).toHaveValue(/.+/);
 	await expect(card.getByLabel('Items shown')).toHaveValue('10');
