@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -102,6 +103,24 @@ func (c chart) last(t *testing.T, key string) *float64 {
 	return nil
 }
 
+// shape renders the points of a series as "10 - 10" ("-" is a hole).
+func (c chart) shape(key string) string {
+	for _, s := range c.Series {
+		if s.LabelKey == key {
+			var out []string
+			for _, p := range s.Points {
+				if p.V == nil {
+					out = append(out, "-")
+				} else {
+					out = append(out, strconv.FormatFloat(*p.V, 'f', 0, 64))
+				}
+			}
+			return strings.Join(out, " ")
+		}
+	}
+	return "no series"
+}
+
 func chartOf(t *testing.T, res integration.Result) chart {
 	t.Helper()
 	if res.Error != nil || res.Value == nil {
@@ -156,6 +175,24 @@ func TestTraffic(t *testing.T) {
 		back := step(r, "traffic-strings.json", 30*time.Second)
 		if back.Value.Stat == nil {
 			t.Errorf("no rate after the reset: %s", back.Value.Data)
+		}
+	})
+	t.Run("a reset or a pause keeps the earlier points and leaves a gap", func(t *testing.T) {
+		for _, tc := range []struct {
+			name, file string
+			after      time.Duration
+		}{{"counter went down", "traffic-reset.json", 30 * time.Second}, {"pause", "traffic-2.json", 10 * time.Minute}} {
+			r := newRig(t)
+			step(r, "traffic-1.json", 0)
+			step(r, "traffic-2.json", 30*time.Second) // 10 Mbit/s down
+			res := step(r, tc.file, tc.after)
+			if got := chartOf(t, res).shape("down"); got != "10" {
+				t.Errorf("%s: earlier points lost: %q", tc.name, got)
+			}
+			back := step(r, "traffic-strings.json", 30*time.Second)
+			if got := chartOf(t, back).shape("down"); !strings.HasPrefix(got, "10 - ") {
+				t.Errorf("%s: no gap after the break: %q", tc.name, got)
+			}
 		}
 	})
 	t.Run("a hole", func(t *testing.T) {
