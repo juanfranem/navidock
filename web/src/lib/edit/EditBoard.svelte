@@ -6,8 +6,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import LinkFace from '#lib/components/cards/LinkFace.svelte';
-	import type { ConnectionError } from '#lib/api/connections.js';
-	import { problemKey } from '#lib/config/errors.js';
 	import { newId } from '#lib/config/ids.js';
 	import { isHostType } from '#lib/config/hostTypes.js';
 	import { boardColumns } from '#lib/config/layout.js';
@@ -35,6 +33,7 @@
 	import EmbedDialog from './EmbedDialog.svelte';
 	import NoteDialog from './NoteDialog.svelte';
 	import { locate } from './paths.js';
+	import SaveBar from './SaveBar.svelte';
 	import SectionDialog from './SectionDialog.svelte';
 	import LoginDialog from './LoginDialog.svelte';
 	import SettingsDialog from './SettingsDialog.svelte';
@@ -104,61 +103,14 @@
 			});
 	}
 
-	function cancel() {
-		if (editor.dirty && !confirm($t('edit.discardConfirm'))) return;
-		leave();
-	}
-
-	async function save() {
-		if (await editor.save()) stopEditing();
-	}
-
-	async function reload() {
-		await configState.load();
-		leave();
-	}
-
-	async function overwrite() {
-		if (await editor.overwrite()) stopEditing();
-	}
-
-	// --- 422 problems, mapped to what they point at ---
+	// The save bar lists the problems; here they only mark the cards they point at.
 	const located = $derived(
 		editor.failure?.kind === 'invalid'
-			? editor.failure.problems.map((p) => ({
-					...locate((editor.failure as { sent: typeof draft }).sent, p.path, untitled),
-					code: p.code
-				}))
+			? editor.failure.problems.map((p) =>
+					locate((editor.failure as { sent: typeof draft }).sent, p.path, untitled)
+				)
 			: []
 	);
-	/** Translated name of the field a problem path ends in, if it is a form field. */
-	const FIELDS = {
-		label: 'form.label',
-		url: 'form.url',
-		icon: 'form.icon',
-		title: 'form.title',
-		slug: 'form.slug',
-		span: 'form.span',
-		w: 'form.w',
-		h: 'form.h'
-	} as const;
-	/** Why a connection's key was not saved, translated. */
-	function secretReason(e: ConnectionError): string {
-		switch (e.kind) {
-			case 'unauthenticated':
-				return $t('errors.unauthenticated');
-			case 'unknown_connection':
-				return $t('problem.unknown_connection');
-			case 'invalid':
-				return $t(problemKey(e.details[0]?.code ?? e.code));
-			default:
-				return $t('edit.saveFailed', { status: e.status });
-		}
-	}
-	function fieldName(field: string): string {
-		const last = field.split('.').pop() ?? '';
-		return Object.hasOwn(FIELDS, last) ? $t(FIELDS[last as keyof typeof FIELDS]) : '';
-	}
 	const invalidIds = $derived(new Set(located.flatMap((l) => [l.card, l.section].filter(Boolean))));
 
 	// --- forms ---
@@ -541,8 +493,6 @@
 		void refocus(id);
 	}
 
-	const showModal = (d: HTMLDialogElement) => d.showModal();
-
 	/** Space activates buttons on keyup; it is ours on drag handles. */
 	const noSpaceClick = (e: KeyboardEvent) => {
 		if (e.key === ' ') e.preventDefault();
@@ -608,42 +558,13 @@
 		</button>
 	{/if}
 	<span class="spacer"></span>
-	<button type="button" onclick={cancel}>{$t('edit.cancel')}</button>
-	<button type="button" class="primary" onclick={save} disabled={!editor.dirty || editor.saving}>
-		{$t(editor.saving ? 'edit.saving' : 'edit.save')}
-	</button>
+	<SaveBar
+		{editor}
+		onsaved={stopEditing}
+		onleave={leave}
+		onconnection={(id: string) => (form = { kind: 'connections', open: id })}
+	/>
 </div>
-
-{#if editor.failure?.kind === 'invalid'}
-	<div class="problems" role="alert" data-testid="save-problems">
-		<p>{$t('edit.problems')}</p>
-		<ul>
-			{#each located as l, i (i)}
-				<li>
-					{[l.where.join(' › '), fieldName(l.field)].filter(Boolean).join(' · ')}{l.where.length ||
-					fieldName(l.field)
-						? ': '
-						: ''}{$t(problemKey(l.code))}
-				</li>
-			{/each}
-		</ul>
-	</div>
-{:else if editor.failure?.kind === 'unauthenticated'}
-	<p class="problems" role="alert">{$t('errors.unauthenticated')}</p>
-{:else if editor.failure?.kind === 'http'}
-	<p class="problems" role="alert">{$t('edit.saveFailed', { status: editor.failure.status })}</p>
-{:else if editor.failure?.kind === 'secret'}
-	{@const f = editor.failure}
-	<p class="problems" role="alert">
-		{$t('connections.secretFailed', {
-			name: draft.connections?.find((c) => c.id === f.connection)?.name ?? f.connection,
-			reason: secretReason(f.error)
-		})}
-		<button type="button" onclick={() => (form = { kind: 'connections', open: f.connection })}>
-			{$t('connections.title')}
-		</button>
-	</p>
-{/if}
 
 <p class="visually-hidden" aria-live="assertive" data-testid="live">{live}</p>
 
@@ -940,24 +861,6 @@
 	/>
 {/if}
 
-{#if editor.failure?.kind === 'stale'}
-	<dialog
-		use:showModal
-		oncancel={(e) => e.preventDefault()}
-		class="conflict"
-		role="alertdialog"
-		aria-labelledby="conflict-title"
-		aria-describedby="conflict-body"
-	>
-		<h2 id="conflict-title">{$t('edit.conflictTitle')}</h2>
-		<p id="conflict-body">{$t('edit.conflictBody')}</p>
-		<div class="buttons">
-			<button type="button" onclick={reload}>{$t('edit.reload')}</button>
-			<button type="button" class="primary" onclick={overwrite}>{$t('edit.overwrite')}</button>
-		</div>
-	</dialog>
-{/if}
-
 <style>
 	.toolbar {
 		position: sticky;
@@ -987,21 +890,6 @@
 	button:disabled {
 		opacity: 0.5;
 		cursor: default;
-	}
-	.primary {
-		background: var(--btn-bg);
-		border-color: var(--btn-border);
-		color: var(--btn-fg);
-	}
-	.problems {
-		margin: 0 0 1rem;
-		padding: 0.75rem 1rem;
-		border: 1px solid var(--danger);
-		border-radius: var(--radius-lg);
-		color: var(--danger);
-	}
-	.problems p {
-		margin: 0 0 0.25rem;
 	}
 	.board {
 		display: grid;
@@ -1126,20 +1014,6 @@
 		margin: 0;
 		align-self: stretch;
 		min-height: var(--row-h);
-	}
-	.conflict {
-		width: min(28rem, calc(100vw - 2rem));
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
-		background: var(--bg);
-		color: inherit;
-		box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.3);
-	}
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: 0.5rem;
 	}
 	.visually-hidden {
 		position: absolute;
