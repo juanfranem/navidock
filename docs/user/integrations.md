@@ -261,7 +261,19 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: must sign in
 
--   **[Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)](integrations/downloads.md)**
+-   **[Deluge](integrations/deluge.md)**
+
+    ---
+
+    The torrents you are downloading, with progress, speed and when they finish.
+
+    ![The deluge.torrents card](../images/cards/deluge.torrents.png)
+
+    `deluge.torrents`
+
+    Guests: must sign in
+
+-   **[Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)](integrations/downloads.md)**
 
     ---
 
@@ -753,7 +765,7 @@ A card's form then asks which connection to use, plus the card's own options:
 ![The form of a Jellyfin "now playing" card: the server, whether to show user names, style and size](../images/card-form.png)
 
 - **Keys are write-only.** A key (API key, token) is typed once and kept in `secrets.json` in the data directory (readable only by NaviDock), never in `config.json` and never in an export. The web UI never shows it again: a saved key shows as **Saved · Replace · Remove**.
-- **Passwords:** a few services (qBittorrent, Pi-hole, Transmission, NZBGet, AdGuard Home, and Glances when it has a password) have no key, so the connection asks for a password (and a user name where the service has one). NaviDock signs in with it itself and sends it only to the connection's own address. qBittorrent and Pi-hole give a session, which NaviDock keeps only in memory (never on disk); where the service limits sessions (Pi-hole) it signs the session out when it drops it. For Transmission, NZBGet, AdGuard Home and Glances NaviDock sends the user name and password as HTTP Basic. The password is write-only like a key.
+- **Passwords:** a few services (qBittorrent, Pi-hole, Deluge, Transmission, NZBGet, AdGuard Home, and Glances when it has a password) have no key, so the connection asks for a password (and a user name where the service has one). NaviDock signs in with it itself and sends it only to the connection's own address. qBittorrent, Pi-hole and Deluge (password only, no user name) give a session, which NaviDock keeps only in memory (never on disk); where the service limits sessions (Pi-hole) it signs the session out when it drops it. For Transmission, NZBGet, AdGuard Home and Glances NaviDock sends the user name and password as HTTP Basic. The password is write-only like a key.
 - **Secret addresses:** a calendar published as a private iCal address has no separate key: the whole address is the secret, because anyone who has it can read the calendar. It is typed once in the connection, kept like a key (never in `config.json` or an export, never shown again, only fetched by NaviDock's server) and stays bound to the connection and its integration. Only the Calendar integration uses one.
 - **A key only goes to the address it was saved for.** NaviDock adds it to requests to that connection's address (scheme, host and port) and nowhere else, not even after a redirect to another address. If you change the connection's address, its cards show "Key missing" until you type the key again ("Saved for another address — enter it again").
 - **Test** (in the connection's form) makes one cheap request with the typed or saved key and says "Connection works" or what failed, e.g. "The service rejected the key (wrong or expired)".
@@ -859,9 +871,13 @@ The `sabnzbd.queue` card, with a "SABnzbd server" connection and its API key: se
 
 The `nzbget.queue` card, with an "NZBGet server" connection that sends a user name and password as HTTP Basic: see [NZBGet](integrations/nzbget.md).
 
-## Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)
+## Deluge
 
-The `downloads.queue` card, which uses the qBittorrent, Transmission, SABnzbd and NZBGet connections you already made: see [Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)](integrations/downloads.md).
+The `deluge.torrents` card, with a "Deluge server" connection that signs in to the Web UI with its password: see [Deluge](integrations/deluge.md).
+
+## Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)
+
+The `downloads.queue` card, which uses the qBittorrent, Transmission, SABnzbd and NZBGet connections you already made: see [Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)](integrations/downloads.md).
 
 ## Sonarr
 

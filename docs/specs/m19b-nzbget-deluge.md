@@ -29,8 +29,8 @@ Decision (issue #180, answer A): the host signs in to Deluge's Web UI with `POST
 - [x] AC11 *(requests and credential)*: only `POST <address>/json` (sub-path kept) with `auth.login` (by the host) and `web.update_ui`; the password reaches that origin only; a wrong password is refused once and nothing more is sent; no secret is `missing_secret` and sends nothing. `TestConnection` sends one `web.update_ui`.
 - [x] AC12 *(bad answers)*: `429`/`5xx`/`404`, a body over the cap, non-JSON, an `error` member, a missing `result` or a wrong type map to the usual codes, never an upstream message.
 - [x] AC13 *(merged card)*: `downloads.queue` has a fifth optional field `deluge` (after `nzbget`), rows start their subtitle with `Deluge`, upload from `stats.upload_rate`, failure texts `delugeDown` / `delugeAuth` in `en` and `es`; the card name lists Deluge. A guest gets nothing.
-- [ ] AC14 *(docs)*: tile in `docs/user/integrations.md`, page `docs/user/integrations/deluge.md`, gallery entry in `docs/user/cards.md`, `zensical.toml` nav, category test, screenshot; docs tests and the site build pass.
-- [ ] AC15 *(Playwright)*: against a local fake Deluge, add the card through the UI and see its rows and speed.
+- [x] AC14 *(docs)*: tile in `docs/user/integrations.md`, page `docs/user/integrations/deluge.md`, gallery entry in `docs/user/cards.md`, `zensical.toml` nav, category test, screenshot; docs tests and the site build pass.
+- [x] AC15 *(Playwright)*: against a local fake Deluge, add the card through the UI and see its rows and speed.
 
 ## Design notes
 - Copy `internal/integration/transmission` (Basic, JSON POST via `env.HTTP`, one `call` helper); the answer is JSON-RPC 1.1: `{"version":"1.1","result":…}` or `{"version":"1.1","error":{…}}`.
