@@ -2,7 +2,7 @@ package truenas
 
 func texts() map[string]map[string]string { //nolint:gosec // G101: UI texts, not credentials
 	return map[string]map[string]string{
-		"en": {
+		"en": { //nolint:gosec // G101: UI texts, not credentials
 			"connection":   "TrueNAS server",
 			"server":       "TrueNAS server",
 			"serverHelp":   "The TrueNAS connection to read.",

@@ -1268,6 +1268,69 @@
 			}
 		}
 	},
+	"truenas.pools": {
+		"connectionOptions": { "url": "https://nas.home.lan", "username": "navidock" },
+		"h": 3,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3", "labelKeys": "poolsHealthy" },
+				"data": {
+					"items": [
+						{
+							"name": "tank",
+							"state": "ok",
+							"usage": { "used": 7996275814400, "total": 15992551628800 }
+						},
+						{
+							"name": "backup",
+							"state": "ok",
+							"usage": { "used": 1000204886016, "total": 2000409772032 }
+						},
+						{
+							"name": "scratch",
+							"state": "warning",
+							"usage": { "used": 100020488601, "total": 1000204886016 }
+						}
+					]
+				}
+			}
+		}
+	},
+	"truenas.disks": {
+		"connectionOptions": { "url": "https://nas.home.lan", "username": "navidock" },
+		"h": 4,
+		"options": { "connection": "conn" },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "name": "sda", "state": "ok", "temp": 34 },
+						{ "name": "sdb", "state": "warning", "temp": 41 },
+						{ "name": "sdc", "state": "ok", "temp": 36 },
+						{ "name": "nvme0n1", "state": "ok" },
+						{ "name": "sdd", "state": "error" }
+					]
+				}
+			}
+		}
+	},
+	"truenas.alerts": {
+		"connectionOptions": { "url": "https://nas.home.lan", "username": "navidock" },
+		"h": 4,
+		"options": { "connection": "conn", "limit": 10 },
+		"result": {
+			"value": {
+				"data": {
+					"items": [
+						{ "title": "Pool scratch state is DEGRADED", "time": "@now-40m", "level": "error" },
+						{ "title": "UPS ups is running on battery.", "time": "@now-5h", "level": "warning" },
+						{ "title": "Scrub of pool tank finished.", "time": "@now-30h", "level": "info" }
+					]
+				}
+			}
+		}
+	},
 	"unraid.notifications": {
 		"h": 4,
 		"options": { "connection": "conn", "show": "all", "limit": 10 },

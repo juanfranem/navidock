@@ -357,6 +357,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see it
 
+-   **[TrueNAS](integrations/truenas.md)**
+
+    ---
+
+    The health and space of your storage pools, the state and temperature of your disks and the alerts of a TrueNAS server (25.04 or later).
+
+    ![The truenas.pools card](../images/cards/truenas.pools.png)
+
+    `truenas.pools` · `truenas.disks` · `truenas.alerts`
+
+    Guests: see pools and disks, not alerts
+
 -   **[Proxmox VE](integrations/proxmox.md)**
 
     ---
@@ -845,6 +857,10 @@ The `paperless.stats` and `paperless.recent` cards, with a "Paperless-ngx server
 ## NUT (PeaNUT)
 
 The `peanut.ups` card, with a "PeaNUT server" connection (the address, and a user name and password only if PeaNUT has authentication on): see [NUT (PeaNUT)](integrations/peanut.md).
+
+## TrueNAS
+
+The `truenas.pools`, `truenas.disks` and `truenas.alerts` cards, with a "TrueNAS server" connection (the https address, a user name and an API key): see [TrueNAS](integrations/truenas.md).
 
 ## Unraid
 

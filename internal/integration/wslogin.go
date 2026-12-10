@@ -45,7 +45,7 @@ const (
 type wsLogin struct {
 	origin, base, user, key string
 	gate                    *basicAuth
-	client                  *http.Client
+	client                  *http.Client //nolint:forbidigo // the host builds it: a copy of the outbound client without a timeout (ADR 0077)
 
 	mu     sync.Mutex
 	conn   *websocket.Conn
