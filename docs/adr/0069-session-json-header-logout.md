@@ -1,5 +1,7 @@
 # 0069 — Session sign-in: JSON login, header session and logout
 
+Addendum: [ADR 0083](0083-session-authorization-header.md) lets a built-in manifest opt in to `Authorization` as the session header.
+
 Status: accepted (design for [M14b1](../specs/m14b1-pihole.md)). Completes ADR 0062 (host-side sign-in: HTTP Basic and login-then-session, the M14a design) Decision 1, which fixed the names `body: json`, `from: json`, `send: header` and "a logout request" for Pi-hole and left them to be built in M14b. Nothing in ADR 0062 is reopened: sessions in memory only, the credential gate, origin binding, Test rules and "built-ins only" apply unchanged. Security answer relied on: [ADR 0061](0061-m11-m14-security-decisions.md) Q10 = A (Pi-hole v6 may sign in with the saved password on the bound origin; the session stays in memory and is renewed when it expires).
 
 ## Context

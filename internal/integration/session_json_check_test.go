@@ -110,6 +110,35 @@ func TestJSONSessionSecretRules(t *testing.T) {
 			t.Fatalf("problems %v", got)
 		}
 	})
+	t.Run("Authorization needs the opt-in (ADR 0083)", func(t *testing.T) {
+		m := jsonSessionManifest()
+		ses(&m).Send.Name, ses(&m).AllowAuthorization = "authorization", true
+		if is := CheckManifest(m, both); len(is) != 0 {
+			t.Fatalf("problems %v", is)
+		}
+		ses(&m).Send.Name = "Host"
+		if got := CheckManifest(m, both); !slices.Contains(got, Problem{q + "send.name", "invalid_format"}) {
+			t.Fatalf("Host with the opt-in: %v", got)
+		}
+		m = jsonSessionManifest()
+		ses(&m).AllowAuthorization = true
+		if got := CheckManifest(m, both); !slices.Contains(got, Problem{q + "allowAuthorization", "invalid_format"}) {
+			t.Fatalf("opt-in with another header: %v", got)
+		}
+	})
+	t.Run("login.refused takes 400 only (ADR 0083)", func(t *testing.T) {
+		m := jsonSessionManifest()
+		ses(&m).Login.Refused = []int{400}
+		if is := CheckManifest(m, both); len(is) != 0 {
+			t.Fatalf("problems %v", is)
+		}
+		for _, bad := range [][]int{{500}, {401}, {400, 400}, {200}} {
+			ses(&m).Login.Refused = bad
+			if got := CheckManifest(m, both); !slices.Contains(got, Problem{q + "login.refused", "invalid_format"}) {
+				t.Fatalf("refused %v: %v", bad, got)
+			}
+		}
+	})
 	t.Run("pointer escapes are valid", func(t *testing.T) {
 		m := jsonSessionManifest()
 		ses(&m).Value.Pointer = "/a~0b/c~1d/0"

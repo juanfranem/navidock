@@ -3678,6 +3678,25 @@
 			}
 		}
 	},
+	"beszel.systems": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"connectionOptions": { "email": "ana@example.com" },
+		"result": {
+			"value": {
+				"stat": { "value": "3/4" },
+				"data": {
+					"summary": { "name": "Beszel", "state": "error" },
+					"items": [
+						{ "name": "nas", "state": "ok" },
+						{ "name": "router", "state": "ok" },
+						{ "name": "vps", "state": "ok" },
+						{ "name": "laptop", "state": "paused" }
+					]
+				}
+			}
+		}
+	},
 	"healthchecks.checks": {
 		"h": 3,
 		"options": { "connection": "conn" },
