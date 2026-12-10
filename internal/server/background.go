@@ -1,0 +1,69 @@
+package server
+
+import (
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+
+	"github.com/juanfranem/navidock/internal/background"
+)
+
+// backgroundHandler serves /api/background (ADR 0091): GET/HEAD the uploaded
+// picture, PUT replaces it with the raw request body, DELETE removes it. PUT
+// and DELETE are write class by the route table. A nil store answers 404.
+func backgroundHandler(store *background.Store) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if store == nil {
+			writeError(w, http.StatusNotFound, "not_found", nil)
+			return
+		}
+		switch r.Method {
+		case http.MethodPut:
+			putBackground(w, r, store)
+		case http.MethodDelete:
+			if err := store.Delete(); err != nil {
+				slog.Error("removing background picture", "err", err)
+				writeError(w, http.StatusInternalServerError, "internal", nil)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.Header().Set("Allow", "GET, HEAD, PUT, DELETE")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", nil)
+		}
+	}
+}
+
+// putBackground stores the body if its bytes are a PNG, JPEG or WebP within the
+// limits; the request's Content-Type and any file name are ignored.
+func putBackground(w http.ResponseWriter, r *http.Request, store *background.Store) {
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, background.MaxBytes))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, background.CodeTooLarge, nil)
+			return
+		}
+		writeError(w, http.StatusBadRequest, "bad_request", nil)
+		return
+	}
+	info, err := store.Put(data)
+	var refused *background.Error
+	switch {
+	case errors.As(err, &refused):
+		status := http.StatusUnsupportedMediaType
+		switch refused.Code {
+		case background.CodeTooLarge:
+			status = http.StatusRequestEntityTooLarge
+		case background.CodeImageTooLarge:
+			status = http.StatusUnprocessableEntity
+		}
+		writeError(w, status, refused.Code, nil)
+	case err != nil:
+		slog.Error("saving background picture", "err", err)
+		writeError(w, http.StatusInternalServerError, "internal", nil)
+	default:
+		writeJSON(w, http.StatusOK, map[string]string{"version": info.Version})
+	}
+}
