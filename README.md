@@ -88,6 +88,8 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Immich](docs/user/integrations/immich.md), [Paperless-ngx](docs/user/integrations/paperless.md) | library and disk; library and recent documents |
 | [Proxmox VE](docs/user/integrations/proxmox.md), [Portainer](docs/user/integrations/portainer.md) | nodes, virtual machines and containers; Docker environments and containers |
 | [NUT (PeaNUT)](docs/user/integrations/peanut.md) | battery charge, load and runtime of a UPS served by NUT |
+| [Synology DSM](docs/user/integrations/synology.md) | CPU, memory and volumes of a Synology NAS |
+| [OpenMediaVault](docs/user/integrations/openmediavault.md) | CPU, memory, uptime and file systems of an OpenMediaVault server |
 | [Unraid](docs/user/integrations/unraid.md) | array, Docker containers and VMs (with start and stop), system, shares, UPS, notifications |
 | [Docker](docs/user/integrations/docker.md) | containers of a host, through a socket proxy you run |
 | [Frigate](docs/user/integrations/frigate.md) | events, camera with a live view |

@@ -351,7 +351,7 @@ func TestExpiredSessionIsRenewedOnce(t *testing.T) {
 func TestCredentialPath(t *testing.T) {
 	t.Run("the password is only in the login body, to the bound origin", func(t *testing.T) {
 		r := newRig(t)
-		other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		other := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
 			t.Errorf("request to another origin: %s", req.URL)
 		}))
 		t.Cleanup(other.Close)

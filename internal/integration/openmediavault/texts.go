@@ -29,7 +29,7 @@ func texts() map[string]map[string]string {
 			"password":        "Contraseña",
 			"passwordHelp":    "La contraseña de ese usuario. NaviDock inicia sesión con ella, solo lee y cierra la sesión cuando cambias o quitas la conexión. NaviDock nunca reintenta por sí solo una contraseña rechazada y envía como máximo 4 erróneas a este servidor (tarjetas y Probar juntos) en 2 horas. Si la rechaza, corrige la contraseña y pulsa Probar.",
 			"system":          "OpenMediaVault: sistema",
-			"systemHelp":      "Dos anillos con la carga del procesador y la memoria en uso, y cuánto tiempo lleva encendido el servidor; la estadística es la carga del procesador.",
+			"systemHelp":      "Dos anillos con la carga del procesador y la memoria en uso, y el tiempo que lleva encendido el servidor; la estadística es la carga del procesador.",
 			"filesystems":     "OpenMediaVault: sistemas de archivos",
 			"filesystemsHelp": "Cada sistema de archivos montado con su estado y lo lleno que está; la estadística es cuántos están montados del total.",
 			"cpu":             "CPU",

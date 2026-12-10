@@ -1009,6 +1009,46 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `connection` | The PeaNUT server | required |
 | `ups` | The name of the UPS in NUT (starts with a letter or digit, then letters, digits, `.`, `_`, `-`) | the first UPS PeaNUT lists |
 
+## `synology.system`
+
+![The Synology system card: round meters for the CPU at 22 % and the memory at 41 %](../images/cards/synology.system.png)
+
+**Synology: system.** Round meters for the CPU and memory in use of your Synology NAS. Needs a dedicated administrator user without 2FA. Setup: [Synology DSM](integrations/synology.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Synology DSM server | required |
+
+## `synology.volumes`
+
+![The Synology volumes card: two volumes, each with its state and used space](../images/cards/synology.volumes.png)
+
+**Synology: volumes.** Every volume of your Synology NAS with its state and used space. Setup: [Synology DSM](integrations/synology.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Synology DSM server | required |
+
+## `openmediavault.system`
+
+![The OpenMediaVault system card: round meters for the CPU at 18 % and the memory at 40 %, with the time the server has been up under them](../images/cards/openmediavault.system.png)
+
+**OpenMediaVault: system.** Round meters for the CPU and memory in use of your OpenMediaVault server, and how long it has been up. Setup: [OpenMediaVault](integrations/openmediavault.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The OpenMediaVault server | required |
+
+## `openmediavault.filesystems`
+
+![The OpenMediaVault file systems card: two mounted file systems with their used space and one that is not mounted](../images/cards/openmediavault.filesystems.png)
+
+**OpenMediaVault: file systems.** Every file system of your OpenMediaVault server with its state and used space. Setup: [OpenMediaVault](integrations/openmediavault.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The OpenMediaVault server | required |
+
 ## `unraid.notifications`
 
 ![The Unraid notifications card: four unread notifications, newest first, with an error, two warnings and a notice icon](../images/cards/unraid.notifications.png)

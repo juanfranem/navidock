@@ -86,7 +86,7 @@ func TestSessionExtensionRules(t *testing.T) {
 			s.Value = SessionValue{From: "json", Pointer: "/data/sid"}
 			s.Send = SessionSend{In: "header", Name: "X-Syno-Token"}
 			return s
-		}, func(s *SessionSpec) {}, Problem{q + "extra.header", "duplicate"}},
+		}, func(*SessionSpec) {}, Problem{q + "extra.header", "duplicate"}},
 		{"expired body without codes", formExtSession, func(s *SessionSpec) { s.ExpiredBody.Codes = nil }, Problem{q + "expiredBody.codes", "required"}},
 		{"expired body code out of range", formExtSession, func(s *SessionSpec) { s.ExpiredBody.Codes = []int{0} }, Problem{q + "expiredBody.codes[0]", "out_of_range"}},
 		{"expired body duplicate code", formExtSession, func(s *SessionSpec) { s.ExpiredBody.Codes = []int{5, 5} }, Problem{q + "expiredBody.codes[1]", "duplicate"}},
