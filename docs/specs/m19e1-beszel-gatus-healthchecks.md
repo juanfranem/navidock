@@ -1,11 +1,11 @@
 # M19e1 — New integrations: Beszel, Gatus, Healthchecks
 
 ## Goal
-The user adds a connection to their Gatus and/or Healthchecks and puts `status` cards on a board that show which endpoints or checks are up or down. Beszel (a systems grid) is part of the milestone but blocked on a decision, see below.
+The user adds a connection to their Gatus and/or Healthchecks and puts `status` cards on a board that show which endpoints or checks are up or down. Beszel (a systems grid) was blocked on a decision and is done in a second part, see below.
 
 ## Scope
-- In: integration `gatus` (category `monitoring`) with connection + Test and card `gatus.endpoints`; integration `healthchecks` (category `monitoring`) with connection + Test and card `healthchecks.checks`. Docs pages, catalog tiles, gallery entries, nav, README row, e2e flow, en + es texts.
-- Out: Beszel (see Risks), pausing or pinging checks, history charts, Gatus alert configuration, Healthchecks channels and flips.
+- In: integration `gatus` (category `monitoring`) with connection + Test and card `gatus.endpoints`; integration `healthchecks` (category `monitoring`) with connection + Test and card `healthchecks.checks`. Docs pages, catalog tiles, gallery entries, nav, README row, e2e flow, en + es texts. Part 2: integration `beszel` (category `monitoring`) with e-mail + password sign-in and card `beszel.systems`.
+- Out: pausing or pinging checks, history charts, Gatus alert configuration, Healthchecks channels and flips.
 
 ## Upstream API
 Sources: Gatus README ("Endpoint statuses" API, `GET /api/v1/endpoints/statuses`, `results[].success`, optional `Authorization: Bearer` when the instance sits behind a gateway); Healthchecks "Management API" docs (`GET /api/v3/checks/`, header `X-Api-Key`, read-only key; `status` is `up`, `down`, `grace`, `paused`, `new`). Fixtures are handcrafted from those shapes with fictional names.
@@ -40,5 +40,17 @@ Decision (visibility): Uptime Kuma is public because its status page is public b
 ## Security considerations
 Nothing new is open: both secrets use the existing host-side header mode (ADR 0023); packages never read or log them. Private cards are not fetched for guests (ADR 0065).
 
-## Risks / open questions
-- **Beszel is blocked on a security/auth decision.** PocketBase authenticates with `POST /api/collections/users/auth-with-password` (JSON `identity` + `password`, answer `token`) and then wants the token in the `Authorization` header. The session secret (ADR 0062/0069) fits the login, but ADR 0069 refuses `Authorization` as the session header name. Allowing it (only for a session secret, to the bound origin) is a change of how secrets are sent, so it needs the maintainer. Beszel stays undone in this milestone.
+## Beszel (part 2)
+Decision (issue #183, answer **A**): the host may send a session token as `Authorization`, only when the built-in manifest opts in with `session.allowAuthorization` ([ADR 0083](../adr/0083-session-authorization-header.md)). Everything else of ADR 0062/0069 applies unchanged (secrets stored by the host, token in memory, origin binding, credential gate, no retry of a refused password, one re-login on 401/403, built-ins only).
+
+Upstream (Beszel is PocketBase): `POST /api/collections/users/auth-with-password` with JSON `{identity, password}` answers `{token, record}`; later requests carry `Authorization: <token>` (raw, no `Bearer`). `GET /api/collections/systems/records?perPage=50&sort=name` answers `{items:[{name, status}]}`, `status` is `up`, `down`, `paused`, `pending`. Fixtures are handcrafted from the PocketBase and Beszel docs with fictional names.
+
+| Card | View | Options | TTL | Size | Guests |
+|---|---|---|---|---|---|
+| `beszel.systems` | `status` (stat `up/total`) | `connection`, `show` (all, problems) | 1 min | 2×3 | no (private card) |
+
+- [ ] AC8: `SessionSpec.AllowAuthorization` (built-ins only): `send.name` `Authorization` is accepted only with it; without it the check still refuses it; a plugin manifest with a session is still refused. With it the host sends the JSON session value as `Authorization` (raw) to the connection's origin only, never to another origin (redirect included), and never echoes it.
+- [ ] AC9: `beszel` manifest valid and in `builtin.All()`, category `monitoring`: URL connection, a required session secret (`userField` e-mail, `identity` + `password` JSON login, token at `/token`, sent as `Authorization`, expired `401`/`403`); `beszel.systems` is a private `status` card with a stat; en and es texts. Test lists the systems (a missing password gives `missing_secret` with no request).
+- [ ] AC10: `beszel.systems` maps `up` to `ok`, `down` to `error`, `paused` to `paused`, `pending` and anything else to `unknown`; stat `up/total`; `show=problems` leaves out `ok` and `paused`; plain-text names cut to 100, at most 50 rows; errors through `StatusError`; non-JSON or a body over 2 MiB is `invalid_response`; passes `CheckValue`; the token never appears in values or errors.
+- [ ] AC11: Docs `docs/user/integrations/beszel.md`, catalog tile, gallery entry, nav, README row, card screenshot; docs tests pass.
+- [ ] AC12: Playwright against a local fake Beszel (login, then records only with the token in `Authorization`): add the connection and card, see the rows; markup stays text; the password and token are not in `/api/config` or any URL.
