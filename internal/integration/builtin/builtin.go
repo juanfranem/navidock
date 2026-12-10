@@ -51,6 +51,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/tdarr"
 	"github.com/juanfranem/navidock/internal/integration/technitium"
 	"github.com/juanfranem/navidock/internal/integration/transmission"
+	"github.com/juanfranem/navidock/internal/integration/unifi"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/uptimekuma"
 	"github.com/juanfranem/navidock/internal/integration/wud"
@@ -81,5 +82,6 @@ func All() []integration.Integration {
 		nowplayingcard.New(),
 		scrutiny.New(),
 		wud.New(),
+		unifi.New(),
 	}
 }

@@ -1,0 +1,14 @@
+{"offset":0,"limit":200,"count":13,"totalCount":13,"data":[
+{"id":"a0000000-0000-4000-8000-000000000001","name":"Gateway Main","model":"UDM-Pro","state":"ONLINE","macAddress":"00:00:5e:00:53:01","ipAddress":"192.0.2.1","features":["switching","gateway"]},
+{"id":"a0000000-0000-4000-8000-000000000002","name":"Switch Rack","model":"USW-24","state":"ONLINE","features":["switching"]},
+{"id":"a0000000-0000-4000-8000-000000000003","name":"AP Hall","model":"U6-Pro","state":"UPDATING","features":["accessPoint"]},
+{"id":"a0000000-0000-4000-8000-000000000004","name":"AP Kitchen","model":"U6-Lite","state":"GETTING_READY","features":["accessPoint"]},
+{"id":"a0000000-0000-4000-8000-000000000005","name":"AP Garden","model":"U6-LR","state":"ADOPTING","features":["accessPoint"]},
+{"id":"a0000000-0000-4000-8000-000000000006","name":"AP Attic","model":"U6-Mesh","state":"PENDING_ADOPTION","features":["accessPoint"]},
+{"id":"a0000000-0000-4000-8000-000000000007","name":"AP Garage","model":"U6-Pro","state":"OFFLINE","features":["accessPoint"]},
+{"id":"a0000000-0000-4000-8000-000000000008","name":"AP Cellar","model":"U6-Pro","state":"CONNECTION_INTERRUPTED","features":["accessPoint"]},
+{"id":"a0000000-0000-4000-8000-000000000009","name":"AP Shed","model":"U6-Pro","state":"ISOLATED","features":["accessPoint"]},
+{"id":"a0000000-0000-4000-8000-00000000000a","name":"AP Porch","model":"U6-Pro","state":"DELETING","features":["accessPoint"]},
+{"id":"a0000000-0000-4000-8000-00000000000b","name":"LTE Backup","model":"U-LTE","state":"U5G_INCORRECT_TOPOLOGY","features":[]},
+{"id":"a0000000-0000-4000-8000-00000000000c","name":"Camera Future","model":"UVC-X","state":"SOMETHING_NEW","features":[]},
+{"id":"a0000000-0000-4000-8000-00000000000d","name":"  ","model":"USW-Flex","state":"ONLINE","features":["switching"]}]}
