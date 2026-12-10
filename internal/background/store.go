@@ -35,9 +35,9 @@ func Open(dataDir string) (*Store, error) {
 		return nil, err
 	}
 	info, err := Check(data)
-	// The bytes were only read to check them: hand the pages back now, so idle
-	// memory does not carry a few MB for a picture that is served from disk.
-	data = nil
+	// The bytes were only read to check them (data is not used again, so the
+	// collector may free it): hand the pages back now, so idle memory does not
+	// carry a few MB for a picture that is served from disk.
 	debug.FreeOSMemory()
 	if err != nil {
 		slog.Warn("ignoring the background picture", "path", s.path, "err", err)
@@ -55,6 +55,23 @@ func (s *Store) Current() (Info, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.info, s.has
+}
+
+// Read returns the stored picture's bytes and the info that matches them,
+// both taken under the lock so a concurrent Put cannot pair new bytes with an
+// old type or version. The file is closed before Read returns: on Windows an
+// open file would make a later Put or Delete fail.
+func (s *Store) Read() (Info, []byte, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.has {
+		return Info{}, nil, false, nil
+	}
+	data, err := os.ReadFile(s.path)
+	if err != nil {
+		return Info{}, nil, false, err
+	}
+	return s.info, data, true, nil
 }
 
 // Put checks data and stores it over any earlier picture.

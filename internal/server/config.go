@@ -20,6 +20,14 @@ import (
 // without write access get the redacted guestConfig (ADR 0049).
 func configHandler(store *config.Store, bg *background.Store, cat *integration.Catalog, sec *secrets.Store, writes *sync.Mutex, canWrite func(*http.Request) bool, who func(*http.Request) (name, via, ip string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// Tells the UI a background picture is stored, and its version (ADR
+		// 0091). Every answer carries it, a saved PUT too: the UI replaces its
+		// whole state from the response it gets.
+		if bg != nil {
+			if info, ok := bg.Current(); ok {
+				w.Header().Set("X-NaviDock-Background", info.Version)
+			}
+		}
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
 			body, etag := store.Get()
@@ -32,12 +40,6 @@ func configHandler(store *config.Store, bg *background.Store, cat *integration.C
 				}
 				// Tells the UI this copy is read-only: never edited, saved or exported.
 				w.Header().Set("X-NaviDock-Redacted", "1")
-			}
-			// Tells the UI a background picture is stored, and its version (ADR 0091).
-			if bg != nil {
-				if info, ok := bg.Current(); ok {
-					w.Header().Set("X-NaviDock-Background", info.Version)
-				}
 			}
 			if r.Method == http.MethodHead {
 				body = nil

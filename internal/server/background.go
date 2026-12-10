@@ -1,11 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"log/slog"
 	"net/http"
-	"os"
 	"runtime/debug"
 	"time"
 
@@ -77,21 +77,24 @@ func putBackground(w http.ResponseWriter, r *http.Request, store *background.Sto
 	}
 }
 
-// serveBackground answers GET/HEAD with the stored bytes. They are served
-// inline from the file (never held in memory), typed by the sniff made at
-// upload time, and locked down like camera images (ADR 0091).
+// serveBackground answers GET/HEAD with the stored bytes, typed by the sniff
+// made at upload time and locked down like camera images (ADR 0091). A
+// matching If-None-Match gets 304 without touching the file; otherwise the
+// bytes (at most MaxBytes) are read with their info in one step and the file
+// is closed before the response is written, so a slow reader never blocks a
+// replace or a remove (Windows cannot rename over an open file).
 func serveBackground(w http.ResponseWriter, r *http.Request, store *background.Store) {
-	info, ok := store.Current()
-	if !ok {
+	if info, ok := store.Current(); ok && r.Header.Get("If-None-Match") == `"`+info.Version+`"` {
+		w.Header().Set("ETag", `"`+info.Version+`"`)
+		w.Header().Set("Cache-Control", "private, no-cache")
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	info, data, ok, err := store.Read()
+	if err != nil || !ok {
 		writeError(w, http.StatusNotFound, "not_found", nil)
 		return
 	}
-	f, err := os.Open(store.Path())
-	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", nil)
-		return
-	}
-	defer func() { _ = f.Close() }()
 	h := w.Header()
 	h.Set("Content-Type", info.ContentType)
 	h.Set("X-Content-Type-Options", "nosniff")
@@ -100,5 +103,5 @@ func serveBackground(w http.ResponseWriter, r *http.Request, store *background.S
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
 	h.Set("Cache-Control", "private, no-cache")
 	h.Set("ETag", `"`+info.Version+`"`)
-	http.ServeContent(w, r, "", time.Time{}, f)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
 }

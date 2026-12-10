@@ -89,3 +89,33 @@ func TestOpenInvalidFile(t *testing.T) {
 		t.Fatal("invalid file was deleted")
 	}
 }
+
+// Read returns the bytes with the info that matches them and leaves no file
+// open: on Windows an open file would make the next Put or Delete fail.
+func TestStoreRead(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, ok, err := s.Read(); ok || err != nil {
+		t.Fatalf("empty store Read: ok=%v err=%v", ok, err)
+	}
+	png := fixture(t, "tiny.png")
+	want, err := s.Put(png)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, data, ok, err := s.Read()
+	if err != nil || !ok || info != want || string(data) != string(png) {
+		t.Fatalf("Read = %+v, %d bytes, %v, %v; want %+v", info, len(data), ok, err, want)
+	}
+	if _, err := s.Put(fixture(t, "tiny.jpg")); err != nil {
+		t.Fatalf("Put after Read: %v", err)
+	}
+	if _, _, _, err := s.Read(); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Delete(); err != nil {
+		t.Fatalf("Delete after Read: %v", err)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/juanfranem/navidock/internal/background"
@@ -241,7 +242,7 @@ func TestConfigAnnouncesBackground(t *testing.T) {
 		}
 		for _, m := range []string{http.MethodGet, http.MethodHead} {
 			res := cfg(m)
-			if _, set := res.Header()[header]; set {
+			if res.Header().Get(header) != "" {
 				t.Errorf("guest=%v %s: header set without a picture", guest, m)
 			}
 		}
@@ -258,10 +259,27 @@ func TestConfigAnnouncesBackground(t *testing.T) {
 				t.Errorf("guest=%v: redacted = %v", guest, redacted)
 			}
 		}
+		if !guest {
+			// A saved document is answered with the header too: the UI replaces
+			// its state from that answer and would otherwise drop the picture.
+			got := cfg(http.MethodGet)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/api/config", strings.NewReader(got.Body.String()))
+			req.Host = "localhost"
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("If-Match", got.Header().Get("ETag"))
+			res := httptest.NewRecorder()
+			h.ServeHTTP(res, req)
+			if res.Code != http.StatusOK {
+				t.Fatalf("PUT /api/config = %d: %s", res.Code, res.Body)
+			}
+			if v := res.Header().Get(header); v != info.Version {
+				t.Errorf("PUT: %s = %q, want %q", header, v, info.Version)
+			}
+		}
 		if err := store.Delete(); err != nil {
 			t.Fatal(err)
 		}
-		if _, set := cfg(http.MethodGet).Header()[header]; set {
+		if cfg(http.MethodGet).Header().Get(header) != "" {
 			t.Errorf("guest=%v: header still set after delete", guest)
 		}
 	}
