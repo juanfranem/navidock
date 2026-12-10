@@ -1,0 +1,1 @@
+{"interfaces":{"wan":{"name":"WAN","inbytes":"1000000000","outbytes":"200000000","inpkts":"900000","outpkts":"800000"},"lan":{"name":"LAN","inbytes":5000000000,"outbytes":9000000000,"inpkts":1,"outpkts":2}},"time":1700000000.25}

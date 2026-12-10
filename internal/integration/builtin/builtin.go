@@ -36,6 +36,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/nzbget"
 	"github.com/juanfranem/navidock/internal/integration/openmediavault"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
+	"github.com/juanfranem/navidock/internal/integration/opnsense"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
 	"github.com/juanfranem/navidock/internal/integration/peanut"
 	"github.com/juanfranem/navidock/internal/integration/pihole"
@@ -54,6 +55,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/tautulli"
 	"github.com/juanfranem/navidock/internal/integration/tdarr"
 	"github.com/juanfranem/navidock/internal/integration/technitium"
+	"github.com/juanfranem/navidock/internal/integration/traefik"
 	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/truenas"
 	"github.com/juanfranem/navidock/internal/integration/unifi"
@@ -89,5 +91,7 @@ func All() []integration.Integration {
 		scrutiny.New(),
 		wud.New(),
 		unifi.New(),
+		opnsense.New(),
+		traefik.New(),
 	}
 }

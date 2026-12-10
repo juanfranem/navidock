@@ -28,8 +28,9 @@ var seriesName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$`)
 // only: at most 150 per series, 4 series per card and 200 in all; a longer
 // pause between two samples leaves a hole (a nil V), and a restart empties
 // everything. A name outside ^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$, a fifth
-// series name of a card, or a v that is not a finite number of at most 10^15
-// is not stored. Where the host gives no recorder (connection tests, actions,
+// series name of a card, or a v that is infinite or over 10^15 is not stored.
+// A NaN v (no value: a gap) is stored as a hole in a series that already
+// exists; a first NaN does not start a series. Where the host gives no recorder (connection tests, actions,
 // image requests, an integration's own unit tests) Record returns just the
 // new point.
 func (e Env) Record(series string, v float64) []ChartPoint {
@@ -107,7 +108,8 @@ func (h *history) retain(keep map[string]bool) {
 // returns the series; ttl is the card's, which sets how long a pause is a hole.
 func (h *history) record(card, name string, v float64, now time.Time, ttl time.Duration) []ChartPoint {
 	unix := now.Unix()
-	if !seriesName.MatchString(name) || !validSample(v) {
+	// A NaN is a sample too (no rate: a gap), kept in a series that exists.
+	if !seriesName.MatchString(name) || !(validSample(v) || math.IsNaN(v)) {
 		return []ChartPoint{newPoint(unix, v)}
 	}
 	h.mu.Lock()
@@ -117,6 +119,9 @@ func (h *history) record(card, name string, v float64, now time.Time, ttl time.D
 	}
 	s := h.cards[card][name]
 	if s == nil {
+		if math.IsNaN(v) {
+			return []ChartPoint{newPoint(unix, v)} // a gap does not start a series
+		}
 		if len(h.cards[card]) >= maxHistorySeriesPerCard {
 			return []ChartPoint{newPoint(unix, v)}
 		}
