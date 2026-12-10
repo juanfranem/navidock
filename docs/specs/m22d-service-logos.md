@@ -14,7 +14,7 @@ Services are recognised by their logo: the add-card picker, the connections list
 - [x] AC4: `ServiceLogo` renders an `<img alt="">` for an integration with a logo, the category glyph for one without a logo but with a category, and the first letter of its name otherwise.
 - [x] AC5: the add-card picker and the connections list show a logo or fallback in every row; edit-mode integration faces show it before the card's name.
 - [x] AC6: opening the dashboard in view mode requests no logo file; opening the picker requests only same-origin URLs (e2e records the requests).
-- [ ] AC7: responses under `/_app/immutable/` carry `Cache-Control: public, max-age=31536000, immutable`; `index.html` and `/api/*` are unchanged.
+- [x] AC7: responses under `/_app/immutable/` carry `Cache-Control: public, max-age=31536000, immutable`; `index.html` and `/api/*` are unchanged.
 - [ ] AC8: `GET /licenses/dashboard-icons.txt` returns the Apache-2.0 text, and `docs/about/licenses.md` has the "Service logos" entry (set, copyright line, licence, commit, "unmodified") and names the logos in "Trademarks and services".
 - [ ] AC9: the PR reports initial JS (gzip) and binary size before and after; initial JS stays under 150 kB.
 

@@ -12,10 +12,14 @@ import (
 )
 
 var builtUI = fstest.MapFS{
-	"index.html":               {Data: []byte("<!doctype html><title>NaviDock</title>")},
-	"_app/immutable/app.js":    {Data: []byte("console.log(1)")},
-	"_app/immutable/style.css": {Data: []byte("body{}")},
+	"index.html":                                {Data: []byte("<!doctype html><title>NaviDock</title>")},
+	"_app/immutable/app.js":                     {Data: []byte("console.log(1)")},
+	"_app/immutable/style.css":                  {Data: []byte("body{}")},
+	"_app/immutable/assets/jellyfin.abc123.svg": {Data: []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>")},
+	"licenses/dashboard-icons.txt":              {Data: []byte("Apache License\nVersion 2.0, January 2004")},
 }
+
+const immutableCache = "public, max-age=31536000, immutable"
 
 func do(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
@@ -67,14 +71,17 @@ func TestStatic(t *testing.T) {
 		wantStatus   int
 		wantType     string
 		wantContains string
+		wantCache    string
 	}{
-		{"root serves index", "/", 200, "text/html", "<title>NaviDock</title>"},
-		{"index.html redirects to root", "/index.html", 301, "", ""},
-		{"js asset", "/_app/immutable/app.js", 200, "javascript", "console.log(1)"},
-		{"css asset", "/_app/immutable/style.css", 200, "text/css", "body{}"},
-		{"spa fallback", "/boards/home", 200, "text/html", "<title>NaviDock</title>"},
-		{"missing asset is 404", "/_app/immutable/missing.js", 404, "", ""},
-		{"unknown api is 404 json", "/api/nope", 404, "application/json", `"error"`},
+		{"root serves index", "/", 200, "text/html", "<title>NaviDock</title>", ""},
+		{"index.html redirects to root", "/index.html", 301, "", "", ""},
+		{"js asset", "/_app/immutable/app.js", 200, "javascript", "console.log(1)", immutableCache},
+		{"css asset", "/_app/immutable/style.css", 200, "text/css", "body{}", immutableCache},
+		{"spa fallback", "/boards/home", 200, "text/html", "<title>NaviDock</title>", ""},
+		{"missing asset is 404", "/_app/immutable/missing.js", 404, "", "", ""},
+		{"logo svg", "/_app/immutable/assets/jellyfin.abc123.svg", 200, "image/svg+xml", "<svg", immutableCache},
+		{"licence text", "/licenses/dashboard-icons.txt", 200, "text/plain", "Apache License", ""},
+		{"unknown api is 404 json", "/api/nope", 404, "application/json", `"error"`, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -87,6 +94,14 @@ func TestStatic(t *testing.T) {
 			}
 			if b := res.Body.String(); !strings.Contains(b, tt.wantContains) {
 				t.Fatalf("body = %q, want it to contain %q", b, tt.wantContains)
+			}
+			// Only hashed files get the long cache; the document and the API keep theirs.
+			got := res.Header().Get("Cache-Control")
+			if tt.wantCache != "" && got != tt.wantCache {
+				t.Fatalf("cache-control = %q, want %q", got, tt.wantCache)
+			}
+			if tt.wantCache == "" && strings.Contains(got, "immutable") {
+				t.Fatalf("cache-control = %q, want no immutable", got)
 			}
 		})
 	}
