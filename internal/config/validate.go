@@ -76,6 +76,7 @@ var cardTypes = map[string]cardType{
 
 	"bookmarks": {validate: validateBookmarks, canonical: canonicalBookmarks, options: BookmarksOptions{}, variants: []string{"compact"}},
 	"countdown": {validate: validateCountdown, canonical: canonicalCountdown, options: CountdownOptions{}, variants: []string{"compact"}},
+	"embed":     {validate: validateEmbed, canonical: canonicalEmbed, options: EmbedOptions{}, variants: []string{"compact"}},
 	"search":    {validate: validateSearch, canonical: canonicalSearch, options: SearchOptions{}, variants: []string{"compact"}},
 }
 

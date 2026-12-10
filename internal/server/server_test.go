@@ -135,7 +135,7 @@ func TestContentSecurityPolicy(t *testing.T) {
 		return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
 	}
 	rest := "; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: http: https:; connect-src 'self'; font-src 'self'; " +
-		"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		"object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
 
 	h := New(Options{Version: "dev", Static: ui, Config: testStore(t)})
 	want := "default-src 'self'; script-src 'self' " + hash(a) + " " + hash(b) + rest

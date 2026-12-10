@@ -35,6 +35,8 @@ type Store struct {
 	// settings are those of the stored document, for per-request use
 	// (e.g. the CSP) without parsing body.
 	settings Settings
+	// embeds are the origins of the embed cards (CSP frame-src, ADR 0084).
+	embeds []EmbedFrame
 
 	// cat knows the integration card types; nil means none.
 	cat *integration.Catalog
@@ -94,7 +96,7 @@ func Load(dir string, opts ...Option) (*Store, error) {
 		if err := s.writeFile(s.path, body); err != nil {
 			return nil, fmt.Errorf("cannot write %s: %w", s.path, err)
 		}
-		s.set(body, Settings{})
+		s.set(body, Document{})
 		return s, nil
 	case err != nil:
 		return nil, fmt.Errorf("cannot read %s: %w", s.path, err)
@@ -131,7 +133,7 @@ func Load(dir string, opts ...Option) (*Store, error) {
 			return nil, fmt.Errorf("cannot write %s: %w", s.path, err)
 		}
 	}
-	s.set(body, doc.Settings)
+	s.set(body, doc)
 	return s, nil
 }
 
@@ -176,7 +178,7 @@ func (s *Store) Replace(ifMatch string, doc Document) (body []byte, etag string,
 	if err := s.writeFile(s.path, body); err != nil {
 		return nil, "", err
 	}
-	s.set(body, doc.Settings)
+	s.set(body, doc)
 	return s.body, s.etag, nil
 }
 
@@ -185,11 +187,20 @@ func (s *Store) types() integrationTypes {
 	return integrationTypes{reg: s.cat.Current(), builtin: s.builtin}
 }
 
-func (s *Store) set(body []byte, settings Settings) {
-	s.settings = settings
+func (s *Store) set(body []byte, doc Document) {
+	s.settings = doc.Settings
+	s.embeds = embedFrames(doc)
 	sum := sha256.Sum256(body)
 	s.body = body
 	s.etag = `"` + hex.EncodeToString(sum[:])[:16] + `"`
+}
+
+// EmbedFrames returns the distinct origins of the stored embed cards. The
+// slice is never modified after it is stored, so callers must not either.
+func (s *Store) EmbedFrames() []EmbedFrame {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.embeds
 }
 
 // Settings returns the settings of the stored document.

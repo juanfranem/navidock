@@ -112,6 +112,8 @@ func TestHostCardCanonical(t *testing.T) {
 		{"clock", `null`, `{}`},
 		{"clock", `{"zones":[{"label":"Tokyo","timeZone":"Asia/Tokyo"}]}`, `{"zones":[{"timeZone":"Asia/Tokyo","label":"Tokyo"}]}`},
 		{"countdown", `{"timeZone":"UTC","target":"2027-01-01T00:00","title":"NY"}`, `{"title":"NY","target":"2027-01-01T00:00","timeZone":"UTC"}`},
+		{"embed", `{"public":true,"url":"https://a.lan/x","title":"G"}`, `{"title":"G","url":"https://a.lan/x","public":true}`},
+		{"embed", `{"public":false,"url":"https://a.lan/x"}`, `{"url":"https://a.lan/x"}`},
 		{"note", `{"text":"a\nb","title":"T"}`, `{"title":"T","text":"a\nb"}`},
 		{"bookmarks", `{"links":[{"icon":"x","url":"http://a","label":"A"},{"label":"B","url":"http://b"}],"title":"T"}`, `{"title":"T","links":[{"label":"A","url":"http://a","icon":"x"},{"label":"B","url":"http://b"}]}`},
 		{"search", `{"engine":"duckduckgo","newTab":true,"placeholder":"Find"}`, `{"placeholder":"Find"}`},
@@ -133,13 +135,14 @@ func TestHostCardTypes(t *testing.T) {
 		got[h.Type] = h.OptionKeys
 		order = append(order, h.Type)
 	}
-	if !slices.Equal(order, []string{"bookmarks", "clock", "countdown", "link", "note", "search"}) {
+	if !slices.Equal(order, []string{"bookmarks", "clock", "countdown", "embed", "link", "note", "search"}) {
 		t.Errorf("types = %v", order)
 	}
 	want := map[string][]string{
 		"link":      {"label", "url", "icon", "newTab", "status", "insecureTls"},
 		"clock":     {"timeZone", "hour", "showDate", "showSeconds", "label", "zones"},
 		"countdown": {"title", "target", "timeZone"},
+		"embed":     {"title", "url", "public"},
 		"note":      {"title", "text"},
 
 		"bookmarks": {"title", "links"},

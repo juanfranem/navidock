@@ -41,6 +41,8 @@
 		// the old session, so close the editor.
 		if (!canEdit(s) && editMode.editor) stopEditing();
 		if (mustSignIn(s)) {
+			// Served before sign-in: this page's policy frames nothing (ADR 0084).
+			configState.pageSawNoAccess();
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() starts with resolve('/login')
 			void goto(loginHref(), { replaceState: true });
 			return;

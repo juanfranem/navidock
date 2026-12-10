@@ -67,14 +67,42 @@ type Options struct {
 	Now func() time.Time
 }
 
+// gateFor is the access gate of opts: the given one, or the sign-in gate when
+// login is available, or nil (everything allowed).
+func gateFor(opts Options) Gate {
+	if opts.Gate == nil && opts.Auth != nil {
+		proxy := headerAuth{header: opts.AuthHeader, proxies: opts.TrustedProxies}
+		return authGate{svc: opts.Auth, proxy: proxy}
+	}
+	return opts.Gate
+}
+
+// frameSources is the frame-src value for one visitor (ADR 0084): the origins
+// of the embed cards they may see. Write access sees all of them, a reader
+// only those of public cards, and a visitor refused reading none, because the
+// page itself is served before sign-in.
+func frameSources(frames []config.EmbedFrame, gate Gate, r *http.Request) string {
+	if len(frames) == 0 || (gate != nil && !gate.Allow(r, AccessRead)) {
+		return "'none'"
+	}
+	all := gate == nil || gate.Allow(r, AccessWrite)
+	var out []string
+	for _, f := range frames {
+		if all || f.Public {
+			out = append(out, f.Origin)
+		}
+	}
+	if len(out) == 0 {
+		return "'none'"
+	}
+	return strings.Join(out, " ")
+}
+
 // apiRoutes builds the API mux. Every route is registered as public or
 // protected; the returned list lets tests check that none is missing.
 func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	proxy := headerAuth{header: opts.AuthHeader, proxies: opts.TrustedProxies}
-	gate := opts.Gate
-	if gate == nil && opts.Auth != nil {
-		gate = authGate{svc: opts.Auth, proxy: proxy}
-	}
+	gate := gateFor(opts)
 	t := &routeTable{mux: http.NewServeMux(), gate: gate}
 	t.public("/api/health", health(opts.Version))
 	t.public("/api/auth/session", sessionHandler(opts.Auth, proxy, opts.OIDC))
@@ -156,15 +184,32 @@ func New(opts Options) http.Handler {
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/", csrf.Handler(api))
-	mux.Handle("/", static(opts.Static))
 	policies := contentSecurityPolicies(opts.Static)
-	csp := func() string {
+	gate := gateFor(opts)
+	csp := func(r *http.Request, document bool) string {
+		p := policies.allowRemoteImages
 		if opts.Config.Settings().BlockRemoteIcons {
-			return policies.blockRemoteImages
+			p = policies.blockRemoteImages
 		}
-		return policies.allowRemoteImages
+		if !document {
+			return p.with("'none'")
+		}
+		return p.with(frameSources(opts.Config.EmbedFrames(), gate, r))
 	}
-	return securityHeaders(csp, allowedHosts(opts.AllowedHosts, mux))
+	// Only the HTML document carries the visitor's frame-src (ADR 0084): it
+	// must not sit in a shared cache next to assets, so it is private and
+	// varies by the credentials that decide it.
+	vary := "Cookie"
+	if opts.AuthHeader != "" {
+		vary += ", " + opts.AuthHeader
+	}
+	mux.Handle("/", static(opts.Static, func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", csp(r, true))
+		h.Set("Cache-Control", "private, no-cache")
+		h.Set("Vary", vary)
+	}))
+	return securityHeaders(func(r *http.Request) string { return csp(r, false) }, allowedHosts(opts.AllowedHosts, mux))
 }
 
 func health(version string) http.HandlerFunc {
@@ -189,7 +234,8 @@ const placeholder = `<!doctype html><html><head><meta charset="utf-8"><title>Nav
 
 // static serves the SPA: existing files as-is, unknown routes fall back to
 // index.html, and missing files that look like assets (have an extension) 404.
-func static(fsys fs.FS) http.Handler {
+// document runs before an HTML document is served.
+func static(fsys fs.FS, document func(http.ResponseWriter, *http.Request)) http.Handler {
 	if _, err := fs.Stat(fsys, "index.html"); err != nil {
 		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -200,10 +246,14 @@ func static(fsys fs.FS) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 		if name == "" {
+			document(w, r)
 			files.ServeHTTP(w, r)
 			return
 		}
 		if info, err := fs.Stat(fsys, name); err == nil && !info.IsDir() {
+			if path.Ext(name) == ".html" {
+				document(w, r)
+			}
 			files.ServeHTTP(w, r)
 			return
 		}
@@ -211,16 +261,17 @@ func static(fsys fs.FS) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
+		document(w, r)
 		http.ServeFileFS(w, r, fsys, "index.html")
 	})
 }
 
 // securityHeaders sets the headers every response gets; csp is asked per
 // request because the policy follows the saved settings.
-func securityHeaders(csp func() string, next http.Handler) http.Handler {
+func securityHeaders(csp func(*http.Request) string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", csp())
+		h.Set("Content-Security-Policy", csp(r))
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Frame-Options", "DENY")
@@ -231,7 +282,15 @@ func securityHeaders(csp func() string, next http.Handler) http.Handler {
 // cspVariants are the two policies a response can get; which one depends on
 // the "load icons from other sites" setting (ADR 0011, S2.1).
 type cspVariants struct {
-	allowRemoteImages, blockRemoteImages string
+	allowRemoteImages, blockRemoteImages cspPolicy
+}
+
+// cspPolicy is a policy with a gap for the frame-src sources, which change
+// with the saved embed cards and the visitor (ADR 0084).
+type cspPolicy struct{ head, tail string }
+
+func (p cspPolicy) with(frameSources string) string {
+	return p.head + "; frame-src " + frameSources + p.tail
 }
 
 // contentSecurityPolicies builds the policies once (ADR 0008, 0011).
@@ -250,10 +309,10 @@ func contentSecurityPolicies(fsys fs.FS) cspVariants {
 			script += " '" + h + "'"
 		}
 	}
-	policy := func(img string) string {
-		return "default-src 'self'; script-src " + script +
+	policy := func(img string) cspPolicy {
+		return cspPolicy{head: "default-src 'self'; script-src " + script +
 			"; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src " + img + "; connect-src 'self'; font-src 'self'" +
-			"; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			"; object-src 'none'; base-uri 'none'; form-action 'self'", tail: "; frame-ancestors 'none'"}
 	}
 	return cspVariants{
 		allowRemoteImages: policy("'self' data: http: https:"),

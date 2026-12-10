@@ -11,7 +11,7 @@
 		onclose
 	}: {
 		entries: CardEntry[];
-		/** A host card type ('link', 'clock', 'note', 'bookmarks', 'search') or an integration card type. */
+		/** A host card type ('link', 'clock', 'countdown', 'embed', 'note', 'bookmarks', 'search') or an integration card type. */
 		onpick: (type: string) => void;
 		onclose: () => void;
 	} = $props();
@@ -20,6 +20,7 @@
 		{ type: 'link', title: 'edit.typeLink', hint: 'edit.typeLinkHint' },
 		{ type: 'clock', title: 'edit.typeClock', hint: 'edit.typeClockHint' },
 		{ type: 'countdown', title: 'edit.typeCountdown', hint: 'edit.typeCountdownHint' },
+		{ type: 'embed', title: 'edit.typeEmbed', hint: 'edit.typeEmbedHint' },
 		{ type: 'note', title: 'edit.typeNote', hint: 'edit.typeNoteHint' },
 		{ type: 'bookmarks', title: 'edit.typeBookmarks', hint: 'edit.typeBookmarksHint' },
 		{ type: 'search', title: 'edit.typeSearch', hint: 'edit.typeSearchHint' }

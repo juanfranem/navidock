@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fixture, seed, test } from './helpers';
+import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -97,6 +97,55 @@ test('a deep link survives signing in', async ({ page }) => {
 	await page.getByLabel('Password').fill(PASSWORD);
 	await page.getByRole('button', { name: 'Sign in' }).click();
 	await expect(page).toHaveURL(/\/b\/lab$/);
+});
+
+test('a private embedded page loads after signing in without a reload (ADR 0084)', async ({
+	page
+}) => {
+	await seed(
+		page.request,
+		JSON.stringify({
+			version: SCHEMA_VERSION,
+			boards: [
+				{
+					id: 'b1',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 's1',
+							title: 'Widgets',
+							span: 4,
+							cards: [
+								{
+									id: 'c1',
+									type: 'embed',
+									w: 2,
+									h: 2,
+									options: { url: 'http://embed.test/private' }
+								}
+							]
+						}
+					]
+				}
+			]
+		})
+	);
+	await page.route('http://embed.test/**', (route) =>
+		route.fulfill({ contentType: 'text/html', body: '<!doctype html><p id="hi">Private hello</p>' })
+	);
+	await loginOn(page, false);
+	await page.context().clearCookies();
+	// The page is served before sign-in, so its policy frames nothing.
+	await page.goto('/');
+	await expect(page).toHaveURL(/\/login/);
+	await page.getByLabel('Username').fill(USER);
+	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(page.frameLocator('[data-testid="embed"] iframe').locator('#hi')).toHaveText(
+		'Private hello'
+	);
 });
 
 test('too many attempts shows the wait', async ({ page }) => {

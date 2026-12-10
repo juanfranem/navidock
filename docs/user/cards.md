@@ -4,7 +4,7 @@ Every card type NaviDock can show, with a picture of it, what it is for and its 
 
 Options marked "required" must be filled in. A card's **Style**, **Width** and **Height** work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
 
-- Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`countdown`](#countdown) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
+- Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`countdown`](#countdown) · [`embed`](#embed) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast) · [`openmeteo.air-quality`](#openmeteoair-quality) · [`github.releases`](#githubreleases) · [`images.releases`](#imagesreleases)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`emby.latest`](#embylatest) · [`emby.now-playing`](#embynow-playing) · [`emby.libraries`](#embylibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`audiobookshelf.latest`](#audiobookshelflatest) · [`audiobookshelf.libraries`](#audiobookshelflibraries) · [`audiobookshelf.in-progress`](#audiobookshelfin-progress) · [`navidrome.now-playing`](#navidromenow-playing) · [`navidrome.library`](#navidromelibrary) · [`navidrome.recent`](#navidromerecent) · [`nowplaying.sessions`](#nowplayingsessions) · [`tdarr.queue`](#tdarrqueue) · [`tdarr.savings`](#tdarrsavings) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`jackett.summary`](#jackettsummary) · [`jackett.indexers`](#jackettindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
@@ -62,6 +62,18 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `title` | A short name above the time, up to 60 characters | empty |
 | `target` | The date and time as `YYYY-MM-DDTHH:MM`, for example `2027-07-01T09:30` | required |
 | `timeZone` | The time zone `target` is read in, such as `Europe/Madrid`; empty reads it in each viewer's own time zone | empty |
+
+## `embed`
+
+![An embedded page card: the title "Status page" above a small status page showing three services as operational](../images/cards/embed.png)
+
+**Embedded page.** Another web page shown inside the card, for example a Grafana panel, an Uptime Kuma status page or a camera page. Only `http://` and `https://` addresses work. IPv6 addresses (such as `http://[fd00::1]/`) cannot be embedded; use a host name instead. The page is shown in a sandbox (it may run scripts, keep its own login, submit forms and open pop-ups, but it cannot navigate NaviDock away, and it is not told where NaviDock is). Only embed pages you trust: they run their own scripts. See [Embedded pages](dashboards.md#embedded-pages).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `title` | A short caption above the page, up to 60 characters | empty |
+| `url` | The address of the page, up to 2048 characters, with no user name or password in it | required |
+| `public` | `true` lets guests see the card; otherwise guests see "Sign in to see this card" and never receive the address | off |
 
 ## `note`
 
