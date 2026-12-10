@@ -2,7 +2,7 @@
 
 Fourth part of M19f (network; [M19f1](m19f1-technitium.md) holds the [open security questions](m19f1-technitium.md#open-security-questions), asked in [#190](https://github.com/juanfranem/navidock/issues/190)). Builds on [ADR 0062](../adr/0062-basic-and-session-sign-in.md) (host-side Basic, optional secret, credential gate) and [ADR 0024](../adr/0024-media-views.md) (`counts`, `list` with `level`).
 
-**Blocked on Q4** (reading Traefik's API and how it is exposed). The criteria below assume Q4 = A.
+**Decision (#190): Q4 = A** (maintainer answered "Q1 A, Q2 A, Q3 A, Q4 A, Q5 A"): both open (`api.insecure` on the LAN) and optional Basic, values carry only names, kinds, statuses and error texts, private.
 
 ## Goal
 A Traefik v3 user adds a connection to Traefik's API and puts **Traefik: overview** (how many routers, services and middlewares, with warnings and errors) and **Traefik: problems** (the routers and services that are not working) cards on a board.
