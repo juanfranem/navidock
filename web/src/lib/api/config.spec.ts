@@ -27,6 +27,20 @@ describe('getConfig', () => {
 		expect(await getConfig(f)).toMatchObject({ ok: true, etag: '"guest-1"', redacted: true });
 	});
 
+	it.each([
+		['0123456789abcdef', '0123456789abcdef'],
+		['0123456789ABCDEF', undefined],
+		['abc");', undefined]
+	])('keeps the picture version only when well formed (%s)', async (header, want) => {
+		const f = reply(200, raw, { ETag: '"a"', 'X-NaviDock-Background': header });
+		expect(await getConfig(f)).toMatchObject({ ok: true, background: want });
+	});
+
+	it('has no picture without the header', async () => {
+		const res = await getConfig(reply(200, raw, { ETag: '"a"' }));
+		expect(res).toMatchObject({ ok: true, background: undefined });
+	});
+
 	it('reports http errors', async () => {
 		expect(await getConfig(reply(500, '{"error":"internal"}'))).toEqual({
 			ok: false,

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { deleteBackground, uploadBackground, type BackgroundError } from '#lib/api/background.js';
+	import { configState } from '#lib/config/state.svelte.js';
 	import { importTheme, type ImportError } from '#lib/api/theme.js';
 	import { setSetting } from '#lib/config/settings.js';
 	import type { Editor } from '#lib/edit/editor.svelte.js';
@@ -84,6 +86,42 @@
 			importError = res.error;
 		}
 	}
+
+	// The background picture (ADR 0091) is stored at once by its own request,
+	// not through the draft: it is not part of Save, Cancel or undo.
+	let pictureBusy = $state(false);
+	let pictureError = $state<BackgroundError | undefined>();
+	let pictureDone = $state<'done' | 'removed' | undefined>();
+	let fileInput = $state<HTMLInputElement>();
+
+	async function pickPicture(e: Event & { currentTarget: HTMLInputElement }) {
+		const input = e.currentTarget;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file || pictureBusy) return;
+		pictureBusy = true;
+		pictureError = undefined;
+		pictureDone = undefined;
+		const res = await uploadBackground(file);
+		pictureBusy = false;
+		if (res.ok) {
+			configState.background = res.version;
+			pictureDone = 'done';
+		} else pictureError = res.error;
+	}
+
+	async function removePicture() {
+		if (pictureBusy) return;
+		pictureBusy = true;
+		pictureError = undefined;
+		pictureDone = undefined;
+		const res = await deleteBackground();
+		pictureBusy = false;
+		if (res.ok) {
+			configState.background = undefined;
+			pictureDone = 'removed';
+		} else pictureError = res.error;
+	}
 </script>
 
 <h1>{$t('settings.appearance')}</h1>
@@ -157,9 +195,61 @@
 						<option value={v}>{$t(`theme.style.${option}.${v}` as MessageKey)}</option>
 					{/each}
 				</select>
+				{#if option === 'background' && configState.background}
+					<span class="msg" data-testid="background-hint">{$t('background.replaces')}</span>
+				{/if}
 			</label>
 		{/each}
 	</div>
+</fieldset>
+<fieldset class="picture">
+	<legend>{$t('background.title')}</legend>
+	{#if configState.background}
+		<img
+			class="preview"
+			src={`/api/background?v=${configState.background}`}
+			alt={$t('background.preview')}
+		/>
+	{/if}
+	<div class="row">
+		<input
+			bind:this={fileInput}
+			type="file"
+			class="visually-hidden"
+			tabindex="-1"
+			aria-hidden="true"
+			accept="image/png,image/jpeg,image/webp"
+			data-testid="background-file"
+			onchange={pickPicture}
+		/>
+		<button
+			type="button"
+			class="secondary"
+			disabled={pictureBusy}
+			onclick={() => fileInput?.click()}
+		>
+			{$t(
+				pictureBusy
+					? 'background.busy'
+					: configState.background
+						? 'background.replace'
+						: 'background.upload'
+			)}
+		</button>
+		{#if configState.background}
+			<button type="button" class="secondary" disabled={pictureBusy} onclick={removePicture}>
+				{$t('background.remove')}
+			</button>
+		{/if}
+	</div>
+	<p class="msg">{$t('background.saved')} {$t('background.limits')}</p>
+	<p class="msg" class:failed={pictureError} role="status">
+		{#if pictureError}
+			{$t(pictureError)}
+		{:else if pictureDone}
+			{$t(`background.${pictureDone}` as MessageKey)}
+		{/if}
+	</p>
 </fieldset>
 {#each SCHEMES as scheme (scheme)}
 	<fieldset>
@@ -238,7 +328,8 @@
 		font-size: 0.875rem;
 		font-weight: 600;
 	}
-	.import .row {
+	.import .row,
+	.picture .row {
 		display: flex;
 		gap: 0.5rem;
 		align-items: center;
@@ -250,7 +341,8 @@
 	.import input {
 		width: 100%;
 	}
-	.import .secondary {
+	.import .secondary,
+	.picture .secondary {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-md);
@@ -259,9 +351,19 @@
 		font: inherit;
 		cursor: pointer;
 	}
-	.import .secondary:disabled {
+	.import .secondary:disabled,
+	.picture .secondary:disabled {
 		opacity: 0.5;
 		cursor: default;
+	}
+	.preview {
+		display: block;
+		max-width: 12rem;
+		max-height: 7rem;
+		margin-bottom: 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		object-fit: cover;
 	}
 	.msg {
 		margin: 0.375rem 0 0;

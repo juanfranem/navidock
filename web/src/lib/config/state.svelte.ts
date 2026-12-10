@@ -17,6 +17,8 @@ class ConfigState {
 	 * saved or exported.
 	 */
 	redacted = $state(false);
+	/** Version of the uploaded background picture, if any (ADR 0091). */
+	background = $state<string | undefined>();
 	/**
 	 * The page's Content-Security-Policy was sent with the page and depends on
 	 * the "load icons from other sites" setting (ADR 0011). When a save or an
@@ -80,6 +82,7 @@ class ConfigState {
 		this.raw = res.raw;
 		this.etag = res.etag;
 		this.redacted = res.redacted;
+		this.background = res.background;
 		this.status = 'ready';
 	}
 }
