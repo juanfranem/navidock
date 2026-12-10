@@ -449,7 +449,7 @@ test.describe('in card forms', () => {
 		await expect(server.getByRole('option')).toHaveText(['Home media']);
 
 		await card.getByRole('button', { name: 'Manage connections' }).click();
-		const list = panel(page);
+		const list = page.getByRole('dialog', { name: 'Connections' });
 		await list.getByRole('button', { name: 'Edit Home media' }).click();
 		const form = page.getByRole('dialog', { name: 'Edit connection' });
 		await expect(
@@ -457,7 +457,10 @@ test.describe('in card forms', () => {
 		).toBeVisible();
 		await expect(form.getByRole('button', { name: 'Delete connection' })).toHaveCount(0);
 		await form.getByRole('button', { name: 'Cancel' }).click();
-		await expect(page).toHaveURL(/\/settings\/connections$/);
+		await list.getByRole('button', { name: 'Close' }).click();
+		// The card form stays open on the board.
+		await expect(card).toBeVisible();
+		await expect(page).toHaveURL(/\/$/);
 	});
 
 	test('a new card picks the only connection', async ({ page }) => {

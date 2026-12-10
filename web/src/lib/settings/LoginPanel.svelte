@@ -65,7 +65,13 @@
 			return false;
 		}
 		// The saved state is the new baseline: a user list appears once login is on.
-		loaded = { ...loaded, enabled, guestView: enabled && guestView };
+		// Turning login on created the first administrator if there was none.
+		loaded = {
+			...loaded,
+			enabled,
+			guestView: enabled && guestView,
+			hasUsers: loaded.hasUsers || turningOn
+		};
 		await sessionState.load();
 		applied = true;
 		return true;

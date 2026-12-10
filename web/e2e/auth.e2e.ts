@@ -72,6 +72,13 @@ test('turning login on from the settings page signs the owner in, without Save',
 	const res = await anonymous.request.get(new URL('/api/config', page.url()).href);
 	expect(res.status()).toBe(401);
 	await anonymous.close();
+
+	// Off and on again without a reload: the administrator now exists.
+	await dlg.getByLabel('Require sign-in').uncheck();
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(dlg.getByTestId('login-applied')).toHaveText('Saved.');
+	await dlg.getByLabel('Require sign-in').check();
+	await expect(repeat).toBeHidden();
 });
 
 test('signed-out visitors go to the sign-in page and back', async ({ page }) => {
