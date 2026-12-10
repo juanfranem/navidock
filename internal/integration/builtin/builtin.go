@@ -55,6 +55,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/tautulli"
 	"github.com/juanfranem/navidock/internal/integration/tdarr"
 	"github.com/juanfranem/navidock/internal/integration/technitium"
+	"github.com/juanfranem/navidock/internal/integration/traefik"
 	"github.com/juanfranem/navidock/internal/integration/transmission"
 	"github.com/juanfranem/navidock/internal/integration/truenas"
 	"github.com/juanfranem/navidock/internal/integration/unifi"
@@ -91,5 +92,6 @@ func All() []integration.Integration {
 		wud.New(),
 		unifi.New(),
 		opnsense.New(),
+		traefik.New(),
 	}
 }

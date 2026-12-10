@@ -63,6 +63,7 @@ nav = [
         { "DNS (Pi-hole, AdGuard Home, Technitium)" = "user/integrations/dns.md" },
         { "UniFi Network" = "user/integrations/unifi.md" },
         { "OPNsense" = "user/integrations/opnsense.md" },
+        { "Traefik" = "user/integrations/traefik.md" },
         { "Speedtest Tracker" = "user/integrations/speedtest.md" },
       ] },
       { "Servers and containers" = [

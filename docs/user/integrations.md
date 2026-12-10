@@ -339,6 +339,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: nothing, sign-in needed
 
+-   **[Traefik](integrations/traefik.md)**
+
+    ---
+
+    How many routers, services and middlewares your Traefik reverse proxy runs, and which routers and services are not working.
+
+    ![The traefik.overview card](../images/cards/traefik.overview.png)
+
+    `traefik.overview` · `traefik.problems`
+
+    Guests: nothing, sign-in needed
+
 -   **[Technitium DNS](integrations/technitium.md)**
 
     ---
@@ -1005,6 +1017,10 @@ The `unifi.devices`, `unifi.clients`, `unifi.gateway` and `unifi.wan` cards, wit
 ## OPNsense
 
 The `opnsense.gateways` and `opnsense.traffic` cards, with an "OPNsense firewall" connection that sends an API key and secret as HTTP Basic: see [OPNsense](integrations/opnsense.md).
+
+## Traefik
+
+The `traefik.overview` and `traefik.problems` cards, with a "Traefik API" connection that sends an optional user name and password as HTTP Basic (an open `api.insecure` port on your LAN needs none): see [Traefik](integrations/traefik.md).
 
 ## Technitium DNS
 

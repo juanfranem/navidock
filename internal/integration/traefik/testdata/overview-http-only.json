@@ -1,0 +1,6 @@
+{
+  "http": {
+    "routers": {"total": 3, "warnings": 0, "errors": 0},
+    "services": {"total": 3, "warnings": 0, "errors": 0}
+  }
+}
