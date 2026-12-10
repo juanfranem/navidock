@@ -45,6 +45,17 @@ func loginBody(l SessionLogin, user, password string) (body, contentType string,
 		}
 		return form.Encode(), "application/x-www-form-urlencoded", nil
 	}
+	if l.Array && l.Nest != "" {
+		top := map[string]any{l.Nest: []string{password}}
+		for k, v := range l.Constants {
+			top[k] = v
+		}
+		b, err := json.Marshal(top)
+		if err != nil {
+			return "", "", err
+		}
+		return string(b), "application/json", nil
+	}
 	members := map[string]string{l.Password: password}
 	if l.User != "" {
 		members[l.User] = user

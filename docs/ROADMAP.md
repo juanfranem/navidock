@@ -113,7 +113,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19a1 | New integrations: Emby | M14d | done ([spec](specs/m19a1-emby.md)) |
 | M19a2 | New integrations: Navidrome | M14d | done ([spec](specs/m19a2-navidrome.md)) |
 | M19a3 | New integrations: Audiobookshelf | M14d | done ([spec](specs/m19a3-audiobookshelf.md)) |
-| M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet); Deluge waits on #180 |
+| M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet; Deluge, #180 = A, [ADR 0082](adr/0082-session-json-rpc-password-list.md)) |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
 | M19d1 | New integrations: NUT (PeaNUT) and TrueNAS 🔒 | M14e1 | done (decided #187) ([spec](specs/m19d1-truenas-nut.md)) |
 | M19d2 | New integrations: Synology DSM and OpenMediaVault 🔒 | M19d1 | done ([ADR 0081](adr/0081-session-constants-extra-expired-body.md), [spec](specs/m19d2-synology-openmediavault.md)) |
@@ -304,7 +304,7 @@ Homarr's widgets read any service of a kind. We already merge several connection
 ### M19 — New integrations
 Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows the `new-integration` skill, read-only first.
 - **M19a1** Emby (latest, now playing, libraries; Jellyfin-like API). **M19a2** Navidrome (now playing, counts). **M19a3** Audiobookshelf (libraries, listening stats). (M19a was split so each PR holds one integration.)
-- **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only). NZBGet shipped (also in the merged downloads card, [spec](specs/m19b-nzbget-deluge.md)); Deluge waits for the maintainer's answer on issue #180.
+- **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only). NZBGet and Deluge shipped (also in the merged downloads card, [spec](specs/m19b-nzbget-deluge.md)); Deluge signs in through the host session ([ADR 0082](adr/0082-session-json-rpc-password-list.md), issue #180 = A).
 - **M19c** Jackett (indexer status) and Tdarr (transcode queue and saved space).
 - **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid). Split in two, all read-only, open security questions Q1–Q4 in the [M19d1 spec](specs/m19d1-truenas-nut.md#open-security-questions):
   - **M19d1** NUT through PeaNUT's HTTP API ([ADR 0076](adr/0076-nut-through-peanut.md); upsd over TCP is Q2) and TrueNAS 25.04+ over JSON-RPC on a WebSocket ([ADR 0077](adr/0077-truenas-json-rpc-websocket.md); REST is gone in TrueNAS 26). PeaNUT ships first; TrueNAS follows (Q1 A decided in #187: API key in the sign-in message, wss only).

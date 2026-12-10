@@ -458,11 +458,23 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `connection` | The NZBGet server | required |
 | `limit` | How many items to show | 10 |
 
+## `deluge.torrents`
+
+![The Deluge card: three torrents with a progress bar, their speed and when they finish](../images/cards/deluge.torrents.png)
+
+**Deluge: torrents.** The unfinished torrents (downloading first, then error, queued, paused; the most complete first within each), with progress, state, when each ends and the current download speed. Setup: [Deluge](integrations/deluge.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Deluge server | required |
+| `show` | Downloads in progress, or all torrents | downloading |
+| `limit` | How many items to show | 10 |
+
 ## `downloads.queue`
 
 ![The Downloads card: torrents and Usenet downloads from three clients in one list, each row naming its client](../images/cards/downloads.queue.png)
 
-**Downloads (qBittorrent, Transmission, SABnzbd, NZBGet).** What the clients you choose are downloading, in one list, most relevant first; each row starts its second line with the client's name. The number is the total download speed, with the total upload speed beside it. If one client does not answer, its row at the top says so and the others are still shown. Setup: [Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)](integrations/downloads.md).
+**Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge).** What the clients you choose are downloading, in one list, most relevant first; each row starts its second line with the client's name. The number is the total download speed, with the total upload speed beside it. If one client does not answer, its row at the top says so and the others are still shown. Setup: [Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)](integrations/downloads.md).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -470,6 +482,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 | `transmission` | The Transmission server, or "Not used" | not used |
 | `sabnzbd` | The SABnzbd server, or "Not used" | not used |
 | `nzbget` | The NZBGet server, or "Not used" | not used |
+| `deluge` | The Deluge server, or "Not used" | not used |
 | `show` | Downloads in progress, or all torrents | downloading |
 | `limit` | How many items to show | 10 |
 

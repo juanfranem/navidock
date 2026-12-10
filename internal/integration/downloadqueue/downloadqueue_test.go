@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/deluge"
 	"github.com/juanfranem/navidock/internal/integration/nzbget"
 	"github.com/juanfranem/navidock/internal/integration/qbittorrent"
 	"github.com/juanfranem/navidock/internal/integration/sabnzbd"
@@ -26,12 +27,13 @@ import (
 var now = time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 
 const (
-	qbPassword  = "qb-password-1"
-	trPassword  = "tr-password-2"
-	sabKey      = "0123456789abcdef0123456789abcdef"
-	qbSession   = "qb-session-value"
-	trToken     = "tr-session-token-ABCDEF"
-	nzbPassword = "nzb-password-3"
+	qbPassword     = "qb-password-1"
+	trPassword     = "tr-password-2"
+	sabKey         = "0123456789abcdef0123456789abcdef"
+	qbSession      = "qb-session-value"
+	trToken        = "tr-session-token-ABCDEF"
+	nzbPassword    = "nzb-password-3"
+	delugePassword = "deluge-password-4"
 )
 
 // seen is one request a fake saw.
@@ -197,7 +199,7 @@ type rig struct {
 func newRig(t *testing.T) *rig {
 	t.Helper()
 	r := &rig{qb: newQB(t), tr: newTR(t), sab: newSAB(t)}
-	reg, err := integration.NewRegistry(qbittorrent.New(), transmission.New(), sabnzbd.New(), nzbget.New(), New())
+	reg, err := integration.NewRegistry(qbittorrent.New(), transmission.New(), sabnzbd.New(), nzbget.New(), deluge.New(), New())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,7 +309,7 @@ func TestManifest(t *testing.T) {
 	for _, f := range c.Fields {
 		keys = append(keys, f.Key)
 		switch f.Key {
-		case "qbittorrent", "transmission", "sabnzbd", "nzbget":
+		case "qbittorrent", "transmission", "sabnzbd", "nzbget", "deluge":
 			if f.Type != integration.FieldConnection || f.Integration != f.Key || f.Required {
 				t.Errorf("field %+v", f)
 			}
@@ -321,18 +323,18 @@ func TestManifest(t *testing.T) {
 			}
 		}
 	}
-	if strings.Join(keys, ",") != "qbittorrent,transmission,sabnzbd,nzbget,show,limit" {
+	if strings.Join(keys, ",") != "qbittorrent,transmission,sabnzbd,nzbget,deluge,show,limit" {
 		t.Fatalf("fields %v", keys)
 	}
 	for _, loc := range []string{"en", "es"} {
-		for _, k := range []string{"queue", "clientHelp", "qbittorrent", "transmission", "sabnzbd", "nzbget", "show", "showDownloading", "showAll", "limit",
-			"qbittorrentDown", "qbittorrentAuth", "transmissionDown", "transmissionAuth", "sabnzbdDown", "sabnzbdAuth", "nzbgetDown", "nzbgetAuth"} {
+		for _, k := range []string{"queue", "clientHelp", "qbittorrent", "transmission", "sabnzbd", "nzbget", "deluge", "show", "showDownloading", "showAll", "limit",
+			"qbittorrentDown", "qbittorrentAuth", "transmissionDown", "transmissionAuth", "sabnzbdDown", "sabnzbdAuth", "nzbgetDown", "nzbgetAuth", "delugeDown", "delugeAuth"} {
 			if m.I18n[loc][k] == "" {
 				t.Errorf("%s text %q missing", loc, k)
 			}
 		}
 	}
-	if m.I18n["en"]["queue"] != "Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)" || m.I18n["es"]["queue"] != "Descargas (qBittorrent, Transmission, SABnzbd, NZBGet)" {
+	if m.I18n["en"]["queue"] != "Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)" || m.I18n["es"]["queue"] != "Descargas (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)" {
 		t.Errorf("names %q / %q", m.I18n["en"]["queue"], m.I18n["es"]["queue"])
 	}
 }
@@ -342,8 +344,8 @@ func TestOptionsNeedAtLeastOneClient(t *testing.T) {
 		opts string
 		want []integration.Problem
 	}{
-		{`{}`, []integration.Problem{{Path: "options.qbittorrent", Code: "required"}, {Path: "options.transmission", Code: "required"}, {Path: "options.sabnzbd", Code: "required"}, {Path: "options.nzbget", Code: "required"}}},
-		{`{"limit":3,"qbittorrent":""}`, []integration.Problem{{Path: "options.qbittorrent", Code: "required"}, {Path: "options.transmission", Code: "required"}, {Path: "options.sabnzbd", Code: "required"}, {Path: "options.nzbget", Code: "required"}}},
+		{`{}`, []integration.Problem{{Path: "options.qbittorrent", Code: "required"}, {Path: "options.transmission", Code: "required"}, {Path: "options.sabnzbd", Code: "required"}, {Path: "options.nzbget", Code: "required"}, {Path: "options.deluge", Code: "required"}}},
+		{`{"limit":3,"qbittorrent":""}`, []integration.Problem{{Path: "options.qbittorrent", Code: "required"}, {Path: "options.transmission", Code: "required"}, {Path: "options.sabnzbd", Code: "required"}, {Path: "options.nzbget", Code: "required"}, {Path: "options.deluge", Code: "required"}}},
 		{`{"sabnzbd":"c1"}`, nil},
 		{`{"transmission":"c1","show":"all"}`, nil},
 	}
@@ -501,6 +503,81 @@ func TestNZBGetJoinsTheCard(t *testing.T) {
 		t.Fatalf("error %+v", res.Error)
 	}
 	if got := rows(t, res.Value); got[0].TitleKey != "nzbgetAuth" || got[0].State != "warning" {
+		t.Errorf("first row %+v", got[0])
+	}
+}
+
+// M19b2 AC13: Deluge is the fifth client of the card.
+func TestDelugeJoinsTheCard(t *testing.T) {
+	r := newRig(t)
+	update := fixture(t, "../deluge/testdata/update_ui.json")
+	var mu sync.Mutex
+	var logins int
+	var methods []string
+	del := &server{id: "deluge"}
+	del.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		body, _ := io.ReadAll(req.Body)
+		mu.Lock()
+		defer mu.Unlock()
+		var call struct{ Method string }
+		_ = json.Unmarshal(body, &call)
+		methods = append(methods, call.Method)
+		if call.Method == "auth.login" {
+			if !strings.Contains(string(body), `["`+delugePassword+`"]`) {
+				_, _ = io.WriteString(w, `{"id":1,"result":false,"error":null}`)
+				return
+			}
+			logins++
+			http.SetCookie(w, &http.Cookie{Name: "_session_id", Value: "sid", Path: "/"})
+			_, _ = io.WriteString(w, `{"id":1,"result":true,"error":null}`)
+			return
+		}
+		if req.Header.Get("Cookie") != "_session_id=sid" {
+			_, _ = io.WriteString(w, `{"id":1,"result":null,"error":{"message":"Not authenticated","code":1}}`)
+			return
+		}
+		_, _ = io.WriteString(w, update)
+	}))
+	t.Cleanup(del.Close)
+	r.secrets["c-deluge"] = integration.Secret{Integration: "deluge", Origin: origin(t, del.URL), Value: delugePassword, Rev: "r1"}
+
+	res := r.fetch(t, r.card(t, `{"deluge":"c-deluge","sabnzbd":"c-sabnzbd","limit":50}`, del, r.sab))
+	if res.Error != nil {
+		t.Fatalf("error %+v", res.Error)
+	}
+	var fromDel, fromSAB int
+	for _, it := range rows(t, res.Value) {
+		switch {
+		case strings.HasPrefix(it.Subtitle, "Deluge"):
+			fromDel++
+		case strings.HasPrefix(it.Subtitle, "SABnzbd"):
+			fromSAB++
+		}
+	}
+	if fromDel != 6 || fromSAB == 0 {
+		t.Errorf("rows from Deluge %d, SABnzbd %d", fromDel, fromSAB)
+	}
+	mu.Lock()
+	if logins != 1 || len(methods) != 2 || methods[1] != "web.update_ui" {
+		t.Errorf("logins %d, methods %v", logins, methods)
+	}
+	mu.Unlock()
+	// Deluge reports an upload (0.5 MiB/s): the stat carries it.
+	if s := res.Value.Stat; s == nil || s.Unit != "MiB/s" || !strings.HasPrefix(s.Label, "↑ 512") {
+		t.Errorf("stat %+v", s)
+	}
+
+	// A refused password is a translated warning row, not an error.
+	r.secrets["c-deluge"] = integration.Secret{Integration: "deluge", Origin: origin(t, del.URL), Value: "wrong", Rev: "r2"}
+	card := r.card(t, `{"deluge":"c-deluge","sabnzbd":"c-sabnzbd","limit":50}`, del, r.sab)
+	c := card.Connections["deluge"]
+	c.SecretRev = "r2"
+	card.Connections["deluge"] = c
+	res = r.fetch(t, card)
+	if res.Error != nil {
+		t.Fatalf("error %+v", res.Error)
+	}
+	if got := rows(t, res.Value); got[0].TitleKey != "delugeAuth" || got[0].State != "warning" {
 		t.Errorf("first row %+v", got[0])
 	}
 }

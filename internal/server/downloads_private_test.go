@@ -11,6 +11,7 @@ import (
 
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
+	"github.com/juanfranem/navidock/internal/integration/deluge"
 	"github.com/juanfranem/navidock/internal/integration/downloadqueue"
 	"github.com/juanfranem/navidock/internal/integration/nzbget"
 	"github.com/juanfranem/navidock/internal/integration/qbittorrent"
@@ -29,7 +30,7 @@ func downloadsServer(t *testing.T, gate Gate) (http.Handler, *atomic.Int32) {
 		http.Error(w, "x", http.StatusInternalServerError)
 	}))
 	t.Cleanup(up.Close)
-	reg, err := integration.NewRegistry(qbittorrent.New(), transmission.New(), sabnzbd.New(), nzbget.New(), downloadqueue.New())
+	reg, err := integration.NewRegistry(qbittorrent.New(), transmission.New(), sabnzbd.New(), nzbget.New(), deluge.New(), downloadqueue.New())
 	if err != nil {
 		t.Fatal(err)
 	}

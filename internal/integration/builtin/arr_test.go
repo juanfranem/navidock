@@ -37,7 +37,7 @@ func TestDownloadsIsBuiltIn(t *testing.T) {
 	for _, in := range All() {
 		ids[in.Manifest().ID] = true
 	}
-	for _, id := range []string{"downloads", "qbittorrent", "transmission", "sabnzbd", "nzbget"} {
+	for _, id := range []string{"downloads", "qbittorrent", "transmission", "sabnzbd", "nzbget", "deluge"} {
 		if !ids[id] {
 			t.Errorf("%s is not in All()", id)
 		}
