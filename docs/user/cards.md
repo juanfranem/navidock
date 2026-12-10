@@ -998,6 +998,17 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 |---|---|---|
 | `connection` | The Unraid server | required |
 
+## `peanut.ups`
+
+![The NUT UPS card: two round meters: the battery charge at 100 % and the load at 25 % with 150 W in the middle](../images/cards/peanut.ups.png)
+
+**NUT (PeaNUT): UPS.** The battery charge and the load of a UPS served by Network UPS Tools, as round meters, with the runtime left and the UPS status. Needs the PeaNUT web interface. Setup: [NUT (PeaNUT)](integrations/peanut.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The PeaNUT server | required |
+| `ups` | The name of the UPS in NUT (starts with a letter or digit, then letters, digits, `.`, `_`, `-`) | the first UPS PeaNUT lists |
+
 ## `unraid.notifications`
 
 ![The Unraid notifications card: four unread notifications, newest first, with an error, two warnings and a notice icon](../images/cards/unraid.notifications.png)

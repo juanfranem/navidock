@@ -64,6 +64,7 @@ nav = [
       ] },
       { "Servers and containers" = [
         { "Unraid" = "user/integrations/unraid.md" },
+        { "NUT (PeaNUT)" = "user/integrations/peanut.md" },
         { "Proxmox VE" = "user/integrations/proxmox.md" },
         { "Portainer" = "user/integrations/portainer.md" },
         { "Docker" = "user/integrations/docker.md" },

@@ -1,0 +1,6 @@
+{
+  "ups.status": "XX",
+  "battery.charge": "abc",
+  "battery.runtime": -5,
+  "ups.load": 140
+}
