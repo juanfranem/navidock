@@ -53,7 +53,8 @@ nav = [
         { "Transmission" = "user/integrations/transmission.md" },
         { "SABnzbd" = "user/integrations/sabnzbd.md" },
         { "NZBGet" = "user/integrations/nzbget.md" },
-        { "Downloads (qBittorrent, Transmission, SABnzbd, NZBGet)" = "user/integrations/downloads.md" },
+        { "Deluge" = "user/integrations/deluge.md" },
+        { "Downloads (qBittorrent, Transmission, SABnzbd, NZBGet, Deluge)" = "user/integrations/downloads.md" },
       ] },
       { "Network" = [
         { "Pi-hole" = "user/integrations/pihole.md" },
