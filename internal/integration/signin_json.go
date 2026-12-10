@@ -1,10 +1,13 @@
 package integration
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,6 +21,9 @@ import (
 const (
 	// maxJSONLoginBody is how much of a JSON login answer is read.
 	maxJSONLoginBody = 64 << 10
+	// maxExpiredBody is how much of a "200" answer is read to look for an
+	// expired code; a larger answer goes through unchecked (ADR 0078).
+	maxExpiredBody = 1 << 20
 	// maxLogouts is how many logouts may be in flight in one process; one more
 	// is skipped and the session expires on the service.
 	maxLogouts = 4
@@ -29,7 +35,11 @@ const (
 // members are the password and, when the secret has a user name, the user.
 func loginBody(l SessionLogin, user, password string) (body, contentType string, err error) {
 	if l.Body != "json" {
-		form := url.Values{l.Password: {password}}
+		form := url.Values{}
+		for k, v := range l.Constants {
+			form.Set(k, v)
+		}
+		form.Set(l.Password, password)
 		if l.User != "" {
 			form.Set(l.User, user)
 		}
@@ -39,7 +49,22 @@ func loginBody(l SessionLogin, user, password string) (body, contentType string,
 	if l.User != "" {
 		members[l.User] = user
 	}
-	b, err := json.Marshal(members)
+	var doc any = members
+	if l.Nest != "" || len(l.Constants) > 0 {
+		top := map[string]any{}
+		for k, v := range l.Constants {
+			top[k] = v
+		}
+		if l.Nest != "" {
+			top[l.Nest] = members
+		} else {
+			for k, v := range members {
+				top[k] = v
+			}
+		}
+		doc = top
+	}
+	b, err := json.Marshal(doc)
 	if err != nil {
 		return "", "", err
 	}
@@ -51,12 +76,45 @@ func loginBody(l SessionLogin, user, password string) (body, contentType string,
 // spaces, ';' or ','). ok is false for a missing, null, non-string, malformed
 // or oversized value.
 func jsonSessionValue(answer []byte, pointer string) (string, bool) {
-	if len(answer) == 0 || len(answer) > maxJSONLoginBody {
+	if len(answer) > maxJSONLoginBody {
 		return "", false
+	}
+	v, ok := jsonAt(answer, pointer)
+	if !ok {
+		return "", false
+	}
+	s, ok := v.(string)
+	if !ok || !validSessionValue(s) {
+		return "", false
+	}
+	return s, true
+}
+
+// jsonScalarAt reads a string, boolean or number at pointer as text.
+func jsonScalarAt(answer []byte, pointer string) (string, bool) {
+	v, ok := jsonAt(answer, pointer)
+	if !ok {
+		return "", false
+	}
+	switch c := v.(type) {
+	case string:
+		return c, true
+	case bool:
+		return strconv.FormatBool(c), true
+	case float64:
+		return strconv.FormatFloat(c, 'f', -1, 64), true
+	}
+	return "", false
+}
+
+// jsonAt follows an RFC 6901 pointer in a JSON document.
+func jsonAt(answer []byte, pointer string) (any, bool) {
+	if len(answer) == 0 || len(answer) > maxExpiredBody {
+		return nil, false
 	}
 	var v any
 	if err := json.Unmarshal(answer, &v); err != nil || !strings.HasPrefix(pointer, "/") {
-		return "", false
+		return nil, false
 	}
 	for tok := range strings.SplitSeq(pointer[1:], "/") {
 		tok = strings.ReplaceAll(strings.ReplaceAll(tok, "~1", "/"), "~0", "~")
@@ -64,24 +122,37 @@ func jsonSessionValue(answer []byte, pointer string) (string, bool) {
 		case map[string]any:
 			next, found := c[tok]
 			if !found {
-				return "", false
+				return nil, false
 			}
 			v = next
 		case []any:
 			i, err := strconv.Atoi(tok)
 			if err != nil || i < 0 || i >= len(c) || strconv.Itoa(i) != tok {
-				return "", false
+				return nil, false
 			}
 			v = c[i]
 		default:
-			return "", false
+			return nil, false
 		}
 	}
-	s, ok := v.(string)
-	if !ok || !validSessionValue(s) {
-		return "", false
+	return v, true
+}
+
+// expiredByBody reads a "200" answer up to maxExpiredBody and says whether
+// the number at the spec's pointer is one of its codes. The body is put back
+// whole, whatever its size, so the integration reads the same answer.
+func expiredByBody(resp *http.Response, spec *SessionExpiredBody) bool {
+	if spec == nil || resp.StatusCode != http.StatusOK || resp.Body == nil {
+		return false
 	}
-	return s, true
+	buf, _ := io.ReadAll(io.LimitReader(resp.Body, maxExpiredBody+1))
+	resp.Body = readCloser{io.MultiReader(bytes.NewReader(buf), resp.Body), resp.Body}
+	if len(buf) > maxExpiredBody {
+		return false
+	}
+	v, ok := jsonAt(buf, spec.Pointer)
+	n, isNum := v.(float64)
+	return ok && isNum && n == float64(int(n)) && slices.Contains(spec.Codes, int(n))
 }
 
 // validSessionValue: 1 to maxSessionValue bytes of visible ASCII without
@@ -110,18 +181,33 @@ type logoutTarget struct {
 	cookie      bool
 	name, value string
 	base        http.RoundTripper
+	// post, body and contentType: a POST logout with a constant body (ADR 0078).
+	post              bool
+	body, contentType string
+	// extraName and extraValue: the header of the extra login value, if any.
+	extraName, extraValue string
 }
 
 // logoutTarget returns how to log the session value out, nil when the spec
-// has no logout.
-func (s *signIn) logoutTarget(base http.RoundTripper, value string) *logoutTarget {
+// has no logout. extra is the extra value of this login, "" when none.
+func (s *signIn) logoutTarget(base http.RoundTripper, value, extra string) *logoutTarget {
 	if s.logoutURL == "" {
 		return nil
 	}
-	return &logoutTarget{
+	t := &logoutTarget{
 		url: s.logoutURL, origin: s.origin, cookie: s.spec.Send.In != "header",
 		name: s.spec.Send.Name, value: value, base: base,
 	}
+	if lo := s.spec.Logout; lo != nil && lo.Method == http.MethodPost {
+		t.post, t.body, t.contentType = true, lo.Body, "application/x-www-form-urlencoded"
+		if s.spec.Login.Body == "json" {
+			t.contentType = "application/json"
+		}
+	}
+	if s.spec.Extra != nil && extra != "" {
+		t.extraName, t.extraValue = s.spec.Extra.Header, extra
+	}
+	return t
 }
 
 // logoutQueue sends logouts: best effort, never retried, never waited for by
@@ -167,14 +253,24 @@ func sendLogout(t *logoutTarget, name, value string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), logoutTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, t.url, http.NoBody)
+	method, body := http.MethodDelete, io.Reader(http.NoBody)
+	if t.post {
+		method, body = http.MethodPost, strings.NewReader(t.body)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, t.url, body)
 	if err != nil {
 		return
+	}
+	if t.post {
+		req.Header.Set("Content-Type", t.contentType)
 	}
 	if t.cookie {
 		req.Header.Set("Cookie", name+"="+value)
 	} else {
 		req.Header.Set(name, value)
+	}
+	if t.extraName != "" {
+		setSessionHeader(req.Header, t.extraName, t.extraValue)
 	}
 	resp, err := t.base.RoundTrip(req)
 	if err != nil {

@@ -67,7 +67,9 @@ func SessionKey(integrationID string, conn Connection) string {
 type session struct {
 	// name is the cookie name or the header name the session is sent under.
 	name, value string
-	lastUsed    time.Time
+	// extra is the value of the spec's extra header ("" when the login gave none).
+	extra    string
+	lastUsed time.Time
 	// out is how to log the session out; nil when the spec has no logout.
 	out *logoutTarget
 }
@@ -368,7 +370,7 @@ func (t signInTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 		return nil, err
 	}
 	resp, err := t.send(r, sess)
-	if err != nil || !slices.Contains(t.s.spec.Expired, resp.StatusCode) {
+	if err != nil || !slices.Contains(t.s.spec.Expired, resp.StatusCode) && !expiredByBody(resp, t.s.spec.ExpiredBody) {
 		return resp, err
 	}
 	// The session was refused: sign in once more and repeat the request once,
@@ -403,6 +405,10 @@ func (t signInTransport) send(r *http.Request, sess session) (*http.Response, er
 		setSessionHeader(sent.Header, sess.name, sess.value)
 	} else {
 		sent.Header.Set("Cookie", sess.name+"="+sess.value)
+	}
+	if sess.extra != "" && t.s.spec.Extra != nil {
+		setSessionHeader(sent.Header, t.s.spec.Extra.Header, sess.extra)
+		t.s.noteSent(sess.extra)
 	}
 	if t.s.spec.Referer {
 		sent.Header.Set("Referer", t.s.origin+"/")
@@ -650,13 +656,25 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 	}
 	defer func() { _ = resp.Body.Close() }()
 	var answer []byte
-	if s.spec.Value.From == "json" {
+	readAnswer := s.spec.Value.From == "json" || l.Success != nil || s.spec.Extra != nil
+	if readAnswer {
 		answer, _ = io.ReadAll(io.LimitReader(resp.Body, maxJSONLoginBody+1))
 	} else {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxLoginBody))
 	}
 	switch st := resp.StatusCode; {
 	case st == http.StatusOK || st == http.StatusNoContent:
+		// A service that answers 200 to a wrong password says so in the body: the
+		// status alone is not a sign-in (ADR 0078).
+		if m := l.Success; m != nil {
+			if got, ok := jsonScalarAt(answer, m.Pointer); !ok || got != m.Equals {
+				return nil, loginRefused, 0, &Error{Code: CodeUpstreamUnauthorized}
+			}
+		}
+		var extra string
+		if x := s.spec.Extra; x != nil {
+			extra, _ = jsonSessionValue(answer, x.Pointer)
+		}
 		if s.spec.Value.From == "json" {
 			// A missing, null, non-string, malformed or oversized session id is a
 			// refusal, as a login without a cookie is (ADR 0069).
@@ -664,7 +682,7 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 			if !ok {
 				return nil, loginRefused, 0, &Error{Code: CodeUpstreamUnauthorized}
 			}
-			return &session{name: s.spec.Send.Name, value: value, out: s.logoutTarget(base, value)}, loginOK, 0, nil
+			return &session{name: s.spec.Send.Name, value: value, extra: extra, out: s.logoutTarget(base, value, extra)}, loginOK, 0, nil
 		}
 		name, value, found, ok := sessionCookie(resp.Header.Values("Set-Cookie"), s.spec.Value.Names)
 		switch {
@@ -674,7 +692,7 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 		case !ok:
 			return nil, loginOther, 0, &Error{Code: CodeInvalidResponse, Err: errors.New("malformed session value")}
 		}
-		return &session{name: name, value: value, out: s.logoutTarget(base, value)}, loginOK, 0, nil
+		return &session{name: name, value: value, extra: extra, out: s.logoutTarget(base, value, extra)}, loginOK, 0, nil
 	case st >= 300 && st < 400:
 		return nil, loginOther, 0, &Error{Code: CodeInvalidResponse, Err: errors.New("login answered with a redirect")}
 	case st == http.StatusUnauthorized || st == http.StatusForbidden:

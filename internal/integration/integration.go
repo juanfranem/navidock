@@ -160,13 +160,47 @@ type SessionSpec struct {
 	// Logout, when set, makes the host free a session it drops while the
 	// service may still hold it (ADR 0069).
 	Logout *SessionLogout `json:"logout,omitempty"`
+	// Extra is one more value of the login answer that goes back as a header
+	// (DSM's token, ADR 0078).
+	Extra *SessionExtra `json:"extra,omitempty"`
+	// ExpiredBody lists codes in a "200" answer that mean "sign in again"
+	// (ADR 0078); Expired may then be empty.
+	ExpiredBody *SessionExpiredBody `json:"expiredBody,omitempty"`
 }
 
-// SessionLogout is the logout request: always a DELETE to the connection's
-// address plus Path, carrying the session the way Send says.
+// SessionExtra reads a string at Pointer in the JSON login answer and sends
+// it as header Header on every request to the bound origin. A missing or
+// malformed value means no header, not a refusal.
+type SessionExtra struct {
+	Pointer string `json:"pointer"`
+	Header  string `json:"header"`
+}
+
+// SessionExpiredBody says that a "200" answer whose JSON number at Pointer is
+// one of Codes means the session expired.
+type SessionExpiredBody struct {
+	Pointer string `json:"pointer"`
+	Codes   []int  `json:"codes"`
+}
+
+// SessionMatch is a JSON scalar of the login answer (a string, boolean or
+// number, compared as text) that must equal Equals.
+type SessionMatch struct {
+	Pointer string `json:"pointer"`
+	Equals  string `json:"equals"`
+}
+
+// SessionLogout is the logout request: a DELETE (or a POST with a constant
+// body) to the connection's address plus Path, carrying the session the way
+// Send says.
 type SessionLogout struct {
 	// Path follows the rules of SessionLogin.Path.
 	Path string `json:"path"`
+	// Method is "" (DELETE, no body) or "POST" with Body (ADR 0078).
+	Method string `json:"method,omitempty"`
+	// Body is the constant request body of a POST logout, of the login's body
+	// kind (form or JSON).
+	Body string `json:"body,omitempty"`
 }
 
 // SessionLogin is the login request: always a POST to the connection's
@@ -180,6 +214,14 @@ type SessionLogin struct {
 	// User is required with a secret's userField and absent without one.
 	User     string `json:"user,omitempty"`
 	Password string `json:"password"`
+	// Constants are fixed members of the body: form parameters or top-level
+	// JSON members (ADR 0078). They never collide with User, Password or Nest.
+	Constants map[string]string `json:"constants,omitempty"`
+	// Nest (json only) puts the user and password inside an object of this name.
+	Nest string `json:"nest,omitempty"`
+	// Success, when set, makes a "200" answer a sign-in only if it holds; any
+	// other answer is a refusal (DSM answers 200 to a wrong password).
+	Success *SessionMatch `json:"success,omitempty"`
 }
 
 // SessionValue says where the session is in the login answer.
