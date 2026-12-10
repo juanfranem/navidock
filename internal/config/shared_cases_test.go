@@ -194,7 +194,15 @@ func TestMigrationV17ToV18LeavesDocumentUnchanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if doc.Version != 18 {
-		t.Fatalf("version %d, want 18", doc.Version)
+	if doc.Version != CurrentVersion {
+		t.Fatalf("version %d, want %d", doc.Version, CurrentVersion)
+	}
+	doc.Version = 17
+	got, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != in {
+		t.Fatalf("got %s, want %s", got, in)
 	}
 }
