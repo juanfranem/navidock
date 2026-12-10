@@ -10,7 +10,11 @@ VERSION ?= $(shell \
 	if [ -n "$$tag" ] && [ -z "$$dirty" ]; then echo "$$tag" | cut -c2-; \
 	else echo "dev-$$(git rev-parse --short HEAD 2>/dev/null || echo unknown)$${dirty:+-dirty}"; fi)
 LDFLAGS := -s -w -X main.version=$(VERSION)
-GOLANGCI_LINT ?= go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+# golangci-lint is installed once per version into bin/tools (git-ignored):
+# `go run pkg@version` relinks it on every call, which adds up when agents lint often.
+GOLANGCI_LINT_VERSION := v2.15.0
+GOLANGCI_LINT_BIN := bin/tools/golangci-lint-$(GOLANGCI_LINT_VERSION)/golangci-lint$(shell go env GOEXE)
+GOLANGCI_LINT ?= $(GOLANGCI_LINT_BIN)
 GOVULNCHECK ?= go run golang.org/x/vuln/cmd/govulncheck@v1.10.0
 ACTIONLINT ?= go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 # Release binaries (ADR 0053), named as published: navidock-<version>-<target>[.exe].
@@ -51,7 +55,10 @@ screenshots: web-build ## Regenerate docs/images from canned data (NAVIDOCK_SHOT
 
 lint: lint-go lint-web lint-actions ## golangci-lint, prettier, eslint, svelte-check, actionlint
 
-lint-go:
+$(GOLANGCI_LINT_BIN):
+	GOBIN="$(CURDIR)/$(dir $(GOLANGCI_LINT_BIN))" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+
+lint-go: $(GOLANGCI_LINT_BIN)
 	$(GOLANGCI_LINT) run
 
 lint-web: web-deps

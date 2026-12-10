@@ -18,6 +18,7 @@ Read `CLAUDE.md` and `docs/ROADMAP.md` first. Work on exactly one milestone at a
 - **Housekeeping you decide alone:** Dependabot PRs (merge when CI is green and the bump is patch/minor; close an incompatible major with a one-line comment and add an `ignore` rule if it would come back), flaky tests, lint/format fixes, small follow-up `fix:` PRs, roadmap edits, splitting a milestone.
 - Long sessions are fine: context is compacted automatically (at ~200k tokens, `autoCompactWindow` in `.claude/settings.json`). Keep state in the repo/GitHub (spec checkboxes, roadmap, PRs) so a compacted or new session resumes from step 0.
 - Keep this session's context small: it is re-read on every step. Leave long reads (diffs, logs, many files) to agents and keep only their summaries.
+- **Wait by notification, never by polling.** No `sleep`, `until`, `for … sleep` loops, no checking an agent's branch or output file over and over: in past sessions these loops took half of the wall-clock time. Agents run in the foreground unless you have other work to do meanwhile. To wait for CI, run `gh pr checks <n> --watch --fail-fast` (or `gh run watch <id> --exit-status`) with Bash `run_in_background: true`. When the only thing left is waiting for background work (a background agent, a background CI watch), run `touch .claude/autopilot.idle` and end the turn: the Stop hook lets you, and the notification wakes you. **First action after waking: `rm -f .claude/autopilot.idle`.** The hook ignores a flag older than 60 minutes.
 
 ## Stopping the autopilot
 Stop only in these cases, then report in Spanish (≤10 lines):
@@ -27,7 +28,7 @@ Stop only in these cases, then report in Spanish (≤10 lines):
 
 ## 0. Resume check (always first)
 State lives in GitHub and the repo, never only in the conversation. Before picking anything new:
-1. `git fetch && git status`; list open PRs: `gh pr list --author @me`. (A lot to read, such as long logs or many issue threads: an `Explore` agent with `model: haiku` reads and summarises.)
+1. `rm -f .claude/autopilot.idle; git fetch && git status`; list open PRs: `gh pr list --author @me`. (A lot to read, such as long logs or many issue threads: an `Explore` agent with `model: haiku` reads and summarises.)
 2. **Answered questions:** `gh issue list --label needs-maintainer --state open`. For each, read the comments (`gh issue view <n> --comments`). If the maintainer (`juanfranem`) has answered after the last question:
    - Record the decision in the spec/ADR of that milestone, close the issue with a short comment linking where it was recorded, set the milestone from `blocked` back to `doing`, and resume it (it takes priority over new work).
 3. **Unfinished milestone** (status `doing`): switch to its branch `milestone/mN-*` and continue from its state:
@@ -48,7 +49,7 @@ State lives in GitHub and the repo, never only in the conversation. Before picki
 - Commit: `docs: spec for MN <name>`.
 
 ## 3. Implement with TDD
-Hand the implementation to one `implementer` agent (`sonnet`): give it the spec path and the branch; it follows the loop below and reports in a few lines. It starts with far less context than `general-purpose` and does not push or wait for CI (that stays here). A milestone with more than ~8 criteria: give it half the criteria per run. Check its report against the spec and the test run before going on; do small fixes yourself.
+Hand the implementation to one `implementer` agent (`sonnet`): give it the spec path and the branch; it follows the loop below and reports in a few lines. It starts with far less context than `general-purpose` and does not push or wait for CI (that stays here). A milestone with more than ~8 criteria: give it half the criteria per run. Run it in the foreground (no `run_in_background`): its report comes back in the same turn and nothing has to be waited for. Check its report against the spec and the test run before going on; do small fixes yourself.
 
 For each acceptance criterion:
 1. Write the failing test (Go `_test.go`, Vitest, or Playwright). Run it, see it fail for the right reason.
@@ -59,7 +60,7 @@ For each acceptance criterion:
 Integration code: tests use fixtures in `testdata/` served by `httptest`; never the network.
 
 ## 4. Verify locally
-- Full test suite, linters and production build (use the `Makefile` targets).
+- The implementer's report already holds the full suite, lint and E2E results: check them, do not run the whole suite again. Rerun only the tests and lint for code you changed after its report, plus the production build if it did not run one.
 - If UI changed: launch the `ui-verifier` agent (`sonnet`) with the list of screens/flows to check.
 - Lightweight budget: if the change could affect it, measure binary size, idle RAM and frontend bundle size.
 
@@ -69,17 +70,18 @@ Integration code: tests use fixtures in `testdata/` served by `httptest`; never 
   - Body: summary, link to the spec, acceptance-criteria checklist, how it was verified, budget numbers if relevant, new dependencies with justification.
 
 ## 6. Review and merge (you merge)
-- Launch the `pr-reviewer` agent (`opus`) with the PR number.
-- Also launch `security-reviewer` (`fable`) if the diff touches: auth/sessions, secrets/tokens, outbound requests to user-configured URLs, proxying, file/archive handling, plugin loading, HTML/CSS injection points, Docker/CI permissions.
-- Fix every confirmed finding, push, re-review. Max 2 fix loops; if findings remain, stop and report to the maintainer.
-- Wait for CI. If the desktop app offers Auto-fix for the PR (ccd_pr tools: `get_status`, `bind_pr`), enable it so CI failures and review comments wake you up; otherwise use `gh pr checks --watch`. Do not poll in a loop.
+- Start the CI watch in the background right after pushing (see Autopilot: wait by notification); CI and review then run at the same time.
+- Launch the `pr-reviewer` agent (`opus`) with the PR number. A PR whose diff only touches Markdown/docs (`docs/`, `*.md`, roadmap rows) needs no agent review.
+- Launch `security-reviewer` (`fable`) **in the same message** (both in parallel) only if the diff itself touches: auth/sessions, secrets/tokens, outbound requests to user-configured URLs, proxying, file/archive handling, plugin loading, HTML/CSS injection points, Docker/CI permissions. Merely calling existing safe helpers (a new integration card using the shared HTTP client, a UI change) is not a trigger.
+- Fix every confirmed finding, push, then re-run only the reviewer that had findings, pointing it at the fix commits. Max 2 fix loops; if findings remain, stop and report to the maintainer.
+- CI: if the desktop app offers Auto-fix for the PR (ccd_pr tools: `get_status`, `bind_pr`), enable it so CI failures and review comments wake you up; otherwise rely on the background `gh pr checks --watch`. While it runs you may write the spec of the next milestone (steps 1–2, on its own branch from `main`) if it does not depend on this one; switch back when the notification arrives.
 - If CI is red → follow **CI red** below. Merge only when green.
 - Before merging, inside the PR (never commit directly to main), archive the milestone (ADR 0085): move its row from `docs/ROADMAP.md` to the end of `docs/roadmap/done.md` as `| MN | <title> | [spec](../specs/<file>) |`; when no row of its epic is left in the roadmap, delete the epic's paragraph too. Leftovers that will not be done now become issues labelled `idea`, not roadmap text.
 - Merge: `gh pr merge --squash --delete-branch`, then `git switch main && git pull`.
 
 ## 7. Watch main after merge
-- Check the CI run on `main` for the merge commit (`gh run list --branch main --limit 1`, then `gh run watch <id>` if still running).
-- If it is red → follow **CI red**, on a new branch `fix/ci-<short>`, as a PR. Fixing main comes before starting the next milestone.
+- Find the CI run on `main` for the merge commit (`gh run list --branch main --limit 1`) and, if it is still running, start `gh run watch <id> --exit-status` with Bash `run_in_background: true`. Do not wait for it: go on with the next milestone.
+- When it finishes red → follow **CI red**, on a new branch `fix/ci-<short>`, as a PR; that fix comes before any other work. Never merge another PR while `main` is red or its run has not finished.
 
 ## 8. Close
 - One line in chat (Spanish): milestone done + PR link. The full summary is the PR body.

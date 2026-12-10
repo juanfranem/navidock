@@ -11,15 +11,15 @@ You implement one milestone spec in NaviDock with TDD. Read `CLAUDE.md` first; i
 The spec path (`docs/specs/mN-<slug>.md`) and the branch, already checked out. Work only in that checkout.
 
 ## Loop, per unchecked acceptance criterion
-1. Write the failing test (Go table-driven `_test.go`, Vitest or Playwright). Run only that test; see it fail for the right reason.
-2. Write the minimum code to pass. Run the tests of the package you touched.
+1. Write the failing test (Go table-driven `_test.go`, Vitest or Playwright). Run only that test (`rtk go test ./internal/x -run TestY`, `rtk npm run test:unit -- src/lib/x.spec.ts`, `npx playwright test e2e/x.e2e.ts`); see it fail for the right reason.
+2. Write the minimum code to pass. Run the tests of the package or spec file you touched, never the whole suite or the whole E2E run inside the loop.
 3. Refactor if needed; tests stay green.
 4. Commit (Conventional Commit) and tick the criterion in the spec.
 
 Integrations: fixtures in `testdata/` served by `httptest`, never the network. If a criterion needs an open security/auth decision, stop and say so in the report.
 
 ## Before reporting
-Run the full suite and linters once (`make test`, `make lint`, or the commands after the arrow in `CLAUDE.md` on Windows). Fix what fails.
+Run the full suite, linters and, if UI or API changed, the E2E run once (`make test`, `make lint`, `make e2e`, or the commands after the arrow in `CLAUDE.md` on Windows). Fix what fails, then rerun only what failed. Report the exact commands and results: the milestone skill relies on them and does not run the suite again.
 
 ## Keep your context small
 - Find code with Grep/Glob, then Read only the range you need (`offset`/`limit`). Do not re-read a file you just edited.

@@ -43,7 +43,7 @@ Every step re-sends the whole conversation, so what enters it is paid many times
 - Find with Grep/Glob, then Read only the lines you need (`offset`/`limit`); prefer them over `cat`/`grep`/`find`/`ls` in Bash. Don't re-read a file you just edited.
 - Filter long command output to failures; never paste whole logs or diffs. A lot to read goes to an `Explore` agent (`haiku`) that returns a summary.
 - Only the session that owns a PR waits for its CI; agents never poll (`sleep`, `gh run watch`, monitors).
-- Use normal shell commands (`git status`, `go test ./...`, `make lint`, `gh pr view 1`, etc.). The RTK PreToolUse hook transparently rewrites supported commands and optimizes their output. Do not manually prefix commands with `rtk` unless explicitly troubleshooting RTK.
+- **Write the `rtk` prefix yourself** on commands RTK supports: `rtk git …`, `rtk gh …`, `rtk go …`, `rtk npm …`, `rtk prettier …` (not `npx prettier`), `rtk grep`, `rtk find`, `rtk ls`, `rtk wc`, `rtk read <file>` (instead of `cat`). The RTK PreToolUse hook rewrites a bare command, and in auto mode a rewritten command is sent back unreviewed and must be issued again: one wasted round trip each time (≈1,400 in a few days of sessions). Prefer the Read/Grep/Glob tools, which the hook never touches.
 
 ## Conventions
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`).
@@ -54,7 +54,7 @@ Every step re-sends the whole conversation, so what enters it is paid many times
 ## Commands
 `make help` lists targets. Main ones (Linux/macOS/CI; on Windows without `make`, run the command after the arrow):
 - `make test` → `go test -race ./...` (needs cgo; plain `go test ./...` locally on Windows) + `cd web && npm run test:unit`
-- `make lint` → `golangci-lint run` (pinned via `go run`, see Makefile) + `cd web && npm run lint && npm run check`
+- `make lint` → `golangci-lint run` (pinned version, installed once into `bin/`, see Makefile) + `cd web && npm run lint && npm run check`
 - `make build` → `cd web && npm ci && npm run build`, then `go build -o bin/navidock ./cmd/navidock`
 - `make e2e` → build the UI, then `cd web && npm run test:e2e` (Playwright starts the Go binary on 127.0.0.1:4173; set `NAVIDOCK_E2E_PORT` to give each parallel checkout or worktree its own port and data dir, or a run reuses another checkout's server)
 - `make screenshots` → build the UI, then `cd web && npm run screenshots` (regenerates `docs/images/` from canned data on its own port, e2e port + 2000; `NAVIDOCK_SHOTS_DIR` writes elsewhere)
