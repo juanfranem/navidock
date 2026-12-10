@@ -52,7 +52,8 @@
 		container-type: size;
 		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-lg);
-		background: var(--card-bg);
+		background: var(--card-surface);
+		backdrop-filter: var(--card-backdrop);
 		box-shadow: var(--card-shadow);
 		overflow: hidden;
 	}

@@ -27,11 +27,11 @@ export type Palette = Partial<Record<Token, string>>;
  */
 export const STYLE_OPTIONS = {
 	corners: ['rounded', 'square', 'round'],
-	cards: ['flat', 'outline', 'raised'],
+	cards: ['flat', 'outline', 'raised', 'glass'],
 	buttons: ['solid', 'outline', 'soft'],
 	density: ['normal', 'compact', 'roomy'],
 	font: ['sans', 'serif', 'mono'],
-	background: ['plain', 'gradient']
+	background: ['plain', 'gradient', 'aurora', 'dots']
 } as const;
 export type StyleOption = keyof typeof STYLE_OPTIONS;
 export const STYLE_KEYS = Object.keys(STYLE_OPTIONS) as StyleOption[];

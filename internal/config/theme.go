@@ -37,11 +37,11 @@ type Style struct {
 // web/src/lib/theme/tokens.ts mirrors it; testdata/cases.json checks both.
 var styleOptions = map[string][]string{
 	"corners":    {"rounded", "square", "round"},
-	"cards":      {"flat", "outline", "raised"},
+	"cards":      {"flat", "outline", "raised", "glass"},
 	"buttons":    {"solid", "outline", "soft"},
 	"density":    {"normal", "compact", "roomy"},
 	"font":       {"sans", "serif", "mono"},
-	"background": {"plain", "gradient"},
+	"background": {"plain", "gradient", "aurora", "dots"},
 }
 
 // Palette overrides colour tokens for one scheme; empty means the default.
