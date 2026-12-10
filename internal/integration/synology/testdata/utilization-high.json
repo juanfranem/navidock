@@ -1,0 +1,1 @@
+{ "success": true, "data": { "cpu": { "user_load": "60", "system_load": "30", "other_load": "7" }, "memory": { "real_usage": "86" } } }

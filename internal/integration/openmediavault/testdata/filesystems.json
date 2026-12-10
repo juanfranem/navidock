@@ -1,0 +1,10 @@
+{
+  "response": [
+    { "devicefile": "/dev/sda1", "label": "data", "mounted": true, "status": 1, "size": "4000000000000", "available": "1000000000000" },
+    { "devicefile": "/dev/sdb1", "label": "", "mounted": false, "status": 1, "size": "1000", "available": "1000" },
+    { "devicefile": "/dev/sdc1", "label": "gone", "mounted": true, "status": 3 },
+    { "devicefile": "/dev/sdd1", "label": "busy", "mounted": true, "status": 2, "size": 100, "available": 50 },
+    { "devicefile": "/dev/sde1", "label": "odd", "mounted": true, "status": 9, "size": 100, "available": 200 }
+  ],
+  "error": null
+}

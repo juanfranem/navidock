@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "data": {
+    "volumes": [
+      { "id": "volume_1", "display_name": "Volume 1", "vol_path": "/volume1", "status": "normal", "fs_type": "btrfs", "size": { "total": "7992208203776", "used": "3996104101888" } },
+      { "id": "volume_2", "display_name": "", "vol_path": "/volume2", "status": "degraded", "size": { "total": 1000000000000, "used": 250000000000 } },
+      { "id": "volume_3", "display_name": "Old", "vol_path": "/volume3", "status": "crashed", "size": { "total": "0", "used": "0" } },
+      { "id": "volume_4", "display_name": "Mystery", "vol_path": "/volume4", "status": "detached" },
+      { "id": "volume_5", "display_name": "Care", "vol_path": "/volume5", "status": "attention", "size": { "total": "100", "used": "200" } }
+    ],
+    "disks": [{ "id": "sata1", "model": "Fictional 4TB" }]
+  }
+}

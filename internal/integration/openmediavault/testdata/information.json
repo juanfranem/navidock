@@ -1,0 +1,14 @@
+{
+  "response": {
+    "hostname": "omv-fixture",
+    "version": "7.4.0-1 (Sandworm)",
+    "cpuModelName": "Fictional CPU @ 2.00GHz",
+    "cpuUtilization": 18.4,
+    "memTotal": "8000000000",
+    "memUsed": "3200000000",
+    "memUtilization": 40,
+    "uptime": 93784,
+    "loadAverage": { "1min": 0.3, "5min": 0.2, "15min": 0.1 }
+  },
+  "error": null
+}
