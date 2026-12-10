@@ -8,7 +8,7 @@
 - Out (explicitly deferred): creating a connection from inside the picker (the card form keeps its "Manage connections" button); showing merged cards such as "Downloads" under each of their source services; pictures for plugin cards.
 
 ## Acceptance criteria
-- [ ] AC1: `cardPicture(type)` returns a same-origin hashed URL for every card type of the catalog fixture and for the basic cards, and `undefined` for an unknown type; the pictures folder is under 2.5 MB.
+- [x] AC1: `cardPicture(type)` returns a same-origin hashed URL for every card type of the catalog fixture and for the basic cards, and `undefined` for an unknown type; the pictures folder is under 2.5 MB.
 - [ ] AC2: `pickerServices(entries, query, label)` returns the services grouped by category in `GROUP_ORDER` with their card types; with a query it keeps services whose name or id matches and services with a matching card title.
 - [ ] AC3: step 1 shows the basic cards first, then one tile per service by category with logo, name and number of cards; services that already have a connection are marked.
 - [ ] AC4: choosing a service shows step 2: its cards as tiles with picture, translated name and no other service's cards; a card without a picture shows the logo or glyph instead.

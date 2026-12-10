@@ -16,6 +16,8 @@ export default defineConfig({
 		})
 	],
 	server: {
+		// The card pictures live in ../docs/images/cards (ADR 0090).
+		fs: { allow: ['..'] },
 		// `npm run dev` talks to a backend started with `go run ./cmd/navidock`.
 		proxy: { '/api': 'http://127.0.0.1:8080' }
 	},

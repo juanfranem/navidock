@@ -4,6 +4,7 @@
 !cmd/
 !internal/
 !web/
+!docs/images/cards/
 web/node_modules/
 web/build/
 web/.svelte-kit/
