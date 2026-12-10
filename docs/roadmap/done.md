@@ -132,6 +132,7 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M22c | Section icons: a picked icon next to the section title | [spec](../specs/m22c-section-icons.md) |
 | M22d | Service logos, bundled: picker, connections and edit mode | [spec](../specs/m22d-service-logos.md) |
 | M22e | Settings page: General, Appearance and CSS | [spec](../specs/m22e-settings-page.md) |
+| M22f | Settings page: Users and login, Connections, Plugins | [spec](../specs/m22f-settings-users-connections-plugins.md) |
 
 ## Not taken
 
