@@ -163,8 +163,9 @@ func disks(ctx context.Context, env integration.Env) (integration.Value, error) 
 }
 
 // temperatures asks disk.temperatures; a disk with no reading (null) is left
-// out. A refusal of that one call (the role cannot, an older TrueNAS) only
-// hides the temperatures: transport errors still fail the card.
+// out. Any *integration.Error from that one call (a refusal by the role, an
+// older TrueNAS without the method, an answer NaviDock cannot read) only hides
+// the temperatures: transport errors still fail the card.
 func temperatures(ctx context.Context, env integration.Env, names []string) (map[string]float64, error) {
 	if len(names) == 0 {
 		return nil, nil

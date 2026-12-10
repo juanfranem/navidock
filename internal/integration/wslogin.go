@@ -36,7 +36,8 @@ const (
 	wsPath = "/api/current"
 	// wsPermission is the role the docs ask for, named in missing_permission.
 	wsPermission = "READONLY_ADMIN"
-	// wsMaxCalls bounds the calls of one fetch (ADR 0077 Decision 2: at most 2).
+	// wsMaxCalls bounds the messages of one fetch: the login plus at most 3
+	// RPC calls (ADR 0077 Decision 2).
 	wsMaxCalls = 4
 )
 
@@ -275,12 +276,13 @@ func (a *wsLogin) close() {
 	if a.conn == nil {
 		return
 	}
+	c := a.conn // the goroutine may outlive this call, so it keeps its own copy
 	done := make(chan struct{})
-	go func() { _ = a.conn.Close(websocket.StatusNormalClosure, ""); close(done) }()
+	go func() { _ = c.Close(websocket.StatusNormalClosure, ""); close(done) }()
 	select {
 	case <-done:
 	case <-time.After(time.Second):
-		_ = a.conn.CloseNow()
+		_ = c.CloseNow()
 	}
 	a.conn = nil
 }

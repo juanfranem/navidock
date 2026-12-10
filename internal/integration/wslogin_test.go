@@ -29,6 +29,7 @@ type wsFake struct {
 	mu     sync.Mutex
 	logins []wsLoginReq
 	paths  []string
+	exts   []string
 	hits   atomic.Int32
 	// accept is the key that signs in; others get AUTH_ERR.
 	accept string
@@ -50,6 +51,7 @@ func (f *wsFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.hits.Add(1)
 	f.mu.Lock()
 	f.paths = append(f.paths, r.URL.Path)
+	f.exts = append(f.exts, r.Header.Get("Sec-WebSocket-Extensions"))
 	f.mu.Unlock()
 	c, err := websocket.Accept(w, r, &websocket.AcceptOptions{CompressionMode: websocket.CompressionDisabled})
 	if err != nil {
@@ -220,6 +222,10 @@ func TestWSLoginSignsInAndCalls(t *testing.T) {
 	if len(f.paths) != 1 || f.paths[0] != "/nas/api/current" {
 		t.Fatalf("paths %v", f.paths)
 	}
+	// AC7: compression is off, so the handshake offers no extension.
+	if len(f.exts) != 1 || f.exts[0] != "" {
+		t.Fatalf("extensions offered %q", f.exts)
+	}
 }
 
 func TestWSLoginRefusesPlainHTTP(t *testing.T) {
@@ -359,8 +365,8 @@ func TestWSLoginHandshake(t *testing.T) {
 		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) }))
 		t.Cleanup(srv.Close)
 		r := newWSRig(t, srv.URL)
-		if res := r.run(1); res.Error == nil || res.Error.Code == "" {
-			t.Fatalf("no error: %+v", res)
+		if res := r.run(1); res.Error == nil || res.Error.Code != CodeUpstreamStatus || res.Error.Status != http.StatusNotFound {
+			t.Fatalf("want upstream_status 404: %+v", res)
 		}
 	})
 	t.Run("a message over 4 MiB", func(t *testing.T) {
