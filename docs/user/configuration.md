@@ -74,8 +74,6 @@ See [Plugins](plugins.md) and the [plugin author guide](../plugins/README.md).
 ## Settings in the web UI
 These are not environment variables. General options, the theme and custom CSS are on the **Settings** page (the **Settings** link in the header, next to **Edit**); everything else is in the edit toolbar after **Edit**. Both are saved with **Save**:
 
-![The Settings page, General section: the icons setting and Export config / Import config](../images/settings.png)
-
 | Setting | Where |
 |---|---|
 | Boards, sections and cards | **Edit** → **Add board**, **Add section**, **Add card**, or the settings button of each (see [Dashboards](dashboards.md)) |
@@ -87,3 +85,5 @@ These are not environment variables. General options, the theme and custom CSS a
 | Plugins | **Edit** → **Plugins** (see [Plugins](plugins.md)) |
 | Your password, single sign-on link | the menu with your name |
 | Export and import the whole dashboard | **Settings** → **General**, **Export config** / **Import config** (see [Import and export](dashboards.md#import-and-export)) |
+
+![The Settings page, General section: the icons setting and Export config / Import config](../images/settings.png)
