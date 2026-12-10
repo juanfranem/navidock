@@ -481,6 +481,8 @@
 	"connections.title": "Connections",
 	"connections.empty": "No connections yet. A connection keeps the address and key of a service; its cards share it.",
 	"connections.addAnother": "Add another",
+	"connections.limit": "The limit of {n} connections is reached: delete one to add another",
+	"connections.orphans": "Other connections",
 	"connections.search": "Search services",
 	"connections.noMatch": "No service matches",
 	"connections.yours": "Your connections",

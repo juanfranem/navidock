@@ -481,6 +481,8 @@
 	"connections.title": "Conexiones",
 	"connections.empty": "Aún no hay conexiones. Una conexión guarda la dirección y la clave de un servicio; sus tarjetas la comparten.",
 	"connections.addAnother": "Añadir otra",
+	"connections.limit": "Se alcanzó el límite de {n} conexiones: borra una para añadir otra",
+	"connections.orphans": "Otras conexiones",
 	"connections.search": "Buscar servicios",
 	"connections.noMatch": "Ningún servicio coincide",
 	"connections.yours": "Tus conexiones",

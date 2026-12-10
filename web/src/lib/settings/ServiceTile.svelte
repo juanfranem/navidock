@@ -35,7 +35,14 @@
 	);
 </script>
 
-<button type="button" class="service" data-testid="service-tile" data-status={status} {onclick}>
+<button
+	type="button"
+	class="service"
+	data-testid="service-tile"
+	data-service-id={id}
+	data-status={status}
+	{onclick}
+>
 	<ServiceLogo manifest={{ id, category, name }} size={32} />
 	<span class="text">
 		<strong title={name}>{name}</strong>

@@ -21,11 +21,13 @@
 		type KeyState
 	} from '#lib/integrations/connections.js';
 	import {
+		orphanConnections,
 		serviceGroups,
 		serviceStatus,
 		type ServiceEntry
 	} from '#lib/integrations/serviceGroups.js';
 	import { integrationText } from '#lib/integrations/text.js';
+	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
 	import ServiceDetail, { type DetailRow } from './ServiceDetail.svelte';
 	import ServiceTile from './ServiceTile.svelte';
 
@@ -73,6 +75,7 @@
 		m.connection ? integrationText(m, m.connection.labelKey, $locale) : m.id;
 	let query = $state('');
 	const groups = $derived(serviceGroups(manifests, connections, query, serviceName));
+	const orphans = $derived(orphanConnections(manifests, connections, query));
 	const connected = $derived(
 		groups.flatMap((g) => g.services).filter((s) => s.connections.length > 0)
 	);
@@ -88,12 +91,24 @@
 	let form = $state<{ id: string; integration: string; value?: Connection } | null>(null);
 	/** The tile that opened the detail or the form: focus goes back to it when they close. */
 	let opener: HTMLElement | null = null;
+	let openerService = '';
+	let allServices: HTMLElement | undefined = $state();
+	/** Set when an add was refused at the limit. */
+	let limitHit = $state(false);
+	const full = $derived(connections.length >= MAX_CONNECTIONS);
 	async function refocus() {
 		await tick();
 		if (opener?.isConnected) opener.focus();
+		else
+			// The tile under "Your connections" goes with the last connection: use the one by category.
+			allServices
+				?.querySelector<HTMLElement>(`[data-service-id="${CSS.escape(openerService)}"]`)
+				?.focus();
 	}
 	function openService(s: ServiceEntry, tile: HTMLElement) {
 		opener = tile;
+		openerService = s.manifest.id;
+		limitHit = false;
 		if (s.connections.length > 0) detail = s.manifest.id;
 		else add(s.manifest.id);
 	}
@@ -133,6 +148,10 @@
 	});
 
 	function add(integration: string) {
+		if (full) {
+			limitHit = true;
+			return;
+		}
 		form = { id: newId(editor.draft), integration };
 	}
 
@@ -166,7 +185,11 @@
 	<input type="search" bind:value={query} autocomplete="off" />
 </label>
 <p class="hint" role="status">
-	{groups.length === 0 && query.trim() ? $t('connections.noMatch') : ''}
+	{limitHit && full
+		? $t('connections.limit', { n: MAX_CONNECTIONS })
+		: groups.length === 0 && orphans.length === 0 && query.trim()
+			? $t('connections.noMatch')
+			: ''}
 </p>
 
 {#snippet tiles(list: ServiceEntry[])}
@@ -195,8 +218,25 @@
 	<p class="hint">{$t('connections.empty')}</p>
 {/if}
 
+{#if orphans.length > 0}
+	<section aria-labelledby="conn-orphans">
+		<h2 id="conn-orphans">{$t('connections.orphans')}</h2>
+		<ul class="orphans">
+			{#each orphans as c (c.id)}
+				<li data-testid="orphan-connection">
+					<ServiceLogo manifest={{ id: c.integration, name: c.name }} />
+					<div class="info">
+						<strong title={c.name}>{c.name}</strong>
+						<span class="meta" title={c.integration}>{c.integration}</span>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
 {#if groups.length > 0}
-	<section aria-labelledby="conn-all">
+	<section aria-labelledby="conn-all" bind:this={allServices}>
 		<h2 id="conn-all">{$t('connections.allServices')}</h2>
 		{#each groups as g (g.category)}
 			<h3>{$t(`edit.category.${g.category}` as MessageKey)}</h3>
@@ -276,6 +316,31 @@
 		padding: 0;
 		border: 0;
 		background: none;
+	}
+	.orphans {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.orphans li {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--card-bg);
+	}
+	.info {
+		display: grid;
+		min-width: 0;
+		font-size: 0.875rem;
+	}
+	.info .meta {
+		color: var(--muted);
+		font-size: 0.8125rem;
 	}
 	.search {
 		display: grid;
