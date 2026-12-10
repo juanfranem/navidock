@@ -34,6 +34,11 @@ Regenerate `add-card.png` (step 2 of a service with several cards) and add `add-
 ## Security considerations
 The pictures are files built into the app and served from the same origin; nothing is fetched from another site. No new input reaches the server. No open decision.
 
+## Implementation notes
+- AC5: typing in the search box lists matching cards across services directly, so step 2 is reached from the unfiltered list; the search text is still kept when going Back.
+- AC9: the step heading ("Cards of X") changes and takes focus; the dialog's accessible name stays "What kind of card?" so one dialog locator holds across both steps.
+- Initial JS: 73,765 B gzip (was 73,408 B); the +357 B are the new `edit.pick*` strings in the shared message catalog. Picker code and card pictures load only with the editor.
+
 ## Risks / open questions
 - The binary grows by about 1.5 MB (ADR 0090); the PR reports binary and image size.
 - A merged card (for example the downloads queue) is found under its own tile or by search, not under qBittorrent; if users miss it, listing it under each source is a follow-up.
