@@ -417,3 +417,32 @@ func TestPluginsDoNotUseTheRecorder(t *testing.T) {
 		}
 	}
 }
+
+// The card checker trims holes at the ends of a series, so these tests call
+// the history directly.
+func TestRecordNaNIsAGapInAnExistingSeries(t *testing.T) {
+	h := newHistory()
+	t0 := time.Unix(1_700_000_000, 0)
+	h.record("c", "s", 1, t0, time.Minute)
+	h.record("c", "s", 2, t0.Add(time.Minute), time.Minute)
+	if got := vals(h.record("c", "s", math.NaN(), t0.Add(2*time.Minute), time.Minute)); got != "1 2 -" {
+		t.Fatalf("NaN must end the series with a gap, got %q", got)
+	}
+	if got := vals(h.record("c", "s", 3, t0.Add(3*time.Minute), time.Minute)); got != "1 2 - 3" {
+		t.Fatalf("the gap must stay, got %q", got)
+	}
+}
+
+func TestRecordFirstNaNDoesNotStartASeries(t *testing.T) {
+	h := newHistory()
+	t0 := time.Unix(1_700_000_000, 0)
+	if got := vals(h.record("c", "s", math.NaN(), t0, time.Minute)); got != "-" {
+		t.Fatalf("got %q", got)
+	}
+	if h.count() != 0 {
+		t.Fatal("a first NaN must not start a series")
+	}
+	if got := vals(h.record("c", "s", 3, t0.Add(time.Minute), time.Minute)); got != "3" {
+		t.Fatalf("got %q", got)
+	}
+}

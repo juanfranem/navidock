@@ -36,6 +36,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/nzbget"
 	"github.com/juanfranem/navidock/internal/integration/openmediavault"
 	"github.com/juanfranem/navidock/internal/integration/openmeteo"
+	"github.com/juanfranem/navidock/internal/integration/opnsense"
 	"github.com/juanfranem/navidock/internal/integration/paperless"
 	"github.com/juanfranem/navidock/internal/integration/peanut"
 	"github.com/juanfranem/navidock/internal/integration/pihole"
@@ -90,6 +91,7 @@ func All() []integration.Integration {
 		scrutiny.New(),
 		wud.New(),
 		unifi.New(),
+		opnsense.New(),
 		traefik.New(),
 	}
 }
