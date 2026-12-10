@@ -2,6 +2,8 @@ package opnsense
 
 import (
 	"encoding/base64"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -110,6 +112,18 @@ func TestTestConnection(t *testing.T) {
 		r.f.set(gatewaysPath, 200, body)
 		if info := run(r, testSecret); info == nil || info.Code != integration.CodeInvalidResponse {
 			t.Errorf("%s: %+v", name, info)
+		}
+	}
+}
+
+func TestBaseURLDropsUserinfo(t *testing.T) {
+	for _, in := range []string{"https://user:pw@fw.lan/", "https://user@fw.lan:8443/x/?a=1#f"} {
+		u, err := baseURL(&integration.Connection{Options: json.RawMessage(fmt.Sprintf(`{"url":%q}`, in))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if u.User != nil || strings.Contains(u.String(), "user") || strings.Contains(u.String(), "pw") {
+			t.Errorf("%s kept userinfo: %s", in, u)
 		}
 	}
 }
