@@ -123,6 +123,7 @@ nav = [
     { "HTTP API" = "about/api.md" },
     { "Architecture decisions" = "adr/README.md" },
     { "Roadmap" = "ROADMAP.md" },
+    { "Done milestones" = "roadmap/done.md" },
     { "Licences" = "about/licenses.md" },
     { "Maintaining the documentation" = "about/documentation.md" },
     { "Contributing" = "https://github.com/juanfranem/navidock/blob/main/CONTRIBUTING.md" },

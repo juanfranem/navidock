@@ -11,7 +11,7 @@ How the documentation is written, illustrated and checked, for contributors and 
 | `docs/user/` | the user guide; every page is listed in `docs/user/README.md` |
 | `docs/plugins/` | the plugin author guide, reference and example packages |
 | `docs/about/` | architecture, flows, the HTTP API, licences, this page |
-| `docs/adr/`, `docs/specs/`, `docs/ROADMAP.md` | decisions, specs and the roadmap, for contributors |
+| `docs/adr/`, `docs/specs/`, `docs/ROADMAP.md`, `docs/roadmap/` | decisions, specs and the roadmap, for contributors |
 | `docs/images/` | screenshots, GIFs and the tour video, all generated |
 | `web/screenshots/` | the scripts and invented data that generate `docs/images/` |
 | `zensical.toml` | the site's navigation and theme |
