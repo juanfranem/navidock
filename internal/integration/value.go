@@ -122,7 +122,7 @@ func checkValue(view string, stat bool, v Value, texts map[string]string, remote
 		return Value{}, err
 	}
 	if stat && v.Stat != nil {
-		out.Stat = checkStat(*v.Stat)
+		out.Stat = checkStat(*v.Stat, texts)
 	}
 	return out, nil
 }
@@ -660,18 +660,31 @@ func boundedInt(raw json.RawMessage, lo, hi int64) (int64, bool) {
 	return n, ok && n >= lo && n <= hi
 }
 
-func checkStat(s Stat) *Stat {
+func checkStat(s Stat, texts map[string]string) *Stat {
 	s.Value = cleanText(s.Value, 16)
 	if s.Value == "" {
 		return nil
 	}
 	s.Unit = cleanText(s.Unit, 8)
 	s.Label = cleanText(s.Label, 100)
+	var keys []string
+	for _, k := range strings.Fields(s.LabelKeys) {
+		if _, ok := texts[k]; ok && len(keys) < maxStatLabelKeys && !slices.Contains(keys, k) {
+			keys = append(keys, k)
+		}
+	}
+	s.LabelKeys = strings.Join(keys, " ")
+	if len(keys) > 0 {
+		s.Label = ""
+	}
 	if !slices.Contains(Conditions, s.Condition) {
 		s.Condition = ""
 	}
 	return &s
 }
+
+// maxStatLabelKeys is how many words a stat label may be made of.
+const maxStatLabelKeys = 8
 
 // cleanText removes control characters other than newlines and the
 // direction overrides that can disguise text, trims, and cuts to maxRunes.

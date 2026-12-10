@@ -345,6 +345,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see states, no buttons; not shares or notifications
 
+-   **[NUT (PeaNUT)](integrations/peanut.md)**
+
+    ---
+
+    The battery charge, load and runtime of a UPS served by Network UPS Tools, read through the PeaNUT web interface.
+
+    ![The peanut.ups card](../images/cards/peanut.ups.png)
+
+    `peanut.ups`
+
+    Guests: see it
+
 -   **[Proxmox VE](integrations/proxmox.md)**
 
     ---
@@ -829,6 +841,10 @@ The `immich.stats` and `immich.storage` cards, with an "Immich server" connectio
 ## Paperless-ngx
 
 The `paperless.stats` and `paperless.recent` cards, with a "Paperless-ngx server" connection: see [Paperless-ngx](integrations/paperless.md).
+
+## NUT (PeaNUT)
+
+The `peanut.ups` card, with a "PeaNUT server" connection (the address, and a user name and password only if PeaNUT has authentication on): see [NUT (PeaNUT)](integrations/peanut.md).
 
 ## Unraid
 

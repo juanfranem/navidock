@@ -1,0 +1,8 @@
+{
+  "ups.model": "Example UPS 700",
+  "ups.status": "OB DISCHRG LB",
+  "battery.charge": 15,
+  "battery.runtime": 270,
+  "ups.load": 90,
+  "ups.realpower": 540
+}

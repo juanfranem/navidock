@@ -289,6 +289,8 @@ export interface Stat {
 	value: string;
 	unit?: string;
 	label?: string;
+	/** Space-separated manifest text keys; the UI translates and joins them. */
+	labelKeys?: string;
 	condition?: string;
 }
 
@@ -373,6 +375,7 @@ function parseStat(v: unknown): Stat | undefined {
 	const s: Stat = { value: v.value };
 	if (isString(v.unit)) s.unit = v.unit;
 	if (isString(v.label)) s.label = v.label;
+	if (isString(v.labelKeys)) s.labelKeys = v.labelKeys;
 	if (isString(v.condition)) s.condition = v.condition;
 	return s;
 }

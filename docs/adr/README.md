@@ -69,3 +69,5 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0073](0073-action-permissions.md) | Action permissions (#157): "Allow actions" switch per connection (`allowActions`, schema v14), `ActOptIn` policy (signed-in, login on, switch on), `actions_disabled`, audit of the switch, one confirmation list; what M17b–e may add |
 | [0074](0074-container-image-registries.md) | Container image releases: Docker Hub and GHCR at fixed origins, anonymous (GHCR pull token from a fixed realm), no connection, public card, TTL 6 h; registry accounts left open |
 | [0075](0075-newest-image-version.md) | Which tag is an image's newest version: fixed rule (numeric core + suffix, pre-release words skipped, dotted before single numbers, plain before variants), no user filter |
+| [0076](0076-nut-through-peanut.md) | NUT UPS data through PeaNUT's HTTP API (`peanut` integration), not the upsd TCP protocol |
+| [0077](0077-truenas-json-rpc-websocket.md) | TrueNAS over JSON-RPC 2.0 on a WebSocket (`coder/websocket`), one short connection per fetch, credential kept by the host (accepted; Q1 A decided in #187) |
