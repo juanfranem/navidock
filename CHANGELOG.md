@@ -2,6 +2,16 @@
 
 All notable changes to NaviDock are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and NaviDock follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described in [ADR 0051](docs/adr/0051-versioning.md). Sections are written at release time by `make release-prepare` from the Conventional Commits on `main` and may be edited in the release PR.
 
+## [Unreleased]
+
+### Changed
+
+- The default look has depth: cards now have a soft shadow and titles and numbers follow a type scale. To get the previous flat look, add `:root { --card-shadow: none; }` to Custom CSS.
+
+### Features
+
+- Theme style words `glass` (cards), `aurora` and `dots` (background); theme file version 3. The configuration schema is now version 17.
+
 ## [1.3.0] - 2026-12-10
 
 ### Features

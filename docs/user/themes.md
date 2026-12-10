@@ -96,18 +96,20 @@ The style is the shape of the interface. It is the same in the light and the dar
 | Key | Name in the dialog | Values | Changes |
 |---|---|---|---|
 | `corners` | Corners | `rounded`, `square`, `round` | how round the corners of cards, dialogs, buttons and fields are |
-| `cards` | Cards | `flat`, `outline`, `raised` | nothing, a thin border or a shadow around each card |
+| `cards` | Cards | `flat`, `outline`, `raised`, `glass` | a soft resting shadow (`flat`, the default), a thin border, a deeper shadow, or translucent cards that blur the page behind them |
 | `buttons` | Buttons | `solid`, `outline`, `soft` | accent buttons and the current board: filled, only a border, or a light tint |
 | `density` | Spacing | `normal`, `compact`, `roomy` | the space between cards and sections; `roomy` also makes rows taller |
 | `font` | Font | `sans`, `serif`, `mono` | the font family, taken from each visitor's device |
-| `background` | Background | `plain`, `gradient` | the page behind the cards: the background colour, or a gradient from it towards the accent colour |
+| `background` | Background | `plain`, `gradient`, `aurora`, `dots` | the page behind the cards: the background colour, a gradient from it towards the accent colour, two soft blurs of the accent colour, or a faint grid of dots |
+
+`glass` and `aurora` look best together. `glass` uses `backdrop-filter`, which is slow on weak devices such as an old tablet or a Raspberry Pi driving a screen; it is off unless a theme chooses it. A background picture is still a [Custom CSS](#custom-css) recipe, and `glass` cards work over it too.
 
 ## Creating a theme
 A theme file is a small JSON document:
 
 ```json
 {
-  "navidockTheme": 2,
+  "navidockTheme": 3,
   "mode": "dark",
   "style": {
     "corners": "round",
@@ -133,7 +135,7 @@ A theme file is a small JSON document:
 
 The rules, all checked on import:
 
-- `navidockTheme` is required: the version of the format. Use `2`. Version `1` is the older format without `style`; it still imports, and it is the only one that NaviDock versions without style options accept.
+- `navidockTheme` is required: the version of the format. Use `3` if the theme uses `glass`, `aurora` or `dots`, `2` if it uses other style options, and `1` if it has no `style`. Versions `1` and `2` still import, but they may not use the three newer words; an older NaviDock refuses a newer file by its version.
 - `mode` is optional: `"light"` or `"dark"` forces that scheme; leave it out to follow each visitor's device.
 - `style` is optional and holds any of the [style options](#style), each with one of its listed words.
 - `light` and `dark` are optional; each holds any of the [colour keys](#colours).
@@ -174,7 +176,7 @@ The CSS is served by NaviDock itself under the page's Content-Security-Policy, s
 - `@import` of other stylesheets and fonts from other sites are blocked: use fonts installed on the visitor's device;
 - background images from other sites load only while **Load icons from other sites** is on (see [Icons and privacy](dashboards.md#icons-and-privacy)).
 
-The safest thing to change is the colour variables, which the theme sets too: `--bg`, `--fg`, `--muted`, `--border`, `--card-bg`, `--card-bg-hover`, `--icon-bg`, `--accent`, `--accent-fg`, `--danger` and `--ok`. The [style options](#style) set variables too: `--radius-lg`, `--radius-md`, `--radius-sm` and `--radius-xs` (corners), `--card-shadow`, `--btn-bg`, `--btn-fg` and `--btn-border` (accent buttons), `--gap` and `--gap-lg` (space between cards and between sections), `--row-h`, `--font` and `--page-bg`. Some examples:
+The safest thing to change is the colour variables, which the theme sets too: `--bg`, `--fg`, `--muted`, `--border`, `--card-bg`, `--card-bg-hover`, `--icon-bg`, `--accent`, `--accent-fg`, `--danger` and `--ok`. The [style options](#style) set variables too: `--radius-lg`, `--radius-md`, `--radius-sm` and `--radius-xs` (corners), `--card-shadow` (set from `--shadow-1`, a resting shadow, or `--shadow-2`, a raised one; `--card-shadow: none` gives the flat look of earlier versions), `--card-surface` and `--card-backdrop` (what a card face paints and its blur), `--text-xs`, `--text-sm`, `--text-md`, `--text-lg`, `--text-xl` and `--text-2xl` (the type scale), `--weight-title`, `--btn-bg`, `--btn-fg` and `--btn-border` (accent buttons), `--gap` and `--gap-lg` (space between cards and between sections), `--row-h`, `--font` and `--page-bg`. Some examples:
 
 ```css
 /* A system font for the whole page */
