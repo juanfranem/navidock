@@ -59,6 +59,7 @@ nav = [
         { "Pi-hole" = "user/integrations/pihole.md" },
         { "AdGuard Home" = "user/integrations/adguard.md" },
         { "DNS (Pi-hole, AdGuard Home)" = "user/integrations/dns.md" },
+        { "UniFi Network" = "user/integrations/unifi.md" },
         { "Speedtest Tracker" = "user/integrations/speedtest.md" },
       ] },
       { "Servers and containers" = [

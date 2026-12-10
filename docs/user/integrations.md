@@ -303,6 +303,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: see them
 
+-   **[UniFi Network](integrations/unifi.md)**
+
+    ---
+
+    The devices of your UniFi Network console with their state, how many clients are connected, the gateway's load and the traffic of its internet connection.
+
+    ![The unifi.devices card](../images/cards/unifi.devices.png)
+
+    `unifi.devices` · `unifi.clients` · `unifi.gateway` · `unifi.wan`
+
+    Guests: nothing, sign-in needed
+
 -   **[DNS (Pi-hole, AdGuard Home)](integrations/dns.md)**
 
     ---
@@ -869,6 +881,10 @@ The `pihole.summary`, `pihole.blocked` and `pihole.activity` cards, with a "Pi-h
 ## AdGuard Home
 
 The `adguard.summary`, `adguard.blocked` and `adguard.activity` cards, with an "AdGuard Home server" connection that sends a user name and password as HTTP Basic: see [AdGuard Home](integrations/adguard.md).
+
+## UniFi Network
+
+The `unifi.devices`, `unifi.clients`, `unifi.gateway` and `unifi.wan` cards, with a "UniFi Network console" connection that sends an API key (UniFi Network 9.0 or newer): see [UniFi Network](integrations/unifi.md).
 
 ## DNS (Pi-hole, AdGuard Home)
 

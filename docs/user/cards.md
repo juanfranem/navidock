@@ -8,7 +8,7 @@ Options marked "required" must be filled in. A card's **Style**, **Width** and *
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast) · [`openmeteo.air-quality`](#openmeteoair-quality) · [`github.releases`](#githubreleases) · [`images.releases`](#imagesreleases)
 - Media: [`jellyfin.latest`](#jellyfinlatest) · [`jellyfin.latest-posters`](#jellyfinlatest-posters) · [`jellyfin.now-playing`](#jellyfinnow-playing) · [`jellyfin.libraries`](#jellyfinlibraries) · [`emby.latest`](#embylatest) · [`emby.now-playing`](#embynow-playing) · [`emby.libraries`](#embylibraries) · [`plex.now-playing`](#plexnow-playing) · [`plex.latest`](#plexlatest) · [`plex.libraries`](#plexlibraries) · [`audiobookshelf.latest`](#audiobookshelflatest) · [`audiobookshelf.libraries`](#audiobookshelflibraries) · [`audiobookshelf.in-progress`](#audiobookshelfin-progress) · [`navidrome.now-playing`](#navidromenow-playing) · [`navidrome.library`](#navidromelibrary) · [`navidrome.recent`](#navidromerecent) · [`nowplaying.sessions`](#nowplayingsessions) · [`tdarr.queue`](#tdarrqueue) · [`tdarr.savings`](#tdarrsavings) · [`qbittorrent.torrents`](#qbittorrenttorrents) · [`transmission.torrents`](#transmissiontorrents) · [`sabnzbd.queue`](#sabnzbdqueue) · [`downloads.queue`](#downloadsqueue) · [`sonarr.queue`](#sonarrqueue) · [`sonarr.calendar`](#sonarrcalendar) · [`sonarr.health`](#sonarrhealth) · [`radarr.queue`](#radarrqueue) · [`radarr.calendar`](#radarrcalendar) · [`radarr.health`](#radarrhealth) · [`lidarr.queue`](#lidarrqueue) · [`lidarr.calendar`](#lidarrcalendar) · [`lidarr.health`](#lidarrhealth) · [`arr.upcoming`](#arrupcoming) · [`prowlarr.health`](#prowlarrhealth) · [`prowlarr.indexers`](#prowlarrindexers) · [`jackett.summary`](#jackettsummary) · [`jackett.indexers`](#jackettindexers) · [`bazarr.health`](#bazarrhealth) · [`bazarr.wanted`](#bazarrwanted) · [`tautulli.activity`](#tautulliactivity) · [`tautulli.history`](#tautullihistory) · [`tautulli.recently-added`](#tautullirecently-added) · [`seerr.requests`](#seerrrequests) · [`seerr.recent`](#seerrrecent)
 - Photos and documents: [`immich.stats`](#immichstats) · [`immich.storage`](#immichstorage) · [`paperless.stats`](#paperlessstats) · [`paperless.recent`](#paperlessrecent)
-- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`wud.updates`](#wudupdates) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`ntfy.messages`](#ntfymessages) · [`gotify.messages`](#gotifymessages) · [`gatus.endpoints`](#gatusendpoints) · [`healthchecks.checks`](#healthcheckschecks) · [`scrutiny.disks`](#scrutinydisks) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary)
+- Home and server: [`calendar.events`](#calendarevents) · [`homeassistant.entities`](#homeassistantentities) · [`homeassistant.history`](#homeassistanthistory) · [`homeassistant.camera`](#homeassistantcamera) · [`frigate.events`](#frigateevents) · [`frigate.camera`](#frigatecamera) · [`frigate.stats`](#frigatestats) · [`unraid.array`](#unraidarray) · [`unraid.docker`](#unraiddocker) · [`unraid.vms`](#unraidvms) · [`unraid.system`](#unraidsystem) · [`unraid.load`](#unraidload) · [`unraid.shares`](#unraidshares) · [`unraid.ups`](#unraidups) · [`unraid.notifications`](#unraidnotifications) · [`proxmox.nodes`](#proxmoxnodes) · [`proxmox.guests`](#proxmoxguests) · [`portainer.environments`](#portainerenvironments) · [`portainer.containers`](#portainercontainers) · [`docker.containers`](#dockercontainers) · [`wud.updates`](#wudupdates) · [`nextcloud.stats`](#nextcloudstats) · [`nextcloud.system`](#nextcloudsystem) · [`speedtest.latest`](#speedtestlatest) · [`speedtest.history`](#speedtesthistory) · [`uptimekuma.monitors`](#uptimekumamonitors) · [`glances.system`](#glancessystem) · [`glances.history`](#glanceshistory) · [`glances.disks`](#glancesdisks) · [`ntfy.messages`](#ntfymessages) · [`gotify.messages`](#gotifymessages) · [`gatus.endpoints`](#gatusendpoints) · [`healthchecks.checks`](#healthcheckschecks) · [`scrutiny.disks`](#scrutinydisks) · [`adguard.summary`](#adguardsummary) · [`adguard.blocked`](#adguardblocked) · [`adguard.activity`](#adguardactivity) · [`pihole.summary`](#piholesummary) · [`pihole.blocked`](#piholeblocked) · [`pihole.activity`](#piholeactivity) · [`dns.summary`](#dnssummary) · [`unifi.devices`](#unifidevices) · [`unifi.clients`](#unificlients) · [`unifi.gateway`](#unifigateway) · [`unifi.wan`](#unifiwan)
 
 ## Card styles
 
@@ -1279,3 +1279,48 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `adguard` | The AdGuard Home server to read, or "Not used" | not used |
 
 At least one of the two must be chosen.
+
+## `unifi.devices`
+
+![The UniFi devices card: the adopted devices, the ones that need attention first, each with its state](../images/cards/unifi.devices.png)
+
+**UniFi: devices.** The adopted devices of your UniFi Network console with their state, the ones that need attention first; the stat is online/total. Only signed-in users see this card (everyone while login is off). Setup: [UniFi Network](integrations/unifi.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The UniFi Network console | required |
+| `site` | The site's name or internal reference; empty uses the only site, or the one called `default` | empty |
+| `limit` | The most devices to list, from 1 to 50 | 20 |
+
+## `unifi.clients`
+
+![The UniFi clients card: the number of connected clients, wired, wireless and over VPN](../images/cards/unifi.clients.png)
+
+**UniFi: clients.** How many clients are connected: all, wired, wireless and over VPN. Names and addresses are never read. Only signed-in users see this card (everyone while login is off). Setup: [UniFi Network](integrations/unifi.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The UniFi Network console | required |
+| `site` | The site's name or internal reference; empty uses the only site, or the one called `default` | empty |
+
+## `unifi.gateway`
+
+![The UniFi gateway card: two rings with the CPU and memory use of the gateway and how long it has been up](../images/cards/unifi.gateway.png)
+
+**UniFi: gateway.** The CPU and memory use of the gateway as two rings and how long it has been up. Only signed-in users see this card (everyone while login is off). Setup: [UniFi Network](integrations/unifi.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The UniFi Network console | required |
+| `site` | The site's name or internal reference; empty uses the only site, or the one called `default` | empty |
+
+## `unifi.wan`
+
+![The UniFi WAN card: a chart of the download and upload of the gateway's internet connection](../images/cards/unifi.wan.png)
+
+**UniFi: WAN traffic.** The download and upload speed of the gateway's internet connection in Mbit/s over time; the stat is the current download. The chart starts empty and a restart empties it. Only signed-in users see this card (everyone while login is off). Setup: [UniFi Network](integrations/unifi.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The UniFi Network console | required |
+| `site` | The site's name or internal reference; empty uses the only site, or the one called `default` | empty |
