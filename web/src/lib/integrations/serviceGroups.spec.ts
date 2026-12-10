@@ -67,11 +67,7 @@ describe('serviceGroups (M22g)', () => {
 });
 
 describe('orphanConnections (M22g)', () => {
-	const all = [
-		...conns,
-		conn('c3', 'gone', 'Old plugin'),
-		conn('c4', 'weather', 'No spec')
-	];
+	const all = [...conns, conn('c3', 'gone', 'Old plugin'), conn('c4', 'weather', 'No spec')];
 	it('keeps the connections whose integration has no connection spec in the catalog', () => {
 		expect(orphanConnections(ms, all, '').map((c) => c.id)).toEqual(['c3', 'c4']);
 	});
