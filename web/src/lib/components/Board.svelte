@@ -24,6 +24,11 @@
 		return () => observer.disconnect();
 	});
 
+	// Cards before each section: the index of its first card, for the staggered entrance.
+	const before = $derived(
+		board.sections.map((_, i) => board.sections.slice(0, i).reduce((n, s) => n + s.cards.length, 0))
+	);
+
 	// Cards that asked for a status check; their ids (never URLs) go to the server.
 	const checked = $derived(
 		board.sections
@@ -62,8 +67,8 @@
 </script>
 
 <div class="board" bind:this={container} style:--cols={columns} data-columns={columns}>
-	{#each board.sections as section (section.id)}
-		<Section {section} span={Math.min(section.span, columns)} />
+	{#each board.sections as section, i (section.id)}
+		<Section {section} span={Math.min(section.span, columns)} first={before[i]} />
 	{/each}
 </div>
 

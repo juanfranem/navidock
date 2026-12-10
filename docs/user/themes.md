@@ -195,6 +195,19 @@ The safest thing to change is the colour variables, which the theme sets too: `-
 }
 ```
 
+### Motion
+Cards fade in one after another, link cards lift under the pointer, bars and numbers change smoothly and dialogs fade in. Visitors whose system asks for reduced motion get none of it. The durations are variables too: `--motion-fast` (hover), `--motion-base` (dialogs, bars, moving cards), `--motion-slow` (card entrance, numbers) and `--motion-stagger` (the delay between one card and the next). To turn motion off for everyone, or slow it down, set them:
+
+```css
+/* No motion at all */
+:root {
+  --motion-fast: 0s;
+  --motion-base: 0s;
+  --motion-slow: 0s;
+  --motion-stagger: 0s;
+}
+```
+
 Class names and the page structure are not a stable interface: a NaviDock upgrade may change them, so CSS that targets them can need fixing after an upgrade. The browser's developer tools (right click → **Inspect**) show the current names.
 
 ### Broken custom CSS

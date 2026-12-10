@@ -9,12 +9,20 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
-| M22 | UI refresh: motion, style, logos, settings page, pickers by service 🏛 | – | todo |
+| M22b | [Style](specs/m22b-style.md): elevation, type scale, gradient backgrounds, translucent cards | M22a | todo |
+| M22c | [Section icons](specs/m22c-section-icons.md) | M22b | todo |
+| M22d | [Service logos](specs/m22d-service-logos.md), bundled | M22c | todo |
+| M22e | [Settings page](specs/m22e-settings-page.md): General, Appearance, CSS | M22d | todo |
+| M22f | [Settings page](specs/m22f-settings-users-connections-plugins.md): Users and login, Connections, Plugins | M22e | todo |
+| M22g | [Connections by service](specs/m22g-connections-by-service.md): grid with status and search | M22f | todo |
+| M22h | [Add card in two steps](specs/m22h-add-card-two-steps.md): service, then its cards with a picture | M22d | todo |
+| M22i | [Card polish](specs/m22i-card-polish.md): header, big numbers, backdrops, empty and error states | M22d | todo |
+| M22j | [Card editor](specs/m22j-card-editor-panel.md) as a side panel with preview and size picker | M22h, M22i | todo |
+| M22k | [Edit mode with real cards](specs/m22k-edit-mode-real-cards.md), duplicate | M22j | todo |
+| M22l | [Toasts](specs/m22l-toasts.md) on save and on errors | M22f, M22k | todo |
+| M22m | [Quick search](specs/m22m-quick-search.md) (Ctrl+K), optional | M22l | todo |
 
 ## M22 — UI refresh 🏛
-The dashboard and the edit mode work but look plain: flat cards, almost no motion, no service logos, ten buttons and modal dialogs for every setting, a ~70-option drop-down to pick a connection's service and a long list of card types. Keep the budget (initial JS < 150 kB gzip, no UI kit; Svelte's own `transition`/`animate` only) and honour `prefers-reduced-motion`. Parts, in this order (the architect splits them into sub-milestones):
-1. **Motion and overall style:** staggered card entrance, hover lift, animated numbers and bars, skeletons while loading, dialog transitions, smooth drag and drop; elevation, a stronger type scale, section icons, optional background image or gradient with translucent cards.
-2. **Service logos:** a bundled, licence-checked SVG set (logos were deferred in ADR 0070), only the logos in use are sent, nothing loads from another site.
-3. **Admin:** a `/settings` page with a side menu (General, Appearance, Users and login, Connections, Plugins, CSS) instead of the toolbar of dialogs; connections as a grid of services by category with status and search, adding one starts by picking the service; **+ Add card** in two steps (service, then its cards with a picture from `docs/images/cards/`).
-4. **Polish:** cards with a header (logo, status dot), big numbers with a sparkline, artwork backdrops, empty/error states with an icon; editing a card in a side panel with a live preview and a visual size picker; edit mode shows the real cards dimmed with edit/duplicate/delete on hover; short toasts on save and on errors.
-5. **Optional:** a Ctrl+K quick search over links and boards.
+The dashboard and the edit mode work but look plain. M22 adds motion, a richer style, service logos, a settings page, pickers by service and card polish, within the budget (initial JS < 150 kB gzip, no UI kit, no new dependency) and honouring `prefers-reduced-motion`. Nothing loads from another site.
+
+The sub-milestones run in id order, the order of parts the maintainer approved; "Depends on" names what each one really needs. M22m is optional. Decisions: [motion](adr/0086-motion.md), [service logos](adr/0087-service-logos.md), [settings page](adr/0088-settings-page.md), [style and section icons](adr/0089-style-refresh.md), [card pictures in the app](adr/0090-card-pictures-in-the-app.md).

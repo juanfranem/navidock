@@ -78,9 +78,24 @@
 	.dot.down {
 		background: var(--danger);
 	}
+	a.card {
+		transition:
+			transform var(--motion-fast) var(--ease-out),
+			box-shadow var(--motion-fast) var(--ease-out),
+			background-color var(--motion-fast) var(--ease-out);
+	}
 	a.card:hover,
 	a.card:focus-visible {
 		background: var(--card-bg-hover);
+	}
+	/* Only a card whose whole face is a link lifts (ADR 0086). */
+	@media (hover: hover) {
+		a.card:hover {
+			transform: translateY(-2px);
+			box-shadow:
+				var(--card-shadow),
+				0 0.25rem 0.75rem rgb(0 0 0 / 0.18);
+		}
 	}
 	/* Narrow cells: icon above a small label so the label stays visible. */
 	@container (max-width: 8rem) {

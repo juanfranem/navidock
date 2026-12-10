@@ -178,6 +178,7 @@
 	}
 	.fill {
 		stroke: var(--accent);
+		transition: stroke-dasharray var(--motion-base) var(--ease-out);
 	}
 	[data-level='warning'] .fill {
 		stroke: color-mix(in srgb, var(--danger) 55%, var(--ok));

@@ -264,6 +264,7 @@
 		display: block;
 		height: 100%;
 		background: var(--accent);
+		transition: width var(--motion-base) var(--ease-out);
 	}
 	.meta {
 		color: var(--muted);

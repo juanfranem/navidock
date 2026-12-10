@@ -121,3 +121,42 @@
 		)
 		fixed;
 }
+
+/* Motion tokens (ADR 0086). Every CSS animation and every Svelte transition
+ * (through #lib/motion/motion.js) takes its duration from here, so this one
+ * media rule, or custom CSS, turns all motion off. */
+:root {
+	--motion-fast: 120ms;
+	--motion-base: 200ms;
+	--motion-slow: 400ms;
+	--motion-stagger: 30ms;
+	--ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--motion-fast: 0s;
+		--motion-base: 0s;
+		--motion-slow: 0s;
+		--motion-stagger: 0s;
+	}
+}
+
+/* Dialogs enter with a short fade and rise; the backdrop fades in. Entrance
+ * only: dialogs are removed from the page when they close (ADR 0086). */
+dialog[open] {
+	animation: dialog-in var(--motion-base) var(--ease-out);
+}
+dialog[open]::backdrop {
+	animation: backdrop-in var(--motion-base) var(--ease-out);
+}
+@keyframes dialog-in {
+	from {
+		opacity: 0;
+		transform: translateY(0.5rem);
+	}
+}
+@keyframes backdrop-in {
+	from {
+		opacity: 0;
+	}
+}

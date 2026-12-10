@@ -1,15 +1,31 @@
 <script lang="ts">
 	import type { Stat } from '#lib/api/integrations.js';
+	import { NumberTween, decimalsOf } from '#lib/motion/tweened.svelte.js';
 	import ConditionIcon from './ConditionIcon.svelte';
 
 	/** The `stat` variant (ADR 0017): a large value, its unit, a condition icon and a label. */
 	let { stat, row = false }: { stat: Stat; row?: boolean } = $props();
+
+	// A plain number glides to its next value; any other text just changes (ADR 0086).
+	const decimals = $derived(decimalsOf(stat.value));
+	// The first value is shown as is, so reading the prop once is intended.
+	// svelte-ignore state_referenced_locally
+	const tween = new NumberTween(Number(stat.value));
+	$effect(() => {
+		if (decimals !== undefined) tween.to(Number(stat.value));
+	});
+	const moving = $derived(decimals !== undefined && tween.value !== Number(stat.value));
+	const shown = $derived(moving ? tween.value.toFixed(decimals) : stat.value);
 </script>
 
 <div class="stat" class:row>
 	<div class="figure">
 		{#if stat.condition}<ConditionIcon name={stat.condition} size={row ? '1.25rem' : '2rem'} />{/if}
-		<span class="value">{stat.value}</span>{#if stat.unit}<span class="unit">{stat.unit}</span>{/if}
+		{#if moving}<span class="value" title={stat.value}>
+				<span aria-hidden="true">{shown}</span><span class="sr-only">{stat.value}</span>
+			</span>{:else}<span class="value">{stat.value}</span>{/if}{#if stat.unit}<span class="unit">
+				{stat.unit}
+			</span>{/if}
 	</div>
 	{#if stat.label}<span class="label" title={stat.label}>{stat.label}</span>{/if}
 </div>
@@ -40,6 +56,14 @@
 		font-size: clamp(1rem, 22cqi, 1.75rem);
 		font-weight: 700;
 		line-height: 1;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.unit {
 		flex-shrink: 0;

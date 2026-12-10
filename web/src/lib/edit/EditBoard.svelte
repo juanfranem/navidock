@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { motionMs } from '#lib/motion/motion.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import LinkFace from '#lib/components/cards/LinkFace.svelte';
@@ -655,6 +657,7 @@
 				data-index={si}
 				data-sortable-item
 				data-testid="section"
+				animate:flip={{ duration: motionMs('base') }}
 			>
 				<header>
 					<button
@@ -694,6 +697,7 @@
 							class:dragging={dragId === card.id}
 							class:grabbed={grab?.id === card.id}
 							class:invalid={invalidIds.has(card.id)}
+							animate:flip={{ duration: motionMs('base') }}
 							style:--w={Math.min(card.w, cols)}
 							style:--h={card.h}
 							data-drop="card"
