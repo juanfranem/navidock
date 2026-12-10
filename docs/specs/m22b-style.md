@@ -5,7 +5,7 @@ The default dashboard has depth and a clear hierarchy of text, and a theme can c
 
 ## Scope
 - In: shadow, text-size and card-surface tokens; the default look retuned with them; the words `glass` (cards), `aurora` and `dots` (background) in the server, the interface, the theme editor (`en` + `es`) and the themes guide; config schema bump; theme file version 3; regenerated pictures.
-- Out (explicitly deferred): section icons (M22c); a background-picture setting (stays a Custom CSS recipe, see below); a sweep of every component's font sizes; card headers and big numbers (M22i).
+- Out (explicitly deferred): section icons (M22c); a background-picture upload (its own milestone M22n, see below); a sweep of every component's font sizes; card headers and big numbers (M22i).
 
 ## Acceptance criteria
 - [ ] AC1: `theme.css` defines `--shadow-1`, `--shadow-2`, `--text-xs` … `--text-2xl`, `--weight-title`, `--card-surface` and `--card-backdrop`; the rules that set them from style words stay inside `:where()`.
@@ -37,9 +37,8 @@ Regenerate everything: `make screenshots` (all of `docs/images/*.png` and `docs/
 ## Security considerations
 No new input type: three more words in fixed lists, validated on the server like the existing ones. A theme file still cannot carry CSS or an address.
 
-### Open security decisions
-None needed for this milestone. One option was left out on purpose and would need the maintainer if wanted later:
-- **A background-picture field in the interface** (an address in the settings, or an upload). Options: A) keep it as the documented Custom CSS recipe, governed by "Load icons from other sites" (today's behaviour); B) an address field in Settings → Appearance, stored outside the theme and under the same setting; C) upload into the data directory behind a new endpoint. **Recommendation: A.** B adds a second place for something Custom CSS already does; C adds a file-writing endpoint. Asked in [#206](https://github.com/juanfranem/navidock/issues/206); M22b ships A until answered.
+### Security decisions
+- **Background picture** ([#206](https://github.com/juanfranem/navidock/issues/206), answered by the maintainer: **B, upload**). The picture is uploaded by an admin, stored in the data directory and served from the same origin (PNG, JPEG or WebP only, sniffed, with a size limit); no remote address and no CSP change. It is built in its own milestone, M22n, after the Appearance settings page (M22e) where its field lives. M22b only makes the new backgrounds and glass cards look right over a picture set through Custom CSS.
 
 ## Risks / open questions
 - `backdrop-filter` is slow on weak devices; it is opt-in and the guide says so.
