@@ -130,6 +130,7 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M22a | Motion: card entrance, hover, numbers and bars, skeletons, dialogs, drag and drop | [spec](../specs/m22a-motion.md) |
 | M22b | Style: elevation, type scale, gradient backgrounds, translucent cards | [spec](../specs/m22b-style.md) |
 | M22c | Section icons: a picked icon next to the section title | [spec](../specs/m22c-section-icons.md) |
+| M22d | Service logos, bundled: picker, connections and edit mode | [spec](../specs/m22d-service-logos.md) |
 
 ## Not taken
 

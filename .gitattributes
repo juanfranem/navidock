@@ -5,3 +5,5 @@
 web/src/lib/integrations/testdata/*.csv -text
 *.gif binary
 *.mp4 binary
+# Vendored logos stay byte for byte as upstream (ADR 0087).
+web/src/lib/logos/svg/*.svg -text

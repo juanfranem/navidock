@@ -254,6 +254,10 @@ func static(fsys fs.FS, document func(http.ResponseWriter, *http.Request)) http.
 			if path.Ext(name) == ".html" {
 				document(w, r)
 			}
+			// Files under _app/immutable/ are content-hashed and public (ADR 0087).
+			if strings.HasPrefix(name, "_app/immutable/") {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			}
 			files.ServeHTTP(w, r)
 			return
 		}

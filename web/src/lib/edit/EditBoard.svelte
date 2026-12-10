@@ -20,6 +20,7 @@
 	import type { Theme } from '#lib/theme/tokens.js';
 	import { locale, t } from '#lib/i18n/index.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
 	import { defaultOptions } from '#lib/integrations/fields.js';
 	import IntegrationDialog from '#lib/integrations/IntegrationDialog.svelte';
 	import MissingPluginDialog from '#lib/integrations/MissingPluginDialog.svelte';
@@ -748,6 +749,14 @@
 								{:else if card.type === 'clock' || card.type === 'countdown' || card.type === 'embed' || card.type === 'note' || card.type === 'bookmarks' || card.type === 'search'}
 									<span class="type-face" title={label} data-testid="host-face">{label}</span>
 								{:else}
+									{@const m = catalogState.lookup(card.type)?.manifest}
+									<ServiceLogo
+										manifest={{
+											id: m?.id ?? card.type,
+											category: m?.category,
+											name: typeLabel(card.type)
+										}}
+									/>
 									<span
 										class="type-face"
 										title={typeLabel(card.type)}

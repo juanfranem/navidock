@@ -33,11 +33,20 @@ The interface is compiled at build time; only the runtime parts of these package
 
 The other packages in `web/package.json` (TypeScript, Vite, ESLint, Prettier, Vitest, Playwright…) are build and test tools: they are not distributed.
 
+### Service logos
+The logos of the services NaviDock integrates with (in the add-card list, the connections list and edit mode) are files from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons), copied into the repository and the binary, not installed as a package.
+
+| Set | Copyright | Licence | Commit | Changes |
+|---|---|---|---|---|
+| [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) | Copyright (c) 2024 Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | `a3b1928ca23eb004d33577c7473474aeb0d58bef` | none: the files are unmodified, only renamed |
+
+The licence text is in the repository (`web/src/lib/logos/LICENSE`) and the running app serves it at `/licenses/dashboard-icons.txt`. `web/src/lib/logos/SOURCE.md` lists each file with its upstream name.
+
 ### Docker image
 The image is built on Google's [distroless `static-debian12`](https://github.com/GoogleContainerTools/distroless) base (Apache-2.0), which carries a few Debian files (CA certificates, time zone data, `/etc/passwd`) under their own licences, listed inside the image under `/usr/share/doc`.
 
 ## Trademarks and services
-NaviDock is not affiliated with or endorsed by the services it integrates with (Jellyfin, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Home Assistant, Frigate, Unraid, YouTube, AEMET…). Their names are used only to say what a card connects to. Icons you add to cards come from wherever you link them and keep their own licences.
+NaviDock is not affiliated with or endorsed by the services it integrates with (Jellyfin, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Home Assistant, Frigate, Unraid, YouTube, AEMET…). Their names, and the logos shown next to them, are used only to say what a card or connection talks to. A logo stays the trademark of its owner whatever the licence of the drawing, and does not imply endorsement. Icons you add to cards come from wherever you link them and keep their own licences.
 
 ## Plugins and themes
 Plugins and themes are published by their authors, under the licences they choose; installing one does not change NaviDock's licence. Plugin authors: add a licence file to your plugin's repository so people know what they may do with it. See [Writing a plugin](../plugins/README.md).

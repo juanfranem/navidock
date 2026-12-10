@@ -8,15 +8,15 @@ Services are recognised by their logo: the add-card picker, the connections list
 - Out (explicitly deferred): logos on the cards of the dashboard (card headers, M22i); logos brought by plugins; logos for link cards (they keep their own icon option).
 
 ## Acceptance criteria
-- [ ] AC1: `web/src/lib/logos/svg/` holds one SVG per covered integration, named by integration id; every file name is an id of the catalog; `SOURCE.md` names the upstream commit and lists exactly the files present with their upstream names; `LICENSE` is the Apache-2.0 text.
-- [ ] AC2: no logo file is over 48 kB, the folder is under 250 kB, and no file contains `<script`, an `on…=` attribute, `<foreignObject` or an address on another origin.
-- [ ] AC3: `logoUrl('jellyfin')` is a path under `/_app/immutable/`, never a `data:` URL; `logoUrl` of an unknown id is `undefined`.
-- [ ] AC4: `ServiceLogo` renders an `<img alt="">` for an integration with a logo, the category glyph for one without a logo but with a category, and the first letter of its name otherwise.
-- [ ] AC5: the add-card picker and the connections list show a logo or fallback in every row; edit-mode integration faces show it before the card's name.
-- [ ] AC6: opening the dashboard in view mode requests no logo file; opening the picker requests only same-origin URLs (e2e records the requests).
-- [ ] AC7: responses under `/_app/immutable/` carry `Cache-Control: public, max-age=31536000, immutable`; `index.html` and `/api/*` are unchanged.
-- [ ] AC8: `GET /licenses/dashboard-icons.txt` returns the Apache-2.0 text, and `docs/about/licenses.md` has the "Service logos" entry (set, copyright line, licence, commit, "unmodified") and names the logos in "Trademarks and services".
-- [ ] AC9: the PR reports initial JS (gzip) and binary size before and after; initial JS stays under 150 kB.
+- [x] AC1: `web/src/lib/logos/svg/` holds one SVG per covered integration, named by integration id; every file name is an id of the catalog; `SOURCE.md` names the upstream commit and lists exactly the files present with their upstream names; `LICENSE` is the Apache-2.0 text.
+- [x] AC2: no logo file is over 48 kB, the folder is under 250 kB, and no file contains `<script`, an `on…=` attribute, `<foreignObject` or an address on another origin.
+- [x] AC3: `logoUrl('jellyfin')` is a path under `/_app/immutable/`, never a `data:` URL; `logoUrl` of an unknown id is `undefined`.
+- [x] AC4: `ServiceLogo` renders an `<img alt="">` for an integration with a logo, the category glyph for one without a logo but with a category, and the first letter of its name otherwise.
+- [x] AC5: the add-card picker and the connections list show a logo or fallback in every row; edit-mode integration faces show it before the card's name.
+- [x] AC6: opening the dashboard in view mode requests no logo file; opening the picker requests only same-origin URLs (e2e records the requests).
+- [x] AC7: responses under `/_app/immutable/` carry `Cache-Control: public, max-age=31536000, immutable`; `index.html` and `/api/*` are unchanged.
+- [x] AC8: `GET /licenses/dashboard-icons.txt` returns the Apache-2.0 text, and `docs/about/licenses.md` has the "Service logos" entry (set, copyright line, licence, commit, "unmodified") and names the logos in "Trademarks and services".
+- [x] AC9: the PR reports initial JS (gzip) and binary size before and after; initial JS stays under 150 kB.
 
 ## Design notes
 - Decision, licence duties and guards: [ADR 0087](../adr/0087-service-logos.md). The upstream name of each file is found in the set's `svg/` folder (for example `adguard-home.svg` → `adguard.svg`, `pi-hole.svg` → `pihole.svg`, `paperless-ngx.svg` → `paperless.svg`); the pinned commit is the newest one on the day of vendoring.
