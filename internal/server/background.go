@@ -71,11 +71,9 @@ func putBackground(w http.ResponseWriter, r *http.Request, store *background.Sto
 	default:
 		writeJSON(w, http.StatusOK, map[string]string{"version": info.Version})
 		// The upload buffer (up to 5 MiB) is garbage once this handler returns;
-		// give its pages back so an upload does not leave idle memory raised.
-		go func() {
-			time.Sleep(time.Second)
-			debug.FreeOSMemory()
-		}()
+		// give its pages back so an upload (a rare admin action) does not leave
+		// idle memory raised.
+		debug.FreeOSMemory()
 	}
 }
 
