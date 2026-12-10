@@ -1038,7 +1038,8 @@
 		padding: 0.75rem 0.75rem 0.75rem 1.75rem;
 		border: none;
 		border-radius: var(--radius-lg);
-		background: var(--card-bg);
+		background: var(--card-surface);
+		backdrop-filter: var(--card-backdrop);
 		box-shadow: var(--card-shadow);
 		text-align: left;
 		overflow: hidden;

@@ -140,3 +140,24 @@ func TestSettings(t *testing.T) {
 		}
 	}
 }
+
+// v17 only adds the words glass, aurora and dots (M22b, ADR 0089): a v16
+// document comes out unchanged except for its version.
+func TestMigrationV16ToV17LeavesDocumentUnchanged(t *testing.T) {
+	const in = `{"version":16,"settings":{"theme":{"style":{"cards":"raised"}}},` + `"boards":[]}`
+	doc, err := Decode(strings.NewReader(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc.Version != 17 {
+		t.Fatalf("version %d, want 17", doc.Version)
+	}
+	doc.Version = 16
+	got, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != in {
+		t.Fatalf("got %s, want %s", got, in)
+	}
+}

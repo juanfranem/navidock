@@ -466,7 +466,8 @@
 		height: 100%;
 		padding: 0.75rem;
 		border-radius: var(--radius-lg);
-		background: var(--card-bg);
+		background: var(--card-surface);
+		backdrop-filter: var(--card-backdrop);
 		box-shadow: var(--card-shadow);
 		overflow: hidden;
 	}
@@ -485,8 +486,8 @@
 		flex-shrink: 0;
 		margin: 0;
 		overflow: hidden;
-		font-size: 0.875rem;
-		font-weight: 600;
+		font-size: var(--text-md);
+		font-weight: var(--weight-title);
 		/* Up to two lines, so a long card name such as "Upcoming (Sonarr,
 		   Radarr, Lidarr)" is not cut in a card two units wide. */
 		display: -webkit-box;

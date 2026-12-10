@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/juanfranem/navidock/internal/config"
@@ -25,7 +26,8 @@ var themeImportTimeout = 10 * time.Second
 // themeFile is the published theme format (M2d spec): the settings.theme
 // object plus a format version. Version 2 adds "style" (ADR 0057); a version
 // 1 file may not carry it, so the NaviDock releases that only know version 1
-// refuse a styled file by its version, not by an unknown key.
+// refuse a styled file by its version, not by an unknown key. Version 3 adds
+// the words glass, aurora and dots (ADR 0089); versions 1 and 2 may not use them.
 type themeFile struct {
 	NavidockTheme *int `json:"navidockTheme"`
 	config.Theme
@@ -39,12 +41,13 @@ func decodeThemeFile(data []byte) (file themeFile, ok bool) {
 	}
 	switch *file.NavidockTheme {
 	case 1:
-		// Even an empty "style" is an unknown key to a version 1 reader.
-		var keys map[string]json.RawMessage
-		_ = json.Unmarshal(data, &keys)
-		_, styled := keys["style"]
-		return file, !styled
+		// Even an empty "style" is an unknown key to a version 1 reader. Go
+		// matches keys case-insensitively, so "Style" decodes too.
+		return file, !hasStyleKey(data)
 	case 2:
+		// The words glass, aurora and dots need version 3 (ADR 0089).
+		return file, !file.Style.UsesV3Words()
+	case 3:
 		return file, true
 	}
 	return file, false
@@ -133,4 +136,17 @@ func fetchThemeFile(r *http.Request, target, userAgent string) ([]byte, string) 
 		return nil, "too_large"
 	}
 	return body, ""
+}
+
+// hasStyleKey reports whether the object has a key that Go decodes as "style"
+// (any case), even when its value is empty or null.
+func hasStyleKey(data []byte) bool {
+	var keys map[string]json.RawMessage
+	_ = json.Unmarshal(data, &keys)
+	for k := range keys {
+		if strings.EqualFold(k, "style") {
+			return true
+		}
+	}
+	return false
 }

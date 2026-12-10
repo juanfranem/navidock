@@ -173,5 +173,125 @@ test.describe('es', () => {
 		await expect(dlg.getByRole('group', { name: 'Estilo' }).getByLabel('Esquinas')).toHaveValue(
 			'rounded'
 		);
+		await expect(
+			dlg
+				.getByRole('group', { name: 'Estilo' })
+				.getByLabel('Tarjetas')
+				.getByRole('option', { name: 'Cristal' })
+		).toHaveCount(1);
 	});
+});
+
+const cardStyle = (page: Page, prop: 'boxShadow' | 'backgroundColor' | 'backdropFilter') =>
+	page
+		.locator('.card-face')
+		.first()
+		.evaluate((el, p) => getComputedStyle(el)[p], prop);
+
+async function seedStyle(request: APIRequestContext, style: object, customCss?: string) {
+	const doc = JSON.parse(fixture('config.json')) as Record<string, unknown>;
+	doc.settings = { theme: { style }, ...(customCss ? { customCss } : {}) };
+	await seed(request, JSON.stringify(doc));
+}
+
+test('cards have a shadow by default, a bigger one when raised, and outline is unchanged', async ({
+	page,
+	request
+}) => {
+	await seedStyle(request, {});
+	await page.goto('/');
+	await expect.poll(() => cardStyle(page, 'boxShadow')).not.toBe('none');
+	const base = await cardStyle(page, 'boxShadow');
+
+	await seedStyle(request, { cards: 'raised' });
+	await page.goto('/');
+	await expect.poll(() => cardStyle(page, 'boxShadow')).not.toBe(base);
+
+	await seedStyle(request, { cards: 'outline' });
+	await page.goto('/');
+	await expect
+		.poll(() => cardStyle(page, 'boxShadow'))
+		.toMatch(/^rgb\(\d+, \d+, \d+\) 0px 0px 0px 1px inset$/);
+});
+
+test('glass cards are translucent and blur what is behind them', async ({ page, request }) => {
+	await seedStyle(request, { cards: 'glass' });
+	await page.goto('/');
+	await expect.poll(() => cardStyle(page, 'backdropFilter')).not.toBe('none');
+	// Chrome reports color-mix() as `color(srgb r g b / a)`, plain colours as rgba(r, g, b, a).
+	const alpha = (c: string) => Number(/(?:rgba\(.*,|\/)\s*([\d.]+)\)$/.exec(c)?.[1] ?? 1);
+	expect(alpha(await cardStyle(page, 'backgroundColor'))).toBeLessThan(1);
+
+	await seedStyle(request, { cards: 'raised' });
+	await page.goto('/');
+	await expect.poll(() => cardStyle(page, 'backdropFilter')).toBe('none');
+	expect(alpha(await cardStyle(page, 'backgroundColor'))).toBe(1);
+});
+
+test('section and card titles follow the text tokens', async ({ page, request }) => {
+	await seedStyle(request, {}, ':root { --text-lg: 30px; --text-md: 21px; }');
+	await page.goto('/');
+	const size = (sel: string) =>
+		page
+			.locator(sel)
+			.first()
+			.evaluate((el) => getComputedStyle(el).fontSize);
+	await expect.poll(() => size('section h2')).toBe('30px');
+	await expect.poll(() => size('.card-face.link .label')).toBe('21px');
+});
+
+const bodyImage = (page: Page) =>
+	page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage);
+
+for (const word of ['aurora', 'dots']) {
+	test(`the ${word} background is made of gradients that follow the theme`, async ({
+		page,
+		request
+	}) => {
+		const seedWord = async (accent: string, bg: string) => {
+			const doc = JSON.parse(fixture('config.json')) as Record<string, unknown>;
+			doc.settings = {
+				theme: { mode: 'light', light: { accent, bg }, style: { background: word } }
+			};
+			await seed(request, JSON.stringify(doc));
+			await page.goto('/');
+		};
+		await seedWord('#ff0000', '#101010');
+		await expect.poll(() => bodyImage(page)).toContain('gradient');
+		const red = await bodyImage(page);
+		expect(red).not.toContain('url(');
+		const redBg = await bodyBg(page);
+		await seedWord('#00ff00', '#202020');
+		await expect.poll(() => bodyImage(page)).not.toBe(red);
+		expect(await bodyBg(page)).not.toBe(redBg);
+		expect(await bodyImage(page)).not.toContain('url(');
+	});
+}
+
+test('the theme dialog offers the new words', async ({ page, request }) => {
+	await seedTheme(request);
+	await page.goto('/');
+	await editButton(page).click();
+	await page
+		.getByRole('toolbar', { name: 'Edit mode' })
+		.getByRole('button', { name: 'Theme' })
+		.click();
+	const style = page.getByRole('dialog', { name: 'Theme' }).getByRole('group', { name: 'Style' });
+	await expect(style.getByLabel('Cards').getByRole('option', { name: 'Glass' })).toHaveCount(1);
+	await expect(style.getByLabel('Background').getByRole('option', { name: 'Aurora' })).toHaveCount(
+		1
+	);
+	await expect(style.getByLabel('Background').getByRole('option', { name: 'Dots' })).toHaveCount(1);
+});
+
+test('a glass link card stays translucent on hover', async ({ page, request }) => {
+	await seedStyle(request, { cards: 'glass' });
+	await page.goto('/');
+	const link = page.locator('a.card-face').first();
+	await link.hover();
+	await expect
+		.poll(() => link.evaluate((el) => getComputedStyle(el).backgroundColor))
+		.toMatch(/\//);
+	const alpha = await link.evaluate((el) => getComputedStyle(el).backgroundColor);
+	expect(Number(/\/\s*([\d.]+)\)$/.exec(alpha)?.[1] ?? 1)).toBeLessThan(1);
 });

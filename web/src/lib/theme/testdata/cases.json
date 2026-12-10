@@ -109,6 +109,31 @@
 		"theme": { "style": { "font": "" } },
 		"problems": {}
 	},
+	{
+		"name": "style glass cards",
+		"theme": { "style": { "cards": "glass" } },
+		"problems": {}
+	},
+	{
+		"name": "style aurora background",
+		"theme": { "style": { "background": "aurora" } },
+		"problems": {}
+	},
+	{
+		"name": "style dots background",
+		"theme": { "style": { "background": "dots" } },
+		"problems": {}
+	},
+	{
+		"name": "style glass is not a background",
+		"theme": { "style": { "background": "glass" } },
+		"problems": { "style.background": "invalid_format" }
+	},
+	{
+		"name": "style unknown card word",
+		"theme": { "style": { "cards": "frosted" } },
+		"problems": { "style.cards": "invalid_format" }
+	},
 	{ "name": "null style is ignored", "theme": { "style": null }, "problems": {} },
 	{
 		"name": "style value of another option",

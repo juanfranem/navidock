@@ -58,7 +58,24 @@
 	--radius-sm: 0.375rem;
 	--radius-xs: 0.25rem;
 	--radius-pill: 999px;
-	--card-shadow: none;
+	/* Elevation (ADR 0089): a resting and a raised shadow. */
+	--shadow-1:
+		0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent), 0 1px 2px rgb(0 0 0 / 0.08),
+		0 2px 8px rgb(0 0 0 / 0.06);
+	--shadow-2: 0 0 0 1px var(--border), 0 0.375rem 1rem rgb(0 0 0 / 0.22);
+	--card-shadow: var(--shadow-1);
+	/* Type scale and the weight of titles. */
+	--text-xs: 0.75rem;
+	--text-sm: 0.8125rem;
+	--text-md: 0.9375rem;
+	--text-lg: 1.125rem;
+	--text-xl: 1.5rem;
+	--text-2xl: 2rem;
+	--weight-title: 600;
+	/* What a card face paints and its backdrop-filter. */
+	--card-surface: var(--card-bg);
+	--card-surface-hover: var(--card-bg-hover);
+	--card-backdrop: none;
 	--btn-bg: var(--accent);
 	--btn-fg: var(--accent-fg);
 	--btn-border: var(--accent);
@@ -86,7 +103,12 @@
 	--card-shadow: inset 0 0 0 1px var(--border);
 }
 :root:where([data-nd-cards='raised']) {
-	--card-shadow: 0 0 0 1px var(--border), 0 0.375rem 1rem rgb(0 0 0 / 0.22);
+	--card-shadow: var(--shadow-2);
+}
+:root:where([data-nd-cards='glass']) {
+	--card-surface: color-mix(in srgb, var(--card-bg) 80%, transparent);
+	--card-surface-hover: color-mix(in srgb, var(--card-bg-hover) 85%, transparent);
+	--card-backdrop: blur(12px) saturate(1.2);
 }
 :root:where([data-nd-buttons='outline']) {
 	--btn-bg: transparent;
@@ -112,6 +134,28 @@
 }
 :root:where([data-nd-font='mono']) {
 	--font: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+}
+:root:where([data-nd-background='aurora']) {
+	--page-bg:
+		radial-gradient(
+				ellipse 60% 50% at 15% 10%,
+				color-mix(in srgb, var(--accent) 30%, transparent),
+				transparent
+			)
+			no-repeat fixed,
+		radial-gradient(
+				ellipse 55% 45% at 85% 90%,
+				color-mix(in srgb, var(--accent) 22%, transparent),
+				transparent
+			)
+			no-repeat fixed,
+		var(--bg) fixed;
+}
+:root:where([data-nd-background='dots']) {
+	--page-bg:
+		radial-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1.5px) 0 0 /
+			1.25rem 1.25rem fixed,
+		var(--bg) fixed;
 }
 :root:where([data-nd-background='gradient']) {
 	--page-bg: linear-gradient(

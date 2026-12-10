@@ -83,8 +83,8 @@
 		font-size: 0.75rem;
 	}
 	.value {
-		font-size: 1.375rem;
-		font-weight: 600;
+		font-size: var(--text-xl);
+		font-weight: var(--weight-title);
 		font-variant-numeric: tabular-nums;
 		line-height: 1.2;
 	}
@@ -106,7 +106,7 @@
 		}
 		.value {
 			flex-shrink: 0;
-			font-size: 1rem;
+			font-size: var(--text-lg);
 		}
 	}
 	.label a {

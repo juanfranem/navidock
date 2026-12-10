@@ -149,3 +149,36 @@ describe('motion tokens (ADR 0086)', () => {
 		expect(offenders).toEqual([]);
 	});
 });
+
+describe('style tokens (ADR 0089)', () => {
+	it.each([
+		'--shadow-1',
+		'--shadow-2',
+		'--text-xs',
+		'--text-sm',
+		'--text-md',
+		'--text-lg',
+		'--text-xl',
+		'--text-2xl',
+		'--weight-title',
+		'--card-surface',
+		'--card-backdrop'
+	])('defines %s', (name) => {
+		expect(css).toMatch(new RegExp(`${name}:\\s*[^;]+;`));
+	});
+	it('sets tokens from style words only inside :where()', () => {
+		const selectors = css.match(/^[^\n{]*data-nd-[^\n{]*(?=\{)/gm) ?? [];
+		expect(selectors.length).toBeGreaterThan(0);
+		for (const sel of selectors) expect(sel.trim()).toMatch(/^:root:where\(\[data-nd-/);
+	});
+});
+
+describe('big numbers use the type tokens (AC3)', () => {
+	it('CountsView sizes its number with --text-xl', () => {
+		const src = readFileSync(
+			new URL('../components/cards/CountsView.svelte', import.meta.url),
+			'utf8'
+		);
+		expect(src).toMatch(/\.value \{[^}]*font-size: var\(--text-xl\)/);
+	});
+});

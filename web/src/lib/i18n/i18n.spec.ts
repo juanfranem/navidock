@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { get } from 'svelte/store';
 import en from './en.json';
+import { STYLE_KEYS, STYLE_OPTIONS } from '../theme/tokens.js';
 import { detectLocale, dictionaries, locale, t, translate } from './index';
 
 describe('dictionaries', () => {
 	it.each(Object.entries(dictionaries))('%s has exactly the keys of en', (_, dict) => {
 		expect(Object.keys(dict).sort()).toEqual(Object.keys(en).sort());
+	});
+});
+
+describe('theme style words', () => {
+	const words = STYLE_KEYS.flatMap((o) => STYLE_OPTIONS[o].map((w) => `theme.style.${o}.${w}`));
+	it.each(Object.entries(dictionaries))('%s names every word of the theme editor', (_, dict) => {
+		const d = dict as Record<string, string>;
+		for (const key of words) expect(d[key], key).toBeTruthy();
 	});
 });
 

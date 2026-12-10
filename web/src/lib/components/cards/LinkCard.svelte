@@ -56,7 +56,8 @@
 		height: 100%;
 		padding: 0.75rem;
 		border-radius: var(--radius-lg);
-		background: var(--card-bg);
+		background: var(--card-surface);
+		backdrop-filter: var(--card-backdrop);
 		box-shadow: var(--card-shadow);
 		color: inherit;
 		text-decoration: none;
@@ -86,7 +87,7 @@
 	}
 	a.card:hover,
 	a.card:focus-visible {
-		background: var(--card-bg-hover);
+		background: var(--card-surface-hover);
 	}
 	/* Only a card whose whole face is a link lifts (ADR 0086). */
 	@media (hover: hover) {
