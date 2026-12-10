@@ -76,3 +76,4 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0080](0080-rates-from-counters.md) | Traffic rates from cumulative byte counters with `Env.Record` (OPNsense), not the event stream |
 | [0081](0081-session-constants-extra-expired-body.md) | Session sign-in extended for Synology DSM and OpenMediaVault: constant login members, a success match, an extra header, "expired" codes in a `200` body, a POST logout (accepted; Q3 A and Q4 A decided in #187) |
 | [0082](0082-session-json-rpc-password-list.md) | Session sign-in for Deluge: a password-only JSON-RPC login (`login.array`) on top of the ADR 0081 success match and "expired" body code (accepted; decided in #180, answer A) |
+| [0083](0083-session-authorization-header.md) | A built-in session secret may be sent as `Authorization` (opt-in `allowAuthorization`), for Beszel (accepted; A decided in #183) |
