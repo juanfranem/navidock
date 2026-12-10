@@ -34,7 +34,7 @@ More: [Edit mode](dashboards.md#edit-mode).
 ## Connecting your services
 You describe each service once, as a connection with its address and key, and pick it in any card. Keys are write-only: NaviDock keeps them on the server and never shows them again.
 
-![The Connections page listing one connection per service, each with its address and a saved key](../images/connections.png)
+![The Connections page: a grid of services with their logo, number of connections and status](../images/connections.png)
 
 More: [Connections and secrets](integrations.md#connections-and-secrets).
 
