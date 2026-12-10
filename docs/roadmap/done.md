@@ -129,8 +129,8 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M21 | Roadmap: only live work here, done milestones archived, ideas as issues | [spec](../specs/m21-roadmap-layout.md) |
 | M22a | Motion: card entrance, hover, numbers and bars, skeletons, dialogs, drag and drop | [spec](../specs/m22a-motion.md) |
 | M22b | Style: elevation, type scale, gradient backgrounds, translucent cards | [spec](../specs/m22b-style.md) |
+| M22c | Section icons: a picked icon next to the section title | [spec](../specs/m22c-section-icons.md) |
 
 ## Not taken
 
 Compared with Homarr and Heimdall on 2026-12-09, these were left out: Readarr (retired upstream), Pi-hole v5 (no longer maintained), stock prices, Minecraft status and a "custom API" widget. They are niche, and a [plugin](../plugins/README.md) covers them.
-| M22c | Section icons: a picked icon next to the section title | [spec](../specs/m22c-section-icons.md) |
