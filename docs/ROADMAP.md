@@ -116,10 +116,13 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet); Deluge waits on #180 |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
 | M19d1 | New integrations: NUT (PeaNUT) and TrueNAS 🔒 | M14e1 | PeaNUT done; TrueNAS todo (decided #187) ([spec](specs/m19d1-truenas-nut.md)) |
-| M19d2 | New integrations: Synology DSM and OpenMediaVault 🔒 | M19d1 | done ([ADR 0078](adr/0078-session-constants-extra-expired-body.md), [spec](specs/m19d2-synology-openmediavault.md)) |
+| M19d2 | New integrations: Synology DSM and OpenMediaVault 🔒 | M19d1 | done ([ADR 0081](adr/0081-session-constants-extra-expired-body.md), [spec](specs/m19d2-synology-openmediavault.md)) |
 | M19e1 | New integrations: Beszel, Gatus, Healthchecks | M14e2 | done (Gatus, Healthchecks; [spec](specs/m19e1-beszel-gatus-healthchecks.md)); Beszel blocked (needs maintainer) #183 |
 | M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | done ([spec](specs/m19e2-scrutiny-wud.md)) |
-| M19f | New integrations: Technitium DNS, UniFi, OPNsense/pfSense, Traefik 🔒 | M14b2 | todo |
+| M19f1 | New integrations: Technitium DNS (+ merged DNS card) | M18b | done ([spec](specs/m19f1-technitium.md)) |
+| M19f2 | New integrations: UniFi Network (API key) | M14e1 | done ([spec](specs/m19f2-unifi.md)) |
+| M19f3 | New integrations: OPNsense (pfSense on hold) 🔒 | M14b2 | blocked (needs maintainer) #190 ([spec](specs/m19f3-opnsense.md)) |
+| M19f4 | New integrations: Traefik 🔒 | M14b2 | blocked (needs maintainer) #190 ([spec](specs/m19f4-traefik.md)) |
 | M19g | New integrations: ntfy & Gotify notifications | M4d3 | done |
 | M20a | Widgets: releases of GitHub repos | M11a | done |
 | M20b | Widgets: air quality & UV (Open-Meteo) | M11d | done |
@@ -308,7 +311,11 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
   - **M19d2** Synology DSM and OpenMediaVault ([spec](specs/m19d2-synology-openmediavault.md)): both need a password session sign-in the host cannot express yet (Q3) and Synology 2FA (Q4).
 - **M19e1** Beszel (systems grid), Gatus and Healthchecks (check status).
 - **M19e2** Scrutiny (disk SMART health), What's Up Docker (containers with an update).
-- **M19f 🔒** Technitium DNS (as Pi-hole), UniFi controller (clients, devices, WAN), OPNsense/pfSense (gateways, traffic; key + secret), Traefik (routers and services status).
+- **M19f 🔒** Technitium DNS (as Pi-hole), UniFi controller (clients, devices, WAN), OPNsense/pfSense (gateways, traffic; key + secret), Traefik (routers and services status). Split in four, all read-only, open security questions Q1–Q5 (#190) in the [M19f1 spec](specs/m19f1-technitium.md#open-security-questions):
+  - **M19f1** Technitium DNS: Bearer API token, summary + activity, third source of `dns.summary` ([ADR 0079](adr/0079-technitium-dns-source.md)). Not blocked; pausing (Q5) stays out.
+  - **M19f2** UniFi through the official Network Integration API with an API key, Network 9.0+ ([ADR 0078](adr/0078-unifi-integration-api.md)): devices, clients, gateway, WAN chart. Not blocked; a password login for older controllers is Q1 (shares #187 Q3).
+  - **M19f3** OPNsense gateways and traffic (rates from counters, [ADR 0080](adr/0080-rates-from-counters.md)); waits on Q2 (key + secret as Basic). pfSense has no supported API to use today (Q3).
+  - **M19f4** Traefik overview and problems; waits on Q4 (API exposure, optional Basic).
 - **M19g** ntfy and Gotify: the latest notifications of chosen topics/apps (`list` view) ✅ (M19g, `ntfy.messages` and `gotify.messages`, both private cards).
 
 ### M20 — Widgets without a service

@@ -20,6 +20,7 @@ func TestFetcherMissingPermission(t *testing.T) {
 	}{
 		{"named", &Error{Code: CodeMissingPermission, Permission: "SHARE:READ_ANY"}, CodeMissingPermission, "SHARE:READ_ANY"},
 		{"privilege", &Error{Code: CodeMissingPermission, Permission: "Sys.Audit"}, CodeMissingPermission, "Sys.Audit"},
+		{"with spaces", &Error{Code: CodeMissingPermission, Permission: "Dashboard: View"}, CodeMissingPermission, "Dashboard: View"},
 		{"no name", &Error{Code: CodeMissingPermission}, CodeMissingPermission, ""},
 		{"bad characters", &Error{Code: CodeMissingPermission, Permission: "<b>x</b>"}, CodeMissingPermission, ""},
 		{"starts with digit", &Error{Code: CodeMissingPermission, Permission: "1ABC"}, CodeMissingPermission, ""},

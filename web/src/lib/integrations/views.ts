@@ -460,7 +460,7 @@ export function actionErrorKey(code: string): MessageKey {
 }
 
 /** Same shape the host keeps a permission name to (ADR 0066). */
-const PERMISSION_NAME = /^[A-Za-z][A-Za-z0-9_.:-]{0,63}$/;
+const PERMISSION_NAME = /^[A-Za-z][A-Za-z0-9_.: -]{0,63}$/;
 
 /** The permission a missing_permission error names; '' when none or implausible. */
 export function permissionName(error: FetchError): string {

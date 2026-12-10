@@ -399,7 +399,7 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 	return out
 }
 
-// Limits of the session extension (ADR 0078).
+// Limits of the session extension (ADR 0081).
 const (
 	maxLoginConstants = 8
 	maxConstantValue  = 128
@@ -430,7 +430,7 @@ func checkLogoutRequest(lo SessionLogout, loginBody, q string) []issue {
 }
 
 // checkSessionExtension checks the login constants, success match, extra
-// header and expired body codes (ADR 0078).
+// header and expired body codes (ADR 0081).
 func checkSessionExtension(sp *SessionSpec, q string) []issue {
 	var out []issue
 	add := func(code, path, format string, args ...any) {

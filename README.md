@@ -103,6 +103,8 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Tautulli](docs/user/integrations/tautulli.md) | Plex activity, history, recently added with covers |
 | [Pi-hole](docs/user/integrations/pihole.md) | summary, blocked share, 24-hour activity |
 | [AdGuard Home](docs/user/integrations/adguard.md) | DNS queries and blocked, protection state, activity chart |
+| [Technitium DNS](docs/user/integrations/technitium.md) | DNS queries and blocked in the last 24 hours, activity chart |
+| [UniFi Network](docs/user/integrations/unifi.md) | devices and their state, client counts, gateway load, WAN traffic |
 | [AEMET](docs/user/integrations/aemet.md) | weather forecast and warnings for Spain |
 | [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |
 | [Calendar](docs/user/integrations/calendar.md) | upcoming events from a private iCal address, kept as a secret |

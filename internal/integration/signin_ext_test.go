@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Threat tests of ADR 0062 for the shapes of ADR 0078: a form login with
+// Threat tests of ADR 0062 for the shapes of ADR 0081: a form login with
 // constants whose answer is always "200" (DSM-like) and a nested JSON login
 // (OpenMediaVault-like). The fakes only follow the public shape of the
 // requests; nothing leaves the process.

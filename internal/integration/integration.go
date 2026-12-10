@@ -161,10 +161,10 @@ type SessionSpec struct {
 	// service may still hold it (ADR 0069).
 	Logout *SessionLogout `json:"logout,omitempty"`
 	// Extra is one more value of the login answer that goes back as a header
-	// (DSM's token, ADR 0078).
+	// (DSM's token, ADR 0081).
 	Extra *SessionExtra `json:"extra,omitempty"`
 	// ExpiredBody lists codes in a "200" answer that mean "sign in again"
-	// (ADR 0078); Expired may then be empty.
+	// (ADR 0081); Expired may then be empty.
 	ExpiredBody *SessionExpiredBody `json:"expiredBody,omitempty"`
 }
 
@@ -196,7 +196,7 @@ type SessionMatch struct {
 type SessionLogout struct {
 	// Path follows the rules of SessionLogin.Path.
 	Path string `json:"path"`
-	// Method is "" (DELETE, no body) or "POST" with Body (ADR 0078).
+	// Method is "" (DELETE, no body) or "POST" with Body (ADR 0081).
 	Method string `json:"method,omitempty"`
 	// Body is the constant request body of a POST logout, of the login's body
 	// kind (form or JSON).
@@ -215,7 +215,7 @@ type SessionLogin struct {
 	User     string `json:"user,omitempty"`
 	Password string `json:"password"`
 	// Constants are fixed members of the body: form parameters or top-level
-	// JSON members (ADR 0078). They never collide with User, Password or Nest.
+	// JSON members (ADR 0081). They never collide with User, Password or Nest.
 	Constants map[string]string `json:"constants,omitempty"`
 	// Nest (json only) puts the user and password inside an object of this name.
 	Nest string `json:"nest,omitempty"`

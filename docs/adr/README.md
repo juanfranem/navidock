@@ -71,4 +71,7 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0075](0075-newest-image-version.md) | Which tag is an image's newest version: fixed rule (numeric core + suffix, pre-release words skipped, dotted before single numbers, plain before variants), no user filter |
 | [0076](0076-nut-through-peanut.md) | NUT UPS data through PeaNUT's HTTP API (`peanut` integration), not the upsd TCP protocol |
 | [0077](0077-truenas-json-rpc-websocket.md) | TrueNAS over JSON-RPC 2.0 on a WebSocket (`coder/websocket`), one short connection per fetch, credential kept by the host (accepted; Q1 A decided in #187) |
-| [0078](0078-session-constants-extra-expired-body.md) | Session sign-in extended for Synology DSM and OpenMediaVault: constant login members, a success match, an extra header, "expired" codes in a `200` body, a POST logout (accepted; Q3 A and Q4 A decided in #187) |
+| [0078](0078-unifi-integration-api.md) | UniFi through the official Network Integration API with an `X-API-KEY` header (Network 9.0+), not the classic password login; "WAN" = the gateway's uplink |
+| [0079](0079-technitium-dns-source.md) | Technitium DNS: Bearer API token, last-24-hours stats, third source of the merged `dns.summary` card |
+| [0080](0080-rates-from-counters.md) | Traffic rates from cumulative byte counters with `Env.Record` (OPNsense), not the event stream |
+| [0081](0081-session-constants-extra-expired-body.md) | Session sign-in extended for Synology DSM and OpenMediaVault: constant login members, a success match, an extra header, "expired" codes in a `200` body, a POST logout (accepted; Q3 A and Q4 A decided in #187) |

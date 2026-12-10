@@ -1,0 +1,4 @@
+{
+  "status": "error",
+  "errorMessage": "Access was denied to use DnsWebService.Dashboard: View permission required."
+}

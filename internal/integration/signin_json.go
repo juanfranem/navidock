@@ -22,7 +22,7 @@ const (
 	// maxJSONLoginBody is how much of a JSON login answer is read.
 	maxJSONLoginBody = 64 << 10
 	// maxExpiredBody is how much of a "200" answer is read to look for an
-	// expired code; a larger answer goes through unchecked (ADR 0078).
+	// expired code; a larger answer goes through unchecked (ADR 0081).
 	maxExpiredBody = 1 << 20
 	// maxLogouts is how many logouts may be in flight in one process; one more
 	// is skipped and the session expires on the service.
@@ -181,7 +181,7 @@ type logoutTarget struct {
 	cookie      bool
 	name, value string
 	base        http.RoundTripper
-	// post, body and contentType: a POST logout with a constant body (ADR 0078).
+	// post, body and contentType: a POST logout with a constant body (ADR 0081).
 	post              bool
 	body, contentType string
 	// extraName and extraValue: the header of the extra login value, if any.

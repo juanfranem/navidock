@@ -51,7 +51,9 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/synology"
 	"github.com/juanfranem/navidock/internal/integration/tautulli"
 	"github.com/juanfranem/navidock/internal/integration/tdarr"
+	"github.com/juanfranem/navidock/internal/integration/technitium"
 	"github.com/juanfranem/navidock/internal/integration/transmission"
+	"github.com/juanfranem/navidock/internal/integration/unifi"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/uptimekuma"
 	"github.com/juanfranem/navidock/internal/integration/wud"
@@ -77,11 +79,12 @@ func All() []integration.Integration {
 		pihole.New(),
 		synology.New(), openmediavault.New(),
 		docker.New(),
-		adguard.New(), dnssummary.New(),
+		adguard.New(), technitium.New(), dnssummary.New(),
 		uptimekuma.New(), glances.New(),
 		calendar.New(), agenda.New(),
 		nowplayingcard.New(),
 		scrutiny.New(),
 		wud.New(),
+		unifi.New(),
 	}
 }

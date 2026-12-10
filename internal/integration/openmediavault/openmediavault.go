@@ -6,7 +6,7 @@
 // OpenMediaVault signs in with a user name and password that are the
 // connection's secret. The host signs in with them (service "session", method
 // "login"), keeps the session cookie in memory, sends it to the connection's
-// own origin only and signs out when it drops it (ADR 0062, ADR 0078). This
+// own origin only and signs out when it drops it (ADR 0062, ADR 0081). This
 // package never sees the password or the session; a sign-in error comes back
 // from the host as an *integration.Error that is handed on unchanged. The
 // cards show load and file system names, so the integration is public.
@@ -58,7 +58,7 @@ func (OpenMediaVault) Manifest() integration.Manifest {
 // with: a JSON POST to <address>/rpc.php with the service and method as
 // constants and the user and password inside "params", success when
 // response.authenticated is true, the session in a cookie, 401 meaning "sign
-// in again" and a logout POST (ADR 0078).
+// in again" and a logout POST (ADR 0081).
 func connection() *integration.ConnectionSpec {
 	const path = "/rpc.php"
 	return &integration.ConnectionSpec{

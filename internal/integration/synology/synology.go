@@ -7,7 +7,7 @@
 // DSM signs in with a user name and password that are the connection's
 // secret. The host signs in with them, keeps the session cookie and the token
 // in memory, sends them to the connection's own origin only and signs out
-// when it drops them (ADR 0062, ADR 0078). This package never sees the
+// when it drops them (ADR 0062, ADR 0081). This package never sees the
 // password, the session or the token; a sign-in error comes back from the host
 // as an *integration.Error that is handed on unchanged. DSM answers 200 with
 // {"success":false,"error":{"code":N}} to most failures: get maps the codes.
@@ -59,7 +59,7 @@ func (Synology) Manifest() integration.Manifest {
 // connection is the address, the user name and the password the host signs in
 // with: a form POST to <address>/webapi/entry.cgi, a "success" in the JSON
 // answer, the session in cookie id and the token (data.synotoken) in
-// X-SYNO-TOKEN, expired codes in a 200 body, and a logout POST (ADR 0078).
+// X-SYNO-TOKEN, expired codes in a 200 body, and a logout POST (ADR 0081).
 func connection() *integration.ConnectionSpec {
 	const path = "/webapi/entry.cgi"
 	return &integration.ConnectionSpec{

@@ -1,4 +1,4 @@
-# 0078 — Session sign-in: constant login members, a success match, an extra header and body "expired" codes
+# 0081 — Session sign-in: constant login members, a success match, an extra header and body "expired" codes
 
 Status: accepted (design for [M19d2](../specs/m19d2-synology-openmediavault.md)). Extends [ADR 0062](0062-basic-and-session-sign-in.md) and [ADR 0069](0069-session-json-header-logout.md) the way ADR 0069 extended 0062 for Pi-hole. Nothing in those two is reopened: sessions in memory only, the credential gate and per-origin budget, origin binding, Test rules and "built-ins only" apply unchanged. Security answers relied on: issue #187, Q3 = A (extend the host's declared session sign-in to the new services) and Q4 = A (accounts with 2FA are not supported; the refusal says so).
 

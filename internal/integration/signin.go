@@ -665,7 +665,7 @@ func (s *signIn) login(ctx context.Context, base http.RoundTripper) (sess *sessi
 	switch st := resp.StatusCode; {
 	case st == http.StatusOK || st == http.StatusNoContent:
 		// A service that answers 200 to a wrong password says so in the body: the
-		// status alone is not a sign-in (ADR 0078).
+		// status alone is not a sign-in (ADR 0081).
 		if m := l.Success; m != nil {
 			if got, ok := jsonScalarAt(answer, m.Pointer); !ok || got != m.Equals {
 				return nil, loginRefused, 0, &Error{Code: CodeUpstreamUnauthorized}

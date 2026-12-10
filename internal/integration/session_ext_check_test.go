@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// The two session shapes of ADR 0078, as the DSM and OpenMediaVault integrations
+// The two session shapes of ADR 0081, as the DSM and OpenMediaVault integrations
 // declare them.
 
 func formExtSession() *SessionSpec {
@@ -48,7 +48,7 @@ func extManifest(s *SessionSpec) Manifest {
 }
 
 // M19d2 AC1: the manifest check of constants, success, extra value, expired
-// body codes and a POST logout (ADR 0078).
+// body codes and a POST logout (ADR 0081).
 func TestSessionExtensionRules(t *testing.T) {
 	both := CheckOptions{RequireLocales: []string{"en", "es"}, Views: Views()}
 	for name, s := range map[string]*SessionSpec{"form": formExtSession(), "json": jsonExtSession()} {
