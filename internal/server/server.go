@@ -184,17 +184,32 @@ func New(opts Options) http.Handler {
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/", csrf.Handler(api))
-	mux.Handle("/", static(opts.Static))
 	policies := contentSecurityPolicies(opts.Static)
 	gate := gateFor(opts)
-	csp := func(r *http.Request) string {
+	csp := func(r *http.Request, document bool) string {
 		p := policies.allowRemoteImages
 		if opts.Config.Settings().BlockRemoteIcons {
 			p = policies.blockRemoteImages
 		}
+		if !document {
+			return p.with("'none'")
+		}
 		return p.with(frameSources(opts.Config.EmbedFrames(), gate, r))
 	}
-	return securityHeaders(csp, allowedHosts(opts.AllowedHosts, mux))
+	// Only the HTML document carries the visitor's frame-src (ADR 0084): it
+	// must not sit in a shared cache next to assets, so it is private and
+	// varies by the credentials that decide it.
+	vary := "Cookie"
+	if opts.AuthHeader != "" {
+		vary += ", " + opts.AuthHeader
+	}
+	mux.Handle("/", static(opts.Static, func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", csp(r, true))
+		h.Set("Cache-Control", "private, no-cache")
+		h.Set("Vary", vary)
+	}))
+	return securityHeaders(func(r *http.Request) string { return csp(r, false) }, allowedHosts(opts.AllowedHosts, mux))
 }
 
 func health(version string) http.HandlerFunc {
@@ -219,7 +234,8 @@ const placeholder = `<!doctype html><html><head><meta charset="utf-8"><title>Nav
 
 // static serves the SPA: existing files as-is, unknown routes fall back to
 // index.html, and missing files that look like assets (have an extension) 404.
-func static(fsys fs.FS) http.Handler {
+// document runs before an HTML document is served.
+func static(fsys fs.FS, document func(http.ResponseWriter, *http.Request)) http.Handler {
 	if _, err := fs.Stat(fsys, "index.html"); err != nil {
 		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -230,10 +246,14 @@ func static(fsys fs.FS) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 		if name == "" {
+			document(w, r)
 			files.ServeHTTP(w, r)
 			return
 		}
 		if info, err := fs.Stat(fsys, name); err == nil && !info.IsDir() {
+			if path.Ext(name) == ".html" {
+				document(w, r)
+			}
 			files.ServeHTTP(w, r)
 			return
 		}
@@ -241,6 +261,7 @@ func static(fsys fs.FS) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
+		document(w, r)
 		http.ServeFileFS(w, r, fsys, "index.html")
 	})
 }

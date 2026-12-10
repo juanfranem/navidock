@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -15,7 +16,7 @@ func embedDoc(t *testing.T, store *config.Store, options ...string) {
 	for i, o := range options {
 		cards = append(cards, `{"id":"c`+string(rune('a'+i))+`","type":"embed","w":2,"h":2,"variant":"compact","options":`+o+`}`)
 	}
-	body := `{"version":` + "16" + `,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[` +
+	body := `{"version":` + strconv.Itoa(config.CurrentVersion) + `,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[` +
 		strings.Join(cards, ",") + `]}]}]}`
 	doc, err := config.Decode(strings.NewReader(body))
 	if err != nil {
@@ -52,7 +53,7 @@ func TestFrameSrcFollowsEmbedCards(t *testing.T) {
 		`{"url":"https://Grafana.lan:3000/d/a"}`,
 		`{"url":"http://10.0.0.5/status","public":true}`,
 		`{"url":"https://grafana.lan:3000/d/b"}`)
-	for _, path := range []string{"/", "/b/home", "/api/health"} {
+	for _, path := range []string{"/", "/b/home"} {
 		if got, want := get(path), "frame-src https://grafana.lan:3000 http://10.0.0.5"; got != want {
 			t.Errorf("%s: got %q, want %q", path, got, want)
 		}
@@ -93,5 +94,32 @@ func TestFrameSrcDependsOnVisitor(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+// Private origins never reach shared caches: only the HTML document carries
+// the visitor's frame-src, and it is private and varies by cookie; every
+// other response gets 'none'.
+func TestFrameSrcOnlyOnDocument(t *testing.T) {
+	store := testStore(t)
+	embedDoc(t, store, `{"url":"https://private.lan/"}`)
+	h := New(Options{Version: "dev", Static: builtUI, Config: store, AuthHeader: "X-User"})
+	for _, path := range []string{"/_app/immutable/app.js", "/_app/immutable/style.css", "/api/health", "/missing.png"} {
+		if got := frameSrc(t, do(t, h, http.MethodGet, path).Header()); got != "frame-src 'none'" {
+			t.Errorf("%s: got %q", path, got)
+		}
+	}
+	for _, path := range []string{"/", "/b/home"} {
+		res := do(t, h, http.MethodGet, path).Header()
+		if got := frameSrc(t, res); got != "frame-src https://private.lan" {
+			t.Errorf("%s: got %q", path, got)
+		}
+		if got := res.Get("Cache-Control"); got != "private, no-cache" {
+			t.Errorf("%s Cache-Control = %q", path, got)
+		}
+		vary := strings.Join(res.Values("Vary"), ",")
+		if !strings.Contains(vary, "Cookie") || !strings.Contains(vary, "X-User") {
+			t.Errorf("%s Vary = %q", path, vary)
+		}
 	}
 }

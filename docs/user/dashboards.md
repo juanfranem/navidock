@@ -30,7 +30,7 @@ The **Embedded page** card shows another web page inside a card: a Grafana panel
 - The page runs inside a sandbox: scripts, its own login and cookies, forms and pop-ups work; it cannot send NaviDock to another address, ask for your camera or microphone, or learn where it is embedded (no referrer). Embed only pages you trust, because they can still show misleading content.
 - A site that forbids being shown inside other pages (`X-Frame-Options` or `frame-ancestors`) stays blank; that is the site's choice and NaviDock cannot override it.
 - The card is private by default: with sign-in on and guests allowed to view, guests see "Sign in to see this card" and the address is not sent to them. Turn on **Visible to guests** to show it to them as well. With sign-in off, everyone who can open NaviDock sees it.
-- If sign-in is on, do not let a shared proxy cache NaviDock's pages: the policy differs between visitors.
+- NaviDock marks the page it serves as private (`Cache-Control: private, no-cache`, `Vary: Cookie`) because its security policy differs between visitors. Keep any proxy in front of it from overriding those headers.
 
 ## Bookmarks cards
 A bookmarks card puts several links in one card: an optional **Title** and 1 to 20 links, each with a **Label**, a **URL** and an optional **Icon**, filled in as for a [link card](#link-cards). It needs no service and makes no request to the server once the page is loaded.

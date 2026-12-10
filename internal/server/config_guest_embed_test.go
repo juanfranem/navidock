@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -11,7 +12,7 @@ import (
 // M20d AC4: guests keep the options of a public embed card and lose those of
 // a private one, so its address never reaches them.
 func TestGuestConfigEmbedCards(t *testing.T) {
-	body := `{"version":16,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[
+	body := `{"version":` + strconv.Itoa(config.CurrentVersion) + `,"boards":[{"id":"b1","slug":"home","title":"Home","sections":[{"id":"s1","title":"","span":1,"cards":[
 		{"id":"priv","type":"embed","w":2,"h":2,"variant":"compact","options":{"title":"Secret","url":"https://private.lan/"}},
 		{"id":"pub","type":"embed","w":2,"h":2,"variant":"compact","options":{"url":"https://public.lan/","public":true}},
 		{"id":"off","type":"embed","w":2,"h":2,"variant":"compact","options":{"url":"https://off.lan/","public":false}}]}]}]}`
