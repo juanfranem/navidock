@@ -13,7 +13,7 @@ func TestBuiltinCategories(t *testing.T) {
 		integration.CategoryArr:        {"sonarr", "radarr", "lidarr", "arr", "prowlarr", "bazarr", "jackett"},
 		integration.CategoryDownloads:  {"qbittorrent", "transmission", "sabnzbd", "nzbget", "downloads"},
 		integration.CategoryNetwork:    {"pihole", "adguard", "technitium", "speedtest", "dns", "unifi"},
-		integration.CategoryServer:     {"unraid", "proxmox", "portainer", "docker", "wud", "peanut"},
+		integration.CategoryServer:     {"unraid", "proxmox", "portainer", "docker", "wud", "peanut", "truenas"},
 		integration.CategoryMonitoring: {"uptimekuma", "glances", "ntfy", "gotify", "scrutiny", "gatus", "healthchecks"},
 		integration.CategoryHome:       {"homeassistant", "frigate"},
 		integration.CategoryApps:       {"immich", "paperless", "nextcloud"},

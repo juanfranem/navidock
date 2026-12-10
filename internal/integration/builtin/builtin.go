@@ -51,6 +51,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/tdarr"
 	"github.com/juanfranem/navidock/internal/integration/technitium"
 	"github.com/juanfranem/navidock/internal/integration/transmission"
+	"github.com/juanfranem/navidock/internal/integration/truenas"
 	"github.com/juanfranem/navidock/internal/integration/unifi"
 	"github.com/juanfranem/navidock/internal/integration/unraid"
 	"github.com/juanfranem/navidock/internal/integration/uptimekuma"
@@ -72,7 +73,7 @@ func All() []integration.Integration {
 		plex.New(), emby.New(),
 		audiobookshelf.New(), navidrome.New(), jackett.New(), tdarr.New(),
 		ntfy.New(), gotify.New(),
-		gatus.New(), healthchecks.New(), peanut.New(),
+		gatus.New(), healthchecks.New(), peanut.New(), truenas.New(),
 		transmission.New(), sabnzbd.New(), nzbget.New(), downloadqueue.New(),
 		pihole.New(),
 		docker.New(),

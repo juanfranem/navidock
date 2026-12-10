@@ -1,0 +1,8 @@
+[
+  {"uuid": "a1", "klass": "ScrubFinished", "level": "INFO", "formatted": "Scrub of pool 'tank' finished.", "dismissed": false, "datetime": {"$date": 1765360800000}},
+  {"uuid": "a2", "klass": "VolumeStatus", "level": "CRITICAL", "formatted": "Pool <b>scratch</b> state is DEGRADED: One or more devices are faulted &amp; unavailable", "dismissed": false, "datetime": {"$date": 1765364400000}},
+  {"uuid": "a3", "klass": "UPSOnBattery", "level": "WARNING", "formatted": "UPS ups is running on battery.", "dismissed": false, "datetime": {"$date": 1765350000000}},
+  {"uuid": "a4", "klass": "OldThing", "level": "ERROR", "formatted": "Already dismissed alert.", "dismissed": true, "datetime": {"$date": 1765364500000}},
+  {"uuid": "a5", "klass": "Notice", "level": "NOTICE", "formatted": "A notice without a date.", "dismissed": false},
+  {"uuid": "a6", "klass": "Odd", "level": "WEIRD", "formatted": "Unknown level is shown without a marker.", "dismissed": false, "datetime": {"$date": 1765340000000}}
+]
