@@ -22,6 +22,8 @@ The processor load, the memory in use and the volumes of your Synology NAS. Need
 
 Add a "Synology DiskStation" in **Connections** with the address you open DSM at (for example `https://nas.example.com:5001`), a user name and its password. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
+Use an `https://` address: NaviDock sends the password on each sign-in, and over plain `http://` anyone on the network could read it.
+
 DSM has no read-only API keys, so NaviDock signs in with that user and password, like a browser does:
 
 - It sends the password **only** to the connection's own address, never after a redirect to another one, and never to your browser, the logs or an error message.

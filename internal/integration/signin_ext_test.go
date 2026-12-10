@@ -42,6 +42,9 @@ type extServer struct {
 	stolenToken bool
 	// bigData makes data answers larger than the body check reads.
 	bigData bool
+	// bigExpired makes data answers carry an expired code inside a body over
+	// the 64 KiB the check reads.
+	bigExpired bool
 }
 
 func newExtServer(t *testing.T, jsonShape bool) (*extServer, *httptest.Server) {
@@ -118,6 +121,10 @@ func (e *extServer) data(w http.ResponseWriter, c extCall) {
 			return
 		}
 		_, _ = io.WriteString(w, `{"response":{"hostname":"nas"},"error":null}`)
+		return
+	}
+	if e.bigExpired {
+		_, _ = fmt.Fprintf(w, `{"success":false,"error":{"code":119},"pad":"%s"}`, strings.Repeat("a", 100<<10))
 		return
 	}
 	if e.dataCode != 0 || !okCookie || c.token != e.token {
@@ -364,6 +371,51 @@ func TestExtOtherBodiesPassThrough(t *testing.T) {
 	r.mustOK(3)
 	if got := last.get(); len(got) < 1<<20 || !strings.HasSuffix(got, `"}}`) {
 		t.Fatalf("a body over the check size was cut: %d bytes", len(got))
+	}
+}
+
+// The expired code is looked for in the first 64 KiB only: a larger body goes
+// through whole and does not sign in again.
+func TestExtExpiredCodeInBigBodyIsNotChecked(t *testing.T) {
+	e, srv := newExtServer(t, false)
+	r, last := newExtRig(t, formExtSession(), srv.URL, "")
+	r.mustOK(1)
+	e.mu.Lock()
+	e.bigExpired = true
+	e.mu.Unlock()
+	r.mustOK(2)
+	if got := last.get(); len(got) < 100<<10 || !strings.HasSuffix(got, `"}`) {
+		t.Fatalf("the body was cut: %d bytes", len(got))
+	}
+	if e.logins() != 1 {
+		t.Fatalf("%d logins, want 1", e.logins())
+	}
+}
+
+// A service that calls every fresh session expired (the token is missing, or
+// the session is refused at once) must not make NaviDock sign in every minute:
+// after two in a row the gate closes like a refused password and the dropped
+// session is logged out.
+func TestExtExpiredStraightAfterLoginClosesTheGate(t *testing.T) {
+	e, srv := newExtServer(t, false)
+	e.dataCode = 119
+	r, _ := newExtRig(t, formExtSession(), srv.URL, "")
+	r.mustOK(1) // the integration maps the expired code itself; one login, no re-login too soon
+	r.clk.add(2 * time.Minute)
+	r.mustOK(2) // a second fresh session called expired: the gate closes
+	if e.logins() != 2 {
+		t.Fatalf("%d logins, want 2", e.logins())
+	}
+	r.fr.signIns.waitLogouts()
+	if e.logouts() != 1 {
+		t.Fatalf("%d logouts, want the dropped session's one", e.logouts())
+	}
+	for i := 3; i < 6; i++ {
+		r.clk.add(10 * time.Minute)
+		wantCode(t, r.run(i), CodeUpstreamUnauthorized)
+	}
+	if e.logins() != 2 {
+		t.Fatalf("%d logins after the gate closed, want 2", e.logins())
 	}
 }
 

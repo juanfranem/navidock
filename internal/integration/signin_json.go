@@ -23,7 +23,7 @@ const (
 	maxJSONLoginBody = 64 << 10
 	// maxExpiredBody is how much of a "200" answer is read to look for an
 	// expired code; a larger answer goes through unchecked (ADR 0081).
-	maxExpiredBody = 1 << 20
+	maxExpiredBody = 64 << 10
 	// maxLogouts is how many logouts may be in flight in one process; one more
 	// is skipped and the session expires on the service.
 	maxLogouts = 4

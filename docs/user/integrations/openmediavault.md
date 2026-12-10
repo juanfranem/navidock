@@ -22,6 +22,8 @@ The processor load, the memory in use, the uptime and the file systems of an Ope
 
 Add an "OpenMediaVault server" in **Connections** with the address you open the web interface at (for example `http://192.168.1.30`; a sub-path behind a reverse proxy is kept), a user name and its password. See [Before you connect](../integrations.md#before-you-connect) for the steps every connection shares.
 
+Use an `https://` address: NaviDock sends the password on each sign-in, and over plain `http://` anyone on the network could read it.
+
 OpenMediaVault has no API keys, so NaviDock signs in with that user and password, like the web interface does:
 
 - It sends the password **only** to the connection's own address, never after a redirect to another one, and never to your browser, the logs or an error message.
