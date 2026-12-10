@@ -172,3 +172,13 @@ describe('style tokens (ADR 0089)', () => {
 		for (const sel of selectors) expect(sel.trim()).toMatch(/^:root:where\(\[data-nd-/);
 	});
 });
+
+describe('big numbers use the type tokens (AC3)', () => {
+	it('CountsView sizes its number with --text-xl', () => {
+		const src = readFileSync(
+			new URL('../components/cards/CountsView.svelte', import.meta.url),
+			'utf8'
+		);
+		expect(src).toMatch(/\.value \{[^}]*font-size: var\(--text-xl\)/);
+	});
+});

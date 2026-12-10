@@ -97,3 +97,16 @@ test.describe('es', () => {
 		).toHaveValue(CSS);
 	});
 });
+
+test('custom CSS wins over the built-in shadow and type tokens', async ({ page, request }) => {
+	await seedCss(request, ':root { --card-shadow: none; --text-lg: 31px; }');
+	await page.goto('/');
+	await expect(cssLink(page)).toHaveCount(1);
+	const style = (sel: string, prop: 'boxShadow' | 'fontSize') =>
+		page
+			.locator(sel)
+			.first()
+			.evaluate((el, p) => getComputedStyle(el)[p], prop);
+	await expect.poll(() => style('.card-face', 'boxShadow')).toBe('none');
+	await expect.poll(() => style('section h2', 'fontSize')).toBe('31px');
+});

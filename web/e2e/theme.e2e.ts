@@ -173,6 +173,12 @@ test.describe('es', () => {
 		await expect(dlg.getByRole('group', { name: 'Estilo' }).getByLabel('Esquinas')).toHaveValue(
 			'rounded'
 		);
+		await expect(
+			dlg
+				.getByRole('group', { name: 'Estilo' })
+				.getByLabel('Tarjetas')
+				.getByRole('option', { name: 'Cristal' })
+		).toHaveCount(1);
 	});
 });
 
@@ -232,4 +238,48 @@ test('section and card titles follow the text tokens', async ({ page, request })
 			.evaluate((el) => getComputedStyle(el).fontSize);
 	await expect.poll(() => size('section h2')).toBe('30px');
 	await expect.poll(() => size('.card-face.link .label')).toBe('21px');
+});
+
+const bodyImage = (page: Page) =>
+	page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage);
+
+for (const word of ['aurora', 'dots']) {
+	test(`the ${word} background is made of gradients that follow the theme`, async ({
+		page,
+		request
+	}) => {
+		const seedWord = async (accent: string, bg: string) => {
+			const doc = JSON.parse(fixture('config.json')) as Record<string, unknown>;
+			doc.settings = {
+				theme: { mode: 'light', light: { accent, bg }, style: { background: word } }
+			};
+			await seed(request, JSON.stringify(doc));
+			await page.goto('/');
+		};
+		await seedWord('#ff0000', '#101010');
+		await expect.poll(() => bodyImage(page)).toContain('gradient');
+		const red = await bodyImage(page);
+		expect(red).not.toContain('url(');
+		const redBg = await bodyBg(page);
+		await seedWord('#00ff00', '#202020');
+		await expect.poll(() => bodyImage(page)).not.toBe(red);
+		expect(await bodyBg(page)).not.toBe(redBg);
+		expect(await bodyImage(page)).not.toContain('url(');
+	});
+}
+
+test('the theme dialog offers the new words', async ({ page, request }) => {
+	await seedTheme(request);
+	await page.goto('/');
+	await editButton(page).click();
+	await page
+		.getByRole('toolbar', { name: 'Edit mode' })
+		.getByRole('button', { name: 'Theme' })
+		.click();
+	const style = page.getByRole('dialog', { name: 'Theme' }).getByRole('group', { name: 'Style' });
+	await expect(style.getByLabel('Cards').getByRole('option', { name: 'Glass' })).toHaveCount(1);
+	await expect(style.getByLabel('Background').getByRole('option', { name: 'Aurora' })).toHaveCount(
+		1
+	);
+	await expect(style.getByLabel('Background').getByRole('option', { name: 'Dots' })).toHaveCount(1);
 });
