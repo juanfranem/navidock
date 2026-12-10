@@ -2,6 +2,19 @@
 
 All notable changes to NaviDock are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and NaviDock follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described in [ADR 0051](docs/adr/0051-versioning.md). Sections are written at release time by `make release-prepare` from the Conventional Commits on `main` and may be edited in the release PR.
 
+## [1.4.0] - 2026-12-10
+
+### Features
+
+- M22g connections by service ([#215](https://github.com/juanfranem/navidock/pull/215))
+- M22n background picture upload ([#214](https://github.com/juanfranem/navidock/pull/214))
+- M22f settings page users, connections and plugins ([#213](https://github.com/juanfranem/navidock/pull/213))
+- M22e settings page ([#211](https://github.com/juanfranem/navidock/pull/211))
+- M22d service logos ([#210](https://github.com/juanfranem/navidock/pull/210))
+- M22c section icons ([#209](https://github.com/juanfranem/navidock/pull/209))
+- M22b style refresh ([#208](https://github.com/juanfranem/navidock/pull/208))
+- M22a motion ([#207](https://github.com/juanfranem/navidock/pull/207))
+
 ## [1.3.0] - 2026-12-10
 
 ### Features
