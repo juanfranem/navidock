@@ -34,7 +34,7 @@
 
 	function apply(): boolean {
 		touched = true;
-		if (problems.title) return false;
+		if (Object.keys(problems).length) return false;
 		onapply({ title: title.trim(), span, layout, icon });
 		return true;
 	}
