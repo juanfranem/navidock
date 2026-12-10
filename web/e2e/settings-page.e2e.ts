@@ -161,6 +161,55 @@ test('a draft from edit mode survives a visit to Settings and is saved with it',
 	expect(doc.settings?.blockRemoteIcons).toBe(true);
 });
 
+test('a setting changed on Settings is saved from the board toolbar with the board edit', async ({
+	page,
+	request
+}) => {
+	await startEditing(page);
+	await toolbar(page).getByRole('link', { name: 'Settings' }).click();
+	await page.getByLabel('Load icons from other sites').uncheck();
+	await page.goBack();
+	await expect(toolbar(page)).toBeVisible();
+	await page.getByRole('button', { name: 'Move board right' }).click();
+	// Saving a changed icons setting reloads the page (AC9).
+	await saveButton(page).click();
+	await expect
+		.poll(async () => {
+			const c = (await (await request.get('/api/config')).json()) as {
+				settings?: { blockRemoteIcons?: boolean };
+			};
+			return c.settings?.blockRemoteIcons;
+		})
+		.toBe(true);
+	const doc = (await (await request.get('/api/config')).json()) as {
+		boards: { slug: string }[];
+		settings?: { blockRemoteIcons?: boolean };
+	};
+	expect(doc.boards.map((b) => b.slug)).toEqual(['lab', 'home']);
+	expect(doc.settings?.blockRemoteIcons).toBe(true);
+});
+
+test('the edit toolbar no longer has the settings, theme and CSS buttons', async ({ page }) => {
+	await startEditing(page);
+	for (const name of ['Dashboard settings', 'Theme', 'Custom CSS']) {
+		await expect(toolbar(page).getByRole('button', { name })).toHaveCount(0);
+	}
+});
+
+test('export and import wait for unsaved changes', async ({ page }) => {
+	await openSettings(page, 'general');
+	const exportBtn = page.getByRole('button', { name: 'Export config' });
+	const importBtn = page.getByRole('button', { name: 'Import config' });
+	await expect(page.getByTestId('backup-dirty')).toHaveCount(0);
+	await expect(exportBtn).toBeEnabled();
+	await page.getByLabel('Load icons from other sites').uncheck();
+	await expect(page.getByTestId('backup-dirty')).toHaveText(
+		'Export and import use the saved dashboard; save or cancel your changes first.'
+	);
+	await expect(exportBtn).toBeDisabled();
+	await expect(importBtn).toBeDisabled();
+});
+
 test('leaving the settings clean leaves edit mode; with changes it stays', async ({ page }) => {
 	await openSettings(page, 'general');
 	await boardsNav(page).getByRole('link', { name: 'Lab' }).click();

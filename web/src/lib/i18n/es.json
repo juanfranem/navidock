@@ -47,6 +47,7 @@
 	"menu.settings": "Ajustes",
 	"settings.nav": "Secciones de ajustes",
 	"settings.general": "General",
+	"settings.backupDirty": "Exportar e importar usan el panel guardado; guarda o cancela antes tus cambios.",
 	"settings.appearance": "Apariencia",
 	"settings.css": "CSS",
 	"edit.toolbar": "Modo edición",

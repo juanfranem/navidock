@@ -47,6 +47,7 @@
 	"menu.settings": "Settings",
 	"settings.nav": "Settings sections",
 	"settings.general": "General",
+	"settings.backupDirty": "Export and import use the saved dashboard; save or cancel your changes first.",
 	"settings.appearance": "Appearance",
 	"settings.css": "CSS",
 	"edit.toolbar": "Edit mode",

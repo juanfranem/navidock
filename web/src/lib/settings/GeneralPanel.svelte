@@ -24,8 +24,11 @@
 </label>
 <p class="hint" id="remote-icons-hint">{$t('form.loadRemoteIconsHint')}</p>
 
+{#if editor.dirty}
+	<p class="hint" data-testid="backup-dirty">{$t('settings.backupDirty')}</p>
+{/if}
 <div class="backup">
-	<ImportExport {onimported} />
+	<ImportExport {onimported} disabled={editor.dirty} />
 </div>
 
 <style>
