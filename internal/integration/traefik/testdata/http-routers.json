@@ -1,0 +1,6 @@
+[
+  {"entryPoints": ["websecure"], "middlewares": ["auth@file"], "service": "whoami", "rule": "Host(`whoami.secret.example.com`)", "status": "enabled", "using": ["websecure"], "name": "whoami@docker", "provider": "docker"},
+  {"entryPoints": ["websecure"], "middlewares": ["missing-auth@file"], "service": "wiki", "rule": "Host(`wiki.secret.example.com`) && PathPrefix(`/private`)", "status": "disabled", "error": ["middleware \"missing-auth@file\" does not exist", "second error text"], "using": ["websecure"], "name": "wiki@docker", "provider": "docker"},
+  {"entryPoints": ["web"], "service": "blog", "rule": "Host(`blog.secret.example.com`)", "status": "warning", "error": ["the router has a warning only"], "using": ["web"], "name": "blog@file", "provider": "file"},
+  {"entryPoints": ["web"], "service": "long", "rule": "Host(`long.secret.example.com`)", "status": "disabled", "error": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "using": ["web"], "name": "alpha@file", "provider": "file"}
+]

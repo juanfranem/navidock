@@ -2396,6 +2396,74 @@
 			}
 		}
 	},
+	"traefik.overview": {
+		"h": 2,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "10"
+				},
+				"data": {
+					"items": [
+						{ "labelKey": "routers", "value": 10 },
+						{ "labelKey": "services", "value": 8 },
+						{ "labelKey": "middlewares", "value": 5 },
+						{ "labelKey": "warnings", "value": 3 },
+						{ "labelKey": "errors", "value": 4 }
+					]
+				}
+			}
+		}
+	},
+	"traefik.problems": {
+		"h": 3,
+		"options": {
+			"connection": "conn"
+		},
+		"result": {
+			"value": {
+				"stat": {
+					"value": "5"
+				},
+				"data": {
+					"items": [
+						{
+							"title": "wiki@docker",
+							"source": "HTTP router",
+							"summary": "middleware \"missing-auth@file\" does not exist",
+							"level": "error"
+						},
+						{
+							"title": "blog@file",
+							"source": "HTTP service",
+							"summary": "1/1 DOWN",
+							"level": "error"
+						},
+						{
+							"title": "ssh@file",
+							"source": "TCP router",
+							"summary": "service \"ssh\" does not exist",
+							"level": "error"
+						},
+						{
+							"title": "dnsudp@file",
+							"source": "UDP service",
+							"level": "warning"
+						},
+						{
+							"title": "photos@docker",
+							"source": "HTTP service",
+							"summary": "2/3 DOWN",
+							"level": "warning"
+						}
+					]
+				}
+			}
+		}
+	},
 	"seerr.requests": {
 		"h": 3,
 		"options": { "connection": "conn" },
