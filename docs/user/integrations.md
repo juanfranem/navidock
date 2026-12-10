@@ -787,14 +787,14 @@ Every integration that talks to a service of yours starts the same way:
 
 - **An address NaviDock can reach.** NaviDock's server makes the requests, not your browser, so the address must work from the machine or container NaviDock runs on. `localhost` there means NaviDock itself; use the service's LAN address or its container name.
 - **The fewest rights.** Give NaviDock a key or account that can only read what the cards need. Each page lists what its cards use under **Key permissions**.
-- **Add it in Connections.** In edit mode open **Edit** → **Connections** and add the service with its address and key (see [Connections and secrets](#connections-and-secrets)).
+- **Add it in Connections.** Open **Settings** → **Connections** and add the service with its address and key (see [Connections and secrets](#connections-and-secrets)).
 - **Press Test.** **Test** makes one cheap request and says "Connection works" or what failed.
 
 ## Connections and secrets
 
-Most integrations talk to a service of yours. You describe that service once as a **connection** (**Edit** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.
+Most integrations talk to a service of yours. You describe that service once as a **connection** (**Settings** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.
 
-![The Connections dialog listing one connection per service, each with its address and a saved key](../images/connections.png)
+![The Connections page listing one connection per service, each with its address and a saved key](../images/connections.png)
 
 A card's form then asks which connection to use, plus the card's own options:
 
@@ -816,7 +816,7 @@ A few cards can do something to the service, not only show it: start or stop a c
 
 - **Home Assistant:** anyone who may change the dashboard (everyone while login is off).
 - **Unraid:** signed-in users only, so login has to be on.
-- **Integrations with an "Allow actions" switch:** the connection has an **Allow actions** checkbox (off by default) in **Edit** → **Connections**. Actions then need login turned on, a signed-in user *and* the checkbox. Guests never see the controls, and with the checkbox off nobody gets them: NaviDock's server refuses the request (`actions_disabled`) and sends nothing to the service. While login is off anyone who can open NaviDock could have turned the checkbox on, so **turning login on switches every "Allow actions" checkbox off** (one log line per connection, `connection actions ... reason=login_on`). Turn on again the ones you want, signed in.
+- **Integrations with an "Allow actions" switch:** the connection has an **Allow actions** checkbox (off by default) in **Settings** → **Connections**. Actions then need login turned on, a signed-in user *and* the checkbox. Guests never see the controls, and with the checkbox off nobody gets them: NaviDock's server refuses the request (`actions_disabled`) and sends nothing to the service. While login is off anyone who can open NaviDock could have turned the checkbox on, so **turning login on switches every "Allow actions" checkbox off** (one log line per connection, `connection actions ... reason=login_on`). Turn on again the ones you want, signed in.
 - **Plugins** never run actions and have no switch.
 
 The download clients ([qBittorrent](integrations/qbittorrent.md), [Transmission](integrations/transmission.md) and [SABnzbd](integrations/sabnzbd.md)) use the switch for **Pause** / **Resume** on each download and **Pause all** / **Resume all** for the queue, on their own cards only (never on the merged [Downloads](integrations/downloads.md) card).

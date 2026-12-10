@@ -8,13 +8,13 @@ The last three toolbar dialogs become sections of the settings page, so the edit
 - Out (explicitly deferred): the connections grid by service (M22g); any change to the auth, connection or plugin endpoints.
 
 ## Acceptance criteria
-- [ ] AC1: `/settings/users`, `/settings/connections` and `/settings/plugins` show the content of today's dialogs; the menu shows Plugins only to a signed-in user and Connections only when some integration has a connection, as the toolbar did.
-- [ ] AC2: opening `/settings/plugins` without a signed-in user, or `/settings/connections` without any integration that has one, shows General.
-- [ ] AC3: Users and login and Plugins say that their changes are saved at once, and work without pressing Save (turning login on, adding a user, installing a plugin from the mocked source).
-- [ ] AC4: adding or editing a connection on the page changes the draft and enables Save; the key is sent only on Save, and a "key not saved" failure is shown by the save bar with a link to the connection.
-- [ ] AC5: the "Key missing" button of a card opens `/settings/connections?open=<id>` with that connection's form open; `editMode.openConnections` no longer exists.
-- [ ] AC6: turning login on from the page while not signed in ends, as today, with the page asking to sign in; signing out on the settings page closes the editor and leaves the page.
-- [ ] AC7: the edit toolbar has only board tools, the Settings link and the save bar; `EditBoard.svelte` imports no settings dialog.
+- [x] AC1: `/settings/users`, `/settings/connections` and `/settings/plugins` show the content of today's dialogs; the menu shows Plugins only to a signed-in user and Connections only when some integration has a connection, as the toolbar did.
+- [x] AC2: opening `/settings/plugins` without a signed-in user, or `/settings/connections` without any integration that has one, shows General.
+- [x] AC3: Users and login and Plugins say that their changes are saved at once, and work without pressing Save (turning login on, adding a user, installing a plugin from the mocked source).
+- [x] AC4: adding or editing a connection on the page changes the draft and enables Save; the key is sent only on Save, and a "key not saved" failure is shown by the save bar with a link to the connection.
+- [x] AC5: the "Key missing" button of a card opens `/settings/connections?open=<id>` with that connection's form open; `editMode.openConnections` no longer exists.
+- [x] AC6: turning login on from the page while not signed in ends, as today, with the page asking to sign in; signing out on the settings page closes the editor and leaves the page.
+- [x] AC7: the edit toolbar has only board tools, the Settings link and the save bar; `EditBoard.svelte` imports no settings dialog.
 
 ## Design notes
 - Decision: [ADR 0088](../adr/0088-settings-page.md).

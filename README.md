@@ -45,7 +45,7 @@ docker run -d --name navidock -p 8080:8080 -v navidock-data:/data \
 Open `http://<your server>:8080` and choose **Edit**.
 
 > [!WARNING]
-> **Login is off at first: anyone who can reach NaviDock can view and change the dashboard.** Turn it on in **Edit → Users & login** before exposing it beyond your home network, and list the names you open it by in `NAVIDOCK_ALLOWED_HOSTS` ([Login](docs/user/login.md)).
+> **Login is off at first: anyone who can reach NaviDock can view and change the dashboard.** Turn it on in **Settings → Users and login** before exposing it beyond your home network, and list the names you open it by in `NAVIDOCK_ALLOWED_HOSTS` ([Login](docs/user/login.md)).
 
 ## See it
 

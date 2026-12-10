@@ -32,7 +32,7 @@ NaviDock only reads, unless you tick **Allow actions** on the connection (see be
 
 ### Start, stop and restart containers
 
-Tick **Allow actions** on the connection (**Edit** → **Connections**) and turn login on: signed-in users then get **Start** on stopped containers and **Stop** and **Restart** on running ones, on the "Portainer: containers" card. Stop and restart ask for confirmation first; start does not. NaviDock sends one `POST` to Portainer's Docker proxy (`/api/endpoints/<environment>/docker/containers/<id>/start`, `stop` or `restart`) for a container the card is showing, nothing else: no create, remove or kill. Paused and dead containers offer nothing. With the checkbox off, or login off, no controls appear and the server refuses the request. See [Actions](../integrations.md#actions).
+Tick **Allow actions** on the connection (**Settings** → **Connections**) and turn login on: signed-in users then get **Start** on stopped containers and **Stop** and **Restart** on running ones, on the "Portainer: containers" card. Stop and restart ask for confirmation first; start does not. NaviDock sends one `POST` to Portainer's Docker proxy (`/api/endpoints/<environment>/docker/containers/<id>/start`, `stop` or `restart`) for a container the card is showing, nothing else: no create, remove or kill. Paused and dead containers offer nothing. With the checkbox off, or login off, no controls appear and the server refuses the request. See [Actions](../integrations.md#actions).
 
 A wrong or removed token shows "The service refused the credentials". An environment number that does not exist shows "The service answered with error 404"; one that your user cannot see may show that or "The service refused the credentials" (Portainer answers 403).
 

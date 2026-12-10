@@ -24,7 +24,7 @@ A wrong password is not retried: qBittorrent bans an address after repeated fail
 
 NaviDock reads the torrent list and the transfer speed (ADR 0027), and only pauses or resumes if you turn on actions. Use an account that is allowed to open the Web UI; it does not need more.
 
-**Pause and resume.** With login on, a signed-in user, and **Allow actions** ticked on the connection (**Edit** → **Connections**; off by default), the card gets **Pause** or **Resume** on each torrent and **Pause all** / **Resume all** above the list. They need no confirmation and do nothing else: no delete, no change of files or settings. The merged [Downloads](downloads.md) card never shows them. NaviDock asks the server's API version first and sends `stop`/`start` (qBittorrent 5) or `pause`/`resume` (older), for that torrent's hash or for all torrents. With the checkbox off, or for a guest, nothing is sent to qBittorrent. See [Actions](../integrations.md#actions).
+**Pause and resume.** With login on, a signed-in user, and **Allow actions** ticked on the connection (**Settings** → **Connections**; off by default), the card gets **Pause** or **Resume** on each torrent and **Pause all** / **Resume all** above the list. They need no confirmation and do nothing else: no delete, no change of files or settings. The merged [Downloads](downloads.md) card never shows them. NaviDock asks the server's API version first and sends `stop`/`start` (qBittorrent 5) or `pause`/`resume` (older), for that torrent's hash or for all torrents. With the checkbox off, or for a guest, nothing is sent to qBittorrent. See [Actions](../integrations.md#actions).
 
 ## Options
 
