@@ -461,6 +461,99 @@ test.describe('editing', () => {
 		await expect(page.getByRole('dialog', { name: 'New card: Gizmo' })).toBeVisible();
 	});
 
+	/** Services for the navigation tests: many with two cards, one with a single card. */
+	function navCatalog() {
+		const spec = catalog.integrations[0].cards[0];
+		const svc = (id: string, labels: Record<string, string>) => ({
+			id,
+			version: '1',
+			contract: 1,
+			category: 'arr',
+			cards: Object.keys(labels).map((k) => ({ ...spec, type: `${id}.${k}`, labelKey: k })),
+			i18n: { en: labels }
+		});
+		const many = Array.from({ length: 30 }, (_, i) =>
+			svc(`svc${String(i).padStart(2, '0')}`, { a: `Alpha ${i}`, b: `Beta ${i}` })
+		);
+		return {
+			contract: 1,
+			integrations: [catalog.integrations[0], ...many, svc('solo', { only: 'Solo thing' })]
+		};
+	}
+
+	test('Back keeps the scroll; Escape closes (M22h AC5)', async ({ page }) => {
+		await mock(page, { catalog: navCatalog() });
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		const search = picker.getByRole('searchbox');
+		const list = picker.locator('.list');
+		await picker.locator('button.svc[data-service-id="svc25"]').scrollIntoViewIfNeeded();
+		const before = await list.evaluate((el) => el.scrollTop);
+		expect(before).toBeGreaterThan(0);
+		await picker.locator('button.svc[data-service-id="svc25"]').click();
+		await picker.getByRole('button', { name: 'Alpha 25' }).waitFor();
+		await page.keyboard.press('Tab');
+		await expect(picker.getByRole('button', { name: 'Back' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(search).toBeFocused();
+		await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(before);
+		await page.keyboard.press('Escape');
+		await expect(picker).toHaveCount(0);
+	});
+
+	test('a service with one card skips step 2 (M22h AC6)', async ({ page }) => {
+		await mock(page, { catalog: navCatalog() });
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		await expect(picker.locator('button.svc[data-service-id="solo"]')).toContainText('1 card');
+		await picker.locator('button.svc[data-service-id="solo"]').click();
+		await expect(page.getByRole('dialog', { name: 'New card: Solo thing' })).toBeVisible();
+	});
+
+	test('typing a card name lists the cards directly (M22h AC7)', async ({ page }) => {
+		await mock(page, { catalog: navCatalog() });
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		await picker.getByRole('searchbox').fill('beta 7');
+		await expect(picker.locator('button.svc')).toHaveCount(0);
+		await expect(picker.locator('button.card')).toHaveText([/Beta 7/]);
+		await picker.locator('button.card').click();
+		await expect(page.getByRole('dialog', { name: 'New card: Beta 7' })).toBeVisible();
+	});
+
+	test('the step change moves the focus to its title and follows motion (M22h AC9)', async ({
+		page
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await mock(page, { catalog: navCatalog() });
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		const step = () =>
+			picker.locator('.step').evaluate((el) => getComputedStyle(el).animationDuration);
+		expect(await step()).toBe('0.2s');
+		await picker.locator('button.svc[data-service-id="svc01"]').click();
+		const heading = picker.getByRole('heading', { name: 'Cards of Svc01' });
+		await expect(heading).toBeFocused();
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		expect(await step()).toBe('0s');
+	});
+
+	test('the dashboard in view mode requests no card picture (M22h AC8)', async ({ page }) => {
+		await mock(page);
+		const pictures: string[] = [];
+		page.on('request', (r) => {
+			if (/\/assets\/[\w-]+\.[\w-]+\.[\w-]+\.png$/.test(r.url())) pictures.push(r.url());
+		});
+		await page.goto('/');
+		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+		await page.waitForLoadState('networkidle');
+		expect(pictures).toEqual([]);
+	});
+
 	test('without integrations "Add card" still offers the host cards', async ({ page }) => {
 		await mock(page, { catalog: { contract: 1, integrations: [] } });
 		await startEditing(page);

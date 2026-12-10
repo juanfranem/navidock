@@ -112,11 +112,16 @@ export async function pickCard(
 	if ((await cards.count()) > 0) return cards.first().click();
 	const basic = button.and(picker.locator('button:not(.svc, .card, .back, .cancel)'));
 	if ((await basic.count()) > 0) return basic.first().click();
-	if (typeof name === 'string') await picker.getByRole('searchbox').fill(name);
+	if (typeof name === 'string') {
+		// Typing lists the matching cards at once.
+		await picker.getByRole('searchbox').fill(name);
+		if ((await cards.count()) > 0) return cards.first().click();
+	}
 	const tiles = picker.locator('button.svc');
 	const n = await tiles.count();
 	for (let i = 0; i < n; i++) {
 		await tiles.nth(i).click();
+		if (!(await picker.isVisible())) return; // a service with one card opened its form
 		if ((await cards.count()) > 0) return cards.first().click();
 		await picker.getByRole('button', { name: 'Back' }).click();
 	}

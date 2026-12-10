@@ -6,7 +6,7 @@
 	import type { CardEntry } from './catalog.svelte.js';
 	import type { Manifest } from '#lib/api/integrations.js';
 	import { cardPicture } from './cardPictures.js';
-	import { pickerServices, type PickerService } from './pickerGroups.js';
+	import { groupEntries, pickerServices, type PickerService } from './pickerGroups.js';
 	import { integrationText } from './text.js';
 
 	/** "Add card" first asks what kind of card, when there is more than links. */
@@ -53,6 +53,8 @@
 				? integrationText(m, m.cards[0].labelKey, $locale)
 				: m.id.charAt(0).toUpperCase() + m.id.slice(1);
 	const groups = $derived(pickerServices(entries, query, serviceName, title));
+	// Typing lists the matching cards at once, whichever service they belong to.
+	const hits = $derived(groupEntries(entries, query, title));
 	const cardsText = (n: number) =>
 		n === 1 ? $t('edit.pickCards.one') : $t('edit.pickCards.other', { n });
 
@@ -60,17 +62,23 @@
 	let view = $state<{ step: 'services' } | { step: 'cards'; service: PickerService }>({
 		step: 'services'
 	});
-	let back = $state<HTMLButtonElement>();
+	let heading = $state<HTMLHeadingElement>();
+	let list = $state<HTMLDivElement>();
+	let scrolled = 0;
 
 	async function open(service: PickerService) {
+		// A service with a single card has nothing to choose: straight to its form.
+		if (service.entries.length === 1) return onpick(service.entries[0].spec.type);
+		scrolled = list?.scrollTop ?? 0;
 		view = { step: 'cards', service };
 		await tick();
-		back?.focus();
+		heading?.focus();
 	}
 	async function leave() {
 		view = { step: 'services' };
 		await tick();
-		search?.focus();
+		if (list) list.scrollTop = scrolled;
+		search?.focus({ preventScroll: true });
 	}
 
 	$effect(() => {
@@ -95,7 +103,7 @@
 			<span>{$t('edit.pickTypeSearch')}</span>
 			<input type="search" bind:this={search} bind:value={query} />
 		</label>
-		<div class="list">
+		<div class="list step" bind:this={list}>
 			{#if visibleHost.length > 0}
 				<ul>
 					{#each visibleHost as h (h.type)}
@@ -108,45 +116,69 @@
 					{/each}
 				</ul>
 			{/if}
-			{#each groups as g (g.category)}
-				<section>
-					<h3>{$t(`edit.category.${g.category}` as MessageKey)}</h3>
-					<ul>
-						{#each g.services as s (s.manifest.id)}
-							<li>
-								<button
-									type="button"
-									class="svc"
-									data-service-id={s.manifest.id}
-									onclick={() => open(s)}
-								>
-									<ServiceLogo
-										manifest={{ id: s.manifest.id, category: s.manifest.category, name: s.name }}
-									/>
-									<span class="text">
-										<strong>{s.name}</strong>
-										<span>{cardsText(s.entries.length)}</span>
-									</span>
-									{#if connected.has(s.manifest.id)}
-										<span class="mark">{$t('edit.pickConnected')}</span>
-									{/if}
-								</button>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/each}
+			{#if q !== ''}
+				{#each hits as g (g.category)}
+					<section>
+						<h3>{$t(`edit.category.${g.category}` as MessageKey)}</h3>
+						<ul>
+							{#each g.entries as e (e.spec.type)}
+								<li>
+									<button
+										type="button"
+										class="card hit"
+										aria-labelledby="hit-{e.spec.type}"
+										aria-describedby="hit-svc-{e.spec.type}"
+										onclick={() => onpick(e.spec.type)}
+									>
+										<strong id="hit-{e.spec.type}">{title(e)}</strong>
+										<span id="hit-svc-{e.spec.type}">{serviceName(e.manifest)}</span>
+									</button>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+			{:else}
+				{#each groups as g (g.category)}
+					<section>
+						<h3>{$t(`edit.category.${g.category}` as MessageKey)}</h3>
+						<ul>
+							{#each g.services as s (s.manifest.id)}
+								<li>
+									<button
+										type="button"
+										class="svc"
+										data-service-id={s.manifest.id}
+										onclick={() => open(s)}
+									>
+										<ServiceLogo
+											manifest={{ id: s.manifest.id, category: s.manifest.category, name: s.name }}
+										/>
+										<span class="text">
+											<strong>{s.name}</strong>
+											<span>{cardsText(s.entries.length)}</span>
+										</span>
+										{#if connected.has(s.manifest.id)}
+											<span class="mark">{$t('edit.pickConnected')}</span>
+										{/if}
+									</button>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+			{/if}
 			<!-- Always present so screen readers announce the text when it appears. -->
 			<p class="none" role="status">
-				{#if visibleHost.length === 0 && groups.length === 0}{$t('edit.pickTypeNone')}{/if}
+				{#if visibleHost.length === 0 && hits.length === 0}{$t('edit.pickTypeNone')}{/if}
 			</p>
 		</div>
 	{:else}
-		<button type="button" class="back" bind:this={back} onclick={leave}>
-			← {$t('edit.pickBack')}
-		</button>
-		<h3 class="service">{$t('edit.pickServiceCards', { service: view.service.name })}</h3>
-		<div class="list">
+		<h3 class="service" tabindex="-1" bind:this={heading}>
+			{$t('edit.pickServiceCards', { service: view.service.name })}
+		</h3>
+		<button type="button" class="back" onclick={leave}>← {$t('edit.pickBack')}</button>
+		<div class="list step">
 			<ul class="cards">
 				{#each view.service.entries as e (e.spec.type)}
 					{@const picture = cardPicture(e.spec.type)}
@@ -278,10 +310,22 @@
 		font-size: 0.75rem;
 	}
 	.back {
-		margin: 0 0 0.5rem;
+		justify-self: start;
+		margin: 0 0 0.75rem;
 	}
 	h3.service {
 		margin: 0 0 0.5rem;
+		outline: none;
+	}
+	/* Each step slides in on the motion tokens, which are 0s with reduced motion (ADR 0086). */
+	.step {
+		animation: step-in var(--motion-base) var(--ease-out);
+	}
+	@keyframes step-in {
+		from {
+			opacity: 0;
+			transform: translateY(0.5rem);
+		}
 	}
 	ul.cards {
 		grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));

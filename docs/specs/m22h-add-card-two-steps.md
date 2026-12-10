@@ -12,11 +12,11 @@
 - [x] AC2: `pickerServices(entries, query, label)` returns the services grouped by category in `GROUP_ORDER` with their card types; with a query it keeps services whose name or id matches and services with a matching card title.
 - [x] AC3: step 1 shows the basic cards first, then one tile per service by category with logo, name and number of cards; services that already have a connection are marked.
 - [x] AC4: choosing a service shows step 2: its cards as tiles with picture, translated name and no other service's cards; a card without a picture shows the logo or glyph instead.
-- [ ] AC5: **Back** (and the Backspace-free keyboard path: a visible button first in the tab order) returns to step 1 with the search text and scroll position kept; Escape closes the picker.
-- [ ] AC6: a service with a single card type skips step 2 and opens the card form at once.
-- [ ] AC7: typing a card's name in step 1 lists matching cards directly, and choosing one opens its form (the M16c search flow still works).
-- [ ] AC8: choosing a card in step 2 opens its form with the same defaults as today; the view-mode dashboard requests no card picture and the initial JS (gzip) does not grow.
-- [ ] AC9: the step change is announced (the dialog's title changes and receives focus) and moves with the motion tokens; with reduced motion it switches at once.
+- [x] AC5: **Back** (and the Backspace-free keyboard path: a visible button first in the tab order) returns to step 1 with the search text and scroll position kept; Escape closes the picker.
+- [x] AC6: a service with a single card type skips step 2 and opens the card form at once.
+- [x] AC7: typing a card's name in step 1 lists matching cards directly, and choosing one opens its form (the M16c search flow still works).
+- [x] AC8: choosing a card in step 2 opens its form with the same defaults as today; the view-mode dashboard requests no card picture and the initial JS (gzip) does not grow.
+- [x] AC9: the step change is announced (the dialog's title changes and receives focus) and moves with the motion tokens; with reduced motion it switches at once.
 
 ## Design notes
 - Pictures: [ADR 0090](../adr/0090-card-pictures-in-the-app.md) (glob import, lazy chunk, Dockerfile and `server.fs.allow` changes). Logos: [ADR 0087](../adr/0087-service-logos.md). Motion: [ADR 0086](../adr/0086-motion.md).
