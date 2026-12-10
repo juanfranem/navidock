@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/juanfranem/navidock/internal/integration"
@@ -15,9 +17,10 @@ import (
 // value keeps; the text may name hosts.
 const maxErrorRunes = 200
 
-// The structs below declare only what is shown. Router rules, server URLs and
-// middleware settings are in the answers but not here, so they are never
-// decoded.
+// The structs below declare only what is shown. Router rules and middleware
+// settings are in the answers but not here, so they are never decoded. The
+// keys of serverStatus (server URLs) are decoded into a map but only the
+// UP/DOWN values are counted; the keys are dropped.
 
 type counter struct {
 	Total    int64 `json:"total"`
@@ -118,7 +121,7 @@ func parseList(body []byte, l list) ([]entry, error) {
 		}
 		e := entry{name: r.Name, kind: kind, status: r.Status}
 		if len(r.Error) > 0 {
-			e.err = cut(r.Error[0], maxErrorRunes)
+			e.err = cut(scrub(r.Error[0]), maxErrorRunes)
 		}
 		for _, s := range r.ServerStatus {
 			switch s {
@@ -131,6 +134,24 @@ func parseList(body []byte, l list) ([]entry, error) {
 		out = append(out, e)
 	}
 	return out, nil
+}
+
+var urlToken = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://\S*`)
+
+// scrub removes what Traefik embeds in its error texts. After "rule " or
+// "server URL " comes the router rule or the backend URL, so only the fixed
+// words before are kept; any other scheme://... token becomes "<url>".
+func scrub(s string) string {
+	cutAt := -1
+	for _, marker := range []string{"rule ", "server URL "} {
+		if i := strings.Index(s, marker); i >= 0 && (cutAt < 0 || i+len(marker)-1 < cutAt) {
+			cutAt = i + len(marker) - 1
+		}
+	}
+	if cutAt >= 0 {
+		s = s[:cutAt]
+	}
+	return urlToken.ReplaceAllString(s, "<url>")
 }
 
 func cut(s string, n int) string {

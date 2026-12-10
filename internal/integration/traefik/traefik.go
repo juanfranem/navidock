@@ -222,6 +222,7 @@ var lists = []list{
 // A 404 on a tcp or udp list (no such entry point) is an empty list; the first
 // error that happens wins and stops the rest.
 func fetchLists(ctx context.Context, env integration.Env, base *url.URL) ([]entry, error) {
+	parent := ctx
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	out := make([][]entry, len(lists))
@@ -256,6 +257,10 @@ func fetchLists(ctx context.Context, env integration.Env, base *url.URL) ([]entr
 		}()
 	}
 	wg.Wait()
+	if first == nil {
+		// Goroutines that gave up on a cancelled caller left lists empty.
+		first = parent.Err()
+	}
 	if first != nil {
 		return nil, first
 	}

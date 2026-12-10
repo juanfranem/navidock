@@ -1,11 +1,13 @@
 package traefik
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -358,6 +360,60 @@ func TestProblems(t *testing.T) {
 		if strings.Contains(string(v.Data), secret) {
 			t.Errorf("the value holds %q", secret)
 		}
+	}
+}
+
+// AC4: Traefik embeds rules and server URLs in its error texts.
+func TestProblemsScrubsErrorTexts(t *testing.T) {
+	r := newRig(t)
+	for k := range r.f.body {
+		if k != "overview" {
+			r.f.body[k] = `[]`
+		}
+	}
+	r.f.body["http/routers"] = `[
+	 {"name":"a@file","status":"disabled","error":["error while parsing rule Host(` + "`internal.lan`" + `) && PathPrefix(` + "`/secret`" + `): unexpected token"]},
+	 {"name":"b@file","status":"disabled","error":["error while adding rule Host(` + "`internal.lan`" + `): boom"]},
+	 {"name":"c@file","status":"disabled","error":["dial failed for https://svc.internal.lan:9000/path ok"]}]`
+	r.f.body["http/services"] = `[
+	 {"name":"d@file","status":"disabled","error":["error parsing server URL http://user:pass@192.0.2.9: invalid port"]},
+	 {"name":"e@file","status":"disabled","error":["error building proxy for server URL http://192.0.2.9:80: x"]}]`
+	v := r.data("traefik.problems", conf)
+	var got struct {
+		Items []struct{ Title, Summary string }
+	}
+	if err := json.Unmarshal(v.Data, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"a@file": "error while parsing rule",
+		"b@file": "error while adding rule",
+		"c@file": "dial failed for <url> ok",
+		"d@file": "error parsing server URL",
+		"e@file": "error building proxy for server URL",
+	}
+	if len(got.Items) != len(want) {
+		t.Fatalf("items %s", v.Data)
+	}
+	for _, it := range got.Items {
+		if it.Summary != want[it.Title] {
+			t.Errorf("%s: summary %q, want %q", it.Title, it.Summary, want[it.Title])
+		}
+	}
+	for _, leak := range []string{"internal.lan", "secret", "user", "pass", "192.0.2", "Host(", "PathPrefix", "http://", "https://"} {
+		if strings.Contains(string(v.Data), leak) {
+			t.Errorf("the value holds %q", leak)
+		}
+	}
+}
+
+func TestFetchListsCancelledIsAnError(t *testing.T) {
+	r := newRig(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	base, _ := url.Parse(r.srv.URL)
+	if _, err := fetchLists(ctx, integration.Env{HTTP: r.srv.Client()}, base); err == nil {
+		t.Error("a cancelled context returned a list as success")
 	}
 }
 
