@@ -134,8 +134,8 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M22e | Settings page: General, Appearance and CSS | [spec](../specs/m22e-settings-page.md) |
 | M22f | Settings page: Users and login, Connections, Plugins | [spec](../specs/m22f-settings-users-connections-plugins.md) |
 | M22n | Background picture upload in Settings → Appearance | [spec](../specs/m22n-background-upload.md) |
+| M22g | Connections by service: grid with status and search | [spec](../specs/m22g-connections-by-service.md) |
 
 ## Not taken
 
 Compared with Homarr and Heimdall on 2026-12-09, these were left out: Readarr (retired upstream), Pi-hole v5 (no longer maintained), stock prices, Minecraft status and a "custom API" widget. They are niche, and a [plugin](../plugins/README.md) covers them.
-| M22g | Connections by service: grid with status and search | [spec](../specs/m22g-connections-by-service.md) |
