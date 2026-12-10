@@ -166,6 +166,10 @@ type SessionSpec struct {
 	// ExpiredBody lists codes in a "200" answer that mean "sign in again"
 	// (ADR 0081); Expired may then be empty.
 	ExpiredBody *SessionExpiredBody `json:"expiredBody,omitempty"`
+	// AllowAuthorization lets Send.Name be "Authorization": the session is then
+	// sent raw, as read from the login answer (Beszel's PocketBase token, ADR
+	// 0083). Built-ins only, like every session secret.
+	AllowAuthorization bool `json:"allowAuthorization,omitempty"`
 }
 
 // SessionExtra reads a string at Pointer in the JSON login answer and sends
@@ -219,9 +223,16 @@ type SessionLogin struct {
 	Constants map[string]string `json:"constants,omitempty"`
 	// Nest (json only) puts the user and password inside an object of this name.
 	Nest string `json:"nest,omitempty"`
+	// Array (json only, needs Nest, no User) makes the nest member a list that
+	// holds only the password: "params":["<password>"] (ADR 0082).
+	Array bool `json:"array,omitempty"`
 	// Success, when set, makes a "200" answer a sign-in only if it holds; any
 	// other answer is a refusal (DSM answers 200 to a wrong password).
 	Success *SessionMatch `json:"success,omitempty"`
+	// Refused lists statuses besides 401 and 403 that mean "wrong password"
+	// (PocketBase answers 400, ADR 0083); only 400 is accepted. They close the
+	// credential gate like a 401.
+	Refused []int `json:"refused,omitempty"`
 }
 
 // SessionValue says where the session is in the login answer.

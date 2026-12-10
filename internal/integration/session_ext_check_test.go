@@ -39,12 +39,62 @@ func jsonExtSession() *SessionSpec {
 	}
 }
 
+// delugeExtSession is the password-only JSON-RPC shape of ADR 0082.
+func delugeExtSession() *SessionSpec {
+	return &SessionSpec{
+		Login: SessionLogin{
+			Path: "/json", Body: "json", Password: "password", Nest: "params", Array: true,
+			Constants: map[string]string{"method": "auth.login", "id": "1"},
+			Success:   &SessionMatch{Pointer: "/result", Equals: "true"},
+		},
+		Value:       SessionValue{From: "cookie", Names: []string{"_session_id"}},
+		Send:        SessionSend{In: "cookie"},
+		ExpiredBody: &SessionExpiredBody{Pointer: "/error/code", Codes: []int{1}},
+	}
+}
+
 func extManifest(s *SessionSpec) Manifest {
 	m := connManifest()
 	m.Connection.Secret = &SecretSpec{
 		LabelKey: "s.label", HelpKey: "s.help", In: SecretInSession, UserField: "user", Session: s,
 	}
+	if s.Login.User == "" {
+		m.Connection.Secret.UserField = ""
+	}
 	return m
+}
+
+// M19b2 AC8: the manifest check of a login whose password goes in a list (ADR 0082).
+func TestSessionArrayLoginRules(t *testing.T) {
+	both := CheckOptions{RequireLocales: []string{"en", "es"}, Views: Views()}
+	if is := CheckManifest(extManifest(delugeExtSession()), both); len(is) != 0 {
+		t.Fatalf("valid shape: %v", is)
+	}
+	const q = "connection.secret.session."
+	tests := []struct {
+		name   string
+		change func(s *SessionSpec)
+		want   Problem
+	}{
+		{"array on a form body", func(s *SessionSpec) { s.Login.Body = "form" }, Problem{q + "login.array", "invalid_format"}},
+		{"array without nest", func(s *SessionSpec) { s.Login.Nest = "" }, Problem{q + "login.array", "invalid_format"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := delugeExtSession()
+			tt.change(s)
+			if got := CheckManifest(extManifest(s), both); !slices.Contains(got, tt.want) {
+				t.Fatalf("problems %v, want %v", got, tt.want)
+			}
+		})
+	}
+	t.Run("array with a user", func(t *testing.T) {
+		s := jsonExtSession()
+		s.Login.Array = true
+		if got := CheckManifest(extManifest(s), both); !slices.Contains(got, Problem{q + "login.array", "invalid_format"}) {
+			t.Fatalf("problems %v", got)
+		}
+	})
 }
 
 // M19d2 AC1: the manifest check of constants, success, extra value, expired

@@ -327,8 +327,11 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 	switch {
 	case !queryName.MatchString(login.Password):
 		add(newIssue(q+".login.password", codeInvalidFormat, "password must match %s", queryName))
-	case login.Password == login.User:
+	case login.Password == login.User && login.User != "":
 		add(newIssue(q+".login.password", codeDuplicate, "user and password need different names"))
+	}
+	if len(login.Refused) > 0 && !slices.Equal(login.Refused, []int{http.StatusBadRequest}) {
+		add(newIssue(q+".login.refused", codeInvalidFormat, "refused can only be [400]"))
 	}
 	switch value.From {
 	case "cookie":
@@ -366,11 +369,14 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 			add(newIssue(q+".send.name", codeInvalidFormat, "name is for send in header only"))
 		}
 	case "header":
-		if !headerToken.MatchString(send.Name) || deniedHeader(send.Name) || strings.EqualFold(send.Name, "Authorization") {
+		if !headerToken.MatchString(send.Name) || deniedHeader(send.Name) || strings.EqualFold(send.Name, "Authorization") && !s.Session.AllowAuthorization {
 			add(newIssue(q+".send.name", codeInvalidFormat, "header %q cannot carry a session", send.Name))
 		}
 	default:
 		add(newIssue(q+".send.in", codeInvalidFormat, "send.in must be cookie or header"))
+	}
+	if s.Session.AllowAuthorization && (send.In != "header" || !strings.EqualFold(send.Name, "Authorization")) {
+		add(newIssue(q+".allowAuthorization", codeInvalidFormat, "allowAuthorization is for a session sent as the Authorization header"))
 	}
 	// A cookie value goes back as a cookie, a JSON value as a header: the other
 	// pairs have no name to send under.
@@ -458,6 +464,9 @@ func checkSessionExtension(sp *SessionSpec, q string) []issue {
 		add(codeInvalidFormat, ".login.nest", "nest must match %s", queryName)
 	case l.Nest == l.User || l.Nest == l.Password:
 		add(codeDuplicate, ".login.nest", "nest collides with the user or password member")
+	}
+	if l.Array && (l.Body != "json" || l.Nest == "" || l.User != "") {
+		add(codeInvalidFormat, ".login.array", "array needs a json body and a nest, and takes no user")
 	}
 	if m := l.Success; m != nil {
 		if !validJSONPointer(m.Pointer) {

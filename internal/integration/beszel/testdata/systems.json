@@ -1,0 +1,13 @@
+{
+  "page": 1,
+  "perPage": 200,
+  "totalItems": 5,
+  "totalPages": 1,
+  "items": [
+    {"id": "a1b2c3d4e5f6g7h", "collectionName": "systems", "name": "nas", "host": "192.0.2.10", "port": "45876", "status": "up", "info": {"cpu": 12.5, "mp": 41.2, "dp": 63.0}},
+    {"id": "b1b2c3d4e5f6g7h", "collectionName": "systems", "name": "router", "host": "192.0.2.1", "port": "45876", "status": "down", "info": {}},
+    {"id": "c1b2c3d4e5f6g7h", "collectionName": "systems", "name": "laptop", "host": "192.0.2.20", "port": "45876", "status": "paused", "info": {}},
+    {"id": "d1b2c3d4e5f6g7h", "collectionName": "systems", "name": "<b>pi</b>", "host": "192.0.2.30", "port": "45876", "status": "pending", "info": {}},
+    {"id": "e1b2c3d4e5f6g7h", "collectionName": "systems", "name": "vps", "host": "192.0.2.40", "port": "45876", "status": "up", "info": {}}
+  ]
+}
