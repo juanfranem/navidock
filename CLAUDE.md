@@ -3,7 +3,7 @@
 Self-hosted, lightweight, open-source homelab dashboard (inspired by Heimdall, Homarr, Dashy, Glance).
 Everything is configurable from the web control panel. MIT licensed. Repo: github.com/juanfranem/navidock (public).
 
-Product scope and milestone status: [docs/ROADMAP.md](docs/ROADMAP.md). Architecture decisions: `docs/adr/`.
+Product scope and milestone status: [docs/ROADMAP.md](docs/ROADMAP.md) (live work only; finished milestones in `docs/roadmap/done.md`, unplanned ideas are `idea` issues, ADR 0085). Architecture decisions: `docs/adr/`.
 
 ## Stack
 - **Backend:** Go (single static binary, embeds the built frontend). Prefer the standard library; every new dependency needs a one-line justification in the PR.

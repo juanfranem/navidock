@@ -32,11 +32,11 @@ State lives in GitHub and the repo, never only in the conversation. Before picki
    - Record the decision in the spec/ADR of that milestone, close the issue with a short comment linking where it was recorded, set the milestone from `blocked` back to `doing`, and resume it (it takes priority over new work).
 3. **Unfinished milestone** (status `doing`): switch to its branch `milestone/mN-*` and continue from its state:
    - No spec yet → step 2. Spec with unchecked criteria → step 3 at the first unchecked one (run the tests first to confirm where it really is).
-   - PR open → step 6 (review/CI state from `gh pr view` and `gh pr checks`). PR merged but roadmap not `done` → step 7.
+   - PR open → step 6 (review/CI state from `gh pr view` and `gh pr checks`). PR merged but its row still in the roadmap → archive it in a small `docs:` PR (archive rule in step 6), then step 7.
 4. Only if nothing is pending, go to step 1.
 
 ## 1. Pick and branch
-- Take the first milestone with status `todo` whose dependencies are `done` (or the one the user named). Set it to `doing`.
+- Take the first milestone with status `todo` whose dependencies are listed in `docs/roadmap/done.md` (or the one the user named). Set it to `doing`.
 - `git switch main && git pull && git switch -c milestone/mN-<slug>`.
 - If the milestone is marked 🏛 in the roadmap, or turns out big (more than ~10 acceptance criteria, several subsystems, a new public contract or data format, or a 🔒 part), launch the `architect` agent first (`opus`; `fable` when the design changes a public contract or data format, or touches several subsystems). It writes the spec, ADRs and, if needed, splits the milestone into sub-milestones (`M4a`, `M4b`…) in the roadmap. Review its output, then continue at step 3 with the first sub-milestone.
 
@@ -74,7 +74,7 @@ Integration code: tests use fixtures in `testdata/` served by `httptest`; never 
 - Fix every confirmed finding, push, re-review. Max 2 fix loops; if findings remain, stop and report to the maintainer.
 - Wait for CI. If the desktop app offers Auto-fix for the PR (ccd_pr tools: `get_status`, `bind_pr`), enable it so CI failures and review comments wake you up; otherwise use `gh pr checks --watch`. Do not poll in a loop.
 - If CI is red → follow **CI red** below. Merge only when green.
-- Before merging, set the milestone to `done` in `docs/ROADMAP.md` inside the PR (never commit directly to main).
+- Before merging, inside the PR (never commit directly to main), archive the milestone (ADR 0085): move its row from `docs/ROADMAP.md` to the end of `docs/roadmap/done.md` as `| MN | <title> | [spec](../specs/<file>) |`; when no row of its epic is left in the roadmap, delete the epic's paragraph too. Leftovers that will not be done now become issues labelled `idea`, not roadmap text.
 - Merge: `gh pr merge --squash --delete-branch`, then `git switch main && git pull`.
 
 ## 7. Watch main after merge

@@ -78,3 +78,4 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0082](0082-session-json-rpc-password-list.md) | Session sign-in for Deluge: a password-only JSON-RPC login (`login.array`) on top of the ADR 0081 success match and "expired" body code (accepted; decided in #180, answer A) |
 | [0083](0083-session-authorization-header.md) | A built-in session secret may be sent as `Authorization` (opt-in `allowAuthorization`), for Beszel (accepted; A decided in #183) |
 | [0084](0084-embed-frame-src.md) | Embedded pages: CSP `frame-src` built per visitor from the saved embed cards, fixed sandbox and no referrer (accepted; option A of #179) |
+| [0085](0085-roadmap-layout.md) | Roadmap layout: only live work in `ROADMAP.md`, finished milestones in `roadmap/done.md`, unplanned ideas as `idea` issues (accepted) |
