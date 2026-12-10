@@ -64,10 +64,10 @@ describe('validateClock / validateNote / validateBookmarks / validateSearch (sha
 					: c.type === 'embed'
 						? validateEmbed(options as unknown as EmbedOptions)
 						: c.type === 'bookmarks'
-						? validateBookmarks(options as unknown as BookmarksOptions)
-						: c.type === 'search'
-							? validateSearch(options)
-							: validateNote(options as unknown as NoteOptions);
+							? validateBookmarks(options as unknown as BookmarksOptions)
+							: c.type === 'search'
+								? validateSearch(options)
+								: validateNote(options as unknown as NoteOptions);
 		expect(got).toEqual(c.problems);
 	});
 

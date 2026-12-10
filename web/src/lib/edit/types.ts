@@ -3,6 +3,7 @@ import type {
 	BookmarksOptions,
 	ClockOptions,
 	CountdownOptions,
+	EmbedOptions,
 	LinkOptions,
 	NoteOptions,
 	SearchOptions,
@@ -31,6 +32,12 @@ export interface ClockValue extends CardBase {
 export interface CountdownValue extends CardBase {
 	type: 'countdown';
 	options: CountdownOptions;
+}
+
+/** What the embedded-page card form edits. */
+export interface EmbedValue extends CardBase {
+	type: 'embed';
+	options: EmbedOptions;
 }
 
 /** What the note card form edits. */
@@ -62,6 +69,7 @@ export type CardValue =
 	| LinkValue
 	| ClockValue
 	| CountdownValue
+	| EmbedValue
 	| NoteValue
 	| BookmarksValue
 	| SearchValue
