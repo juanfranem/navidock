@@ -110,7 +110,7 @@ func (Traefik) Manifest() integration.Manifest {
 				"passwordHelp": "La contraseña de ese usuario, la del middleware basicAuth del router a api@internal. NaviDock la envía como HTTP Basic solo a esta dirección y solo lee. Déjala vacía si es un puerto api.insecure abierto; forwardAuth no es compatible.",
 				"overview":     "Traefik: resumen",
 				"overviewHelp": "Muestra cuántos routers, servicios y middlewares ejecuta Traefik, y cuántos tienen avisos o errores.",
-				"problems":     "Traefik: problemas",
+				"problems":     "Traefik: incidencias",
 				"problemsHelp": "Lista los routers y servicios que no funcionan: desactivados o con aviso, o con servidores caídos. Lee los 100 primeros de cada lista.",
 				"limit":        "Cuántos mostrar",
 				"routers":      "Routers",
