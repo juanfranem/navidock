@@ -101,6 +101,15 @@ export interface CountdownOptions {
 	timeZone?: string;
 }
 
+/** Options of an "embed" card (M20d, ADR 0084): another page in a sandboxed iframe. */
+export interface EmbedOptions {
+	title?: string;
+	/** Absolute http(s) address of the page. */
+	url: string;
+	/** Guests may see the card; default false. */
+	public?: boolean;
+}
+
 /** Options of a "note" card (M11a, ADR 0058): plain text. */
 export interface NoteOptions {
 	title?: string;

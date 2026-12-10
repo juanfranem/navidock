@@ -7,12 +7,19 @@ import {
 	validateBookmarks,
 	validateClock,
 	validateCountdown,
+	validateEmbed,
 	validateLink,
 	validateNote,
 	validateSearch,
 	validateSection
 } from './validate.js';
-import type { BookmarksOptions, CountdownOptions, LinkOptions, NoteOptions } from './types.js';
+import type {
+	BookmarksOptions,
+	CountdownOptions,
+	EmbedOptions,
+	LinkOptions,
+	NoteOptions
+} from './types.js';
 
 /** "LONG<n>" in a URL expands to n extra "a"s, to keep the fixture readable. */
 function expand(o: LinkOptions): LinkOptions {
@@ -54,7 +61,9 @@ describe('validateClock / validateNote / validateBookmarks / validateSearch (sha
 				? validateClock(options)
 				: c.type === 'countdown'
 					? validateCountdown(options as unknown as CountdownOptions)
-					: c.type === 'bookmarks'
+					: c.type === 'embed'
+						? validateEmbed(options as unknown as EmbedOptions)
+						: c.type === 'bookmarks'
 						? validateBookmarks(options as unknown as BookmarksOptions)
 						: c.type === 'search'
 							? validateSearch(options)

@@ -7,6 +7,7 @@ import type {
 	BookmarksOptions,
 	ClockOptions,
 	CountdownOptions,
+	EmbedOptions,
 	LinkOptions,
 	NoteOptions,
 	SearchOptions
@@ -141,6 +142,36 @@ export function validateCountdown(
 	p.title = text(o.title ?? '', false, 60);
 	p.target = targetProblem(o.target ?? '');
 	p.timeZone = zoneProblem(o.timeZone ?? '', false, knownZone);
+	return compact(p);
+}
+
+const EMBED_KEYS = ['title', 'url', 'public'];
+const EMBED_HOST = /^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?$/;
+
+/**
+ * The origin of an embed address, or undefined when it is not acceptable:
+ * absolute http(s), a plain ASCII host, no user info. Same rules as Go's
+ * EmbedOrigin; nothing in the origin can add to a Content-Security-Policy.
+ */
+export function embedOrigin(url: string): string | undefined {
+	if (bytes(url) > 2048 || !isWebURL(url)) return undefined;
+	const cut = url.indexOf('://');
+	if (cut < 0) return undefined;
+	const rest = url.slice(cut + 3);
+	const stop = rest.search(/[/?#]/);
+	const authority = stop < 0 ? rest : rest.slice(0, stop);
+	if (!EMBED_HOST.test(authority)) return undefined;
+	return `${url.slice(0, cut)}://${authority}`.toLowerCase();
+}
+
+export function validateEmbed(o: EmbedOptions): FieldProblems<'title' | 'url' | ''> {
+	const p: FieldProblems<'title' | 'url' | ''> = {};
+	if (Object.keys(o).some((k) => !EMBED_KEYS.includes(k))) p[''] = 'unknown_field';
+	p.title = text(o.title ?? '', false, 60);
+	const url = o.url ?? '';
+	if (url === '') p.url = 'required';
+	else if (bytes(url) > 2048) p.url = 'too_long';
+	else if (embedOrigin(url) === undefined) p.url = 'invalid_url';
 	return compact(p);
 }
 

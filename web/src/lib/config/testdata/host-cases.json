@@ -971,5 +971,95 @@
 		"type": "countdown",
 		"options": { "target": "2027-01-01T10:00", "label": "x" },
 		"problems": { "": "unknown_field" }
+	},
+	{
+		"name": "embed ok",
+		"type": "embed",
+		"options": {"url": "https://grafana.lan:3000/d/abc?kiosk=1#top"},
+		"problems": {}
+	},
+	{
+		"name": "embed full",
+		"type": "embed",
+		"options": {"title": "Grafana", "url": "http://192.168.1.10:3000/", "public": true},
+		"problems": {}
+	},
+	{
+		"name": "embed ipv6",
+		"type": "embed",
+		"options": {"url": "http://[fd00::1]:8080/status"},
+		"problems": {}
+	},
+	{
+		"name": "embed url required",
+		"type": "embed",
+		"options": {},
+		"problems": {"url": "required"}
+	},
+	{
+		"name": "embed url ftp",
+		"type": "embed",
+		"options": {"url": "ftp://files.lan/"},
+		"problems": {"url": "invalid_url"}
+	},
+	{
+		"name": "embed url javascript",
+		"type": "embed",
+		"options": {"url": "javascript:alert(1)"},
+		"problems": {"url": "invalid_url"}
+	},
+	{
+		"name": "embed url no host",
+		"type": "embed",
+		"options": {"url": "https:///x"},
+		"problems": {"url": "invalid_url"}
+	},
+	{
+		"name": "embed url user info",
+		"type": "embed",
+		"options": {"url": "https://user:pass@grafana.lan/"},
+		"problems": {"url": "invalid_url"}
+	},
+	{
+		"name": "embed url host with semicolon",
+		"type": "embed",
+		"options": {"url": "https://a.lan;img-src/"},
+		"problems": {"url": "invalid_url"}
+	},
+	{
+		"name": "embed url host with space",
+		"type": "embed",
+		"options": {"url": "https://a lan/"},
+		"problems": {"url": "invalid_url"}
+	},
+	{
+		"name": "embed url non-ascii host",
+		"type": "embed",
+		"options": {"url": "https://exämple.lan/"},
+		"problems": {"url": "invalid_url"}
+	},
+	{
+		"name": "embed url backslash",
+		"type": "embed",
+		"options": {"url": "https://a.lan\\@b.lan/"},
+		"problems": {"url": "invalid_url"}
+	},
+	{
+		"name": "embed url too long",
+		"type": "embed",
+		"options": {"url": "https://a.lan/LONG2048"},
+		"problems": {"url": "too_long"}
+	},
+	{
+		"name": "embed title 61 runes",
+		"type": "embed",
+		"options": {"url": "https://a.lan/", "title": "RUNE61"},
+		"problems": {"title": "too_long"}
+	},
+	{
+		"name": "embed unknown field",
+		"type": "embed",
+		"options": {"url": "https://a.lan/", "sandbox": "allow-top-navigation"},
+		"problems": {"": "unknown_field"}
 	}
 ]
