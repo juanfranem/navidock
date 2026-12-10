@@ -1,4 +1,4 @@
-import { test as base, expect, type APIRequestContext } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -37,6 +37,19 @@ export async function allowAllActions(request: APIRequestContext): Promise<void>
 		headers: { 'Content-Type': 'application/json', 'If-Match': current.headers()['etag'] }
 	});
 	if (!res.ok()) throw new Error(`allowing actions failed: ${res.status()} ${await res.text()}`);
+}
+
+/**
+ * Opens a settings section (ADR 0088) and waits for its panel and the editor
+ * behind it (the Save button is there once the draft exists).
+ */
+export async function openSettings(
+	page: Page,
+	section: 'general' | 'appearance' | 'css' = 'general'
+): Promise<void> {
+	await page.goto(`/settings/${section}`);
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
 /**

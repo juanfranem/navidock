@@ -4,6 +4,9 @@
 	import type { ConfigDocument, Problem } from '#lib/config/types.js';
 	import { t } from '#lib/i18n/index.js';
 
+	/** Called after a file replaced the stored config. */
+	let { onimported }: { onimported?: () => void } = $props();
+
 	let fileInput: HTMLInputElement;
 	let dialog: HTMLDialogElement;
 
@@ -59,6 +62,7 @@
 			pending = null;
 			dialog.close();
 			message = { key: 'import.done' };
+			onimported?.();
 			return;
 		}
 		if (error.kind === 'stale') {
