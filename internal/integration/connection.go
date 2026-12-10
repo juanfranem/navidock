@@ -330,6 +330,9 @@ func checkSession(s SecretSpec, fields []Field, p string) []issue {
 	case login.Password == login.User:
 		add(newIssue(q+".login.password", codeDuplicate, "user and password need different names"))
 	}
+	if len(login.Refused) > 0 && !slices.Equal(login.Refused, []int{http.StatusBadRequest}) {
+		add(newIssue(q+".login.refused", codeInvalidFormat, "refused can only be [400]"))
+	}
 	switch value.From {
 	case "cookie":
 		switch {

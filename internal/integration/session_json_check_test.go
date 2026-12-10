@@ -126,6 +126,19 @@ func TestJSONSessionSecretRules(t *testing.T) {
 			t.Fatalf("opt-in with another header: %v", got)
 		}
 	})
+	t.Run("login.refused takes 400 only (ADR 0083)", func(t *testing.T) {
+		m := jsonSessionManifest()
+		ses(&m).Login.Refused = []int{400}
+		if is := CheckManifest(m, both); len(is) != 0 {
+			t.Fatalf("problems %v", is)
+		}
+		for _, bad := range [][]int{{500}, {401}, {400, 400}, {200}} {
+			ses(&m).Login.Refused = bad
+			if got := CheckManifest(m, both); !slices.Contains(got, Problem{q + "login.refused", "invalid_format"}) {
+				t.Fatalf("refused %v: %v", bad, got)
+			}
+		}
+	})
 	t.Run("pointer escapes are valid", func(t *testing.T) {
 		m := jsonSessionManifest()
 		ses(&m).Value.Pointer = "/a~0b/c~1d/0"

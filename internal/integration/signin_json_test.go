@@ -110,8 +110,8 @@ func (p *pihole) serveLogin(w http.ResponseWriter, r *http.Request) {
 		_, _ = fmt.Fprintf(w, `{"session":{"valid":true,"sid":%s,"validity":1800},"took":0.01}`, v)
 	}
 	switch p.loginMode {
-	case "401", "429", "500":
-		code := map[string]int{"401": 401, "429": 429, "500": 500}[p.loginMode]
+	case "400", "401", "429", "500":
+		code := map[string]int{"400": 400, "401": 401, "429": 429, "500": 500}[p.loginMode]
 		w.WriteHeader(code)
 		_, _ = io.WriteString(w, `{"error":{"key":"unauthorized","message":"Unauthorized"}}`)
 		return
@@ -355,6 +355,32 @@ func TestJSONLoginAnswers(t *testing.T) {
 			}
 			if len(p.sids()) != 0 || other.loginCount() != 0 {
 				t.Fatalf("data sent after a failed login, or the login followed a redirect (%d)", other.loginCount())
+			}
+		})
+	}
+}
+
+// ADR 0083: PocketBase answers 400 to a wrong password; with login.refused it
+// is a refusal (the gate closes), without it any other status.
+func TestJSONLoginRefusedStatuses(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		refused []int
+		want    string
+		logins  int
+	}{
+		{"declared", []int{400}, CodeUpstreamUnauthorized, 1},
+		{"not declared", nil, CodeUpstreamStatus, 2},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			p, srv := newPihole(t)
+			p.loginMode = "400"
+			r := newPiholeRigWith(t, srv.URL, func(m *Manifest) { m.Connection.Secret.Session.Login.Refused = tt.refused })
+			wantCode(t, r.run(1), tt.want)
+			r.clk.add(4 * time.Minute)
+			wantCode(t, r.run(2), tt.want)
+			if n := p.loginCount(); n != tt.logins {
+				t.Fatalf("%d logins, want %d", n, tt.logins)
 			}
 		})
 	}

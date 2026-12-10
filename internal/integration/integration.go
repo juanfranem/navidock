@@ -226,6 +226,10 @@ type SessionLogin struct {
 	// Success, when set, makes a "200" answer a sign-in only if it holds; any
 	// other answer is a refusal (DSM answers 200 to a wrong password).
 	Success *SessionMatch `json:"success,omitempty"`
+	// Refused lists statuses besides 401 and 403 that mean "wrong password"
+	// (PocketBase answers 400, ADR 0083); only 400 is accepted. They close the
+	// credential gate like a 401.
+	Refused []int `json:"refused,omitempty"`
 }
 
 // SessionValue says where the session is in the login answer.
