@@ -1,5 +1,5 @@
 // Package dnssummary is the built-in "dns" integration (M18b, ADR 0072): one
-// DNS card that adds up a Pi-hole and an AdGuard Home server. It has no
+// DNS card that adds up a Pi-hole, an AdGuard Home and a Technitium DNS server. It has no
 // connection of its own: each of its optional connection fields names the
 // integration whose connection it takes, and the host gives the card one
 // client per connection (Env.ClientFor), each holding that connection's secret
@@ -22,6 +22,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/adguard"
 	"github.com/juanfranem/navidock/internal/integration/dnsstats"
 	"github.com/juanfranem/navidock/internal/integration/pihole"
+	"github.com/juanfranem/navidock/internal/integration/technitium"
 )
 
 // Summary implements integration.Integration and OptionsValidator.
@@ -41,6 +42,7 @@ type source struct {
 var sources = []source{
 	{"pihole", "Pi-hole", pihole.Read, "Pi-hole: check the password"},
 	{"adguard", "AdGuard Home", adguard.Read, "AdGuard Home: check the user and password"},
+	{"technitium", "Technitium DNS", technitium.Read, "Technitium DNS: check the API token"},
 }
 
 // Manifest implements integration.Integration.
@@ -51,12 +53,12 @@ func (Summary) Manifest() integration.Manifest {
 			HelpKey: "clientHelp", Integration: s.key})
 	}
 	en := map[string]string{
-		"summary":    "DNS (Pi-hole, AdGuard Home)",
+		"summary":    "DNS (Pi-hole, AdGuard Home, Technitium)",
 		"clientHelp": "Optional. Leave it as “Not used” to skip this server; choose at least one. The server and its credential are the ones saved in Connections. Each row shows queries · blocked · share blocked.",
 		"total":      "Total",
 	}
 	es := map[string]string{
-		"summary":    "DNS (Pi-hole, AdGuard Home)",
+		"summary":    "DNS (Pi-hole, AdGuard Home, Technitium)",
 		"clientHelp": "Opcional. Déjalo en «No usar» para omitir este servidor; elige al menos uno. El servidor y su credencial son los guardados en Conexiones. Cada fila muestra consultas · bloqueadas · porcentaje bloqueado.",
 		"total":      "Total",
 	}
@@ -67,9 +69,10 @@ func (Summary) Manifest() integration.Manifest {
 	}
 	es["piholeAuth"] = "Pi-hole: revisa la contraseña"
 	es["adguardAuth"] = "AdGuard Home: revisa el usuario y la contraseña"
+	es["technitiumAuth"] = "Technitium DNS: revisa el token de API"
 	return integration.Manifest{
 		ID: "dns", Version: "1.0.0", Contract: integration.ContractVersion, Category: integration.CategoryNetwork,
-		// Both sources are public: the rows hold counts only (ADR 0072).
+		// All sources are public: the rows hold counts only (ADR 0072).
 		Cards: []integration.CardSpec{{
 			Type: "dns.summary", LabelKey: "summary", View: "list", Stat: true,
 			TTL: time.Minute, W: 2, H: 2, Fields: fields,

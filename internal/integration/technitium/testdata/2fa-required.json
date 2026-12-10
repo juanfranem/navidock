@@ -1,0 +1,4 @@
+{
+  "status": "2fa-required",
+  "errorMessage": "Two-factor authentication code is required."
+}

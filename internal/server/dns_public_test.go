@@ -14,6 +14,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration/adguard"
 	"github.com/juanfranem/navidock/internal/integration/dnssummary"
 	"github.com/juanfranem/navidock/internal/integration/pihole"
+	"github.com/juanfranem/navidock/internal/integration/technitium"
 	"github.com/juanfranem/navidock/internal/secrets"
 )
 
@@ -27,7 +28,7 @@ func dnsServer(t *testing.T, gate Gate) (http.Handler, *atomic.Int32) {
 		http.Error(w, "x", http.StatusInternalServerError)
 	}))
 	t.Cleanup(up.Close)
-	reg, err := integration.NewRegistry(pihole.New(), adguard.New(), dnssummary.New())
+	reg, err := integration.NewRegistry(pihole.New(), adguard.New(), technitium.New(), dnssummary.New())
 	if err != nil {
 		t.Fatal(err)
 	}

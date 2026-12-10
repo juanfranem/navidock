@@ -19,6 +19,7 @@ import (
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/adguard"
 	"github.com/juanfranem/navidock/internal/integration/pihole"
+	"github.com/juanfranem/navidock/internal/integration/technitium"
 )
 
 var now = time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
@@ -26,6 +27,7 @@ var now = time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 const (
 	phPassword = "pihole-app-password-1"
 	agPassword = "adguard-password-2"
+	tnToken    = "technitium-token-3"
 )
 
 // seen is one request a fake saw.
@@ -147,15 +149,38 @@ func newAdGuard(t *testing.T) *server {
 	return s
 }
 
+func newTechnitium(t *testing.T) *server {
+	t.Helper()
+	stats := fixture(t, "../technitium/testdata/stats-lastday.json")
+	s := &server{id: "technitium"}
+	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sr := seen{r.Method, r.URL.Path, r.Header.Get("X-FTL-SID"), r.Header.Get("Authorization")}
+		s.mu.Lock()
+		s.reqs = append(s.reqs, sr)
+		s.mu.Unlock()
+		if r.URL.Path != "/api/dashboard/stats/get" {
+			http.NotFound(w, r)
+			return
+		}
+		if sr.auth != "Bearer "+tnToken {
+			_, _ = w.Write([]byte(`{"status":"invalid-token"}`))
+			return
+		}
+		s.answer(w, stats)
+	}))
+	t.Cleanup(s.Close)
+	return s
+}
+
 type secretMap map[string]integration.Secret
 
 func (s secretMap) Secret(id string) (integration.Secret, bool) { v, ok := s[id]; return v, ok }
 
 type rig struct {
-	ph, ag  *server
-	fetcher *integration.Fetcher
-	secrets secretMap
-	reg     *integration.Registry
+	ph, ag, tn *server
+	fetcher    *integration.Fetcher
+	secrets    secretMap
+	reg        *integration.Registry
 }
 
 func origin(t *testing.T, raw string) string {
@@ -173,8 +198,8 @@ func origin(t *testing.T, raw string) string {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	r := &rig{ph: newPihole(t), ag: newAdGuard(t)}
-	reg, err := integration.NewRegistry(pihole.New(), adguard.New(), New())
+	r := &rig{ph: newPihole(t), ag: newAdGuard(t), tn: newTechnitium(t)}
+	reg, err := integration.NewRegistry(pihole.New(), adguard.New(), technitium.New(), New())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +208,7 @@ func newRig(t *testing.T) *rig {
 	for _, c := range []struct {
 		s  *server
 		pw string
-	}{{r.ph, phPassword}, {r.ag, agPassword}} {
+	}{{r.ph, phPassword}, {r.ag, agPassword}, {r.tn, tnToken}} {
 		r.secrets["c-"+c.s.id] = integration.Secret{Integration: c.s.id, Origin: origin(t, c.s.URL), Value: c.pw, Rev: "r1"}
 	}
 	r.fetcher = integration.NewFetcher(integration.NewCatalog(reg), integration.FetcherOptions{
@@ -264,11 +289,11 @@ func TestManifest(t *testing.T) {
 			t.Errorf("field %+v", f)
 		}
 	}
-	if strings.Join(keys, ",") != "pihole,adguard" {
+	if strings.Join(keys, ",") != "pihole,adguard,technitium" {
 		t.Fatalf("fields %v", keys)
 	}
 	for _, loc := range []string{"en", "es"} {
-		for _, k := range []string{"summary", "clientHelp", "pihole", "adguard", "total", "piholeDown", "piholeAuth", "adguardDown", "adguardAuth"} {
+		for _, k := range []string{"summary", "clientHelp", "pihole", "adguard", "total", "piholeDown", "piholeAuth", "adguardDown", "adguardAuth", "technitium", "technitiumDown", "technitiumAuth"} {
 			if m.I18n[loc][k] == "" {
 				t.Errorf("%s text %q missing", loc, k)
 			}
@@ -281,8 +306,8 @@ func TestOptionsNeedAtLeastOneServer(t *testing.T) {
 		opts string
 		want []integration.Problem
 	}{
-		{`{}`, []integration.Problem{{Path: "options.pihole", Code: "required"}, {Path: "options.adguard", Code: "required"}}},
-		{`{"pihole":" ","adguard":""}`, []integration.Problem{{Path: "options.pihole", Code: "required"}, {Path: "options.adguard", Code: "required"}}},
+		{`{}`, []integration.Problem{{Path: "options.pihole", Code: "required"}, {Path: "options.adguard", Code: "required"}, {Path: "options.technitium", Code: "required"}}},
+		{`{"pihole":" ","adguard":""}`, []integration.Problem{{Path: "options.pihole", Code: "required"}, {Path: "options.adguard", Code: "required"}, {Path: "options.technitium", Code: "required"}}},
 		{`{"adguard":"c1"}`, nil},
 		{`{"pihole":"c1","adguard":"c2"}`, nil},
 	}
@@ -576,5 +601,54 @@ func TestARefusedPasswordCountsOnceForTwoCards(t *testing.T) {
 	}
 	if n := r.ph.loginCount(); n != 1 {
 		t.Fatalf("%d sign-in attempts with a refused password, want 1", n)
+	}
+}
+
+// AC6: Technitium is the third source.
+func TestTechnitiumRow(t *testing.T) {
+	r := newRig(t)
+	card := r.card(t, `{"technitium":"c-technitium","adguard":"c-adguard"}`, r.tn, r.ag)
+	res := r.fetch(t, card)
+	if res.Error != nil {
+		t.Fatalf("error %+v", res.Error)
+	}
+	got := rows(t, res.Value)
+	// AdGuard 12345 / 2469 and Technitium 12345 / 2469: 24690 queries, 4938 blocked.
+	want := []row{
+		{Title: "Total", TitleKey: "total", Source: "24690 · 4938 · 20.0 %"},
+		{Title: "AdGuard Home", Source: "12345 · 2469 · 20.0 %", URL: r.ag.URL + "/#"},
+		{Title: "Technitium DNS", Source: "12345 · 2469 · 20.0 %", URL: r.tn.URL + "/"},
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("rows %+v\nwant %+v", got, want)
+	}
+	if reqs := r.tn.requests(); len(reqs) != 1 || reqs[0].auth != "Bearer "+tnToken {
+		t.Errorf("requests %+v", reqs)
+	}
+	if _, err := integration.CheckValueWith("list", true, *res.Value, New().Manifest().I18n["en"]); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTechnitiumFailureIsAWarning(t *testing.T) {
+	r := newRig(t)
+	r.secrets["c-technitium"] = integration.Secret{Integration: "technitium", Origin: r.secrets["c-technitium"].Origin, Value: "wrong", Rev: "r1"}
+	res := r.fetch(t, r.card(t, `{"technitium":"c-technitium","adguard":"c-adguard"}`, r.tn, r.ag))
+	if res.Error != nil {
+		t.Fatalf("error %+v", res.Error)
+	}
+	got := rows(t, res.Value)
+	if len(got) == 0 || got[0].TitleKey != "technitiumAuth" || got[0].Level != "warning" || got[0].Title != "Technitium DNS: check the API token" {
+		t.Fatalf("rows %+v", got)
+	}
+}
+
+func TestTechnitiumLabel(t *testing.T) {
+	m := New().Manifest()
+	if m.I18n["en"]["summary"] != "DNS (Pi-hole, AdGuard Home, Technitium)" || m.I18n["es"]["summary"] != "DNS (Pi-hole, AdGuard Home, Technitium)" {
+		t.Errorf("summary %q", m.I18n["en"]["summary"])
+	}
+	if m.I18n["es"]["technitiumAuth"] != "Technitium DNS: revisa el token de API" {
+		t.Errorf("es auth %q", m.I18n["es"]["technitiumAuth"])
 	}
 }
