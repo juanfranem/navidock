@@ -84,7 +84,7 @@ func TestWritesRecheckedUnderLock(t *testing.T) {
 		req.Header.Set("If-Match", etag)
 		rec := httptest.NewRecorder()
 		who := func(*http.Request) (string, string, string) { return "-", "none", "" }
-		configHandler(e.store, e.cat, sec, &sync.Mutex{}, refuse, who)(rec, req)
+		configHandler(e.store, nil, e.cat, sec, &sync.Mutex{}, refuse, who)(rec, req)
 		wantStatus(t, rec, http.StatusUnauthorized, "")
 		if got, _ := e.store.Get(); strings.Contains(string(got), `"allowActions": true`) {
 			t.Error("the refused write saved allowActions: true")

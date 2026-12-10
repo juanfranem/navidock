@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { expect, seed, test } from '../e2e/helpers';
 import {
 	board,
@@ -27,6 +28,49 @@ import {
 const THEMES = path.join(import.meta.dirname, '../../themes');
 
 let blocked: string[] = [];
+
+// A soft blue to violet gradient as a PNG, built here so no binary is checked in.
+function gradientPng(w: number, h: number): Buffer {
+	const crcTable = Array.from({ length: 256 }, (_, n) => {
+		let c = n;
+		for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+		return c >>> 0;
+	});
+	const crc = (b: Buffer) => {
+		let c = 0xffffffff;
+		for (const x of b) c = crcTable[(c ^ x) & 255] ^ (c >>> 8);
+		return (c ^ 0xffffffff) >>> 0;
+	};
+	const chunk = (type: string, data: Buffer) => {
+		const body = Buffer.concat([Buffer.from(type), data]);
+		const out = Buffer.alloc(body.length + 8);
+		out.writeUInt32BE(data.length, 0);
+		body.copy(out, 4);
+		out.writeUInt32BE(crc(body), body.length + 4);
+		return out;
+	};
+	const raw = Buffer.alloc((w * 3 + 1) * h);
+	for (let y = 0; y < h; y++) {
+		const row = y * (w * 3 + 1);
+		for (let x = 0; x < w; x++) {
+			const t = (x / w + y / h) / 2;
+			raw[row + 1 + x * 3] = Math.round(40 + 110 * t);
+			raw[row + 2 + x * 3] = Math.round(90 + 20 * t);
+			raw[row + 3 + x * 3] = Math.round(170 - 20 * t);
+		}
+	}
+	const ihdr = Buffer.alloc(13);
+	ihdr.writeUInt32BE(w, 0);
+	ihdr.writeUInt32BE(h, 4);
+	ihdr[8] = 8;
+	ihdr[9] = 2;
+	return Buffer.concat([
+		Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+		chunk('IHDR', ihdr),
+		chunk('IDAT', deflateSync(raw)),
+		chunk('IEND', Buffer.alloc(0))
+	]);
+}
 
 test.use({
 	locale: 'en-US',
@@ -150,6 +194,25 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 		await idle(page);
 		await shoot(page, 'theme-editor.png');
+	});
+
+	test('background-picture.png', async ({ page, request, baseURL }) => {
+		const doc = JSON.parse(board(new URL(baseURL!).origin)) as Record<string, unknown>;
+		await seed(
+			request,
+			JSON.stringify({ ...doc, settings: { theme: { style: { cards: 'glass' } } } })
+		);
+		const put = await request.put('/api/background', { data: gradientPng(640, 360) });
+		expect(put.ok()).toBe(true);
+		try {
+			await page.goto('/settings/appearance');
+			await expect(page.getByRole('heading', { level: 1, name: 'Appearance' })).toBeVisible();
+			await expect(page.getByRole('img', { name: 'Current background picture' })).toBeVisible();
+			await idle(page);
+			await shoot(page, 'background-picture.png');
+		} finally {
+			await request.delete('/api/background');
+		}
 	});
 
 	test('settings.png', async ({ page }) => {

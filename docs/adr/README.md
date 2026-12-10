@@ -84,3 +84,4 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0088](0088-settings-page.md) | A `/settings` page that edits the same draft as edit mode, shown under the same check as **Edit**; no server change (proposed, M22e–M22f) |
 | [0089](0089-style-refresh.md) | Style refresh: elevation and type tokens, the words `glass`, `aurora` and `dots`, built-in glyphs for section icons (proposed, M22b–M22c) |
 | [0090](0090-card-pictures-in-the-app.md) | Card pictures in the app: the `docs/images/cards` pictures bundled into the lazy editor chunk for the add-card picker (proposed, M22h) |
+| [0091](0091-background-picture.md) | Background picture: one sniffed upload in the data directory, served same-origin, announced by `X-NaviDock-Background` on `/api/config`; no schema change (proposed, M22n) |

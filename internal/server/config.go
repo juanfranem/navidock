@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/juanfranem/navidock/internal/background"
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/secrets"
@@ -17,8 +18,16 @@ import (
 // configHandler serves GET/HEAD/PUT /api/config (ADR 0005). A saved
 // document drops the secrets of the connections it no longer has. Callers
 // without write access get the redacted guestConfig (ADR 0049).
-func configHandler(store *config.Store, cat *integration.Catalog, sec *secrets.Store, writes *sync.Mutex, canWrite func(*http.Request) bool, who func(*http.Request) (name, via, ip string)) http.HandlerFunc {
+func configHandler(store *config.Store, bg *background.Store, cat *integration.Catalog, sec *secrets.Store, writes *sync.Mutex, canWrite func(*http.Request) bool, who func(*http.Request) (name, via, ip string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// Tells the UI a background picture is stored, and its version (ADR
+		// 0091). Every answer carries it, a saved PUT too: the UI replaces its
+		// whole state from the response it gets.
+		if bg != nil {
+			if info, ok := bg.Current(); ok {
+				w.Header().Set("X-NaviDock-Background", info.Version)
+			}
+		}
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
 			body, etag := store.Get()

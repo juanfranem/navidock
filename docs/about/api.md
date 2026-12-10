@@ -36,9 +36,11 @@ Two kinds of write route are stricter than their class while login is off: the r
 | `POST`, `DELETE /api/auth/oidc/link` | write | link or unlink your own single sign-on account |
 | `GET`, `PUT /api/auth/settings` | write | login on or off, guest view, first user |
 | `/api/auth/users…` | write | list, add and delete users, reset passwords, remove links |
-| `GET /api/config` | read | the dashboard document |
+| `GET /api/config` | read | the dashboard document; the response header `X-NaviDock-Redacted: 1` marks the guest copy, and `X-NaviDock-Background: <16 hex>` is the version of the uploaded background picture, present only when there is one |
 | `PUT /api/config` | write | save the dashboard document (needs `If-Match`) |
 | `GET /api/custom.css` | read | the saved custom CSS |
+| `GET`, `HEAD /api/background` | read | the uploaded background picture (404 when there is none) |
+| `PUT`, `DELETE /api/background` | write | upload (raw body, PNG, JPEG or WebP, up to 5 MB and 8K; the file's own bytes decide the type) or remove the picture |
 | `GET /api/integrations` | read | the catalogue of card types |
 | `GET /api/status?cards=…` | read | online state of link cards |
 | `GET /api/values?cards=…` | read | values of integration cards |

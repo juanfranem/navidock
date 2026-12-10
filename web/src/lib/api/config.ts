@@ -1,3 +1,4 @@
+import { PICTURE_VERSION } from '#lib/theme/picture.js';
 import type { ConfigDocument, Problem } from '#lib/config/types.js';
 
 export type ApiError =
@@ -12,18 +13,28 @@ export type ApiError =
  * card options, ADR 0049); it must never be edited, saved or exported.
  */
 export type ConfigResult =
-	| { ok: true; doc: ConfigDocument; raw: string; etag: string; redacted: boolean }
+	| {
+			ok: true;
+			doc: ConfigDocument;
+			raw: string;
+			etag: string;
+			redacted: boolean;
+			background?: string;
+	  }
 	| { ok: false; error: ApiError };
 
 async function toResult(res: Response): Promise<ConfigResult> {
 	if (res.ok) {
 		const raw = await res.text();
+		const picture = res.headers.get('X-NaviDock-Background') ?? '';
 		return {
 			ok: true,
 			doc: JSON.parse(raw) as ConfigDocument,
 			raw,
 			etag: res.headers.get('ETag') ?? '',
-			redacted: res.headers.get('X-NaviDock-Redacted') === '1'
+			redacted: res.headers.get('X-NaviDock-Redacted') === '1',
+			// The picture's version, announced by the server (ADR 0091); checked again before use.
+			background: PICTURE_VERSION.test(picture) ? picture : undefined
 		};
 	}
 	if (res.status === 401) return { ok: false, error: { kind: 'unauthenticated' } };

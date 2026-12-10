@@ -133,6 +133,7 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M22d | Service logos, bundled: picker, connections and edit mode | [spec](../specs/m22d-service-logos.md) |
 | M22e | Settings page: General, Appearance and CSS | [spec](../specs/m22e-settings-page.md) |
 | M22f | Settings page: Users and login, Connections, Plugins | [spec](../specs/m22f-settings-users-connections-plugins.md) |
+| M22n | Background picture upload in Settings → Appearance | [spec](../specs/m22n-background-upload.md) |
 
 ## Not taken
 

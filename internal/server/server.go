@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/auth"
+	"github.com/juanfranem/navidock/internal/background"
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/savedsecret"
@@ -63,6 +64,9 @@ type Options struct {
 	// Gate guards protected API routes; nil with no Auth allows everything
 	// (ADR 0012). Tests set it to a fake.
 	Gate Gate
+	// Background is the uploaded background picture (ADR 0091); nil leaves it
+	// out: no header on /api/config and the route answers 404.
+	Background *background.Store
 	// Now is the clock of the card action rate limit; nil means time.Now.
 	Now func() time.Time
 }
@@ -136,11 +140,12 @@ func apiRoutes(opts Options) (*http.ServeMux, []route) {
 	if sec == nil {
 		sec = secrets.NewMemory()
 	}
-	t.protected("/api/config", configHandler(opts.Config, opts.Integrations, sec, writes, t.canWrite, who))
+	t.protected("/api/config", configHandler(opts.Config, opts.Background, opts.Integrations, sec, writes, t.canWrite, who))
 	checker := opts.Status
 	if checker == nil {
 		checker = status.New("NaviDock/" + opts.Version)
 	}
+	t.protected("/api/background", backgroundHandler(opts.Background))
 	t.protected("/api/status", statusHandler(opts.Config, checker))
 	t.protected("/api/custom.css", customCSSHandler(opts.Config))
 	t.protected("/api/theme/import", themeImportHandler("NaviDock/"+opts.Version))

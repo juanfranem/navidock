@@ -165,6 +165,11 @@
 		)
 		fixed;
 }
+/* An uploaded picture (ADR 0091) replaces the background word; the word stays
+ * saved and comes back when the picture is removed. */
+:root:where([data-nd-picture]) {
+	--page-bg: var(--page-picture) center / cover no-repeat fixed, var(--bg) fixed;
+}
 
 /* Motion tokens (ADR 0086). Every CSS animation and every Svelte transition
  * (through #lib/motion/motion.js) takes its duration from here, so this one

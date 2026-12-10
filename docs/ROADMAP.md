@@ -16,9 +16,8 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M22k | [Edit mode with real cards](specs/m22k-edit-mode-real-cards.md), duplicate | M22j | todo |
 | M22l | [Toasts](specs/m22l-toasts.md) on save and on errors | M22f, M22k | todo |
 | M22m | [Quick search](specs/m22m-quick-search.md) (Ctrl+K), optional | M22l | todo |
-| M22n | Background picture upload in Settings → Appearance ([#206](https://github.com/juanfranem/navidock/issues/206): upload, same origin) 🔒 | M22e | todo |
 
 ## M22 — UI refresh 🏛
 The dashboard and the edit mode work but look plain. M22 adds motion, a richer style, service logos, a settings page, pickers by service and card polish, within the budget (initial JS < 150 kB gzip, no UI kit, no new dependency) and honouring `prefers-reduced-motion`. Nothing loads from another site.
 
-The sub-milestones run in id order, the order of parts the maintainer approved; "Depends on" names what each one really needs. M22m is optional. M22n was added after [#206](https://github.com/juanfranem/navidock/issues/206) and runs right after M22f, before M22g. Decisions: [motion](adr/0086-motion.md), [service logos](adr/0087-service-logos.md), [settings page](adr/0088-settings-page.md), [style and section icons](adr/0089-style-refresh.md), [card pictures in the app](adr/0090-card-pictures-in-the-app.md).
+The sub-milestones run in id order, the order of parts the maintainer approved; "Depends on" names what each one really needs. M22m is optional. Decisions: [motion](adr/0086-motion.md), [service logos](adr/0087-service-logos.md), [settings page](adr/0088-settings-page.md), [style and section icons](adr/0089-style-refresh.md), [card pictures in the app](adr/0090-card-pictures-in-the-app.md), [background picture](adr/0091-background-picture.md).

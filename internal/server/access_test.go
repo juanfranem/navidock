@@ -45,6 +45,7 @@ func TestRouteAccessClasses(t *testing.T) {
 		"/api/config":                            "method",
 		"/api/status":                            "method",
 		"/api/custom.css":                        "method",
+		"/api/background":                        "method",
 		"/api/theme/import":                      "method",
 		"/api/integrations":                      "method",
 		"/api/integrations/aemet/municipalities": "method",

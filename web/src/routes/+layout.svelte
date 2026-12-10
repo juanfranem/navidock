@@ -13,6 +13,7 @@
 	import { detectLocale, locale, t } from '#lib/i18n/index.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { applyTheme } from '#lib/theme/apply.js';
+	import { pictureStyle } from '#lib/theme/picture.js';
 	import '#lib/theme/theme.css';
 	import '#lib/components/cards/card.css';
 	import type { LayoutProps } from './$types';
@@ -82,6 +83,20 @@
 	$effect(() => {
 		const doc = editMode.editor?.draft ?? configState.doc;
 		applyTheme(document.documentElement, doc?.settings?.theme);
+	});
+
+	// The uploaded background picture (ADR 0091): same-origin, version from the
+	// config response, left out in safe mode like Custom CSS.
+	$effect(() => {
+		const root = document.documentElement;
+		const picture = pictureStyle(configState.background, safeMode);
+		if (picture) {
+			root.style.setProperty(picture.property, picture.value);
+			root.setAttribute(picture.attribute, '');
+		} else {
+			root.style.removeProperty('--page-picture');
+			root.removeAttribute('data-nd-picture');
+		}
 	});
 
 	// Custom CSS (ADR 0011) is our own /api/custom.css, linked only for the

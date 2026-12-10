@@ -9,6 +9,7 @@ Everything NaviDock keeps is in its data directory (`/data` in Docker, `-data` o
 | `auth.json` | whether login is on, users, password hashes (Argon2id), single sign-on links | **yes** |
 | `sessions.json` | who is signed in: hashes of the session tokens, never the tokens | keep it private; the hashes alone do not sign anyone in |
 | `secrets.json` | the keys and tokens of your connections | **yes** (plain values, readable only by NaviDock) |
+| `background` | the uploaded [background picture](themes.md#background-picture) | no, but anyone who can see the dashboard sees it |
 | `plugins/` | installed plugins and their previous versions | no |
 | `config.json.bak`, `config.v<N>.bak` | the previous save and copies kept by upgrades | like `config.json` |
 
