@@ -1009,6 +1009,37 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `connection` | The PeaNUT server | required |
 | `ups` | The name of the UPS in NUT (starts with a letter or digit, then letters, digits, `.`, `_`, `-`) | the first UPS PeaNUT lists |
 
+## `truenas.pools`
+
+![The TrueNAS pools card: three pools with their space used, one of them with a warning](../images/cards/truenas.pools.png)
+
+**TrueNAS: pools.** The health and the space used of every storage pool, with how many are healthy. Setup: [TrueNAS](integrations/truenas.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The TrueNAS server | required |
+
+## `truenas.disks`
+
+![The TrueNAS disks card: five disks with their state and temperature](../images/cards/truenas.disks.png)
+
+**TrueNAS: disks.** The disks of your pools, including cache, log and spare disks, with their state and temperature. Setup: [TrueNAS](integrations/truenas.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The TrueNAS server | required |
+
+## `truenas.alerts`
+
+![The TrueNAS alerts card: three alerts, newest first, with an error, a warning and an info icon](../images/cards/truenas.alerts.png)
+
+**TrueNAS: alerts.** The alerts of your TrueNAS server that are not dismissed, newest first, with their level. Only signed-in users see it. Setup: [TrueNAS](integrations/truenas.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The TrueNAS server | required |
+| `limit` | How many to show (1 to 20) | 10 |
+
 ## `synology.system`
 
 ![The Synology system card: round meters for the CPU at 22 % and the memory at 41 %](../images/cards/synology.system.png)

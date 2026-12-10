@@ -1268,81 +1268,64 @@
 			}
 		}
 	},
-	"synology.system": {
-		"options": { "connection": "conn" },
-		"connectionOptions": { "username": "navidock" },
-		"result": {
-			"value": {
-				"stat": { "value": "22", "unit": "%" },
-				"data": {
-					"items": [
-						{ "labelKey": "cpu", "percent": 22 },
-						{ "labelKey": "memory", "percent": 41 }
-					]
-				}
-			}
-		}
-	},
-	"synology.volumes": {
+	"truenas.pools": {
+		"connectionOptions": { "url": "https://nas.home.lan", "username": "navidock" },
 		"h": 3,
 		"options": { "connection": "conn" },
-		"connectionOptions": { "username": "navidock" },
 		"result": {
 			"value": {
-				"stat": { "value": "2/2" },
+				"stat": { "value": "2/3", "labelKeys": "poolsHealthy" },
 				"data": {
 					"items": [
 						{
-							"name": "Volume 1",
+							"name": "tank",
 							"state": "ok",
-							"usage": { "used": 3996104101888, "total": 7992208203776 }
+							"usage": { "used": 7996275814400, "total": 15992551628800 }
 						},
 						{
-							"name": "Backups",
+							"name": "backup",
+							"state": "ok",
+							"usage": { "used": 1000204886016, "total": 2000409772032 }
+						},
+						{
+							"name": "scratch",
 							"state": "warning",
-							"usage": { "used": 250000000000, "total": 1000000000000 }
+							"usage": { "used": 100020488601, "total": 1000204886016 }
 						}
 					]
 				}
 			}
 		}
 	},
-	"openmediavault.system": {
+	"truenas.disks": {
+		"connectionOptions": { "url": "https://nas.home.lan", "username": "navidock" },
+		"h": 4,
 		"options": { "connection": "conn" },
-		"connectionOptions": { "username": "navidock" },
 		"result": {
 			"value": {
-				"stat": { "value": "18", "unit": "%" },
 				"data": {
 					"items": [
-						{ "labelKey": "cpu", "percent": 18 },
-						{ "labelKey": "memory", "percent": 40, "value": 3.2, "unit": "GB" }
-					],
-					"upSince": "@now-9d"
+						{ "name": "sda", "state": "ok", "temp": 34 },
+						{ "name": "sdb", "state": "warning", "temp": 41 },
+						{ "name": "sdc", "state": "ok", "temp": 36 },
+						{ "name": "nvme0n1", "state": "ok" },
+						{ "name": "sdd", "state": "error" }
+					]
 				}
 			}
 		}
 	},
-	"openmediavault.filesystems": {
-		"h": 3,
-		"options": { "connection": "conn" },
-		"connectionOptions": { "username": "navidock" },
+	"truenas.alerts": {
+		"connectionOptions": { "url": "https://nas.home.lan", "username": "navidock" },
+		"h": 4,
+		"options": { "connection": "conn", "limit": 10 },
 		"result": {
 			"value": {
-				"stat": { "value": "2/3" },
 				"data": {
 					"items": [
-						{
-							"name": "data",
-							"state": "ok",
-							"usage": { "used": 3000000000000, "total": 4000000000000 }
-						},
-						{
-							"name": "media",
-							"state": "ok",
-							"usage": { "used": 1500000000000, "total": 8000000000000 }
-						},
-						{ "name": "/dev/sdc1", "state": "stopped" }
+						{ "title": "Pool scratch state is DEGRADED", "time": "@now-40m", "level": "error" },
+						{ "title": "UPS ups is running on battery.", "time": "@now-5h", "level": "warning" },
+						{ "title": "Scrub of pool tank finished.", "time": "@now-30h", "level": "info" }
 					]
 				}
 			}
@@ -3516,6 +3499,86 @@
 						{ "name": "Photo sync", "state": "warning" },
 						{ "name": "Disk scrub", "state": "error" },
 						{ "name": "Old report job", "state": "paused" }
+					]
+				}
+			}
+		}
+	},
+	"synology.system": {
+		"options": { "connection": "conn" },
+		"connectionOptions": { "username": "navidock" },
+		"result": {
+			"value": {
+				"stat": { "value": "22", "unit": "%" },
+				"data": {
+					"items": [
+						{ "labelKey": "cpu", "percent": 22 },
+						{ "labelKey": "memory", "percent": 41 }
+					]
+				}
+			}
+		}
+	},
+	"synology.volumes": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"connectionOptions": { "username": "navidock" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/2" },
+				"data": {
+					"items": [
+						{
+							"name": "Volume 1",
+							"state": "ok",
+							"usage": { "used": 3996104101888, "total": 7992208203776 }
+						},
+						{
+							"name": "Backups",
+							"state": "warning",
+							"usage": { "used": 250000000000, "total": 1000000000000 }
+						}
+					]
+				}
+			}
+		}
+	},
+	"openmediavault.system": {
+		"options": { "connection": "conn" },
+		"connectionOptions": { "username": "navidock" },
+		"result": {
+			"value": {
+				"stat": { "value": "18", "unit": "%" },
+				"data": {
+					"items": [
+						{ "labelKey": "cpu", "percent": 18 },
+						{ "labelKey": "memory", "percent": 40, "value": 3.2, "unit": "GB" }
+					],
+					"upSince": "@now-9d"
+				}
+			}
+		}
+	},
+	"openmediavault.filesystems": {
+		"h": 3,
+		"options": { "connection": "conn" },
+		"connectionOptions": { "username": "navidock" },
+		"result": {
+			"value": {
+				"stat": { "value": "2/3" },
+				"data": {
+					"items": [
+						{
+							"name": "data",
+							"state": "ok",
+							"usage": { "used": 3000000000000, "total": 4000000000000 }
+						},
+						{
+							"name": "media",
+							"state": "ok",
+							"usage": { "used": 1500000000000, "total": 8000000000000 }
+						},
+						{ "name": "/dev/sdc1", "state": "stopped" }
 					]
 				}
 			}

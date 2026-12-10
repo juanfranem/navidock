@@ -66,6 +66,7 @@ nav = [
       { "Servers and containers" = [
         { "Unraid" = "user/integrations/unraid.md" },
         { "NUT (PeaNUT)" = "user/integrations/peanut.md" },
+        { "TrueNAS" = "user/integrations/truenas.md" },
         { "Synology DSM" = "user/integrations/synology.md" },
         { "OpenMediaVault" = "user/integrations/openmediavault.md" },
         { "Proxmox VE" = "user/integrations/proxmox.md" },

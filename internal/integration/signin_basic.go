@@ -42,6 +42,9 @@ func connectionUser(userField string, options json.RawMessage) string {
 // (invalid_format at path.<userField>). Valid options for spec.Fields are
 // assumed.
 func CheckConnectionUser(spec *ConnectionSpec, options json.RawMessage, path string) []Problem {
+	if spec != nil && spec.Secret != nil && spec.Secret.In == SecretInWSLogin {
+		return checkWSLoginAddress(spec, options, path)
+	}
 	if spec == nil || spec.Secret == nil || spec.Secret.In != SecretInBasic || spec.Secret.UserField == "" {
 		return nil
 	}

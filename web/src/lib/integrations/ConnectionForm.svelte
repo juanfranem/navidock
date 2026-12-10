@@ -177,7 +177,10 @@
 
 	/** The secret is a password the host signs in with, not a key it sends. */
 	const password = $derived(
-		spec.secret?.in === 'session' || spec.secret?.in === 'basic' || spec.secret?.in === 'subsonic'
+		spec.secret?.in === 'session' ||
+			spec.secret?.in === 'basic' ||
+			spec.secret?.in === 'subsonic' ||
+			spec.secret?.in === 'wslogin'
 	);
 	const noKeyKey = $derived<MessageKey>(
 		address ? 'connections.test.noAddress' : 'connections.test.noKey'

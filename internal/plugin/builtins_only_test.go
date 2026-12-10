@@ -121,7 +121,7 @@ func TestBuiltinsOnlyKeysIgnoreCase(t *testing.T) {
 // ADR 0062 Decision 7: in "basic" and "session" are built-ins only, whatever
 // else the secret says.
 func TestBuiltinsOnlySecretKinds(t *testing.T) {
-	for _, in := range []string{"basic", "session", "subsonic", "address", "Session"} {
+	for _, in := range []string{"basic", "session", "subsonic", "wslogin", "address", "Session"} {
 		t.Run(in, func(t *testing.T) {
 			var doc map[string]any
 			if err := json.Unmarshal(readExample(t, "public-api.json"), &doc); err != nil {

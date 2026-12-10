@@ -219,6 +219,8 @@ func checkSecret(s SecretSpec, fields []Field, label labelCheck) []issue {
 		out = append(out, checkBasic(s, fields, p)...)
 	case SecretInSubsonic:
 		out = append(out, checkSubsonic(s, fields, p)...)
+	case SecretInWSLogin:
+		out = append(out, checkWSLogin(s, fields, p)...)
 	case SecretInAddress:
 		if s.Name != "" {
 			add(newIssue(p+".name", codeInvalidFormat, "name is not used by an address secret"))
@@ -233,11 +235,11 @@ func checkSecret(s SecretSpec, fields []Field, label labelCheck) []issue {
 			add(newIssue(p+".optional", codeInvalidFormat, "an address secret cannot be optional"))
 		}
 	default:
-		add(newIssue(p+".in", codeInvalidFormat, "in must be header, query, basic, session, subsonic or address"))
+		add(newIssue(p+".in", codeInvalidFormat, "in must be header, query, basic, session, subsonic, wslogin or address"))
 	}
 	add(checkAffix(p+".prefix", "prefix", s.Prefix))
 	add(checkAffix(p+".suffix", "suffix", s.Suffix))
-	if s.In != SecretInSession && s.In != SecretInBasic && s.In != SecretInSubsonic && s.UserField != "" {
+	if s.In != SecretInSession && s.In != SecretInBasic && s.In != SecretInSubsonic && s.In != SecretInWSLogin && s.UserField != "" {
 		add(newIssue(p+".userField", codeInvalidFormat, "userField is for basic, session and subsonic secrets only"))
 	}
 	if s.In != SecretInSession && s.Session != nil {

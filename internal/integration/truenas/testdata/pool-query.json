@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1,
+    "name": "tank",
+    "status": "ONLINE",
+    "healthy": true,
+    "size": 15992551628800,
+    "allocated": 7996275814400,
+    "topology": {
+      "data": [
+        {
+          "type": "MIRROR",
+          "name": "mirror-0",
+          "status": "ONLINE",
+          "stats": {"read_errors": 0, "write_errors": 0, "checksum_errors": 0},
+          "children": [
+            {"type": "DISK", "disk": "sda", "name": "aaaa-1111", "status": "ONLINE", "stats": {"read_errors": 0, "write_errors": 0, "checksum_errors": 0}, "children": []},
+            {"type": "DISK", "disk": "sdb", "name": "bbbb-2222", "status": "ONLINE", "stats": {"read_errors": 0, "write_errors": 0, "checksum_errors": 3}, "children": []}
+          ]
+        }
+      ],
+      "log": [],
+      "cache": [
+        {"type": "DISK", "disk": "nvme0n1", "name": "cccc-3333", "status": "ONLINE", "stats": {"read_errors": 0, "write_errors": 0, "checksum_errors": 0}, "children": []}
+      ],
+      "spare": [
+        {"type": "DISK", "disk": "sdc", "name": "dddd-4444", "status": "AVAIL", "stats": {"read_errors": 0, "write_errors": 0, "checksum_errors": 0}, "children": []}
+      ],
+      "special": [],
+      "dedup": []
+    }
+  },
+  {
+    "id": 2,
+    "name": "scratch",
+    "status": "DEGRADED",
+    "healthy": false,
+    "size": 1000204886016,
+    "allocated": 100020488601,
+    "topology": {
+      "data": [
+        {"type": "DISK", "disk": "sdd", "name": "eeee-5555", "status": "DEGRADED", "stats": {"read_errors": 0, "write_errors": 0, "checksum_errors": 0}, "children": []},
+        {"type": "DISK", "disk": null, "name": "7777777777", "status": "UNAVAIL", "stats": {"read_errors": 0, "write_errors": 0, "checksum_errors": 0}, "children": []}
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "name": "backup",
+    "status": "ONLINE",
+    "healthy": false,
+    "size": 2000409772032,
+    "allocated": 1000204886016,
+    "topology": {"data": []}
+  },
+  {
+    "id": 4,
+    "name": "old",
+    "status": "FAULTED",
+    "healthy": false,
+    "size": null,
+    "allocated": null,
+    "topology": {"data": []}
+  },
+  {
+    "id": 5,
+    "name": "odd",
+    "status": "SCRUBBING",
+    "healthy": true,
+    "size": 100,
+    "allocated": 5000,
+    "topology": {"data": []}
+  }
+]
