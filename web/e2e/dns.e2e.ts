@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // The merged DNS card (M18b, ADR 0072) against local fake Pi-hole and AdGuard
 // Home servers, never the network. The fixtures are the ones of the Go tests.
@@ -136,10 +136,11 @@ test('a DNS card added through the form shows the total and one row per server',
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'DNS (Pi-hole, AdGuard Home, Technitium)', exact: true })
-		.click();
+	await pickCard(
+		page.getByRole('dialog', { name: 'What kind of card?' }),
+		'DNS (Pi-hole, AdGuard Home, Technitium)',
+		{ exact: true }
+	);
 	const form = page.getByRole('dialog', {
 		name: 'New card: DNS (Pi-hole, AdGuard Home, Technitium)'
 	});

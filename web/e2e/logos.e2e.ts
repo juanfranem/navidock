@@ -5,7 +5,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // Service logos (M22d, ADR 0087): files under /_app/immutable/, fetched only
@@ -104,10 +105,11 @@ test('connections and edit-mode faces show the logo before the name', async ({ p
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Jellyfin: recently added', exact: true })
-		.click();
+	await pickCard(
+		page.getByRole('dialog', { name: 'What kind of card?' }),
+		'Jellyfin: recently added',
+		{ exact: true }
+	);
 	const card = page.getByRole('dialog', { name: 'New card: Jellyfin: recently added' });
 	await card.getByLabel('Jellyfin server').selectOption({ label: 'Den' });
 	await card.getByRole('button', { name: 'Apply' }).click();

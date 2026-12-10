@@ -1,8 +1,12 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { editMode } from '#lib/config/mode.svelte.js';
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
 	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
 	import type { CardEntry } from './catalog.svelte.js';
-	import { groupEntries } from './pickerGroups.js';
+	import type { Manifest } from '#lib/api/integrations.js';
+	import { cardPicture } from './cardPictures.js';
+	import { pickerServices, type PickerService } from './pickerGroups.js';
 	import { integrationText } from './text.js';
 
 	/** "Add card" first asks what kind of card, when there is more than links. */
@@ -28,7 +32,7 @@
 	];
 
 	let dialog: HTMLDialogElement;
-	let search: HTMLInputElement;
+	let search = $state<HTMLInputElement>();
 	let query = $state('');
 
 	const title = (e: CardEntry) => integrationText(e.manifest, e.spec.labelKey, $locale);
@@ -36,12 +40,43 @@
 	const visibleHost = $derived(
 		HOST.filter((h) => q === '' || h.type.includes(q) || $t(h.title).toLowerCase().includes(q))
 	);
-	const groups = $derived(groupEntries(entries, query, title));
+	/** The services that already have a connection in the draft. */
+	const connected = $derived(
+		new Set((editMode.editor?.draft.connections ?? []).map((c) => c.integration))
+	);
+	// A service is named like the Connections panel names it; one without a connection
+	// takes its only card's title, else its id.
+	const serviceName = (m: Manifest) =>
+		m.connection
+			? integrationText(m, m.connection.labelKey, $locale)
+			: m.cards.length === 1
+				? integrationText(m, m.cards[0].labelKey, $locale)
+				: m.id.charAt(0).toUpperCase() + m.id.slice(1);
+	const groups = $derived(pickerServices(entries, query, serviceName, title));
+	const cardsText = (n: number) =>
+		n === 1 ? $t('edit.pickCards.one') : $t('edit.pickCards.other', { n });
+
+	/** Step 1 lists the services; step 2 the cards of the chosen one. */
+	let view = $state<{ step: 'services' } | { step: 'cards'; service: PickerService }>({
+		step: 'services'
+	});
+	let back = $state<HTMLButtonElement>();
+
+	async function open(service: PickerService) {
+		view = { step: 'cards', service };
+		await tick();
+		back?.focus();
+	}
+	async function leave() {
+		view = { step: 'services' };
+		await tick();
+		search?.focus();
+	}
 
 	$effect(() => {
 		const opener = document.activeElement as HTMLElement | null;
 		dialog.showModal();
-		search.focus();
+		search?.focus();
 		return () => {
 			dialog.close();
 			if (opener?.isConnected) opener.focus();
@@ -55,45 +90,89 @@
 	oncancel={(e) => e.target === e.currentTarget && onclose()}
 >
 	<h2 id="type-picker-title">{$t('edit.pickType')}</h2>
-	<label class="search">
-		<span>{$t('edit.pickTypeSearch')}</span>
-		<input type="search" bind:this={search} bind:value={query} />
-	</label>
-	<div class="list">
-		{#if visibleHost.length > 0}
-			<ul>
-				{#each visibleHost as h (h.type)}
-					<li>
-						<button type="button" onclick={() => onpick(h.type)}>
-							<strong>{$t(h.title)}</strong>
-							<span>{$t(h.hint)}</span>
-						</button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		{#each groups as g (g.category)}
-			<section>
-				<h3>{$t(`edit.category.${g.category}` as MessageKey)}</h3>
+	{#if view.step === 'services'}
+		<label class="search">
+			<span>{$t('edit.pickTypeSearch')}</span>
+			<input type="search" bind:this={search} bind:value={query} />
+		</label>
+		<div class="list">
+			{#if visibleHost.length > 0}
 				<ul>
-					{#each g.entries as e (e.spec.type)}
+					{#each visibleHost as h (h.type)}
 						<li>
-							<button type="button" class="svc" onclick={() => onpick(e.spec.type)}>
-								<ServiceLogo
-									manifest={{ id: e.manifest.id, category: e.manifest.category, name: title(e) }}
-								/>
-								<strong>{title(e)}</strong>
+							<button type="button" onclick={() => onpick(h.type)}>
+								<strong>{$t(h.title)}</strong>
+								<span>{$t(h.hint)}</span>
 							</button>
 						</li>
 					{/each}
 				</ul>
-			</section>
-		{/each}
-		<!-- Always present so screen readers announce the text when it appears. -->
-		<p class="none" role="status">
-			{#if visibleHost.length === 0 && groups.length === 0}{$t('edit.pickTypeNone')}{/if}
-		</p>
-	</div>
+			{/if}
+			{#each groups as g (g.category)}
+				<section>
+					<h3>{$t(`edit.category.${g.category}` as MessageKey)}</h3>
+					<ul>
+						{#each g.services as s (s.manifest.id)}
+							<li>
+								<button
+									type="button"
+									class="svc"
+									data-service-id={s.manifest.id}
+									onclick={() => open(s)}
+								>
+									<ServiceLogo
+										manifest={{ id: s.manifest.id, category: s.manifest.category, name: s.name }}
+									/>
+									<span class="text">
+										<strong>{s.name}</strong>
+										<span>{cardsText(s.entries.length)}</span>
+									</span>
+									{#if connected.has(s.manifest.id)}
+										<span class="mark">{$t('edit.pickConnected')}</span>
+									{/if}
+								</button>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/each}
+			<!-- Always present so screen readers announce the text when it appears. -->
+			<p class="none" role="status">
+				{#if visibleHost.length === 0 && groups.length === 0}{$t('edit.pickTypeNone')}{/if}
+			</p>
+		</div>
+	{:else}
+		<button type="button" class="back" bind:this={back} onclick={leave}>
+			← {$t('edit.pickBack')}
+		</button>
+		<h3 class="service">{$t('edit.pickServiceCards', { service: view.service.name })}</h3>
+		<div class="list">
+			<ul class="cards">
+				{#each view.service.entries as e (e.spec.type)}
+					{@const picture = cardPicture(e.spec.type)}
+					<li>
+						<button type="button" class="card" onclick={() => onpick(e.spec.type)}>
+							<span class="picture">
+								{#if picture}
+									<img src={picture} alt="" loading="lazy" decoding="async" />
+								{:else}
+									<ServiceLogo
+										manifest={{
+											id: e.manifest.id,
+											category: e.manifest.category,
+											name: view.service.name
+										}}
+										size={48}
+									/>
+								{/if}
+							</span>
+							<strong>{title(e)}</strong>
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 	<div class="buttons">
 		<button type="button" class="cancel" onclick={onclose}>{$t('form.cancel')}</button>
 	</div>
@@ -101,7 +180,7 @@
 
 <style>
 	dialog {
-		width: min(28rem, calc(100vw - 2rem));
+		width: min(36rem, calc(100vw - 2rem));
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
 		background: var(--bg);
@@ -184,6 +263,50 @@
 	ul button:hover,
 	ul button:focus-visible {
 		background: var(--card-bg-hover);
+	}
+	.text {
+		display: grid;
+		min-width: 0;
+		flex: 1;
+		gap: 0.125rem;
+	}
+	.mark {
+		padding: 0.125rem 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		color: var(--muted);
+		font-size: 0.75rem;
+	}
+	.back {
+		margin: 0 0 0.5rem;
+	}
+	h3.service {
+		margin: 0 0 0.5rem;
+	}
+	ul.cards {
+		grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	}
+	ul button.card {
+		align-content: start;
+		height: 100%;
+	}
+	/* Pictures of the cards are taken on the light theme: a fixed light tile in both schemes. */
+	.picture {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		min-height: 5rem;
+		padding: 0.25rem;
+		border: 1px solid rgb(0 0 0 / 12%);
+		border-radius: var(--radius-sm);
+		background: #fff;
+	}
+	.picture img {
+		display: block;
+		max-width: 100%;
+		max-height: 8rem;
+		object-fit: contain;
 	}
 	.buttons {
 		display: flex;

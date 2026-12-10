@@ -11,7 +11,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Plex integration (M14d) against the real server and a fake Plex
@@ -192,10 +193,7 @@ test('a Plex connection with its warning, and the three cards', async ({ page, r
 
 	for (const name of ['Plex: now playing', 'Plex: recently added', 'Plex: libraries']) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name);
 		const card = page.getByRole('dialog', { name: `New card: ${name}` });
 		await expect(card.getByLabel('Plex server')).toHaveValue(/.+/);
 		await card.getByRole('button', { name: 'Apply' }).click();

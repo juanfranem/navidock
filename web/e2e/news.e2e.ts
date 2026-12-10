@@ -3,7 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // The built-in News integration against the real server (M4e): the feed is
 // served by a local server this file starts, never the network.
@@ -70,10 +70,7 @@ test('a News card saved on the real server shows the feed items', async ({ page,
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'News' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'News');
 
 	const dlg = page.getByRole('dialog', { name: 'New card: News' });
 	await expect(dlg.getByLabel('Items shown')).toHaveValue('10');

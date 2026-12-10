@@ -96,6 +96,33 @@ export async function chooseService(page: Page, service: string): Promise<void> 
 	if (connected) await page.getByRole('button', { name: 'Add another' }).click();
 }
 
+/**
+ * Chooses a card in the two-step "Add card" picker (M22h): a basic card at once,
+ * otherwise the service that offers it (found by searching for the card's name),
+ * then the card. `picker` is the "What kind of card?" dialog.
+ */
+export async function pickCard(
+	picker: Locator,
+	name: string | RegExp,
+	options: { exact?: boolean } = {}
+): Promise<void> {
+	const button = picker.getByRole('button', { name, ...options });
+	const cards = button.and(picker.locator('button.card'));
+	// Already in a service's cards (step 2).
+	if ((await cards.count()) > 0) return cards.first().click();
+	const basic = button.and(picker.locator('button:not(.svc, .card, .back, .cancel)'));
+	if ((await basic.count()) > 0) return basic.first().click();
+	if (typeof name === 'string') await picker.getByRole('searchbox').fill(name);
+	const tiles = picker.locator('button.svc');
+	const n = await tiles.count();
+	for (let i = 0; i < n; i++) {
+		await tiles.nth(i).click();
+		if ((await cards.count()) > 0) return cards.first().click();
+		await picker.getByRole('button', { name: 'Back' }).click();
+	}
+	throw new Error(`no card ${String(name)} in the picker`);
+}
+
 /** Opens a connected service's detail, checks it lists a connection (with `text`, if given) and closes it. */
 export async function expectConnection(page: Page, service: string, text?: string): Promise<void> {
 	await serviceTile(page, service).click();

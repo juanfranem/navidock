@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Unraid integration against the real server (M7b): the Unraid
@@ -128,10 +129,7 @@ test('an Unraid connection and an array card', async ({ page, request }) => {
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Unraid: array' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Unraid: array');
 	const card = page.getByRole('dialog', { name: 'New card: Unraid: array' });
 	await expect(card.getByLabel('Unraid server')).toHaveValue(/.+/);
 	await card.getByRole('button', { name: 'Apply' }).click();
@@ -333,6 +331,7 @@ test('Docker containers and VMs cards (M7c)', async ({ page, request }) => {
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).first().click();
 	const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
+	await kinds.locator('button.svc[data-service-id="unraid"]').click();
 	await expect(kinds.getByRole('button', { name: 'Unraid: Docker containers' })).toBeVisible();
 	await expect(kinds.getByRole('button', { name: 'Unraid: virtual machines' })).toBeVisible();
 

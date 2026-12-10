@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Traefik cards against the real server (M19f4): the API is a local
@@ -99,10 +100,7 @@ test('Traefik: connection with a password tested in the UI, both cards, password
 	await closeConnections(page);
 	for (const name of ['Traefik: overview', 'Traefik: problems']) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name);
 		await page
 			.getByRole('dialog', { name: `New card: ${name}` })
 			.getByRole('button', { name: 'Apply' })

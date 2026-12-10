@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Tautulli integration against the real server (M14c2): Tautulli
@@ -111,10 +112,7 @@ test('Tautulli connection and its three cards, in English and Spanish', async ({
 
 	for (const name of ['Tautulli: activity', 'Tautulli: history', 'Tautulli: recently added']) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name);
 		const card = page.getByRole('dialog', { name: `New card: ${name}` });
 		await expect(card.getByLabel('Tautulli server')).toHaveValue(/.+/);
 		await card.getByRole('button', { name: 'Apply' }).click();

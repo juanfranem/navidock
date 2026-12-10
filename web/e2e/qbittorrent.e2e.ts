@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in qBittorrent integration against the real server (M14a1): the
@@ -155,7 +156,7 @@ test('a qBittorrent connection and a torrents card', async ({ page, request }) =
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
-	await kinds.getByRole('button', { name: 'qBittorrent: torrents' }).click();
+	await pickCard(kinds, 'qBittorrent: torrents');
 	const card = page.getByRole('dialog', { name: 'New card: qBittorrent: torrents' });
 	await expect(card.getByLabel('qBittorrent server')).toHaveValue(/.+/);
 	await expect(card.getByLabel('Items shown')).toHaveValue('10');

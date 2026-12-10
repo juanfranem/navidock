@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
-import { expect, SCHEMA_VERSION, seed, test } from './helpers';
+import { expect, SCHEMA_VERSION, seed, test, pickCard } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -96,10 +96,7 @@ test('an embedded page is added and edited in edit mode, with no value request (
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).first().click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: /Embedded page/ })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), /Embedded page/);
 	const dlg = page.getByRole('dialog', { name: 'New card' });
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await expect(dlg.getByText('required', { exact: true })).toBeVisible();

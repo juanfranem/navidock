@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The UniFi cards against the real server (M19f2): the console is a local
@@ -108,10 +109,7 @@ test('UniFi devices card: connection tested in the UI, rows, and a key kept out 
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await closeConnections(page);
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'UniFi: devices' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'UniFi: devices');
 	await page
 		.getByRole('dialog', { name: 'New card: UniFi: devices' })
 		.getByRole('button', { name: 'Apply' })

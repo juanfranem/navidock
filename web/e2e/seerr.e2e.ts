@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Seerr integration (M14c1) against the real server: the API is
@@ -138,10 +139,7 @@ test('add the connection and both cards in the UI', async ({ page, request }) =>
 
 	for (const name of ['Seerr: requests', 'Seerr: recent requests']) {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name);
 		const card = page.getByRole('dialog', { name: `New card: ${name}` });
 		await expect(card.getByLabel('Seerr server')).toHaveValue(/.+/);
 		await card.getByRole('button', { name: 'Apply' }).click();

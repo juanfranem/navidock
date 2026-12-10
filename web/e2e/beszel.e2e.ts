@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Beszel card against the real server (M19e1, ADR 0083): a local fake
@@ -105,10 +106,9 @@ test('Beszel card signs in and shows systems as plain text', async ({ page, requ
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Beszel: systems', exact: true })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Beszel: systems', {
+		exact: true
+	});
 	const dialog = page.getByRole('dialog', { name: 'New card: Beszel: systems' });
 	await expect(dialog).toContainText('Hub');
 	await dialog.getByRole('button', { name: 'Apply' }).click();

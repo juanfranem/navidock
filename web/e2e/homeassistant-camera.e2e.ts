@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // The Home Assistant camera card (M13a1, ADR 0065, ADR 0061 Q6) against the
 // real server and a local Home Assistant this file starts, never the network.
@@ -188,10 +188,7 @@ test('the card form says only signed-in users see the camera card', async ({ pag
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Home Assistant camera' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Home Assistant camera');
 	const dlg = page.getByRole('dialog', { name: 'New card: Home Assistant camera' });
 	await expect(dlg).toContainText('Only signed-in users see this card');
 	await expect(dlg.getByLabel('Camera entity')).toBeVisible();
@@ -201,10 +198,10 @@ test('the card form says only signed-in users see the camera card', async ({ pag
 
 	// The entities card of the same integration says nothing of the kind.
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Home Assistant entities' })
-		.click();
+	await pickCard(
+		page.getByRole('dialog', { name: 'What kind of card?' }),
+		'Home Assistant entities'
+	);
 	await expect(
 		page.getByRole('dialog', { name: 'New card: Home Assistant entities' })
 	).not.toContainText('Only signed-in users');
@@ -221,10 +218,10 @@ test.describe('in Spanish', () => {
 		await expectLoaded(camera.locator('img'));
 		await page.getByRole('button', { name: 'Editar', exact: true }).click();
 		await page.getByRole('button', { name: '+ Añadir tarjeta' }).click();
-		await page
-			.getByRole('dialog', { name: '¿Qué tipo de tarjeta?' })
-			.getByRole('button', { name: 'Cámara de Home Assistant' })
-			.click();
+		await pickCard(
+			page.getByRole('dialog', { name: '¿Qué tipo de tarjeta?' }),
+			'Cámara de Home Assistant'
+		);
 		const dlg = page.getByRole('dialog', { name: 'Nueva tarjeta: Cámara de Home Assistant' });
 		await expect(dlg).toContainText('Solo los usuarios con sesión iniciada ven esta tarjeta');
 		await expect(dlg.getByLabel('Entidad de la cámara')).toBeVisible();

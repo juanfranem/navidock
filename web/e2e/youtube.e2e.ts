@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, openSettings, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, openSettings, seed, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // The built-in YouTube integration against the real server (M7a): the card
 // is saved for real; its value is answered by an intercepted /api/values,
@@ -31,10 +31,7 @@ async function addCard(page: Page, entry: string) {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'YouTube' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'YouTube');
 	const dlg = page.getByRole('dialog', { name: 'New card: YouTube' });
 	await expect(dlg).toContainText('Copy channel ID');
 	await expect(dlg.getByLabel('Videos shown')).toHaveValue('15');
@@ -117,10 +114,7 @@ async function openNewCard(page: Page) {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'YouTube' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'YouTube');
 	return page.getByRole('dialog', { name: 'New card: YouTube' });
 }
 

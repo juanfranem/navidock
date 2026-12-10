@@ -8,7 +8,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The built-in Frigate integration (M6c, M6d) against the real server and a
@@ -212,10 +213,7 @@ test('a Frigate connection and an events card against a local Frigate', async ({
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Frigate events' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Frigate events');
 	const dlg = page.getByRole('dialog', { name: 'New card: Frigate events' });
 	await expect(dlg.getByLabel('Frigate')).toHaveValue(/.+/);
 	const cameras = dlg.getByRole('group', { name: 'Cameras' });

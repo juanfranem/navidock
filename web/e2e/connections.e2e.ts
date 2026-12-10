@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { chooseService, expect, openSettings, SCHEMA_VERSION, test } from './helpers';
+import { chooseService, expect, openSettings, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // The Connections section of the settings page (M4d3, M22f). The server has no integration with a
 // connection until M4f, so these tests answer /api/integrations, /api/config,
@@ -630,10 +630,7 @@ test.describe('in card forms', () => {
 		await mock(page, { secret: savedKey });
 		await startEditing(page);
 		await page.getByRole('button', { name: '+ Add card' }).first().click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name: 'Latest media' })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Latest media');
 		const card = page.getByRole('dialog', { name: 'New card: Latest media' });
 		await expect(card.getByLabel('Server')).toHaveValue('k1');
 	});

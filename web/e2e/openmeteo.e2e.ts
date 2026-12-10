@@ -1,4 +1,4 @@
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, pickCard } from './helpers';
 
 // The built-in Open-Meteo integration against the real server (M11d): the
 // card is saved for real; its value is answered by an intercepted
@@ -47,10 +47,7 @@ test('an Open-Meteo forecast card with coordinates and no connection', async ({
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Open-Meteo forecast' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Open-Meteo forecast');
 	const card = page.getByRole('dialog', { name: 'New card: Open-Meteo forecast' });
 	await expect(card.getByLabel('Account')).toHaveCount(0);
 	await card.getByLabel('Place name').fill('Madrid');
@@ -99,10 +96,10 @@ test('an Open-Meteo air quality card shows each band as text', async ({ page }) 
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Open-Meteo air quality & UV' })
-		.click();
+	await pickCard(
+		page.getByRole('dialog', { name: 'What kind of card?' }),
+		'Open-Meteo air quality & UV'
+	);
 	const card = page.getByRole('dialog', { name: 'New card: Open-Meteo air quality & UV' });
 	await card.getByLabel('Place name').fill('Madrid');
 	await card.getByLabel('Latitude').fill('40.4168');

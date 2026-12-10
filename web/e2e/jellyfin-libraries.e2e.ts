@@ -10,7 +10,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Jellyfin "libraries" card against the real server (M5c): the Jellyfin
@@ -107,10 +108,7 @@ test('a Jellyfin libraries card: counts in the user locale', async ({ page, brow
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'Jellyfin: libraries' })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'Jellyfin: libraries');
 	const card = page.getByRole('dialog', { name: 'New card: Jellyfin: libraries' });
 	await expect(card).toContainText('each library of the whole server');
 	await card.getByRole('button', { name: 'Apply' }).click();

@@ -10,7 +10,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Proxmox VE and Portainer cards against the real server (M14e1): both
@@ -121,10 +122,7 @@ async function addCard(
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await closeConnections(page);
 	await page.getByRole('button', { name: '+ Add card' }).click();
-	await page
-		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: o.card })
-		.click();
+	await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), o.card);
 	const dialog = page.getByRole('dialog', { name: `New card: ${o.card}` });
 	if (o.env) await dialog.getByLabel('Environment number').fill(o.env);
 	await dialog.getByRole('button', { name: 'Apply' }).click();

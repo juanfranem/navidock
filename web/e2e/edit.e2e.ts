@@ -1,5 +1,5 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { expect, fixture, seed, test } from './helpers';
+import { expect, fixture, seed, test, pickCard } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -136,10 +136,7 @@ test.describe('boards, sections and cards', () => {
 
 		await page.getByRole('button', { name: '+ Add card' }).click();
 		// The server has built-in integrations (M4e), so the type comes first.
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name: /Link/ })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), /Link/);
 		const cardDlg = page.getByRole('dialog', { name: 'New card' });
 		await cardDlg.getByLabel('Label').fill('Plex');
 		await cardDlg.getByLabel('URL', { exact: true }).fill('javascript:alert(1)');

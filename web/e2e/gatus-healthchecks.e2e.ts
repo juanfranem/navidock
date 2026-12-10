@@ -9,7 +9,8 @@ import {
 	test,
 	closeConnections,
 	openConnections,
-	chooseService
+	chooseService,
+	pickCard
 } from './helpers';
 
 // The Gatus and Healthchecks cards against the real server (M19e1): both APIs
@@ -112,10 +113,7 @@ test('Gatus and Healthchecks cards show states as plain text', async ({ page, re
 
 	const addCard = async (name: string, connection: string) => {
 		await page.getByRole('button', { name: '+ Add card' }).click();
-		await page
-			.getByRole('dialog', { name: 'What kind of card?' })
-			.getByRole('button', { name, exact: true })
-			.click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), name, { exact: true });
 		const dialog = page.getByRole('dialog', { name: `New card: ${name}` });
 		await expect(dialog).toContainText(connection);
 		await dialog.getByRole('button', { name: 'Apply' }).click();

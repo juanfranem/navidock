@@ -10,7 +10,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	expectConnection
+	expectConnection,
+	pickCard
 } from './helpers';
 
 // The built-in Prowlarr and Bazarr integrations against the real server
@@ -151,8 +152,11 @@ test('Prowlarr and Bazarr connections and counts cards', async ({ page, request 
 
 		await page.getByRole('button', { name: '+ Add card' }).click();
 		const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
-		await expect(kinds.getByRole('button', { name: app.other })).toBeVisible();
-		await kinds.getByRole('button', { name: app.card }).click();
+		const search = kinds.getByRole('searchbox');
+		await search.fill(app.other);
+		await expect(kinds.locator('button.svc')).toHaveCount(1);
+		await search.fill('');
+		await pickCard(kinds, app.card);
 		const card = page.getByRole('dialog', { name: `New card: ${app.card}` });
 		await expect(card.getByLabel(app.service)).toHaveValue(/.+/);
 		await card.getByRole('button', { name: 'Apply' }).click();
