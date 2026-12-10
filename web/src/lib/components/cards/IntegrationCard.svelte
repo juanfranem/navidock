@@ -129,7 +129,15 @@
 	const image = $derived(entry?.spec.view === 'image' && value ? readImage(value.data) : null);
 	// Without a label of its own, a stat is named after the card type (ADR 0024).
 	const stat = $derived.by(() => {
-		const s = entry?.spec.stat ? value?.stat : undefined;
+		let s = entry?.spec.stat ? value?.stat : undefined;
+		if (s?.labelKeys) {
+			// Words of the integration's own texts, in the reader's language.
+			const label = s.labelKeys
+				.split(' ')
+				.map((k) => integrationText(entry?.manifest, k, $locale))
+				.join(', ');
+			s = { ...s, label };
+		}
 		if (entities) return entityStat(entities, s, $locale, $t);
 		return s && !s.label ? { ...s, label: title } : s;
 	});

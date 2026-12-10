@@ -115,10 +115,11 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | M19a3 | New integrations: Audiobookshelf | M14d | done ([spec](specs/m19a3-audiobookshelf.md)) |
 | M19b | New integrations: NZBGet & Deluge 🔒 | M14a2 | done (NZBGet); Deluge waits on #180 |
 | M19c | New integrations: Jackett & Tdarr | M5f | done ([spec](specs/m19c-jackett-tdarr.md)) |
-| M19d | New integrations: TrueNAS, Synology, OpenMediaVault, NUT 🔒 | M14e1 | todo |
+| M19d1 | New integrations: NUT (PeaNUT) and TrueNAS 🔒 | M14e1 | PeaNUT done; TrueNAS todo (decided #187) ([spec](specs/m19d1-truenas-nut.md)) |
+| M19d2 | New integrations: Synology DSM and OpenMediaVault 🔒 | M19d1 | todo (decided #187) ([spec](specs/m19d2-synology-openmediavault.md)) |
 | M19e1 | New integrations: Beszel, Gatus, Healthchecks | M14e2 | done (Gatus, Healthchecks; [spec](specs/m19e1-beszel-gatus-healthchecks.md)); Beszel blocked (needs maintainer) #183 |
 | M19e2 | New integrations: Scrutiny, What's Up Docker | M14e2 | done ([spec](specs/m19e2-scrutiny-wud.md)) |
-| M19f1 | New integrations: Technitium DNS (+ merged DNS card) | M18b | doing ([spec](specs/m19f1-technitium.md)) |
+| M19f1 | New integrations: Technitium DNS (+ merged DNS card) | M18b | done ([spec](specs/m19f1-technitium.md)) |
 | M19f2 | New integrations: UniFi Network (API key) | M14e1 | done ([spec](specs/m19f2-unifi.md)) |
 | M19f3 | New integrations: OPNsense (pfSense on hold) 🔒 | M14b2 | blocked (needs maintainer) #190 ([spec](specs/m19f3-opnsense.md)) |
 | M19f4 | New integrations: Traefik 🔒 | M14b2 | blocked (needs maintainer) #190 ([spec](specs/m19f4-traefik.md)) |
@@ -305,7 +306,9 @@ Chosen by how often they appear in homelabs and in Homarr/Heimdall; each follows
 - **M19a1** Emby (latest, now playing, libraries; Jellyfin-like API). **M19a2** Navidrome (now playing, counts). **M19a3** Audiobookshelf (libraries, listening stats). (M19a was split so each PR holds one integration.)
 - **M19b 🔒** NZBGet (JSON-RPC, Basic) and Deluge (session cookie, password only). NZBGet shipped (also in the merged downloads card, [spec](specs/m19b-nzbget-deluge.md)); Deluge waits for the maintainer's answer on issue #180.
 - **M19c** Jackett (indexer status) and Tdarr (transcode queue and saved space).
-- **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid).
+- **M19d 🔒** TrueNAS (pools, disks, alerts), Synology DSM (volumes, CPU/RAM; user + password, maybe 2FA), OpenMediaVault (system, disks; user + password), NUT / PeaNUT (UPS for anyone without Unraid). Split in two, all read-only, open security questions Q1–Q4 in the [M19d1 spec](specs/m19d1-truenas-nut.md#open-security-questions):
+  - **M19d1** NUT through PeaNUT's HTTP API ([ADR 0076](adr/0076-nut-through-peanut.md); upsd over TCP is Q2) and TrueNAS 25.04+ over JSON-RPC on a WebSocket ([ADR 0077](adr/0077-truenas-json-rpc-websocket.md); REST is gone in TrueNAS 26). PeaNUT ships first; TrueNAS follows (Q1 A decided in #187: API key in the sign-in message, wss only).
+  - **M19d2** Synology DSM and OpenMediaVault ([spec](specs/m19d2-synology-openmediavault.md)): both need a password session sign-in the host cannot express yet (Q3) and Synology 2FA (Q4).
 - **M19e1** Beszel (systems grid), Gatus and Healthchecks (check status).
 - **M19e2** Scrutiny (disk SMART health), What's Up Docker (containers with an update).
 - **M19f 🔒** Technitium DNS (as Pi-hole), UniFi controller (clients, devices, WAN), OPNsense/pfSense (gateways, traffic; key + secret), Traefik (routers and services status). Split in four, all read-only, open security questions Q1–Q5 (#190) in the [M19f1 spec](specs/m19f1-technitium.md#open-security-questions):

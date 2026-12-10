@@ -138,12 +138,14 @@ test('a DNS card added through the form shows the total and one row per server',
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	await page
 		.getByRole('dialog', { name: 'What kind of card?' })
-		.getByRole('button', { name: 'DNS (Pi-hole, AdGuard Home)', exact: true })
+		.getByRole('button', { name: 'DNS (Pi-hole, AdGuard Home, Technitium)', exact: true })
 		.click();
-	const form = page.getByRole('dialog', { name: 'New card: DNS (Pi-hole, AdGuard Home)' });
+	const form = page.getByRole('dialog', {
+		name: 'New card: DNS (Pi-hole, AdGuard Home, Technitium)'
+	});
 	// At least one server is needed.
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(form.locator('.error')).toHaveText(['required', 'required']);
+	await expect(form.locator('.error')).toHaveText(['required', 'required', 'required']);
 	await form.getByRole('combobox', { name: /^pi-hole/i }).selectOption({ label: 'Pi-hole' });
 	await form.getByRole('combobox', { name: /^adguard/i }).selectOption({ label: 'AdGuard' });
 	await form.getByRole('button', { name: 'Apply' }).click();

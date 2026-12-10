@@ -315,11 +315,23 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: nothing, sign-in needed
 
--   **[DNS (Pi-hole, AdGuard Home)](integrations/dns.md)**
+-   **[Technitium DNS](integrations/technitium.md)**
 
     ---
 
-    The queries and the share blocked of your Pi-hole and AdGuard Home added up, with one row per server.
+    How many DNS queries a Technitium DNS Server answered and blocked in the last 24 hours, and the queries over time.
+
+    ![The technitium.summary card](../images/cards/technitium.summary.png)
+
+    `technitium.summary` · `technitium.activity`
+
+    Guests: see them
+
+-   **[DNS (Pi-hole, AdGuard Home, Technitium)](integrations/dns.md)**
+
+    ---
+
+    The queries and the share blocked of your Pi-hole, AdGuard Home and Technitium DNS added up, with one row per server.
 
     ![The dns.summary card](../images/cards/dns.summary.png)
 
@@ -356,6 +368,18 @@ Integration cards show live data from your services; add them in edit mode with 
     `unraid.array` · `unraid.docker` · `unraid.vms` · `unraid.system` · `unraid.load` · `unraid.ups` · `unraid.shares` · `unraid.notifications`
 
     Guests: see states, no buttons; not shares or notifications
+
+-   **[NUT (PeaNUT)](integrations/peanut.md)**
+
+    ---
+
+    The battery charge, load and runtime of a UPS served by Network UPS Tools, read through the PeaNUT web interface.
+
+    ![The peanut.ups card](../images/cards/peanut.ups.png)
+
+    `peanut.ups`
+
+    Guests: see it
 
 -   **[Proxmox VE](integrations/proxmox.md)**
 
@@ -842,6 +866,10 @@ The `immich.stats` and `immich.storage` cards, with an "Immich server" connectio
 
 The `paperless.stats` and `paperless.recent` cards, with a "Paperless-ngx server" connection: see [Paperless-ngx](integrations/paperless.md).
 
+## NUT (PeaNUT)
+
+The `peanut.ups` card, with a "PeaNUT server" connection (the address, and a user name and password only if PeaNUT has authentication on): see [NUT (PeaNUT)](integrations/peanut.md).
+
 ## Unraid
 
 The array, Docker, VMs, system, history, shares, UPS and notifications cards, with an "Unraid server" connection: see [Unraid](integrations/unraid.md).
@@ -886,9 +914,13 @@ The `adguard.summary`, `adguard.blocked` and `adguard.activity` cards, with an "
 
 The `unifi.devices`, `unifi.clients`, `unifi.gateway` and `unifi.wan` cards, with a "UniFi Network console" connection that sends an API key (UniFi Network 9.0 or newer): see [UniFi Network](integrations/unifi.md).
 
-## DNS (Pi-hole, AdGuard Home)
+## Technitium DNS
 
-The `dns.summary` card, which uses the Pi-hole and AdGuard Home connections you already made: see [DNS (Pi-hole, AdGuard Home)](integrations/dns.md).
+The `technitium.summary` and `technitium.activity` cards, with a "Technitium DNS server" connection that sends an API token as a Bearer header (Technitium 15.0+): see [Technitium DNS](integrations/technitium.md).
+
+## DNS (Pi-hole, AdGuard Home, Technitium)
+
+The `dns.summary` card, which uses the Pi-hole, AdGuard Home and Technitium DNS connections you already made: see [DNS (Pi-hole, AdGuard Home, Technitium)](integrations/dns.md).
 
 ## Uptime Kuma
 

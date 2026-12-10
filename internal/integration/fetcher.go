@@ -57,7 +57,7 @@ type ErrorInfo struct {
 	At         time.Time `json:"at"`
 }
 
-var permissionName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.:-]{0,63}$`)
+var permissionName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.: -]{0,63}$`)
 
 // FetcherOptions configures NewFetcher.
 type FetcherOptions struct {

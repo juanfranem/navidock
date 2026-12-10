@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { getCatalog, getValues } from './integrations.js';
+import { getCatalog, getValues, parseResult } from './integrations.js';
 
 const json = (body: unknown, status = 200) =>
 	vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
@@ -431,5 +431,19 @@ describe('connection actionSwitch (ADR 0073)', () => {
 			const got = await getCatalog(json({ contract: 1, integrations: [m(v)] }));
 			expect(got?.[0].connection?.actionSwitch, String(v)).toBe(want);
 		}
+	});
+});
+
+describe('parseResult stat', () => {
+	it('keeps the label keys of a stat', () => {
+		const r = parseResult({
+			value: { data: {}, stat: { value: '30', unit: 'min', labelKeys: 'statusOL statusCHRG' } }
+		});
+		expect(r?.value?.stat).toEqual({ value: '30', unit: 'min', labelKeys: 'statusOL statusCHRG' });
+	});
+
+	it('ignores label keys that are not a string', () => {
+		const r = parseResult({ value: { data: {}, stat: { value: '1', labelKeys: ['a'] } } });
+		expect(r?.value?.stat).toEqual({ value: '1' });
 	});
 });

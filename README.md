@@ -87,6 +87,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Seerr (Jellyseerr, Overseerr)](docs/user/integrations/seerr.md) | pending requests, recent requests |
 | [Immich](docs/user/integrations/immich.md), [Paperless-ngx](docs/user/integrations/paperless.md) | library and disk; library and recent documents |
 | [Proxmox VE](docs/user/integrations/proxmox.md), [Portainer](docs/user/integrations/portainer.md) | nodes, virtual machines and containers; Docker environments and containers |
+| [NUT (PeaNUT)](docs/user/integrations/peanut.md) | battery charge, load and runtime of a UPS served by NUT |
 | [Unraid](docs/user/integrations/unraid.md) | array, Docker containers and VMs (with start and stop), system, shares, UPS, notifications |
 | [Docker](docs/user/integrations/docker.md) | containers of a host, through a socket proxy you run |
 | [Frigate](docs/user/integrations/frigate.md) | events, camera with a live view |
@@ -100,6 +101,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [Tautulli](docs/user/integrations/tautulli.md) | Plex activity, history, recently added with covers |
 | [Pi-hole](docs/user/integrations/pihole.md) | summary, blocked share, 24-hour activity |
 | [AdGuard Home](docs/user/integrations/adguard.md) | DNS queries and blocked, protection state, activity chart |
+| [Technitium DNS](docs/user/integrations/technitium.md) | DNS queries and blocked in the last 24 hours, activity chart |
 | [UniFi Network](docs/user/integrations/unifi.md) | devices and their state, client counts, gateway load, WAN traffic |
 | [AEMET](docs/user/integrations/aemet.md) | weather forecast and warnings for Spain |
 | [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |

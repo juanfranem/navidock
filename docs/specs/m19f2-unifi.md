@@ -32,7 +32,7 @@ All cards have `connection` and `site` (text, optional, ≤ 64: matched case-ins
 
 - **devices**: one row per device, `name` (fallback `model`), state `ONLINE` → `ok`; `UPDATING`, `GETTING_READY`, `ADOPTING`, `PENDING_ADOPTION` → `warning`; `OFFLINE`, `CONNECTION_INTERRUPTED`, `ISOLATED`, `DELETING`, `U5G_INCORRECT_TOPOLOGY` → `error`; anything else → `unknown`. Rows not `ok` first, then by name; cut to `limit`. Stat: `online/total`.
 - **clients**: `total` (no filter), `wired` (`type.eq('WIRED')`), `wireless` (`type.eq('WIRELESS')`), `vpn` (`type.in('VPN','TELEPORT')`), at most 2 requests at a time; a failed filtered count is left out, a failed total is the card's error. Stat: total, no label.
-- **gateway**: the first device whose `features` holds `gateway`; items `cpu` and `memory` (percent rounded and clamped 0–100, value one decimal, `%`, level `warning` ≥ 80, `error` ≥ 95); `upSince` = now − `uptimeSec`. No gateway → empty gauge with the text "No UniFi gateway in this site".
+- **gateway**: the first device whose `features` holds `gateway`; items `cpu` and `memory` (percent rounded and clamped 0–100, value one decimal, `%`, level `warning` ≥ 80, `error` ≥ 95); `upSince` = now − `uptimeSec`. No gateway → empty gauge with the generic empty text ("Nothing to show yet"); a dedicated text was not worth a new view field.
 - **wan**: the gateway's `uplink.rxRateBps` / `txRateBps` read as bits per second, recorded with `Env.Record` as series `down` and `up` (Mbit/s, two decimals), `min` 0; stat = current download, unit `Mbit/s`, labelKey `down`. The docs say the chart starts empty and a restart empties it.
 
 ## Acceptance criteria
