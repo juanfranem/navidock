@@ -9,7 +9,6 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
-| M22a | [Motion](specs/m22a-motion.md): card entrance, hover, numbers and bars, skeletons, dialogs, drag and drop | – | doing |
 | M22b | [Style](specs/m22b-style.md): elevation, type scale, gradient backgrounds, translucent cards | M22a | todo |
 | M22c | [Section icons](specs/m22c-section-icons.md) | M22b | todo |
 | M22d | [Service logos](specs/m22d-service-logos.md), bundled | M22c | todo |

@@ -127,6 +127,7 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M20d | Widgets: embedded page (iframe) 🔒 | [spec](../specs/m20d-iframe.md) |
 | M20e | Widgets: releases of container images | [spec](../specs/m20e-image-releases.md) |
 | M21 | Roadmap: only live work here, done milestones archived, ideas as issues | [spec](../specs/m21-roadmap-layout.md) |
+| M22a | Motion: card entrance, hover, numbers and bars, skeletons, dialogs, drag and drop | [spec](../specs/m22a-motion.md) |
 
 ## Not taken
 
