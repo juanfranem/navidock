@@ -52,8 +52,8 @@
 	}
 	h2 {
 		margin: 0 0 0.5rem;
-		font-size: 1rem;
-		font-weight: 600;
+		font-size: var(--text-lg);
+		font-weight: var(--weight-title);
 	}
 	.cards {
 		display: grid;

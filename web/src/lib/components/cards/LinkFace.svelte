@@ -11,6 +11,8 @@
 
 <style>
 	.label {
+		font-size: var(--text-md);
+		font-weight: var(--weight-title);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -19,7 +21,7 @@
 	@container (max-width: 8rem) {
 		.label {
 			max-width: 100%;
-			font-size: 0.75rem;
+			font-size: var(--text-xs);
 		}
 	}
 </style>

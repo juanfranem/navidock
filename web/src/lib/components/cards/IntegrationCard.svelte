@@ -486,8 +486,8 @@
 		flex-shrink: 0;
 		margin: 0;
 		overflow: hidden;
-		font-size: 0.875rem;
-		font-weight: 600;
+		font-size: var(--text-md);
+		font-weight: var(--weight-title);
 		/* Up to two lines, so a long card name such as "Upcoming (Sonarr,
 		   Radarr, Lidarr)" is not cut in a card two units wide. */
 		display: -webkit-box;

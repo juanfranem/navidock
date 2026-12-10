@@ -175,3 +175,61 @@ test.describe('es', () => {
 		);
 	});
 });
+
+const cardStyle = (page: Page, prop: 'boxShadow' | 'backgroundColor' | 'backdropFilter') =>
+	page
+		.locator('.card-face')
+		.first()
+		.evaluate((el, p) => getComputedStyle(el)[p], prop);
+
+async function seedStyle(request: APIRequestContext, style: object, customCss?: string) {
+	const doc = JSON.parse(fixture('config.json')) as Record<string, unknown>;
+	doc.settings = { theme: { style }, ...(customCss ? { customCss } : {}) };
+	await seed(request, JSON.stringify(doc));
+}
+
+test('cards have a shadow by default, a bigger one when raised, and outline is unchanged', async ({
+	page,
+	request
+}) => {
+	await seedStyle(request, {});
+	await page.goto('/');
+	await expect.poll(() => cardStyle(page, 'boxShadow')).not.toBe('none');
+	const base = await cardStyle(page, 'boxShadow');
+
+	await seedStyle(request, { cards: 'raised' });
+	await page.goto('/');
+	await expect.poll(() => cardStyle(page, 'boxShadow')).not.toBe(base);
+
+	await seedStyle(request, { cards: 'outline' });
+	await page.goto('/');
+	await expect
+		.poll(() => cardStyle(page, 'boxShadow'))
+		.toMatch(/^rgb\(\d+, \d+, \d+\) 0px 0px 0px 1px inset$/);
+});
+
+test('glass cards are translucent and blur what is behind them', async ({ page, request }) => {
+	await seedStyle(request, { cards: 'glass' });
+	await page.goto('/');
+	await expect.poll(() => cardStyle(page, 'backdropFilter')).not.toBe('none');
+	// Chrome reports color-mix() as `color(srgb r g b / a)`, plain colours as rgba(r, g, b, a).
+	const alpha = (c: string) => Number(/(?:rgba\(.*,|\/)\s*([\d.]+)\)$/.exec(c)?.[1] ?? 1);
+	expect(alpha(await cardStyle(page, 'backgroundColor'))).toBeLessThan(1);
+
+	await seedStyle(request, { cards: 'raised' });
+	await page.goto('/');
+	await expect.poll(() => cardStyle(page, 'backdropFilter')).toBe('none');
+	expect(alpha(await cardStyle(page, 'backgroundColor'))).toBe(1);
+});
+
+test('section and card titles follow the text tokens', async ({ page, request }) => {
+	await seedStyle(request, {}, ':root { --text-lg: 30px; --text-md: 21px; }');
+	await page.goto('/');
+	const size = (sel: string) =>
+		page
+			.locator(sel)
+			.first()
+			.evaluate((el) => getComputedStyle(el).fontSize);
+	await expect.poll(() => size('section h2')).toBe('30px');
+	await expect.poll(() => size('.card-face.link .label')).toBe('21px');
+});
