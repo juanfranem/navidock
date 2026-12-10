@@ -15,6 +15,10 @@ All notable changes to NaviDock are documented in this file. The format is based
 - M22b style refresh ([#208](https://github.com/juanfranem/navidock/pull/208))
 - M22a motion ([#207](https://github.com/juanfranem/navidock/pull/207))
 
+### Bug fixes
+
+- Build with Go 1.27.5 (GO-2026-7052) ([#217](https://github.com/juanfranem/navidock/pull/217))
+
 ## [1.3.0] - 2026-12-10
 
 ### Features
