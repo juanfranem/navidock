@@ -450,7 +450,7 @@ test.describe('section icons', () => {
 		await expect(group.getByRole('radio', { name: 'None' })).toBeChecked();
 		await group.getByRole('radio', { name: 'None' }).focus();
 		await page.keyboard.press('ArrowRight');
-		await expect(group.getByRole('radio', { name: 'Media', exact: true })).toBeChecked();
+		await expect(group.getByRole('radio', { name: 'Media' })).toBeChecked();
 		await expect(group.getByRole('radio', { name: 'Music' })).toBeAttached();
 	});
 
@@ -484,5 +484,23 @@ test.describe('section icons', () => {
 		expect((await serverDoc(request)).boards[0].sections[0]).not.toHaveProperty('icon');
 		await page.reload();
 		await expect(page.getByTestId('section').first().locator('h2 svg')).toHaveCount(0);
+	});
+
+	test('a section without a title shows no icon in view or edit mode', async ({
+		page,
+		request
+	}) => {
+		const doc = JSON.parse(fixture('config.json')) as Doc;
+		doc.boards[0].sections[0].title = '';
+		doc.boards[0].sections[0].icon = 'music';
+		await seed(request, JSON.stringify(doc));
+
+		await page.goto('/');
+		await expect(page.getByTestId('section').first()).toBeVisible();
+		await expect(page.locator('h2 svg')).toHaveCount(0);
+
+		await startEditing(page);
+		await expect(page.getByTestId('section').first()).toBeVisible();
+		await expect(page.locator('h2 svg')).toHaveCount(0);
 	});
 });
