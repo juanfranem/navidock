@@ -230,3 +230,39 @@ func TestBackgroundGet(t *testing.T) {
 		t.Fatalf("other If-None-Match = %d, want 200", res.Code)
 	}
 }
+
+func TestConfigAnnouncesBackground(t *testing.T) {
+	const header = "X-NaviDock-Background"
+	for _, guest := range []bool{false, true} {
+		gate := &fakeGate{deny: map[Access]bool{AccessWrite: guest}}
+		h, store := bgHandler(t, gate)
+		cfg := func(method string) *httptest.ResponseRecorder {
+			return do(t, h, method, "/api/config")
+		}
+		for _, m := range []string{http.MethodGet, http.MethodHead} {
+			res := cfg(m)
+			if _, set := res.Header()[header]; set {
+				t.Errorf("guest=%v %s: header set without a picture", guest, m)
+			}
+		}
+		info, err := store.Put(bgFixture(t, "tiny.png"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range []string{http.MethodGet, http.MethodHead} {
+			res := cfg(m)
+			if got := res.Header().Get(header); got != info.Version {
+				t.Errorf("guest=%v %s: %s = %q, want %q", guest, m, header, got, info.Version)
+			}
+			if redacted := res.Header().Get("X-NaviDock-Redacted") == "1"; redacted != guest {
+				t.Errorf("guest=%v: redacted = %v", guest, redacted)
+			}
+		}
+		if err := store.Delete(); err != nil {
+			t.Fatal(err)
+		}
+		if _, set := cfg(http.MethodGet).Header()[header]; set {
+			t.Errorf("guest=%v: header still set after delete", guest)
+		}
+	}
+}

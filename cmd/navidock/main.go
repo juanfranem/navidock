@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/juanfranem/navidock/internal/auth"
+	"github.com/juanfranem/navidock/internal/background"
 	"github.com/juanfranem/navidock/internal/config"
 	"github.com/juanfranem/navidock/internal/integration"
 	"github.com/juanfranem/navidock/internal/integration/builtin"
@@ -174,6 +175,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		log.Error("cannot load connection secrets", "data", *dataDir, "err", err)
 		return 1
 	}
+	bgStore, err := background.Open(*dataDir)
+	if err != nil {
+		log.Error("cannot open background picture", "data", *dataDir, "err", err)
+		return 1
+	}
 	opts := server.Options{
 		Version:        version,
 		Static:         web.FS(),
@@ -188,6 +194,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		Plugins:        &server.PluginOptions{Store: plugins, GitHub: plugin.GitHub{UserAgent: "NaviDock/" + version}},
 		Values:         integration.NewFetcher(integrations, integration.FetcherOptions{UserAgent: "NaviDock/" + version, Secrets: savedsecret.Source{Store: secretStore}}),
 		Secrets:        secretStore,
+		Background:     bgStore,
 	}
 	if err := serve(ctx, *addr, server.New(opts), log); err != nil {
 		log.Error("server stopped", "err", err)
