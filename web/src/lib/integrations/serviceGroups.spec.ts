@@ -24,8 +24,12 @@ function manifest(id: string, category?: string, withConnection = true): Manifes
 	} as Manifest;
 }
 
-const conn = (id: string, integration: string, name: string): Connection =>
-	({ id, integration, name, options: {} }) as Connection;
+const conn = (id: string, integration: string, name: string): Connection => ({
+	id,
+	integration,
+	name,
+	options: {}
+});
 
 const ms = [
 	manifest('sonarr', 'arr'),
@@ -64,7 +68,7 @@ describe('serviceGroups (M22g)', () => {
 
 describe('serviceStatus (M22g)', () => {
 	const needed = manifest('a').connection!;
-	const optional = { ...needed, secret: { name: 'k', optional: true } };
+	const optional = { ...needed, secret: { ...needed.secret!, optional: true } };
 	it.each([
 		['no connections', needed, [], 'none'],
 		['all fine', needed, ['saved', 'saved'], 'connected'],

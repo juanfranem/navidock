@@ -6,6 +6,7 @@
 	import { getSecretStatus, type SecretStatus } from '#lib/api/connections.js';
 	import { newId } from '#lib/config/ids.js';
 	import { configState } from '#lib/config/state.svelte.js';
+	import type { Manifest } from '#lib/api/integrations.js';
 	import type { Connection } from '#lib/config/types.js';
 	import type { Editor, SecretChange } from '#lib/edit/editor.svelte.js';
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
@@ -20,7 +21,13 @@
 		usedBy,
 		type KeyState
 	} from '#lib/integrations/connections.js';
+	import {
+		serviceGroups,
+		serviceStatus,
+		type ServiceEntry
+	} from '#lib/integrations/serviceGroups.js';
 	import { integrationText } from '#lib/integrations/text.js';
+	import ServiceTile from './ServiceTile.svelte';
 
 	/**
 	 * The dashboard's connections (M4d3; a settings section since M22f): a list,
@@ -60,6 +67,25 @@
 		const spec = manifestOf(c.integration)?.connection;
 		if (!spec?.secret) return null;
 		return keyState(spec, c, savedConn(c.id), editor.pendingSecret(c.id), statusOf(c.id));
+	}
+
+	const serviceName = (m: Manifest) =>
+		m.connection ? integrationText(m, m.connection.labelKey, $locale) : m.id;
+	const groups = $derived(serviceGroups(manifests, connections, '', serviceName));
+	const connected = $derived(
+		groups.flatMap((g) => g.services).filter((s) => s.connections.length > 0)
+	);
+	function statusOfService(s: ServiceEntry) {
+		const states = s.connections.map(stateOf).filter((x): x is KeyState => x !== null);
+		// A service whose connections need no key is connected as soon as it has one.
+		return s.connections.length > 0 && states.length === 0
+			? 'connected'
+			: serviceStatus(s.manifest.connection!, states);
+	}
+	// Until the service detail (AC4/AC5) a tile opens its first connection, or a new one.
+	function openService(s: ServiceEntry) {
+		if (s.connections.length > 0) form = { id: s.connections[0].id, value: s.connections[0] };
+		else add();
 	}
 
 	let form = $state<{ id: string; value?: Connection } | null>(null);
@@ -103,6 +129,38 @@
 </script>
 
 <h1>{$t('settings.connections')}</h1>
+
+{#snippet tiles(list: ServiceEntry[])}
+	<ul class="grid">
+		{#each list as s (s.manifest.id)}
+			<li>
+				<ServiceTile
+					id={s.manifest.id}
+					category={s.manifest.category}
+					name={serviceName(s.manifest)}
+					count={s.connections.length}
+					status={statusOfService(s)}
+					onclick={() => openService(s)}
+				/>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+{#if connected.length > 0}
+	<section aria-labelledby="conn-yours">
+		<h2 id="conn-yours">{$t('connections.yours')}</h2>
+		{@render tiles(connected)}
+	</section>
+{/if}
+
+<section aria-labelledby="conn-all">
+	<h2 id="conn-all">{$t('connections.allServices')}</h2>
+	{#each groups as g (g.category)}
+		<h3>{$t(`edit.category.${g.category}` as MessageKey)}</h3>
+		{@render tiles(g.services)}
+	{/each}
+</section>
 
 <div class="panel">
 	{#if connections.length === 0}
@@ -180,6 +238,29 @@
 	.hint {
 		color: var(--muted);
 		font-size: 0.8125rem;
+	}
+	h2 {
+		margin: 1rem 0 0.5rem;
+		font-size: 1rem;
+	}
+	h3 {
+		margin: 0.75rem 0 0.375rem;
+		color: var(--muted);
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.grid li {
+		padding: 0;
+		border: 0;
+		background: none;
 	}
 	.list {
 		display: grid;
