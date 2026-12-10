@@ -288,7 +288,9 @@
 	{#if !result && !unreachable}
 		<div class="skeleton" data-testid="integration-loading">
 			<span class="sr-only">{$t('integration.loading')}</span>
-			<span class="bar"></span><span class="bar short"></span><span class="bar"></span>
+			<span class="skeleton-bar"></span><span class="skeleton-bar short"></span><span
+				class="skeleton-bar"
+			></span>
 		</div>
 	{:else}
 		{#if value && readable}
@@ -569,19 +571,8 @@
 		display: grid;
 		gap: 0.5rem;
 	}
-	.bar {
-		height: 0.75rem;
-		border-radius: var(--radius-xs);
-		background: var(--border);
-		animation: pulse 1.5s ease-in-out infinite;
-	}
-	.bar.short {
+	.skeleton-bar.short {
 		width: 60%;
-	}
-	@keyframes pulse {
-		50% {
-			opacity: 0.4;
-		}
 	}
 	.fix {
 		align-self: flex-start;

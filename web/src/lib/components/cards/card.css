@@ -51,3 +51,27 @@
 	height: 1.75rem;
 	font-size: 1rem;
 }
+
+/* The loading placeholder every card shares: a bar with a light sweep
+ * (ADR 0086). With reduced motion the duration is 0s and it stays still. */
+.skeleton-bar {
+	display: block;
+	height: 0.75rem;
+	border-radius: var(--radius-xs);
+	background: linear-gradient(
+			90deg,
+			transparent,
+			color-mix(in srgb, var(--fg) 12%, transparent),
+			transparent
+		)
+		0 0 / 200% 100% no-repeat var(--border);
+	animation: skeleton-sweep calc(var(--motion-slow) * 4) linear infinite;
+}
+@keyframes skeleton-sweep {
+	from {
+		background-position: 200% 0;
+	}
+	to {
+		background-position: -200% 0;
+	}
+}

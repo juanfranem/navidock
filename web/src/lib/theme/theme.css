@@ -140,3 +140,23 @@
 		--motion-stagger: 0s;
 	}
 }
+
+/* Dialogs enter with a short fade and rise; the backdrop fades in. Entrance
+ * only: dialogs are removed from the page when they close (ADR 0086). */
+dialog[open] {
+	animation: dialog-in var(--motion-base) var(--ease-out);
+}
+dialog[open]::backdrop {
+	animation: backdrop-in var(--motion-base) var(--ease-out);
+}
+@keyframes dialog-in {
+	from {
+		opacity: 0;
+		transform: translateY(0.5rem);
+	}
+}
+@keyframes backdrop-in {
+	from {
+		opacity: 0;
+	}
+}

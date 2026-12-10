@@ -22,6 +22,8 @@ export default defineConfig({
 	test: {
 		expect: { requireAssertions: true },
 		include: ['src/**/*.{test,spec}.{js,ts}'],
-		environment: 'node'
+		environment: 'node',
+		// Inlined so that vi.mock('esm-env') reaches Svelte's frame loop in motion/tweened.svelte.spec.ts.
+		server: { deps: { inline: ['svelte', 'esm-env'] } }
 	}
 });

@@ -252,6 +252,7 @@
 	progress::-webkit-progress-value {
 		border-radius: 999px;
 		background: var(--accent);
+		transition: width var(--motion-base) var(--ease-out);
 	}
 	progress::-moz-progress-bar {
 		border-radius: 999px;

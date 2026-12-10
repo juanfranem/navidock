@@ -11,7 +11,7 @@ export default defineConfig({
 	// One server, one config document: tests must not run in parallel.
 	workers: 1,
 	fullyParallel: false,
-	use: { baseURL: origin },
+	use: { baseURL: origin, reducedMotion: 'reduce' },
 	webServer: {
 		command: 'go run ./cmd/navidock',
 		cwd: '..',

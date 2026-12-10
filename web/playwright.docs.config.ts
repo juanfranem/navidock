@@ -15,7 +15,7 @@ export default defineConfig({
 	workers: 1,
 	retries: process.env.CI ? 1 : 0,
 	reporter: process.env.CI ? 'list' : 'line',
-	use: { baseURL: origin },
+	use: { baseURL: origin, reducedMotion: 'reduce' },
 	webServer: {
 		command: 'node docs-site/serve.mjs',
 		env: { PORT: String(port) },

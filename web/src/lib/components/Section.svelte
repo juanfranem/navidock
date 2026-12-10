@@ -6,7 +6,7 @@
 	import IntegrationCard from './cards/IntegrationCard.svelte';
 	import { cardComponents } from './cards/registry.js';
 
-	let { section, span }: { section: Section; span: number } = $props();
+	let { section, span, first = 0 }: { section: Section; span: number; first?: number } = $props();
 
 	const columns = $derived(4 * span);
 </script>
@@ -21,12 +21,13 @@
 		<h2>{section.title}</h2>
 	{/if}
 	<div class="cards" style:--cols={columns}>
-		{#each section.cards as card (card.id)}
+		{#each section.cards as card, i (card.id)}
 			{@const Card = cardComponents[card.type]}
 			<div
 				class="cell"
 				style:--w={Math.min(card.w, columns)}
 				style:--h={card.h}
+				style:--i={first + i}
 				data-type={card.type}
 				data-variant={card.variant ?? 'compact'}
 				data-testid="card"
@@ -66,6 +67,15 @@
 		min-width: 0;
 		/* Lets cards adapt to their own width (narrow cells stack). */
 		container-type: inline-size;
+		/* Staggered entrance (ADR 0086): only when the cell is created, and 12 steps at most. */
+		animation: enter var(--motion-slow) var(--ease-out) backwards;
+		animation-delay: calc(min(var(--i, 0), 12) * var(--motion-stagger));
+	}
+	@keyframes enter {
+		from {
+			opacity: 0;
+			transform: translateY(0.5rem);
+		}
 	}
 	/* Clamped to whole lines, the full text as a tooltip (1×1 cells are short). */
 	.unsupported {

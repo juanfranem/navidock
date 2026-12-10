@@ -23,6 +23,8 @@ export default defineConfig({
 	reporter: process.env.CI ? 'list' : 'line',
 	use: {
 		baseURL: origin,
+		// Motion is tested in motion.e2e.ts; pictures must not depend on timing (ADR 0086).
+		reducedMotion: 'reduce',
 		// Software raster, whole frames, sRGB: the same pixels on every run.
 		launchOptions: {
 			args: ['--disable-gpu', '--disable-partial-raster', '--force-color-profile=srgb']

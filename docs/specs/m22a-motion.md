@@ -10,13 +10,13 @@ The dashboard moves a little: cards arrive one after another, link cards lift un
 ## Acceptance criteria
 - [x] AC1: `theme.css` defines `--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-stagger` and `--ease-out`; under `prefers-reduced-motion: reduce` the four durations compute to `0s`. No other file in `web/src` has a `prefers-reduced-motion` rule.
 - [x] AC2: `parseDuration` returns milliseconds for `"200ms"`, `"0.2s"`, `"0s"`, `" 120ms "` and `0` for an empty or unknown text.
-- [ ] AC3: on a board with several cards, each `.cell` has an entrance animation and a later card has a larger `animation-delay` than an earlier one, capped at 12 steps; in edit mode cells have no entrance animation.
-- [ ] AC4: with reduced motion, a card's computed `animation-duration` and a link card's `transition-duration` are `0s`.
-- [ ] AC5: hovering a link card changes its `transform`; a card that is not a link or button does not move.
-- [ ] AC6: when a `counts`/`stat` number changes between two polls the shown text passes through intermediate values and ends on the new one; the first value appears at once; the accessible text is always the final value.
-- [ ] AC7: one skeleton class in `card.css` is used by integration cards while loading (the `pulse` keyframes in `IntegrationCard.svelte` are gone).
-- [ ] AC8: an opened dialog and its backdrop have an entrance animation that uses `--motion-base`.
-- [ ] AC9: moving a card with the pointer and with the keyboard still ends in the same place as before (existing drag-and-drop e2e tests pass with motion on), and the cards between origin and target animate to their new place.
+- [x] AC3: on a board with several cards, each `.cell` has an entrance animation and a later card has a larger `animation-delay` than an earlier one, capped at 12 steps; in edit mode cells have no entrance animation.
+- [x] AC4: with reduced motion, a card's computed `animation-duration` and a link card's `transition-duration` are `0s`.
+- [x] AC5: hovering a link card changes its `transform`; a card that is not a link or button does not move.
+- [x] AC6: when a `counts`/`stat` number changes between two polls the shown text passes through intermediate values and ends on the new one; the first value appears at once; the accessible text is always the final value.
+- [x] AC7: one skeleton class in `card.css` is used by integration cards while loading (the `pulse` keyframes in `IntegrationCard.svelte` are gone).
+- [x] AC8: an opened dialog and its backdrop have an entrance animation that uses `--motion-base`.
+- [x] AC9: moving a card with the pointer and with the keyboard still ends in the same place as before (existing drag-and-drop e2e tests pass with motion on), and the cards between origin and target animate to their new place.
 - [x] AC10: the PR reports initial JS (gzip) before and after; it stays under 150 kB.
 
 ## Design notes
