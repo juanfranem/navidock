@@ -125,3 +125,77 @@ test('a theme colour repaints at once, saves and cancels', async ({ page, reques
 	await page.reload();
 	await expect.poll(() => bodyBg(page)).toBe(RED);
 });
+
+const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Edit mode' });
+const boardsNav = (page: Page) => page.getByRole('navigation', { name: 'Boards' });
+
+async function startEditing(page: Page) {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(toolbar(page)).toBeVisible();
+}
+
+test('a draft from edit mode survives a visit to Settings and is saved with it', async ({
+	page,
+	request
+}) => {
+	await startEditing(page);
+	await page.getByRole('button', { name: 'Move board right' }).click();
+	await toolbar(page).getByRole('link', { name: 'Settings' }).click();
+	await expect(page).toHaveURL(/\/settings\/general$/);
+	await expect(saveButton(page)).toBeEnabled();
+	await page.getByLabel('Load icons from other sites').uncheck();
+
+	// Back to the board (the draft is kept), then Save from the settings page.
+	await page.goBack();
+	await expect(toolbar(page)).toBeVisible();
+	await toolbar(page).getByRole('link', { name: 'Settings' }).click();
+	await expect(page.getByLabel('Load icons from other sites')).not.toBeChecked();
+	await saveButton(page).click();
+	await expect(saveButton(page)).toBeDisabled();
+	const doc = (await (await request.get('/api/config')).json()) as {
+		boards: { slug: string }[];
+		settings?: { blockRemoteIcons?: boolean };
+	};
+	expect(doc.boards.map((b) => b.slug)).toEqual(['lab', 'home']);
+	expect(doc.settings?.blockRemoteIcons).toBe(true);
+});
+
+test('leaving the settings clean leaves edit mode; with changes it stays', async ({ page }) => {
+	await openSettings(page, 'general');
+	await boardsNav(page).getByRole('link', { name: 'Lab' }).click();
+	await expect(page).toHaveURL(/\/b\/lab/);
+	await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+	await expect(toolbar(page)).toHaveCount(0);
+
+	await openSettings(page, 'general');
+	await page.getByLabel('Load icons from other sites').uncheck();
+	await boardsNav(page).getByRole('link', { name: 'Lab' }).click();
+	await expect(page).toHaveURL(/\/b\/lab/);
+	await expect(toolbar(page)).toBeVisible();
+	await expect(saveButton(page)).toBeEnabled();
+});
+
+test('a rejected save is listed on the settings page', async ({ page }) => {
+	await openSettings(page, 'css');
+	await page.getByLabel('CSS', { exact: true }).fill('x'.repeat(64 * 1024 + 1));
+	await saveButton(page).click();
+	await expect(page.getByTestId('save-problems')).toBeVisible();
+	await expect(page).toHaveURL(/\/settings\/css$/);
+	await expect(saveButton(page)).toBeEnabled();
+});
+
+test('a stale copy offers overwrite and reload on the settings page', async ({ page, request }) => {
+	await openSettings(page, 'general');
+	await page.getByLabel('Load icons from other sites').uncheck();
+	await seed(request, fixture('config.json').replace('"Lab"', '"Other lab"'));
+	await saveButton(page).click();
+	const dlg = page.getByRole('alertdialog', { name: 'Someone else changed the dashboard' });
+	await expect(dlg).toBeVisible();
+	await dlg.getByRole('button', { name: 'Overwrite' }).click();
+	await expect(saveButton(page)).toBeDisabled();
+	const doc = (await (await request.get('/api/config')).json()) as {
+		settings?: { blockRemoteIcons?: boolean };
+	};
+	expect(doc.settings?.blockRemoteIcons).toBe(true);
+});
