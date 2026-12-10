@@ -29,6 +29,7 @@ The interface is compiled at build time; only the runtime parts of these package
 | [Svelte](https://github.com/sveltejs/svelte) | MIT |
 | [SvelteKit](https://github.com/sveltejs/kit) | MIT |
 | [devalue](https://github.com/sveltejs/devalue), [esm-env](https://github.com/benmccann/esm-env), [clsx](https://github.com/lukeed/clsx) (small helpers used by Svelte and SvelteKit) | MIT |
+| The section icons in `web/src/lib/icons/glyphs.ts` (path data copied from [Lucide](https://lucide.dev), not installed as a package) | ISC; MIT for the icons Lucide inherited from [Feather](https://feathericons.com) |
 
 The other packages in `web/package.json` (TypeScript, Vite, ESLint, Prettier, Vitest, Playwright…) are build and test tools: they are not distributed.
 
