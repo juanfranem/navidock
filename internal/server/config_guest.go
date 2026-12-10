@@ -31,7 +31,7 @@ func guestConfig(body []byte, reg *integration.Registry) ([]byte, string, error)
 	for _, b := range doc.Boards {
 		for _, s := range b.Sections {
 			for i, c := range s.Cards {
-				if privateCard(reg, c.Type) {
+				if privateCard(reg, c.Type) || privateEmbed(c) {
 					s.Cards[i].Options = emptyOptions
 				}
 			}
@@ -43,6 +43,17 @@ func guestConfig(body []byte, reg *integration.Registry) ([]byte, string, error)
 	}
 	sum := sha256.Sum256(out)
 	return out, `"guest-` + hex.EncodeToString(sum[:])[:16] + `"`, nil
+}
+
+// privateEmbed reports whether c is an embedded page that guests may not see:
+// every one unless the admin made it public (M20d, #179 = A). A card whose
+// options cannot be read is treated as private.
+func privateEmbed(c config.Card) bool {
+	if c.Type != "embed" {
+		return false
+	}
+	var o config.EmbedOptions
+	return json.Unmarshal(c.Options, &o) != nil || !o.Public
 }
 
 // privateCard reports whether a card type is signed-in only: its integration
