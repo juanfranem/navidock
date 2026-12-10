@@ -32,6 +32,7 @@
 	import NoteDialog from './NoteDialog.svelte';
 	import { locate } from './paths.js';
 	import SaveBar from './SaveBar.svelte';
+	import SaveMessages from './SaveMessages.svelte';
 	import SectionDialog from './SectionDialog.svelte';
 	import LoginDialog from './LoginDialog.svelte';
 	import { sortable, type DropTarget } from './sortable.js';
@@ -544,13 +545,9 @@
 		</button>
 	{/if}
 	<span class="spacer"></span>
-	<SaveBar
-		{editor}
-		onsaved={stopEditing}
-		onleave={leave}
-		onconnection={(id: string) => (form = { kind: 'connections', open: id })}
-	/>
+	<SaveBar {editor} onsaved={stopEditing} onleave={leave} />
 </div>
+<SaveMessages {editor} onconnection={(id: string) => (form = { kind: 'connections', open: id })} />
 
 <p class="visually-hidden" aria-live="assertive" data-testid="live">{live}</p>
 
