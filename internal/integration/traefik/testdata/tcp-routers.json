@@ -1,0 +1,4 @@
+[
+  {"entryPoints": ["dot"], "service": "dns", "rule": "HostSNI(`*`)", "status": "enabled", "name": "dns@file", "provider": "file"},
+  {"entryPoints": ["ssh"], "service": "ssh", "rule": "HostSNI(`ssh.secret.example.com`)", "status": "disabled", "error": ["service \"ssh\" does not exist"], "name": "ssh@file", "provider": "file"}
+]

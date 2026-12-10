@@ -1,0 +1,6 @@
+[
+  {"loadBalancer": {"servers": [{"url": "http://192.0.2.10:8080"}, {"url": "http://192.0.2.11:8080"}], "passHostHeader": true}, "status": "enabled", "usedBy": ["whoami@docker"], "serverStatus": {"http://192.0.2.10:8080": "UP", "http://192.0.2.11:8080": "UP"}, "name": "whoami@docker", "provider": "docker", "type": "loadbalancer"},
+  {"loadBalancer": {"servers": [{"url": "http://192.0.2.20:3000"}, {"url": "http://192.0.2.21:3000"}, {"url": "http://192.0.2.22:3000"}], "passHostHeader": true}, "status": "enabled", "usedBy": ["wiki@docker"], "serverStatus": {"http://192.0.2.20:3000": "UP", "http://192.0.2.21:3000": "DOWN", "http://192.0.2.22:3000": "DOWN"}, "name": "wiki@docker", "provider": "docker", "type": "loadbalancer"},
+  {"loadBalancer": {"servers": [{"url": "http://192.0.2.30:80"}], "passHostHeader": true}, "status": "enabled", "usedBy": ["blog@file"], "serverStatus": {"http://192.0.2.30:80": "DOWN"}, "name": "blog@file", "provider": "file", "type": "loadbalancer"},
+  {"loadBalancer": {"servers": [{"url": "http://192.0.2.40:80"}]}, "status": "enabled", "name": "noserverstatus@file", "provider": "file", "type": "loadbalancer"}
+]
