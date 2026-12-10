@@ -2,7 +2,7 @@
 
 Third part of M19f (network; [M19f1](m19f1-technitium.md) holds the [open security questions](m19f1-technitium.md#open-security-questions), asked in [#190](https://github.com/juanfranem/navidock/issues/190)). Builds on [ADR 0080](../adr/0080-rates-from-counters.md) (traffic rates from counters with `Env.Record`), [ADR 0062](../adr/0062-basic-and-session-sign-in.md) (host-side Basic, credential gate, per-origin budget), [ADR 0059](../adr/0059-chart-and-gauge-views.md) (`chart`), [ADR 0024](../adr/0024-media-views.md) (`list` with `level`).
 
-**Blocked on Q2** (OPNsense key + secret as Basic). The criteria below assume Q2 = A. **pfSense is not in this spec** while Q3 = A; Q3 = B or C would add a part B here with its own criteria.
+**Decisions (maintainer, [#190](https://github.com/juanfranem/navidock/issues/190): Q1 A, Q2 A, Q3 A, Q4 A, Q5 A):** Q2 = A: the API key is the Basic user field (a normal connection field), the API secret the write-only secret, credential gate and budget as for every Basic secret; no two-secret connection. Q3 = A: pfSense stays out of M19f (no supported API to use today; the roadmap keeps a pfSense line to revisit when Netgate documents its API). Q1, Q4 and Q5 do not touch OPNsense.
 
 ## Goal
 An OPNsense user adds a connection (address, API key, API secret) and puts **OPNsense: gateways** (each gateway's state, delay and loss) and **OPNsense: traffic** (download/upload of one interface over time) cards on a board.
