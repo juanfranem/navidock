@@ -26,7 +26,7 @@ Sources: [API how-to](https://docs.opnsense.org/development/how-tos/api.html) (k
 | `opnsense.gateways` | `list`, `stat: true` | `connection` | 30 s | 2×2 |
 | `opnsense.traffic` | `chart`, `stat: true` | `connection`, `interface` (text, default `wan`, ≤ 32, `^[a-z0-9_]+$`) | 30 s | 2×2 |
 
-- **gateways**: one item per gateway, title = `name`, subtitle = `delay · loss` (texts as given, `~` items left out), `none` → no level, `delay`/`loss`/`delay+loss` → `warning`, `down`/`force_down` → `error`, other → `info` ("pending"). Errors first, then warnings, then the rest by name; at most 20. Stat: `online/total` (online = `none`). `status: failed` with no items → empty list with "No gateways".
+- **gateways**: one item per gateway, title = `name`, `source` (the line under the title; `list` has no subtitle) = `delay · loss` (texts as given, `~` items left out), `none` → no level, `delay`/`loss`/`delay+loss` → `warning`, `down`/`force_down` → `error`, other → `info` ("pending"). Errors first, then warnings, then the rest by name; at most 20. Stat: `online/total` (online = `none`). `status: failed` with no items → empty list with "No gateways".
 - **traffic**: ADR 0080 with the chosen interface key; series `down` (`inbytes`) and `up` (`outbytes`) in Mbit/s, two decimals, `min` 0; stat = current download, `Mbit/s`. Unknown interface key → `invalid_response` and the docs list how to find the key (*Interfaces → Overview*, the lowercase identifier such as `wan`, `lan`, `opt1`).
 
 ## Acceptance criteria (assume Q2 = A)
@@ -35,7 +35,7 @@ Sources: [API how-to](https://docs.opnsense.org/development/how-tos/api.html) (k
 - [x] AC3 *(gateways)*: one fixture item per status maps as above, ordering, cut to 20, stat, `~` texts left out, `failed` → "No gateways"; passes `CheckValueWith`.
 - [x] AC4 *(traffic)*: with a fake recorder, two fetches 30 s apart give the expected Mbit/s; first fetch, a hole, a counter that went down, and `Δt ≤ 0` give a `nil` point and no stat; numeric strings and numbers both parse; an unknown interface is `invalid_response`; passes `CheckValueWith`.
 - [x] AC5 *(errors)*: `401` → `upstream_unauthorized`; `403` → `missing_permission` (naming the page privilege); `404`/`5xx` → `upstream_status`; non-JSON, the HTML login page, body over 1 MiB → `invalid_response`; every request is a `GET`.
-- [ ] AC6 *(docs and e2e)*: `docs/user/integrations/opnsense.md` (user + privileges + key/secret steps, interface key, refresh, chart starts empty, guests see nothing, pfSense not supported and why), tile, gallery entries with screenshots, nav; docs tests and strict build pass. Playwright against a local fake OPNsense (`node:http`, checks Basic): add the connection, add both cards, see their values in `en` and `es`.
+- [x] AC6 *(docs and e2e)*: `docs/user/integrations/opnsense.md` (user + privileges + key/secret steps, interface key, refresh, chart starts empty, guests see nothing, pfSense not supported and why), tile, gallery entries with screenshots, nav; docs tests and strict build pass. Playwright against a local fake OPNsense (`node:http`, checks Basic): add the connection, add both cards, see their values in `en` and `es`.
 
 ## Design notes
 - Package modelled on `nzbget` (Basic via the host, one `get` helper, `ReadBody` cap 1 MiB). Counters decode with a small type that accepts a JSON number or a numeric string.

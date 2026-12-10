@@ -95,7 +95,7 @@ func (OPNsense) Manifest() integration.Manifest {
 				"down":          "Download",
 				"up":            "Upload",
 			},
-			"es": {
+			"es": { //nolint:gosec // G101: UI texts, not credentials
 				"connection":    "Cortafuegos OPNsense",
 				"server":        "Cortafuegos",
 				"url":           "Dirección del cortafuegos",

@@ -14,7 +14,7 @@ import (
 
 type listItem struct {
 	Title   string `json:"title"`
-	Summary string `json:"summary"`
+	Summary string `json:"source"`
 	Level   string `json:"level"`
 }
 

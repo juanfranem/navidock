@@ -315,6 +315,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: nothing, sign-in needed
 
+-   **[OPNsense](integrations/opnsense.md)**
+
+    ---
+
+    The state of your OPNsense firewall's gateways, with their delay and packet loss, and the traffic of one interface over time.
+
+    ![The opnsense.gateways card](../images/cards/opnsense.gateways.png)
+
+    `opnsense.gateways` · `opnsense.traffic`
+
+    Guests: nothing, sign-in needed
+
 -   **[Technitium DNS](integrations/technitium.md)**
 
     ---
@@ -961,6 +973,10 @@ The `adguard.summary`, `adguard.blocked` and `adguard.activity` cards, with an "
 ## UniFi Network
 
 The `unifi.devices`, `unifi.clients`, `unifi.gateway` and `unifi.wan` cards, with a "UniFi Network console" connection that sends an API key (UniFi Network 9.0 or newer): see [UniFi Network](integrations/unifi.md).
+
+## OPNsense
+
+The `opnsense.gateways` and `opnsense.traffic` cards, with an "OPNsense firewall" connection that sends an API key and secret as HTTP Basic: see [OPNsense](integrations/opnsense.md).
 
 ## Technitium DNS
 

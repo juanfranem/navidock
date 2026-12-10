@@ -114,7 +114,7 @@ func gatewaysValue(ctx context.Context, env integration.Env, base *url.URL) (int
 	for _, r := range rows {
 		it := map[string]string{"title": r.name}
 		if r.summary != "" {
-			it["summary"] = r.summary
+			it["source"] = r.summary
 		}
 		if r.level != "" {
 			it["level"] = r.level
