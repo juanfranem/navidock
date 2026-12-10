@@ -8,11 +8,11 @@ Settings have their own page with a side menu. General options, the theme and cu
 - Out (explicitly deferred): Users and login, Connections and Plugins (M22f; their toolbar buttons stay until then); the connections grid (M22g); any change to what a setting does or to the server.
 
 ## Acceptance criteria
-- [ ] AC1: `/settings` and `/settings/<unknown>` show the General section; `/settings/appearance` and `/settings/css` show theirs; the menu marks the current section (`aria-current="page"`) and is a row of tabs under 40rem.
-- [ ] AC2: the header shows **Settings** exactly when it shows **Edit** (`canEdit` and not the guest copy); with login on and no session, opening `/settings/general` ends on the sign-in page with `next` set, and after signing in the user lands on the section.
-- [ ] AC3: a visitor on the guest view who opens `/settings/general` is sent to `/` and no editor is started.
-- [ ] AC4: opening a settings section starts the editor; the page shows the same Save and Cancel as edit mode; Save is disabled until something changed.
-- [ ] AC5: changing a theme colour on Appearance repaints the page at once, without Apply; **Save** stores it, the user stays on the page and a reload shows it; **Cancel** asks to discard when the draft changed, and leaves to `/` with the saved theme back.
+- [x] AC1: `/settings` and `/settings/<unknown>` show the General section; `/settings/appearance` and `/settings/css` show theirs; the menu marks the current section (`aria-current="page"`) and is a row of tabs under 40rem.
+- [x] AC2: the header shows **Settings** exactly when it shows **Edit** (`canEdit` and not the guest copy); with login on and no session, opening `/settings/general` ends on the sign-in page with `next` set, and after signing in the user lands on the section.
+- [x] AC3: a visitor on the guest view who opens `/settings/general` is sent to `/` and no editor is started.
+- [x] AC4: opening a settings section starts the editor; the page shows the same Save and Cancel as edit mode; Save is disabled until something changed.
+- [x] AC5: changing a theme colour on Appearance repaints the page at once, without Apply; **Save** stores it, the user stays on the page and a reload shows it; **Cancel** asks to discard when the draft changed, and leaves to `/` with the saved theme back.
 - [ ] AC6: a card moved in edit mode and then a visit to Settings and back keeps the move in the draft; Save from either place stores both the move and the setting.
 - [ ] AC7: leaving the settings for a board with nothing changed leaves the dashboard in view mode; leaving with unsaved changes leaves it in edit mode.
 - [ ] AC8: a server validation error on save (for example custom CSS over the size limit) is listed by the save bar on the settings page; a stale-copy conflict shows the same reload/overwrite dialog as in edit mode.
