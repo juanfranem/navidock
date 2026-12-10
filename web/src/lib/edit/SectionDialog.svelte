@@ -30,7 +30,7 @@
 	// svelte-ignore state_referenced_locally
 	let icon = $state<GlyphId | undefined>(value.icon);
 	let touched = $state(false);
-	const problems = $derived(validateSection({ title }));
+	const problems = $derived(validateSection({ title, icon }));
 
 	function apply(): boolean {
 		touched = true;
