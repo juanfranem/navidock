@@ -105,14 +105,8 @@
 		leave();
 	}
 
-	/** Leaves edit mode; a page whose policy lacks a new embed origin loads again first. */
-	function saved() {
-		if (editor.framesAdded) location.reload();
-		else stopEditing();
-	}
-
 	async function save() {
-		if (await editor.save()) saved();
+		if (await editor.save()) stopEditing();
 	}
 
 	async function reload() {
@@ -121,7 +115,7 @@
 	}
 
 	async function overwrite() {
-		if (await editor.overwrite()) saved();
+		if (await editor.overwrite()) stopEditing();
 	}
 
 	// --- 422 problems, mapped to what they point at ---

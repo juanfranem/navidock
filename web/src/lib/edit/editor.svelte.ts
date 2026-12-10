@@ -1,6 +1,5 @@
 import { getConfig, putConfig } from '#lib/api/config.js';
 import { deleteSecret, putSecret, type ConnectionError } from '#lib/api/connections.js';
-import { framesAdded } from '#lib/components/cards/embed.js';
 import { configState } from '#lib/config/state.svelte.js';
 import type { ConfigDocument, Problem } from '#lib/config/types.js';
 
@@ -37,8 +36,6 @@ export class Editor {
 	draft = $state() as ConfigDocument;
 	failure = $state<SaveFailure | null>(null);
 	saving = $state(false);
-	/** A saved embed card frames an origin this page's policy does not list: reload. */
-	framesAdded = false;
 	#base: string;
 	#etag: string;
 	// Secret values live only here: never in the draft, its snapshots or
@@ -91,8 +88,6 @@ export class Editor {
 		const res = await putConfig(sent, this.#etag);
 		if (res.ok) {
 			configState.accept(res);
-			// The policy of this page was set when it loaded (ADR 0084).
-			if (framesAdded(JSON.parse(this.#base) as ConfigDocument, sent)) this.framesAdded = true;
 			this.#base = JSON.stringify(sent);
 			this.#etag = res.etag;
 			this.failure = null;

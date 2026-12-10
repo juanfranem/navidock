@@ -34,13 +34,3 @@ export function embedOrigins(doc: DocWithCards): Set<string> {
 			}
 	return out;
 }
-
-/**
- * Whether `after` frames an origin that `before` did not. The page's
- * Content-Security-Policy was set when it loaded, so a new origin is blocked
- * until the page is loaded again (ADR 0084).
- */
-export function framesAdded(before: DocWithCards, after: DocWithCards): boolean {
-	const known = embedOrigins(before);
-	return [...embedOrigins(after)].some((o) => !known.has(o));
-}

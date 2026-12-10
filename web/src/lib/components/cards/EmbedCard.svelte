@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { configState } from '#lib/config/state.svelte.js';
 	import type { EmbedOptions } from '#lib/config/types.js';
 	import { t } from '#lib/i18n/index.js';
 	import { EMBED_REFERRER_POLICY, EMBED_SANDBOX, embedSrc } from './embed.js';
@@ -10,7 +11,9 @@
 </script>
 
 <div class="card card-face embed" data-testid="embed">
-	{#if src}
+	{#if src && configState.needsReload}
+		<!-- The page policy lacks this origin until the reload that is under way: no frame yet. -->
+	{:else if src}
 		{#if options.title}<span class="title" title={options.title}>{options.title}</span>{/if}
 		<iframe
 			{src}
