@@ -1,7 +1,11 @@
 /**
  * The built-in glyph set (M22c, ADR 0089): 24x24 stroke icons, path data copied
- * from Lucide (ISC licence; Feather-derived icons MIT), credited in
- * docs/about/licenses.md. Nothing is loaded from another site. The order is the
+ * from Lucide, credited in docs/about/licenses.md.
+ *
+ * Lucide icons, Copyright (c) Lucide Contributors; parts derived from Feather,
+ * Copyright (c) Cole Bemis; ISC licence, https://lucide.dev/license
+ *
+ * Nothing is loaded from another site. The order is the
  * order of the picker and of `sectionIcons` in internal/config.
  */
 export const GLYPHS = {
@@ -45,23 +49,9 @@ export type GlyphId = keyof typeof GLYPHS;
 
 export const GLYPH_IDS = Object.keys(GLYPHS) as GlyphId[];
 
-/** The ten integration categories (ADR 0070): their names are `edit.category.<id>`. */
-const CATEGORY_IDS = new Set<string>([
-	'media',
-	'arr',
-	'downloads',
-	'network',
-	'server',
-	'monitoring',
-	'home',
-	'apps',
-	'info',
-	'other'
-]);
-
-/** i18n key of a glyph's name: the category text for categories, `icon.<id>` otherwise. */
+/** i18n key of a glyph's name: every icon has its own short `icon.<id>` text. */
 export function glyphLabelKey(id: GlyphId): string {
-	return CATEGORY_IDS.has(id) ? `edit.category.${id}` : `icon.${id}`;
+	return `icon.${id}`;
 }
 
 export function isGlyphId(v: unknown): v is GlyphId {
