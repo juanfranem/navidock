@@ -50,7 +50,7 @@ test('every card type has a fixture', async ({ request }) => {
 	// (internal/docscheck) keeps this list honest through config.HostCardTypes.
 	const types = integrations
 		.flatMap((m) => m.cards.map((c) => c.type))
-		.concat('link', 'clock', 'countdown', 'note', 'bookmarks', 'search');
+		.concat('link', 'clock', 'countdown', 'embed', 'note', 'bookmarks', 'search');
 	expect(types.filter((t) => !Object.hasOwn(fixtures, t))).toEqual([]);
 	expect(Object.keys(fixtures).filter((t) => !types.includes(t))).toEqual([]);
 });
@@ -130,6 +130,15 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 			)
 		);
 
+		if (type === 'embed') {
+			// The framed site is a canned page; the guard blocks every real one.
+			await context.route('http://status.home.lan/**', (route) =>
+				route.fulfill({
+					contentType: 'text/html',
+					body: `<!doctype html><meta charset="utf-8"><body style="margin:0;font:16px system-ui;background:#f4f7f5;color:#1d2b24"><div style="padding:16px"><h2 style="margin:0 0 12px">Status</h2><p style="margin:6px 0">&#9679; Web <b style="color:#1a7f4b">operational</b></p><p style="margin:6px 0">&#9679; Database <b style="color:#1a7f4b">operational</b></p><p style="margin:6px 0">&#9679; Backups <b style="color:#1a7f4b">operational</b></p></div></body>`
+				})
+			);
+		}
 		await page.goto('/');
 		const card = page.getByTestId('card');
 		await expect(card).toBeVisible();
@@ -143,6 +152,11 @@ for (const [type, fixture] of Object.entries(fixtures)) {
 			await idle(page);
 		} else if (type === 'countdown') {
 			await expect(page.getByTestId('countdown-value')).toBeVisible();
+			await idle(page);
+		} else if (type === 'embed') {
+			await expect(
+				page.frameLocator('[data-testid="embed"] iframe').getByText('Backups')
+			).toBeVisible();
 			await idle(page);
 		} else if (type === 'note') {
 			await expect(page.getByTestId('note-text')).toBeVisible();

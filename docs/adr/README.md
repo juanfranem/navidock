@@ -75,3 +75,4 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0079](0079-technitium-dns-source.md) | Technitium DNS: Bearer API token, last-24-hours stats, third source of the merged `dns.summary` card |
 | [0080](0080-rates-from-counters.md) | Traffic rates from cumulative byte counters with `Env.Record` (OPNsense), not the event stream |
 | [0081](0081-session-constants-extra-expired-body.md) | Session sign-in extended for Synology DSM and OpenMediaVault: constant login members, a success match, an extra header, "expired" codes in a `200` body, a POST logout (accepted; Q3 A and Q4 A decided in #187) |
+| [0084](0084-embed-frame-src.md) | Embedded pages: CSP `frame-src` built per visitor from the saved embed cards, fixed sandbox and no referrer (accepted; option A of #179) |

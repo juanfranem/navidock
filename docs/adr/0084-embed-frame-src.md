@@ -1,6 +1,6 @@
 # 0084 — Embedded pages: `frame-src` from the saved embed cards
 
-Status: accepted (design for [M20d](../specs/m20d-iframe.md)). Extends [ADR 0008](0008-remote-icons-and-csp.md) and [ADR 0011](0011-remote-icons-setting.md). Security answer relied on: issue #179, option A.
+Status: accepted (design for [M20d](../specs/m20d-iframe.md)). Extends [ADR 0008](0008-remote-icons-and-csp.md) and [ADR 0011](0011-custom-css-and-theme-import.md). Security answer relied on: issue #179, option A.
 
 ## Context
 The Content-Security-Policy has no `frame-src`, so frames fall back to `default-src 'self'` and no other site can be framed. The embedded-page card needs to frame user-chosen sites without letting any page be framed.

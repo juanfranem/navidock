@@ -23,6 +23,15 @@ These cards need no service at all and make no request to the server once the pa
 
 Both are listed with their options in the [Card gallery](cards.md#clock).
 
+## Embedded pages
+The **Embedded page** card shows another web page inside a card: a Grafana panel, an Uptime Kuma status page, a camera page. Type its address (`http://` or `https://`, without a user name or password) and, if you want, a title. It is listed with its options in the [Card gallery](cards.md#embed).
+
+- Only a signed-in user can add or change one. NaviDock opens its security policy (`frame-src`) for exactly the sites of the saved embedded pages and no others, and closes it again when you remove the card. After you save a card for a new site, the page reloads once so the browser picks the new policy up.
+- The page runs inside a sandbox: scripts, its own login and cookies, forms and pop-ups work; it cannot send NaviDock to another address, ask for your camera or microphone, or learn where it is embedded (no referrer). Embed only pages you trust, because they can still show misleading content.
+- A site that forbids being shown inside other pages (`X-Frame-Options` or `frame-ancestors`) stays blank; that is the site's choice and NaviDock cannot override it.
+- The card is private by default: with sign-in on and guests allowed to view, guests see "Sign in to see this card" and the address is not sent to them. Turn on **Visible to guests** to show it to them as well. With sign-in off, everyone who can open NaviDock sees it.
+- If sign-in is on, do not let a shared proxy cache NaviDock's pages: the policy differs between visitors.
+
 ## Bookmarks cards
 A bookmarks card puts several links in one card: an optional **Title** and 1 to 20 links, each with a **Label**, a **URL** and an optional **Icon**, filled in as for a [link card](#link-cards). It needs no service and makes no request to the server once the page is loaded.
 - In the form, **Add link** adds a row, and each row has buttons to move it up or down and to remove it. All of them work from the keyboard. A 21st link is refused.
@@ -56,7 +65,7 @@ Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** 
 
 ![Edit mode: the toolbar on top, each section and card with its handle and settings button](../images/edit-mode.png)
 
-**Add card** first asks what kind of card: a link, a [clock or a note](#clock-and-note-cards), [bookmarks](#bookmarks-cards), a [web search box](#web-search-cards), or one of the integration cards (see [Integrations](integrations.md)).
+**Add card** first asks what kind of card: a link, a [clock or a note](#clock-and-note-cards), an [embedded page](#embedded-pages), [bookmarks](#bookmarks-cards), a [web search box](#web-search-cards), or one of the integration cards (see [Integrations](integrations.md)).
 
 ![The "What kind of card?" dialog listing Link, Clock and date, Note, Bookmarks, Web search and the integration card types](../images/add-card.png)
 

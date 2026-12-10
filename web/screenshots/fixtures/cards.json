@@ -17,6 +17,10 @@
 		"h": 2,
 		"options": { "title": "Holidays", "target": "2027-01-18T14:00", "timeZone": "Europe/Madrid" }
 	},
+	"embed": {
+		"h": 3,
+		"options": { "title": "Status page", "url": "http://status.home.lan/" }
+	},
 	"note": {
 		"h": 2,
 		"options": {
