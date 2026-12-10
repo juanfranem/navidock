@@ -1,0 +1,25 @@
+{
+  "id": 1,
+  "error": null,
+  "result": {
+    "connected": true,
+    "filters": {"state": [["All", 7], ["Downloading", 2]]},
+    "stats": {
+      "download_rate": 3145728,
+      "upload_rate": 524288,
+      "max_download": -1,
+      "max_upload": -1,
+      "num_connections": 12,
+      "free_space": 107374182400
+    },
+    "torrents": {
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {"name": "Example.Linux.ISO", "progress": 42.4, "state": "Downloading", "eta": 120, "download_payload_rate": 2097152},
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {"name": "Another.Distro", "progress": 80.0, "state": "Downloading", "eta": 0, "download_payload_rate": 1048576},
+      "cccccccccccccccccccccccccccccccccccccccc": {"name": "Waiting.Torrent", "progress": 0.0, "state": "Queued", "eta": 0, "download_payload_rate": 0},
+      "dddddddddddddddddddddddddddddddddddddddd": {"name": "Paused.Torrent", "progress": 25.0, "state": "Paused", "eta": 0, "download_payload_rate": 0},
+      "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": {"name": "Broken.Torrent", "progress": 10.0, "state": "Error", "eta": 0, "download_payload_rate": 0},
+      "ffffffffffffffffffffffffffffffffffffffff": {"name": "Seeding.Torrent", "progress": 100.0, "state": "Seeding", "eta": 0, "download_payload_rate": 0},
+      "1111111111111111111111111111111111111111": {"name": "Future.State.Torrent", "progress": 5.0, "state": "Teleporting", "eta": 0, "download_payload_rate": 0}
+    }
+  }
+}

@@ -223,6 +223,9 @@ type SessionLogin struct {
 	Constants map[string]string `json:"constants,omitempty"`
 	// Nest (json only) puts the user and password inside an object of this name.
 	Nest string `json:"nest,omitempty"`
+	// Array (json only, needs Nest, no User) makes the nest member a list that
+	// holds only the password: "params":["<password>"] (ADR 0082).
+	Array bool `json:"array,omitempty"`
 	// Success, when set, makes a "200" answer a sign-in only if it holds; any
 	// other answer is a refusal (DSM answers 200 to a wrong password).
 	Success *SessionMatch `json:"success,omitempty"`
