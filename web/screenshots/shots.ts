@@ -161,10 +161,21 @@ test.describe('signed in', () => {
 		await shoot(page, 'edit-mode.png');
 	});
 
-	test('add-card.png', async ({ page }) => {
+	test('add-card-services.png', async ({ page }) => {
 		await startEditing(page);
 		await page.getByRole('button', { name: '+ Add card' }).first().click();
 		await expect(page.getByRole('dialog', { name: 'What kind of card?' })).toBeVisible();
+		await idle(page);
+		await shoot(page, 'add-card-services.png');
+	});
+
+	test('add-card.png', async ({ page }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
+		await picker.locator('button.svc[data-service-id="jellyfin"]').click();
+		await expect(picker.getByRole('heading', { name: 'Cards of Jellyfin' })).toBeVisible();
+		await expect(picker.locator('button.card img').first()).toBeVisible();
 		await idle(page);
 		await shoot(page, 'add-card.png');
 	});
