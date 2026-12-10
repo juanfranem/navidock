@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, openSettings, seed, SCHEMA_VERSION, test } from './helpers';
 
 // The built-in YouTube integration against the real server (M7a): the card
 // is saved for real; its value is answered by an intercepted /api/values,
@@ -314,11 +314,12 @@ test('thumbnails load from i.ytimg.com while remote images are allowed', async (
 	expect(title.x).toBeGreaterThanOrEqual(box.x + box.width);
 
 	// Turning the setting off in the edit draft hides them at once.
-	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page.getByRole('button', { name: 'Dashboard settings' }).click();
-	const dlg = page.getByRole('dialog', { name: 'Dashboard settings' });
-	await dlg.getByLabel('Load icons from other sites').setChecked(false);
-	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await openSettings(page, 'general');
+	await page.getByLabel('Load icons from other sites').setChecked(false);
+	await page
+		.getByRole('navigation', { name: 'Boards' })
+		.getByRole('link', { name: 'Home' })
+		.click();
 	await expect(page.locator('[data-view="list"] img')).toHaveCount(0);
 });
 

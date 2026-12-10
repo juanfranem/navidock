@@ -12,10 +12,8 @@
 	import { editMode, stopEditing } from '#lib/config/mode.svelte.js';
 	import { moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
 	import { configState } from '#lib/config/state.svelte.js';
-	import { setSetting } from '#lib/config/settings.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
 	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
-	import type { Theme } from '#lib/theme/tokens.js';
 	import { locale, t } from '#lib/i18n/index.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
@@ -36,9 +34,6 @@
 	import SaveBar from './SaveBar.svelte';
 	import SectionDialog from './SectionDialog.svelte';
 	import LoginDialog from './LoginDialog.svelte';
-	import SettingsDialog from './SettingsDialog.svelte';
-	import ThemeDialog from './ThemeDialog.svelte';
-	import CustomCssDialog from './CustomCssDialog.svelte';
 	import { sortable, type DropTarget } from './sortable.js';
 	import type {
 		BoardValue,
@@ -119,9 +114,6 @@
 		| { kind: 'section'; id?: string; value: SectionValue }
 		| { kind: 'card'; section: string; id?: string; value: CardValue }
 		| { kind: 'picker'; section: string }
-		| { kind: 'settings' }
-		| { kind: 'theme' }
-		| { kind: 'customCss' }
 		| { kind: 'login' }
 		| { kind: 'plugins' }
 		/** open: a connection whose form opens at once. */
@@ -534,15 +526,9 @@
 			→
 		</button>
 	{/if}
-	<button type="button" onclick={() => (form = { kind: 'settings' })}>
-		{$t('edit.dashboardSettings')}
-	</button>
-	<button type="button" onclick={() => (form = { kind: 'theme' })}>
-		{$t('edit.theme')}
-	</button>
-	<button type="button" onclick={() => (form = { kind: 'customCss' })}>
-		{$t('edit.customCss')}
-	</button>
+	<a class="settings-link" href={resolve('/settings/[section]', { section: 'general' })}>
+		{$t('menu.settings')}
+	</a>
 	<button type="button" onclick={() => (form = { kind: 'login' })}>
 		{$t('edit.usersLogin')}
 	</button>
@@ -840,25 +826,6 @@
 	{#await import('#lib/components/PluginsDialog.svelte') then { default: PluginsDialog }}
 		<PluginsDialog onclose={() => (form = null)} />
 	{/await}
-{:else if form?.kind === 'settings'}
-	<SettingsDialog
-		blockRemoteIcons={draft.settings?.blockRemoteIcons === true}
-		onapply={(block: boolean) =>
-			editor.apply((d) => setSetting(d, 'blockRemoteIcons', block || undefined))}
-		onclose={() => (form = null)}
-	/>
-{:else if form?.kind === 'theme'}
-	<ThemeDialog
-		value={draft.settings?.theme ?? {}}
-		onapply={(theme: Theme | undefined) => editor.apply((d) => setSetting(d, 'theme', theme))}
-		onclose={() => (form = null)}
-	/>
-{:else if form?.kind === 'customCss'}
-	<CustomCssDialog
-		value={draft.settings?.customCss ?? ''}
-		onapply={(css: string | undefined) => editor.apply((d) => setSetting(d, 'customCss', css))}
-		onclose={() => (form = null)}
-	/>
 {/if}
 
 <style>
@@ -878,7 +845,8 @@
 	.spacer {
 		flex: 1;
 	}
-	button {
+	button,
+	.settings-link {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-md);
@@ -886,6 +854,9 @@
 		color: inherit;
 		font: inherit;
 		cursor: pointer;
+	}
+	.settings-link {
+		text-decoration: none;
 	}
 	button:disabled {
 		opacity: 0.5;

@@ -4,7 +4,6 @@
 	import { page } from '$app/state';
 	import icon from '#lib/assets/icon.png';
 	import { fetchHealth, type Health } from '#lib/api/health.js';
-	import ImportExport from '#lib/components/ImportExport.svelte';
 	import BoardNav from '#lib/components/BoardNav.svelte';
 	import UserMenu from '#lib/auth/UserMenu.svelte';
 	import { canEdit, mustSignIn, showSignIn } from '#lib/auth/rules.js';
@@ -148,8 +147,6 @@
 			{#if editMode.failed}
 				<p class="edit-error" role="alert">{$t('edit.loadFailed')}</p>
 			{/if}
-			<!-- Moves to Settings → General with AC9 of M22e. -->
-			<ImportExport />
 		{/if}
 		{#if canEdit(sessionState.current) && !configState.redacted}
 			<a class="settings" href={resolve('/settings/[section]', { section: 'general' })}>

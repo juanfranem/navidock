@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
+import { expect, fixture, openSettings, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -46,48 +46,33 @@ test('a colour applies to its own scheme only', async ({ page, request }) => {
 	await expect.poll(() => editBg(page)).not.toBe(RED);
 });
 
-test('the theme dialog previews, saves and cancels', async ({ page, request }) => {
+const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
+
+test('the appearance page previews, saves and cancels', async ({ page, request }) => {
 	await seedTheme(request);
 	await page.emulateMedia({ colorScheme: 'light' });
-	await page.goto('/');
-	await editButton(page).click();
-	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
 
-	// Cancel puts the previous theme back.
-	await toolbar.getByRole('button', { name: 'Theme' }).click();
-	let dlg = page.getByRole('dialog', { name: 'Theme' });
-	await dlg.getByRole('radio', { name: 'Dark' }).check();
-	await expect.poll(() => bodyBg(page)).toBe(DARK_BG);
-	await dlg.getByRole('button', { name: 'Cancel' }).click();
-	await expect.poll(() => bodyBg(page)).toBe(LIGHT_BG);
-
-	// Applied to the draft, then edit mode cancelled: the saved theme is back.
-	await toolbar.getByRole('button', { name: 'Theme' }).click();
-	dlg = page.getByRole('dialog', { name: 'Theme' });
-	await dlg.getByRole('radio', { name: 'Dark' }).check();
-	await dlg.getByRole('button', { name: 'Apply' }).click();
+	// Cancel the edit mode: the saved theme is back.
+	await openSettings(page, 'appearance');
+	await page.getByRole('radio', { name: 'Dark' }).check();
 	await expect.poll(() => bodyBg(page)).toBe(DARK_BG);
 	page.once('dialog', (d) => void d.accept()); // "discard changes?"
-	await toolbar.getByRole('button', { name: 'Cancel', exact: true }).click();
-	await expect(toolbar).toHaveCount(0);
+	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(page).toHaveURL(/\/$/);
 	await expect.poll(() => bodyBg(page)).toBe(LIGHT_BG);
-	await editButton(page).click();
 
-	// Live preview, then Apply + Save persists it.
-	await toolbar.getByRole('button', { name: 'Theme' }).click();
-	dlg = page.getByRole('dialog', { name: 'Theme' });
-	await dlg
+	// Live preview, then Save persists it.
+	await openSettings(page, 'appearance');
+	await page
 		.getByRole('group', { name: 'Light colours' })
 		.getByLabel('Background', { exact: true })
 		.fill('#ff0000');
 	await expect.poll(() => bodyBg(page)).toBe(RED);
-	const reset = dlg.getByRole('button', {
-		name: 'Reset Background (Light colours) to the default'
-	});
-	await expect(reset).toBeEnabled();
-	await dlg.getByRole('button', { name: 'Apply' }).click();
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(toolbar).toHaveCount(0);
+	await expect(
+		page.getByRole('button', { name: 'Reset Background (Light colours) to the default' })
+	).toBeEnabled();
+	await saveButton(page).click();
+	await expect(saveButton(page)).toBeDisabled();
 
 	const doc = (await (await request.get('/api/config')).json()) as {
 		version: number;
@@ -99,8 +84,6 @@ test('the theme dialog previews, saves and cancels', async ({ page, request }) =
 	await expect.poll(() => bodyBg(page)).toBe(RED);
 
 	// "Default" removes the colour, and an empty theme leaves the file.
-	await editButton(page).click();
-	await toolbar.getByRole('button', { name: 'Theme' }).click();
 	await page
 		.getByRole('button', { name: 'Reset Background (Light colours) to the default' })
 		.click();
@@ -109,9 +92,8 @@ test('the theme dialog previews, saves and cancels', async ({ page, request }) =
 	await expect(
 		page.getByRole('group', { name: 'Light colours' }).getByLabel('Background', { exact: true })
 	).toBeFocused();
-	await page.getByRole('dialog', { name: 'Theme' }).getByRole('button', { name: 'Apply' }).click();
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(toolbar).toHaveCount(0);
+	await saveButton(page).click();
+	await expect(saveButton(page)).toBeDisabled();
 	const after = (await (await request.get('/api/config')).json()) as Record<string, unknown>;
 	expect(after).not.toHaveProperty('settings');
 });
@@ -127,34 +109,28 @@ test('a saved style changes the shape of the interface', async ({ page, request 
 	await expect.poll(() => editStyle(page, 'fontFamily')).toContain('monospace');
 });
 
-test('the theme dialog previews and saves style options', async ({ page, request }) => {
+test('the appearance page previews and saves style options', async ({ page, request }) => {
 	await seedTheme(request);
 	await page.goto('/');
 	await expect.poll(() => editStyle(page, 'borderRadius')).toBe('8px');
-	await editButton(page).click();
-	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Theme' }).click();
-	const style = page.getByRole('dialog', { name: 'Theme' }).getByRole('group', { name: 'Style' });
+	await openSettings(page, 'appearance');
+	const style = page.getByRole('group', { name: 'Style' });
 	await style.getByLabel('Corners').selectOption({ label: 'Square' });
 	await style.getByLabel('Cards').selectOption({ label: 'Raised' });
 	await expect(page.locator('html')).toHaveAttribute('data-nd-corners', 'square');
-	await page.getByRole('dialog', { name: 'Theme' }).getByRole('button', { name: 'Apply' }).click();
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(toolbar).toHaveCount(0);
+	await saveButton(page).click();
+	await expect(saveButton(page)).toBeDisabled();
 	let doc = (await (await request.get('/api/config')).json()) as Record<string, unknown>;
 	expect(doc.settings).toEqual({ theme: { style: { corners: 'square', cards: 'raised' } } });
 	await page.reload();
-	await expect.poll(() => editStyle(page, 'borderRadius')).toBe('0px');
+	await expect(style.getByLabel('Corners')).toHaveValue('square');
 
 	// Back to the defaults: nothing is left in the file.
-	await editButton(page).click();
-	await toolbar.getByRole('button', { name: 'Theme' }).click();
 	await style.getByLabel('Corners').selectOption({ label: 'Rounded' });
 	await style.getByLabel('Cards').selectOption({ label: 'Flat' });
 	await expect(page.locator('html')).not.toHaveAttribute('data-nd-corners');
-	await page.getByRole('dialog', { name: 'Theme' }).getByRole('button', { name: 'Apply' }).click();
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(toolbar).toHaveCount(0);
+	await saveButton(page).click();
+	await expect(saveButton(page)).toBeDisabled();
 	doc = (await (await request.get('/api/config')).json()) as Record<string, unknown>;
 	expect(doc).not.toHaveProperty('settings');
 });
@@ -162,19 +138,17 @@ test('the theme dialog previews and saves style options', async ({ page, request
 test.describe('es', () => {
 	test.use({ locale: 'es-ES' });
 
-	test('the theme dialog is translated', async ({ page, request }) => {
+	test('the appearance page is translated', async ({ page, request }) => {
 		await seedTheme(request);
-		await page.goto('/');
-		await page.getByRole('button', { name: 'Editar', exact: true }).click();
-		await page.getByRole('button', { name: 'Tema' }).click();
-		const dlg = page.getByRole('dialog', { name: 'Tema' });
-		await expect(dlg.getByRole('radio', { name: 'Automático (según el sistema)' })).toBeChecked();
-		await expect(dlg.getByRole('group', { name: 'Colores oscuros' })).toBeVisible();
-		await expect(dlg.getByRole('group', { name: 'Estilo' }).getByLabel('Esquinas')).toHaveValue(
+		await page.goto('/settings/appearance');
+		const main = page.getByRole('main');
+		await expect(main.getByRole('radio', { name: 'Automático (según el sistema)' })).toBeChecked();
+		await expect(main.getByRole('group', { name: 'Colores oscuros' })).toBeVisible();
+		await expect(main.getByRole('group', { name: 'Estilo' }).getByLabel('Esquinas')).toHaveValue(
 			'rounded'
 		);
 		await expect(
-			dlg
+			main
 				.getByRole('group', { name: 'Estilo' })
 				.getByLabel('Tarjetas')
 				.getByRole('option', { name: 'Cristal' })
@@ -268,15 +242,10 @@ for (const word of ['aurora', 'dots']) {
 	});
 }
 
-test('the theme dialog offers the new words', async ({ page, request }) => {
+test('the appearance page offers the new words', async ({ page, request }) => {
 	await seedTheme(request);
-	await page.goto('/');
-	await editButton(page).click();
-	await page
-		.getByRole('toolbar', { name: 'Edit mode' })
-		.getByRole('button', { name: 'Theme' })
-		.click();
-	const style = page.getByRole('dialog', { name: 'Theme' }).getByRole('group', { name: 'Style' });
+	await openSettings(page, 'appearance');
+	const style = page.getByRole('group', { name: 'Style' });
 	await expect(style.getByLabel('Cards').getByRole('option', { name: 'Glass' })).toHaveCount(1);
 	await expect(style.getByLabel('Background').getByRole('option', { name: 'Aurora' })).toHaveCount(
 		1

@@ -146,11 +146,19 @@ test.describe('signed in', () => {
 	});
 
 	test('theme-editor.png', async ({ page }) => {
-		const toolbar = await startEditing(page);
-		await toolbar.getByRole('button', { name: 'Theme' }).click();
-		await expect(page.getByRole('dialog', { name: 'Theme' })).toBeVisible();
+		await page.goto('/settings/appearance');
+		await expect(page.getByRole('heading', { level: 1, name: 'Appearance' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 		await idle(page);
 		await shoot(page, 'theme-editor.png');
+	});
+
+	test('settings.png', async ({ page }) => {
+		await page.goto('/settings/general');
+		await expect(page.getByRole('heading', { level: 1, name: 'General' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+		await idle(page);
+		await shoot(page, 'settings.png');
 	});
 
 	test('users-login.png', async ({ page }) => {

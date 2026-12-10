@@ -1,4 +1,4 @@
-import { expect, fixture, seed, test } from './helpers';
+import { expect, fixture, openSettings, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -41,7 +41,7 @@ test.describe('empty and error states', () => {
 		await seed(request, '{"version":1,"boards":[]}');
 		await page.goto('/');
 		await expect(page.getByTestId('empty')).toHaveText(/No boards yet/);
-		await expect(page.getByRole('button', { name: 'Import config' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
 	});
 
 	test('a failing API shows an error with retry', async ({ page }) => {
@@ -113,8 +113,7 @@ test.describe('link cards', () => {
 
 test.describe('export and import', () => {
 	test('export downloads the exact config', async ({ page, request }) => {
-		await page.goto('/');
-		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await openSettings(page);
 		const download = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Export config' }).click();
 		const file = await download;
@@ -128,8 +127,7 @@ test.describe('export and import', () => {
 	});
 
 	test('import replaces the dashboard after confirmation', async ({ page }) => {
-		await page.goto('/');
-		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await openSettings(page);
 		const lab = JSON.parse(fixture('config.json')) as { boards: unknown[] };
 		lab.boards = lab.boards.slice(1);
 		await page.getByTestId('import-file').setInputFiles({
@@ -140,14 +138,14 @@ test.describe('export and import', () => {
 		const dialog = page.getByRole('dialog', { name: 'Replace the whole dashboard?' });
 		await expect(dialog).toContainText('lab.json');
 		await dialog.getByRole('button', { name: 'Replace dashboard' }).click();
+		await expect(page.getByTestId('import-notice')).toContainText('Dashboard imported.');
+		await page.goto('/');
 		await expect(page.getByRole('link', { name: 'Proxmox' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Jellyfin' })).toHaveCount(0);
-		await expect(page.getByTestId('import-notice')).toContainText('Dashboard imported.');
 	});
 
 	test('an import refused for login says to sign in', async ({ page, request }) => {
-		await page.goto('/');
-		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await openSettings(page);
 		await page.route('/api/config', (route) =>
 			route.request().method() === 'PUT'
 				? route.fulfill({ status: 401, json: { error: 'unauthenticated' } })
@@ -161,15 +159,13 @@ test.describe('export and import', () => {
 		const dialog = page.getByRole('dialog', { name: 'Replace the whole dashboard?' });
 		await dialog.getByRole('button', { name: 'Replace dashboard' }).click();
 		await expect(page.getByTestId('import-notice')).toContainText('Sign in to save changes.');
-		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
 		expect(
 			((await (await request.get('/api/config')).json()) as { boards: unknown[] }).boards.length
 		).toBeGreaterThan(0);
 	});
 
 	test('a save from elsewhere during import asks to confirm again', async ({ page, request }) => {
-		await page.goto('/');
-		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await openSettings(page);
 		await page.getByTestId('import-file').setInputFiles({
 			name: 'empty.json',
 			mimeType: 'application/json',
@@ -181,6 +177,8 @@ test.describe('export and import', () => {
 		await dialog.getByRole('button', { name: 'Replace dashboard' }).click();
 		await expect(dialog.getByRole('alert')).toContainText('The dashboard changed');
 		await dialog.getByRole('button', { name: 'Replace dashboard' }).click();
+		await expect(page.getByTestId('import-notice')).toContainText('Dashboard imported.');
+		await page.goto('/');
 		await expect(page.getByTestId('empty')).toBeVisible();
 	});
 
@@ -188,8 +186,7 @@ test.describe('export and import', () => {
 		page,
 		request
 	}) => {
-		await page.goto('/');
-		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await openSettings(page);
 		await page.getByTestId('import-file').setInputFiles({
 			name: 'invalid-url.json',
 			mimeType: 'application/json',
@@ -207,8 +204,7 @@ test.describe('export and import', () => {
 	});
 
 	test('an import in flight cannot be cancelled', async ({ page }) => {
-		await page.goto('/');
-		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await openSettings(page);
 		let release!: () => void;
 		const held = new Promise<void>((r) => (release = r));
 		await page.route('**/api/config', async (route) => {
@@ -226,22 +222,25 @@ test.describe('export and import', () => {
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeVisible();
 		release();
+		await expect(page.getByTestId('import-notice')).toContainText('Dashboard imported.');
+		await page.goto('/');
 		await expect(page.getByTestId('empty')).toBeVisible();
 	});
 
-	test('import is disabled until the config has loaded', async ({ page }) => {
+	test('editing is disabled until the config has loaded', async ({ page }) => {
 		await page.route('**/api/config', (route) =>
 			route.fulfill({ status: 500, body: '{"error":"internal"}' })
 		);
 		await page.goto('/');
 		await expect(page.getByText('Could not load the dashboard.')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Import config' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled();
 	});
 
 	test('a fixed icon replaces the letter fallback', async ({ page }) => {
 		await page.goto('/');
 		const jelly = page.getByRole('link', { name: 'Jellyfin' });
 		await expect(jelly.locator('.icon')).toHaveText('J');
+		await openSettings(page);
 		const doc = JSON.parse(fixture('config.json')) as {
 			boards: { sections: { cards: { options: { icon: string } }[] }[] }[];
 		};
@@ -252,22 +251,28 @@ test.describe('export and import', () => {
 			buffer: Buffer.from(JSON.stringify(doc))
 		});
 		await page.getByRole('button', { name: 'Replace dashboard' }).click();
+		await expect(page.getByTestId('import-notice')).toContainText('Dashboard imported.');
+		await page.goto('/');
 		await expect(jelly.locator('.icon')).toHaveText('🎬');
 	});
 
 	test('cancelling an import changes nothing', async ({ page }) => {
-		await page.goto('/');
+		await openSettings(page);
 		await page.getByTestId('import-file').setInputFiles({
 			name: 'empty.json',
 			mimeType: 'application/json',
 			buffer: Buffer.from('{"version":1,"boards":[]}')
 		});
-		await page.getByRole('button', { name: 'Cancel' }).click();
+		await page
+			.getByRole('dialog', { name: 'Replace the whole dashboard?' })
+			.getByRole('button', { name: 'Cancel' })
+			.click();
+		await page.goto('/');
 		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
 	});
 
 	test('a file that is not JSON is rejected without a request', async ({ page }) => {
-		await page.goto('/');
+		await openSettings(page);
 		let puts = 0;
 		page.on('request', (r) => {
 			if (r.method() === 'PUT') puts++;
@@ -284,7 +289,7 @@ test.describe('export and import', () => {
 	});
 
 	test('a rejected file lists each problem', async ({ page }) => {
-		await page.goto('/');
+		await openSettings(page);
 		await page.getByTestId('import-file').setInputFiles({
 			name: 'invalid-url.json',
 			mimeType: 'application/json',
@@ -296,7 +301,6 @@ test.describe('export and import', () => {
 		await expect(notice).toContainText(
 			'boards[0].sections[0].cards[0].options.url: must be an http:// or https:// address'
 		);
-		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
 	});
 });
 
@@ -306,7 +310,7 @@ test.describe('spanish', () => {
 	test('dashboard chrome is translated', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.getByRole('navigation', { name: 'Tableros' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Exportar configuración' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible();
 		// User content is never translated.
 		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
 	});

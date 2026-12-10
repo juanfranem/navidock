@@ -12,7 +12,13 @@
 
 	const sections = $derived(visibleSections(sessionState.current, configState.redacted));
 	const current = $derived(sectionFrom(page.params.section));
-	const editor = $derived(editMode.editor);
+	// The last editor stays on screen while a new one opens (after an import or a
+	// save), so the panels and their notices are not torn down in between.
+	let shown = $state.raw<NonNullable<typeof editMode.editor> | undefined>();
+	$effect(() => {
+		if (editMode.editor) shown = editMode.editor;
+	});
+	const editor = $derived(shown);
 
 	// Who may open the settings is who may edit (ADR 0088). Wait for the
 	// session and the config: until then nothing is known.
