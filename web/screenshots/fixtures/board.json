@@ -65,6 +65,7 @@
 				{
 					"id": "sMedia",
 					"title": "Media",
+					"icon": "media",
 					"span": 2,
 					"cards": [
 						{
@@ -99,6 +100,7 @@
 				{
 					"id": "sHome",
 					"title": "Home",
+					"icon": "home",
 					"span": 1,
 					"cards": [
 						{
@@ -132,6 +134,7 @@
 				{
 					"id": "sServer",
 					"title": "Server",
+					"icon": "server",
 					"span": 1,
 					"cards": [
 						{
@@ -157,6 +160,7 @@
 				{
 					"id": "sLinks",
 					"title": "Links",
+					"icon": "link",
 					"span": 2,
 					"cards": [
 						{
@@ -255,6 +259,7 @@
 				{
 					"id": "sNews",
 					"title": "News",
+					"icon": "news",
 					"span": 2,
 					"cards": [
 						{
