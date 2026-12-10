@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fixture, seed, test } from './helpers';
+import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -129,6 +129,106 @@ test.describe('motion on', () => {
 			'Card 2',
 			'Card 0'
 		]);
+	});
+
+	test('a pointer drag still ends in place with flip on', async ({ page, request }) => {
+		await page.goto('/');
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+		const from = (await page
+			.getByRole('button', { name: 'Move Card 2', exact: true })
+			.boundingBox())!;
+		const to = (await page.getByTestId('card').first().boundingBox())!;
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(from.x + from.width / 2 - 8, from.y + from.height / 2 + 8, { steps: 2 });
+		await page.mouse.move(to.x + to.width * 0.15, to.y + to.height * 0.5, { steps: 12 });
+		await page.mouse.up();
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+		const doc = (await (await request.get('/api/config')).json()) as {
+			boards: { sections: { cards: { options: { label: string } }[] }[] }[];
+		};
+		expect(doc.boards[0].sections[0].cards.slice(0, 3).map((c) => c.options.label)).toEqual([
+			'Card 2',
+			'Card 0',
+			'Card 1'
+		]);
+	});
+
+	test('while a number glides, the accessible text and title are the final value', async ({
+		page
+	}) => {
+		const catalog = {
+			contract: 1,
+			integrations: [
+				{
+					id: 'demo',
+					category: 'info',
+					version: '1.0.0',
+					contract: 1,
+					cards: [
+						{
+							type: 'demo.news',
+							labelKey: 'news',
+							view: 'list',
+							stat: true,
+							ttlSec: 10,
+							w: 1,
+							h: 1,
+							fields: []
+						}
+					],
+					i18n: { en: { news: 'News' } }
+				}
+			]
+		};
+		const doc = {
+			version: SCHEMA_VERSION,
+			boards: [
+				{
+					id: 'b',
+					slug: 'home',
+					title: 'Home',
+					sections: [
+						{
+							id: 's',
+							title: '',
+							span: 1,
+							cards: [{ id: 'cStat', type: 'demo.news', w: 1, h: 1, variant: 'stat', options: {} }]
+						}
+					]
+				}
+			]
+		};
+		let shown = '3';
+		await page.route('**/api/integrations', (r) => r.fulfill({ json: catalog }));
+		await page.route('**/api/config', (r) => r.fulfill({ json: doc, headers: { ETag: '"1"' } }));
+		await page.route('**/api/values*', (r) =>
+			r.fulfill({
+				json: {
+					cStat: {
+						value: { stat: { value: shown, unit: 'new' }, data: { items: [] } },
+						fetchedAt: '2026-01-01T00:00:00Z',
+						stale: false,
+						error: null
+					}
+				}
+			})
+		);
+		await page.clock.install();
+		await page.goto('/');
+		// A slow glide, so the test can look at it half way.
+		await page.evaluate(() => document.documentElement.style.setProperty('--motion-slow', '20s'));
+		const value = page.locator('.cell[data-variant="stat"] .value');
+		await expect(value).toHaveText('3');
+		shown = '9';
+		await page.clock.fastForward(11_000);
+		const moving = value.locator('[aria-hidden="true"]');
+		await expect(moving).toBeVisible();
+		await expect(value.locator('.sr-only')).toHaveText('9');
+		await expect(value).toHaveAttribute('title', '9');
+		await expect(moving).not.toHaveText('9');
 	});
 });
 
