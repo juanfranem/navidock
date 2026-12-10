@@ -4,13 +4,14 @@
 	import type { ActionName } from '#lib/api/integrations.js';
 	import { canEdit } from '#lib/auth/rules.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
-	import { editMode, startEditing } from '#lib/config/mode.svelte.js';
+	import { editMode } from '#lib/config/mode.svelte.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import type { Card, SectionLayout } from '#lib/config/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { integrationText } from '#lib/integrations/text.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
+	import { openConnection } from '#lib/settings/links.js';
 	import {
 		actionErrorKey,
 		errorMessageKey,
@@ -448,8 +449,8 @@
 				<button
 					type="button"
 					class="fix"
-					disabled={configState.status !== 'ready' || editMode.loading}
-					onclick={() => startEditing({ connection })}
+					disabled={configState.status !== 'ready'}
+					onclick={() => openConnection(connection)}
 				>
 					{$t('connections.title')}
 				</button>

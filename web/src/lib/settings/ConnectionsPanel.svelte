@@ -1,14 +1,17 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { getSecretStatus, type SecretStatus } from '#lib/api/connections.js';
 	import { newId } from '#lib/config/ids.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import type { Connection } from '#lib/config/types.js';
-	import FormDialog from '#lib/edit/FormDialog.svelte';
 	import type { Editor, SecretChange } from '#lib/edit/editor.svelte.js';
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
 	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
-	import { catalogState } from './catalog.svelte.js';
-	import ConnectionForm from './ConnectionForm.svelte';
+	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import ConnectionForm from '#lib/integrations/ConnectionForm.svelte';
 	import {
 		connectionOrigin,
 		keyState,
@@ -16,15 +19,17 @@
 		MAX_CONNECTIONS,
 		usedBy,
 		type KeyState
-	} from './connections.js';
-	import { integrationText } from './text.js';
+	} from '#lib/integrations/connections.js';
+	import { integrationText } from '#lib/integrations/text.js';
 
 	/**
-	 * The dashboard's connections (M4d3): a list, and a form per connection on
-	 * top of it. Changes go to the editor's draft like any other edit.
-	 * `open` names a connection whose form opens at once.
+	 * The dashboard's connections (M4d3; a settings section since M22f): a list,
+	 * and a form per connection on top of it. Changes go to the editor's draft
+	 * like any other edit, and the keys travel on Save. `?open=<id>` opens that
+	 * connection's form at once; only an id of the draft counts.
 	 */
-	let { editor, onclose, open }: { editor: Editor; onclose: () => void; open?: string } = $props();
+	let { editor }: { editor: Editor } = $props();
+	const open = $derived(page.url.searchParams.get('open'));
 
 	const manifests = $derived(catalogState.manifests.filter((m) => m.connection));
 	const connections = $derived(editor.draft.connections ?? []);
@@ -57,12 +62,19 @@
 		return keyState(spec, c, savedConn(c.id), editor.pendingSecret(c.id), statusOf(c.id));
 	}
 
-	// svelte-ignore state_referenced_locally
-	let form = $state<{ id: string; value?: Connection } | null>(
-		open && connections.some((c) => c.id === open && manifestOf(c.integration))
-			? { id: open, value: connections.find((c) => c.id === open) }
-			: null
-	);
+	let form = $state<{ id: string; value?: Connection } | null>(null);
+
+	// `?open=<id>` opens that connection (an unknown id opens nothing), then the
+	// parameter goes, so a reload does not open it again.
+	$effect(() => {
+		const id = open;
+		if (!id) return;
+		const c = untrack(() => connections.find((x) => x.id === id && manifestOf(x.integration)));
+		if (c) form = { id, value: c };
+		void goto(resolve('/settings/[section]', { section: 'connections' }), {
+			replaceState: true
+		});
+	});
 
 	function add() {
 		form = { id: newId(editor.draft) };
@@ -90,7 +102,9 @@
 	}
 </script>
 
-<FormDialog title={$t('connections.title')} readonly onapply={() => true} {onclose}>
+<h1>{$t('settings.connections')}</h1>
+
+<div class="panel">
 	{#if connections.length === 0}
 		<p class="hint">{$t('connections.empty')}</p>
 	{:else}
@@ -139,7 +153,7 @@
 	>
 		+ {$t('connections.add')}
 	</button>
-</FormDialog>
+</div>
 
 {#if form}
 	{@const f = form}
@@ -159,6 +173,14 @@
 {/if}
 
 <style>
+	h1 {
+		margin: 0 0 1rem;
+		font-size: 1.25rem;
+	}
+	.hint {
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
 	.list {
 		display: grid;
 		gap: 0.5rem;

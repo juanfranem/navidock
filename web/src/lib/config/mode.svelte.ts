@@ -11,17 +11,11 @@ export const editMode = $state<{
 	loading: boolean;
 	/** The editor code could not be downloaded (e.g. an old tab after an upgrade). */
 	failed: boolean;
-	/**
-	 * Set by startEditing({ connection }): the editor opens the Connections
-	 * dialog at once, on that connection's form when it exists. Cleared by it.
-	 */
-	openConnections: string | null;
-}>({ editor: null, View: null, loading: false, failed: false, openConnections: null });
+}>({ editor: null, View: null, loading: false, failed: false });
 
-export async function startEditing(opts: { connection?: string } = {}): Promise<void> {
+export async function startEditing(): Promise<void> {
 	// Never from the guest copy (ADR 0049): it lacks connection URLs and options.
 	if (editMode.editor || editMode.loading || configState.redacted) return;
-	editMode.openConnections = opts.connection ?? null;
 	editMode.loading = true;
 	editMode.failed = false;
 	try {

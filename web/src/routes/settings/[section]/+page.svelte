@@ -2,6 +2,8 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import { openConnection } from '#lib/settings/links.js';
 	import { sessionState } from '#lib/auth/session.svelte.js';
 	import { editMode, startEditing, stopEditing } from '#lib/config/mode.svelte.js';
 	import { configState } from '#lib/config/state.svelte.js';
@@ -11,8 +13,15 @@
 	import { sectionFrom, visibleSections } from '#lib/settings/sections.js';
 	import SettingsShell from '#lib/settings/SettingsShell.svelte';
 
-	const sections = $derived(visibleSections(sessionState.current, configState.redacted));
-	const current = $derived(sectionFrom(page.params.section));
+	const hasConnections = $derived(catalogState.manifests.some((m) => m.connection));
+	const sections = $derived(
+		visibleSections(sessionState.current, configState.redacted, hasConnections)
+	);
+	// A section the visitor does not have (Plugins signed out, Connections with
+	// no integration that has one) shows General.
+	const current = $derived(sectionFrom(page.params.section, sections));
+	// The menu knows Connections only once the catalog is there.
+	const waiting = $derived(page.params.section === 'connections' && !catalogState.loaded);
 	// The last editor stays on screen while a new one opens (after an import or a
 	// save), so the panels and their notices are not torn down in between.
 	let shown = $state.raw<NonNullable<typeof editMode.editor> | undefined>();
@@ -73,15 +82,29 @@
 		<span class="spacer"></span>
 		<SaveBar {editor} onsaved={stopEditing} onleave={leave} />
 	</div>
-	<SaveMessages {editor} />
+	<SaveMessages {editor} onconnection={(id: string) => openConnection(id)} />
 	<SettingsShell {sections} {current}>
-		{#if current === 'appearance'}
+		{#if waiting}
+			<p role="status">{$t('dashboard.loading')}</p>
+		{:else if current === 'appearance'}
 			{#await import('#lib/settings/AppearancePanel.svelte') then { default: Panel }}
 				<Panel {editor} />
 			{/await}
 		{:else if current === 'css'}
 			{#await import('#lib/settings/CssPanel.svelte') then { default: Panel }}
 				<Panel {editor} />
+			{/await}
+		{:else if current === 'users'}
+			{#await import('#lib/settings/LoginPanel.svelte') then { default: Panel }}
+				<Panel />
+			{/await}
+		{:else if current === 'connections'}
+			{#await import('#lib/settings/ConnectionsPanel.svelte') then { default: Panel }}
+				<Panel {editor} />
+			{/await}
+		{:else if current === 'plugins'}
+			{#await import('#lib/settings/PluginsPanel.svelte') then { default: Panel }}
+				<Panel />
 			{/await}
 		{:else}
 			{#await import('#lib/settings/GeneralPanel.svelte') then { default: Panel }}

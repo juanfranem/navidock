@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { editMode } from '#lib/config/mode.svelte.js';
 	import { t } from '#lib/i18n/index.js';
 
@@ -7,7 +9,8 @@
 	 * `integration` (the card's own, or the one the field names, ADR 0060).
 	 * With exactly one and nothing chosen, a required field chooses that one;
 	 * an optional field offers "Not used" and is never chosen for the user.
-	 * "Manage connections" opens the Connections dialog on top.
+	 * "Manage connections" goes to the settings page's Connections section; the
+	 * draft stays, the open card form closes.
 	 */
 	let {
 		label,
@@ -30,7 +33,6 @@
 	const choices = $derived(
 		(editor?.draft.connections ?? []).filter((c) => c.integration === integration)
 	);
-	let managing = $state(false);
 
 	$effect(() => {
 		if (required && (value === undefined || value === '') && choices.length === 1)
@@ -58,15 +60,14 @@
 		</select>
 	</label>
 	{#if editor}
-		<button type="button" onclick={() => (managing = true)}>{$t('connections.manage')}</button>
+		<button
+			type="button"
+			onclick={() => void goto(resolve('/settings/[section]', { section: 'connections' }))}
+		>
+			{$t('connections.manage')}
+		</button>
 	{/if}
 </div>
-
-{#if managing && editor}
-	{#await import('./ConnectionsDialog.svelte') then { default: ConnectionsDialog }}
-		<ConnectionsDialog {editor} onclose={() => (managing = false)} />
-	{/await}
-{/if}
 
 <style>
 	.field {
