@@ -192,6 +192,8 @@ func (f *Fetcher) clientFor(conn *Connection, sec *boundSecret, wait time.Durati
 		base = subsonicTransport{base: userAgent{base: base, ua: f.userAgent}, a: sec.subsonic}
 	case sec != nil && sec.basic != nil:
 		base = basicTransport{base: userAgent{base: base, ua: f.userAgent}, b: sec.basic}
+	case sec != nil && sec.wslogin != nil:
+		// The key goes in a message, never in a request of this client.
 	case sec != nil:
 		base = secretTransport{base: base, secret: *sec}
 	}
@@ -652,13 +654,21 @@ func (f *Fetcher) env(conn *Connection, sec *boundSecret, wait time.Duration) (E
 		return c
 	}
 	closeAll := func() {
+		if sec != nil && sec.wslogin != nil {
+			sec.wslogin.close()
+		}
 		mu.Lock()
 		defer mu.Unlock()
 		for _, c := range clients {
 			c.CloseIdleConnections()
 		}
 	}
-	return Env{HTTP: clients[0], NewHTTP: newHTTP, UserAgent: f.userAgent, Now: f.now}, closeAll
+	env := Env{HTTP: clients[0], NewHTTP: newHTTP, UserAgent: f.userAgent, Now: f.now}
+	if sec != nil && sec.wslogin != nil {
+		sec.wslogin.client = clients[0]
+		env.Call = sec.wslogin.call
+	}
+	return env, closeAll
 }
 
 // secretRule is what binding a card's secret needs from the registry: the
@@ -715,6 +725,8 @@ type boundSecret struct {
 	basic *basicAuth
 	// subsonic is set for a secret of kind "subsonic": the host adds u, s and t.
 	subsonic *subsonicAuth
+	// wslogin is set for a secret of kind "wslogin": the host signs a WebSocket in.
+	wslogin *wsLogin
 }
 
 // carriedBy reports whether a marshalled value echoes the secret or a session
@@ -762,7 +774,7 @@ func (f *Fetcher) bind(integrationID string, rule secretRule, conn *Connection) 
 	}
 	s, ok := f.secrets.Secret(conn.ID)
 	bound := ok && s.BoundToSpec(integrationID, rule.source, *conn, rule.spec)
-	if ok && !bound && (rule.spec.In == SecretInSession || rule.spec.In == SecretInBasic || rule.spec.In == SecretInSubsonic || rule.spec.In == SecretInAddress) {
+	if ok && !bound && (rule.spec.In == SecretInSession || rule.spec.In == SecretInBasic || rule.spec.In == SecretInSubsonic || rule.spec.In == SecretInWSLogin || rule.spec.In == SecretInAddress) {
 		// A password saved for another address, integration or TLS choice is
 		// never dropped silently into bare requests: the user types it again
 		// (ADR 0062 threat table).
@@ -804,6 +816,16 @@ func (f *Fetcher) attachSignIn(b *boundSecret, integrationID, source string, con
 		}
 		sa.gate.forced, sa.gate.test, sa.gate.budget = forced, test, f.budget
 		b.subsonic = sa
+	case SecretInWSLogin:
+		if source != "" {
+			return &Error{Code: CodeMissingSecret}
+		}
+		wl, err := newWSLogin(integrationID, b.spec, conn, b.secret, store, f.now)
+		if err != nil {
+			return err
+		}
+		wl.gate.forced, wl.gate.test, wl.gate.budget = forced, test, f.budget
+		b.wslogin = wl
 	case SecretInSession:
 		if source != "" {
 			return &Error{Code: CodeMissingSecret}
@@ -966,6 +988,9 @@ func (f *Fetcher) TestConnection(ctx context.Context, tester ConnectionTester, c
 	}
 	if bound != nil && bound.subsonic != nil {
 		bound.subsonic.gate.testPassed()
+	}
+	if bound != nil && bound.wslogin != nil {
+		bound.wslogin.gate.testPassed()
 	}
 	return nil
 }

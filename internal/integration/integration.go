@@ -361,8 +361,14 @@ type Env struct {
 	// no cause (ADR 0063 Decision 4). Nil for cards whose connections hold no
 	// address secret.
 	ReadAddress func(ctx context.Context, connID string, req AddressRequest) ([]byte, error)
-	UserAgent   string
-	Now         func() time.Time
+	// Call sends one JSON-RPC request on a WebSocket the host opened and signed
+	// in for the card's connection (ADR 0077): params is encoded as the
+	// request's params, the result decoded into out (nil ignores it). Nil
+	// unless the connection's secret is "wslogin"; the integration never holds
+	// the socket or the key.
+	Call      func(ctx context.Context, method string, params, out any) error
+	UserAgent string
+	Now       func() time.Time
 	// Recorder keeps the history Record serves (ADR 0059). The host sets it
 	// for card fetches only; nil elsewhere. Integrations call Record.
 	Recorder func(series string, v float64) []ChartPoint

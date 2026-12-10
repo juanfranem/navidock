@@ -274,7 +274,7 @@ func builtinsOnly(m integration.Manifest) []Problem {
 			add("manifest.connection.actionSwitch")
 		}
 		if sec := c.Secret; sec != nil {
-			if sec.In == integration.SecretInBasic || sec.In == integration.SecretInSubsonic || sec.In == integration.SecretInSession || sec.In == integration.SecretInAddress {
+			if sec.In == integration.SecretInBasic || sec.In == integration.SecretInSubsonic || sec.In == integration.SecretInWSLogin || sec.In == integration.SecretInSession || sec.In == integration.SecretInAddress {
 				add("manifest.connection.secret.in")
 			}
 			if sec.UserField != "" {
