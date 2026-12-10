@@ -79,3 +79,8 @@ Each architecture decision record (ADR) explains one non-trivial choice: the con
 | [0083](0083-session-authorization-header.md) | A built-in session secret may be sent as `Authorization` (opt-in `allowAuthorization`), for Beszel (accepted; A decided in #183) |
 | [0084](0084-embed-frame-src.md) | Embedded pages: CSP `frame-src` built per visitor from the saved embed cards, fixed sandbox and no referrer (accepted; option A of #179) |
 | [0085](0085-roadmap-layout.md) | Roadmap layout: only live work in `ROADMAP.md`, finished milestones in `roadmap/done.md`, unplanned ideas as `idea` issues (accepted) |
+| [0086](0086-motion.md) | Motion: CSS first, Svelte transitions for what mounts and moves, durations as tokens that reduced motion sets to zero (proposed, M22a) |
+| [0087](0087-service-logos.md) | Service logos: a vendored subset of Dashboard Icons (Apache-2.0), served as hashed same-origin files, with glyph and letter fallbacks (proposed, M22d) |
+| [0088](0088-settings-page.md) | A `/settings` page that edits the same draft as edit mode, shown under the same check as **Edit**; no server change (proposed, M22e–M22f) |
+| [0089](0089-style-refresh.md) | Style refresh: elevation and type tokens, the words `glass`, `aurora` and `dots`, built-in glyphs for section icons (proposed, M22b–M22c) |
+| [0090](0090-card-pictures-in-the-app.md) | Card pictures in the app: the `docs/images/cards` pictures bundled into the lazy editor chunk for the add-card picker (proposed, M22h) |
