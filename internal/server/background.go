@@ -5,6 +5,8 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
+	"time"
 
 	"github.com/juanfranem/navidock/internal/background"
 )
@@ -19,6 +21,8 @@ func backgroundHandler(store *background.Store) http.HandlerFunc {
 			return
 		}
 		switch r.Method {
+		case http.MethodGet, http.MethodHead:
+			serveBackground(w, r, store)
 		case http.MethodPut:
 			putBackground(w, r, store)
 		case http.MethodDelete:
@@ -66,4 +70,30 @@ func putBackground(w http.ResponseWriter, r *http.Request, store *background.Sto
 	default:
 		writeJSON(w, http.StatusOK, map[string]string{"version": info.Version})
 	}
+}
+
+// serveBackground answers GET/HEAD with the stored bytes. They are served
+// inline from the file (never held in memory), typed by the sniff made at
+// upload time, and locked down like camera images (ADR 0091).
+func serveBackground(w http.ResponseWriter, r *http.Request, store *background.Store) {
+	info, ok := store.Current()
+	if !ok {
+		writeError(w, http.StatusNotFound, "not_found", nil)
+		return
+	}
+	f, err := os.Open(store.Path())
+	if err != nil {
+		writeError(w, http.StatusNotFound, "not_found", nil)
+		return
+	}
+	defer func() { _ = f.Close() }()
+	h := w.Header()
+	h.Set("Content-Type", info.ContentType)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "default-src 'none'")
+	h.Set("Content-Disposition", "inline")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	h.Set("Cache-Control", "private, no-cache")
+	h.Set("ETag", `"`+info.Version+`"`)
+	http.ServeContent(w, r, "", time.Time{}, f)
 }

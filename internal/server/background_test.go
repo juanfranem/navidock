@@ -126,3 +126,107 @@ func TestBackgroundMethodNotAllowed(t *testing.T) {
 		}
 	}
 }
+
+func TestBackgroundAccess(t *testing.T) {
+	png := bgFixture(t, "tiny.png")
+	same := map[string]string{"Sec-Fetch-Site": "same-origin"}
+
+	t.Run("writes refused", func(t *testing.T) {
+		gate := &fakeGate{deny: map[Access]bool{AccessWrite: true}}
+		h, store := bgHandler(t, gate)
+		// Seed outside the gate through the store.
+		info, err := store.Put(png)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before, _ := os.ReadFile(store.Path())
+		for _, m := range []string{http.MethodPut, http.MethodDelete} {
+			body := bgFixture(t, "tiny.jpg")
+			assertUnauthenticated(t, bgDo(t, h, m, body, same))
+		}
+		after, _ := os.ReadFile(store.Path())
+		if !bytes.Equal(before, after) {
+			t.Fatal("file changed after a refused write")
+		}
+		if cur, _ := store.Current(); cur != info {
+			t.Fatal("stored picture changed after a refused write")
+		}
+	})
+
+	t.Run("reads follow the gate", func(t *testing.T) {
+		for _, denied := range []bool{false, true} {
+			gate := &fakeGate{deny: map[Access]bool{AccessWrite: true, AccessRead: denied}}
+			h, store := bgHandler(t, gate)
+			if _, err := store.Put(png); err != nil {
+				t.Fatal(err)
+			}
+			res := bgDo(t, h, http.MethodGet, nil, nil)
+			if denied {
+				assertUnauthenticated(t, res)
+			} else if res.Code != http.StatusOK {
+				t.Fatalf("guest read = %d, want 200", res.Code)
+			}
+		}
+	})
+
+	t.Run("cross-site write refused", func(t *testing.T) {
+		h, store := bgHandler(t, nil)
+		res := bgDo(t, h, http.MethodPut, png, map[string]string{"Sec-Fetch-Site": "cross-site"})
+		if res.Code != http.StatusForbidden || bgErrorCode(t, res) != "cross_origin" {
+			t.Fatalf("status = %d (%s)", res.Code, res.Body)
+		}
+		if _, ok := store.Current(); ok {
+			t.Fatal("cross-site PUT stored a picture")
+		}
+	})
+}
+
+func TestBackgroundGet(t *testing.T) {
+	h, store := bgHandler(t, nil)
+	for _, m := range []string{http.MethodGet, http.MethodHead} {
+		if res := bgDo(t, h, m, nil, nil); res.Code != http.StatusNotFound {
+			t.Fatalf("%s with none = %d, want 404", m, res.Code)
+		}
+	}
+	if res := bgDo(t, h, http.MethodGet, nil, nil); bgErrorCode(t, res) != "not_found" {
+		t.Fatal("404 body is not not_found")
+	}
+
+	jpg := bgFixture(t, "tiny.jpg")
+	info, err := store.Put(jpg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := bgDo(t, h, http.MethodGet, nil, nil)
+	if res.Code != http.StatusOK || !bytes.Equal(res.Body.Bytes(), jpg) {
+		t.Fatalf("status = %d, body %d bytes, want 200 and %d", res.Code, res.Body.Len(), len(jpg))
+	}
+	want := map[string]string{
+		"Content-Type":                 "image/jpeg",
+		"X-Content-Type-Options":       "nosniff",
+		"Content-Security-Policy":      "default-src 'none'",
+		"Content-Disposition":          "inline",
+		"Cross-Origin-Resource-Policy": "same-origin",
+		"Cache-Control":                "private, no-cache",
+		"ETag":                         `"` + info.Version + `"`,
+	}
+	for k, v := range want {
+		if got := res.Header().Get(k); got != v {
+			t.Errorf("%s = %q, want %q", k, got, v)
+		}
+	}
+
+	head := bgDo(t, h, http.MethodHead, nil, nil)
+	if head.Code != http.StatusOK || head.Body.Len() != 0 {
+		t.Errorf("HEAD = %d with %d bytes", head.Code, head.Body.Len())
+	}
+
+	res = bgDo(t, h, http.MethodGet, nil, map[string]string{"If-None-Match": want["ETag"]})
+	if res.Code != http.StatusNotModified {
+		t.Fatalf("matching If-None-Match = %d, want 304", res.Code)
+	}
+	res = bgDo(t, h, http.MethodGet, nil, map[string]string{"If-None-Match": `"other"`})
+	if res.Code != http.StatusOK {
+		t.Fatalf("other If-None-Match = %d, want 200", res.Code)
+	}
+}
