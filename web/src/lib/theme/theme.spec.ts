@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cases from './testdata/cases.json';
 import { applyTheme, themeStyle, type ThemeTarget } from './apply.js';
 import { DEFAULTS, STYLE_KEYS, STYLE_OPTIONS, TOKENS, cssVar } from './tokens.js';
@@ -115,4 +117,35 @@ describe('defaults', () => {
 			}
 		}
 	);
+});
+
+describe('motion tokens (ADR 0086)', () => {
+	it.each(['--motion-fast', '--motion-base', '--motion-slow', '--motion-stagger', '--ease-out'])(
+		'defines %s',
+		(name) => {
+			expect(css).toMatch(new RegExp(`${name}:\\s*[^;]+;`));
+		}
+	);
+	it('zeroes the four durations under prefers-reduced-motion', () => {
+		const m = css.match(/@media \(prefers-reduced-motion: reduce\) \{\s*:root \{([^}]*)\}/);
+		expect(m?.[1]).toBeTruthy();
+		for (const name of ['--motion-fast', '--motion-base', '--motion-slow', '--motion-stagger']) {
+			expect(m?.[1]).toMatch(new RegExp(`${name}:\\s*0s;`));
+		}
+	});
+	it('is the only file with a prefers-reduced-motion rule', () => {
+		const root = fileURLToPath(new URL('../../', import.meta.url));
+		const offenders: string[] = [];
+		const walk = (dir: string) => {
+			for (const e of readdirSync(dir, { withFileTypes: true })) {
+				const p = join(dir, e.name);
+				if (e.isDirectory()) walk(p);
+				else if (/\.(css|svelte|html)$/.test(e.name) && !p.endsWith('theme.css')) {
+					if (readFileSync(p, 'utf8').includes('prefers-reduced-motion')) offenders.push(p);
+				}
+			}
+		};
+		walk(root);
+		expect(offenders).toEqual([]);
+	});
 });

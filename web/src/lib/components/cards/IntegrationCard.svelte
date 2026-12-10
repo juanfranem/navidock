@@ -583,11 +583,6 @@
 			opacity: 0.4;
 		}
 	}
-	@media (prefers-reduced-motion: reduce) {
-		.bar {
-			animation: none;
-		}
-	}
 	.fix {
 		align-self: flex-start;
 		padding: 0.25rem 0.625rem;
