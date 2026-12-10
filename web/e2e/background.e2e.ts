@@ -42,8 +42,19 @@ test('a fresh install loads without asking for a picture', async ({ page }) => {
 	page.on('request', (r) => {
 		if (r.url().includes('/api/background')) requests.push(r.url());
 	});
+	// The demo board has one card whose icon is deliberately missing; the browser
+	// logs that as a console error without a URL, so failed requests are checked
+	// by address instead.
 	page.on('console', (m) => {
-		if (m.type() === 'error') errors.push(m.text());
+		if (m.type() === 'error' && !m.text().startsWith('Failed to load resource'))
+			errors.push(m.text());
+	});
+	page.on('requestfailed', (r) => {
+		if (!r.url().endsWith('/missing-icon.png')) errors.push(`failed: ${r.url()}`);
+	});
+	page.on('response', (r) => {
+		if (r.status() >= 400 && !r.url().endsWith('/missing-icon.png'))
+			errors.push(`${r.status()}: ${r.url()}`);
 	});
 	await page.goto('/');
 	await expect(page.getByRole('navigation', { name: 'Boards' })).toBeVisible();

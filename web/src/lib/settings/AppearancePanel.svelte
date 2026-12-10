@@ -323,10 +323,15 @@
 		margin: 0 0 0.75rem;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-md);
+		/* Readable over an uploaded background picture (ADR 0091). */
+		background: var(--card-bg);
 	}
 	legend {
 		font-size: 0.875rem;
 		font-weight: 600;
+		padding: 0 0.375rem;
+		border-radius: var(--radius-sm);
+		background: var(--card-bg);
 	}
 	.import .row,
 	.picture .row {

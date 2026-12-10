@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sync"
 
 	"github.com/juanfranem/navidock/internal/atomicfile"
@@ -34,6 +35,10 @@ func Open(dataDir string) (*Store, error) {
 		return nil, err
 	}
 	info, err := Check(data)
+	// The bytes were only read to check them: hand the pages back now, so idle
+	// memory does not carry a few MB for a picture that is served from disk.
+	data = nil
+	debug.FreeOSMemory()
 	if err != nil {
 		slog.Warn("ignoring the background picture", "path", s.path, "err", err)
 		return s, nil

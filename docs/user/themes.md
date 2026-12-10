@@ -104,6 +104,18 @@ The style is the shape of the interface. It is the same in the light and the dar
 
 `glass` and `aurora` look best together. `glass` uses `backdrop-filter`, which is slow on weak devices such as an old tablet or a Raspberry Pi driving a screen; it is off unless a theme chooses it. A background picture is still a [Custom CSS](#custom-css) recipe, and `glass` cards work over it too. Text on glass is easiest to read over a calm picture; with a busy or very bright one, make the cards more solid by setting `--card-surface` (for example `--card-surface: color-mix(in srgb, var(--card-bg) 92%, transparent)`) in Custom CSS.
 
+### Background picture
+**Settings** → **Appearance** → **Background picture** takes a PNG, JPEG or WebP picture (up to 5 MB and 8K, 7680 × 4320) and shows it behind every board, for everyone who can see the dashboard, guests included when guest access is on. **Replace** swaps it and **Remove** goes back to the Background choice above. It is stored in NaviDock's data directory and served by NaviDock itself; nothing is loaded from another site.
+
+![The Appearance page with a background picture set and glass cards](../images/background-picture.png)
+
+- The picture is saved **at once**, not by **Save**, and **Cancel** does not undo it.
+- While a picture is set it replaces the Background choice (`plain`, `gradient`, `aurora`, `dots`); the choice stays saved and comes back when you remove the picture.
+- The type is checked from the file's bytes, not its name. Phone formats such as AVIF and HEIC are refused: export the photo as JPEG first.
+- It is not part of the [export](dashboards.md#import-and-export) or of theme files; it is in the data directory, so a [backup](troubleshooting.md#backup) has it.
+- `?safe` leaves the picture out, like Custom CSS. On iOS Safari the picture scrolls with the page.
+- A busy photo can make text hard to read. Use `glass` cards, or darken or move the picture with [Custom CSS](#custom-css), which can override `--page-bg`, for example `:root { --page-bg: linear-gradient(rgb(0 0 0 / 55%), rgb(0 0 0 / 55%)), var(--page-picture) center / cover no-repeat fixed, var(--bg) fixed; }`.
+
 ## Creating a theme
 A theme file is a small JSON document:
 
