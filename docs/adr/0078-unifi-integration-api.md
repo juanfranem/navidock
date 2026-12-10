@@ -31,4 +31,3 @@ What the official API gives (checked in the 9.3.45 and 10.1.84 OpenAPI files): `
 - No host change and no new security decision for the chosen path. Controllers older than Network 9.0 are not supported; the docs say so. If the maintainer answers Q1 with B, a classic-login mode can be added later as a second secret kind on the same connection without changing the card values.
 - An API key carries the rights of the admin who created it (it can change the network). The connection form says so, as for the Plex token (ADR 0061 Q11): it is sent only to the console's address.
 - The rate units (`rxRateBps`) are read as bits per second (the OpenAPI file has no description); a fixture note records it and a wrong guess is a factor-of-8 display bug, not a security issue.
-

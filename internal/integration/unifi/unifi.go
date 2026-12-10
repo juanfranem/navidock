@@ -124,13 +124,13 @@ func (UniFi) Manifest() integration.Manifest {
 				"limitHelp":   "Cuántos dispositivos mostrar, primero los que necesitan atención.",
 				"devices":     "UniFi: dispositivos",
 				"devicesHelp": "Muestra los dispositivos adoptados con su estado, primero los que necesitan atención; la estadística es en línea/total.",
-				"clients":     "UniFi: clientes",
-				"clientsHelp": "Muestra cuántos clientes hay conectados: todos, por cable, inalámbricos y VPN. Nunca se leen nombres ni direcciones.",
+				"clients":     "UniFi: clientes",                                                                                                      //nolint:misspell // Spanish text
+				"clientsHelp": "Muestra cuántos clientes hay conectados: todos, por cable, inalámbricos y VPN. Nunca se leen nombres ni direcciones.", //nolint:misspell // Spanish text
 				"gateway":     "UniFi: puerta de enlace",
-				"gatewayHelp": "Muestra el uso de CPU y memoria de la puerta de enlace y cuánto lleva encendida.",
+				"gatewayHelp": "Muestra el uso de CPU y memoria de la puerta de enlace y cuánto lleva encendida.", //nolint:misspell // Spanish text
 				"wan":         "UniFi: tráfico WAN",
 				"wanHelp":     "Muestra la descarga y la subida actuales de la puerta de enlace a lo largo del tiempo. La gráfica empieza vacía y reiniciar NaviDock la vacía.",
-				"total":       "Clientes",
+				"total":       "Clientes", //nolint:misspell // Spanish text
 				"wired":       "Por cable",
 				"wireless":    "Inalámbricos",
 				"vpn":         "VPN",

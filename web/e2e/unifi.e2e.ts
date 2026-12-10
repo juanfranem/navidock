@@ -45,7 +45,7 @@ test.beforeAll(async () => {
 		}
 		let body = routes[url.pathname];
 		if (url.pathname === `${API}/sites/${SITE}/clients`) {
-			const page = JSON.parse(fixture('clients-page.json'));
+			const page = JSON.parse(fixture('clients-page.json')) as { totalCount: number };
 			page.totalCount = COUNTS[url.searchParams.get('filter') ?? ''] ?? 0;
 			body = JSON.stringify(page);
 		}
