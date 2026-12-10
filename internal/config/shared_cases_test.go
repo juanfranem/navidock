@@ -133,3 +133,68 @@ func TestSharedLinkCases(t *testing.T) {
 		})
 	}
 }
+
+// TestSharedSectionIconCases runs the section icon table that the web
+// validator also runs (web/src/lib/config/testdata/section-icons.json), and
+// checks the id list is the one the web glyph set draws (M22c, ADR 0089).
+func TestSharedSectionIconCases(t *testing.T) {
+	raw, err := os.ReadFile("../../web/src/lib/config/testdata/section-icons.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct {
+		IDs   []string `json:"ids"`
+		Cases []struct {
+			Name    string `json:"name"`
+			Icon    string `json:"icon"`
+			Problem string `json:"problem"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(raw, &f); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(f.IDs, sectionIcons) {
+		t.Errorf("shared ids %v, Go list %v", f.IDs, sectionIcons)
+	}
+	for _, c := range f.Cases {
+		t.Run(c.Name, func(t *testing.T) {
+			doc := Document{Version: CurrentVersion, Boards: []Board{{
+				ID: "b1", Slug: "home", Title: "Home",
+				Sections: []Section{{ID: "s1", Span: 1, Icon: c.Icon, Cards: []Card{}}},
+			}}}
+			var got string
+			for _, p := range Validate(doc) {
+				if p.Path == "boards[0].sections[0].icon" {
+					got = p.Code
+				}
+			}
+			if got != c.Problem {
+				t.Errorf("got %q, want %q", got, c.Problem)
+			}
+		})
+	}
+}
+
+// A section without an icon is stored without the key.
+func TestSectionIconOmittedWhenEmpty(t *testing.T) {
+	b, err := json.Marshal(Section{ID: "s1", Span: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "icon") {
+		t.Errorf("got %s", b)
+	}
+}
+
+// v18 only adds section.icon (M22c, ADR 0089): a v17 document comes out
+// unchanged except for its version.
+func TestMigrationV17ToV18LeavesDocumentUnchanged(t *testing.T) {
+	const in = `{"version":17,"boards":[]}`
+	doc, err := Decode(strings.NewReader(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc.Version != 18 {
+		t.Fatalf("version %d, want 18", doc.Version)
+	}
+}

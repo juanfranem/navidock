@@ -148,6 +148,7 @@ func validate(doc Document, types integrationTypes) []Problem {
 			v.text(sp+".title", s.Title, false, 100)
 			v.rangeInt(sp+".span", s.Span)
 			v.oneOf(sp+".layout", s.Layout, "grid", "list")
+			v.oneOf(sp+".icon", s.Icon, sectionIcons...)
 			if len(s.Cards) > MaxCards {
 				v.add(sp+".cards", CodeTooMany)
 			}

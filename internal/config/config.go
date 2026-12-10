@@ -16,7 +16,7 @@ import (
 // CurrentVersion is the schema version this binary writes. Older versions
 // are read and migrated (see migrations); every schema change bumps it and
 // adds a migration (ADR 0004).
-const CurrentVersion = 17
+const CurrentVersion = 18
 
 // MaxDocumentBytes caps a document, both as sent (PUT /api/config) and as
 // stored (indented): a document that grows past it once stored could not be
@@ -65,6 +65,9 @@ var migrations = map[int]func(*Document){
 	// v17 only adds the style words glass, aurora and dots (M22b, ADR 0089);
 	// every v16 document is a valid v17 document.
 	16: func(*Document) {},
+	// v18 only adds the optional section.icon (M22c, ADR 0089); every v17
+	// document is a valid v18 document.
+	17: func(*Document) {},
 }
 
 // Document is the whole dashboard configuration.
@@ -118,7 +121,17 @@ type Section struct {
 	Span  int    `json:"span"`
 	// Layout is "grid" (default) or "list" (ADR 0010).
 	Layout string `json:"layout,omitempty"`
-	Cards  []Card `json:"cards"`
+	// Icon is one of sectionIcons, drawn before the title (ADR 0089).
+	Icon  string `json:"icon,omitempty"`
+	Cards []Card `json:"cards"`
+}
+
+// sectionIcons are the built-in glyphs a section may show, in the order of
+// the picker (ADR 0089); the web glyph set draws the same ids.
+var sectionIcons = []string{
+	"media", "arr", "downloads", "network", "server", "monitoring", "home", "apps",
+	"info", "other", "link", "star", "folder", "cloud", "shield", "camera",
+	"music", "book", "game", "tools", "chart", "weather", "news", "calendar",
 }
 
 // Card is one tile; Options is validated by its Type.
