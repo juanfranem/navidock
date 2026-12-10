@@ -13,7 +13,7 @@ func TestEmbedOrigin(t *testing.T) {
 	}{
 		{"https://Grafana.LAN:3000/d/x?y=1#z", "https://grafana.lan:3000", true},
 		{"HTTP://10.0.0.5/", "http://10.0.0.5", true},
-		{"http://[fd00::1]:8080/s", "http://[fd00::1]:8080", true},
+		{"http://[fd00::1]:8080/s", "", false},
 		{"https://a.lan", "https://a.lan", true},
 		{"ftp://a.lan/", "", false},
 		{"https://u:p@a.lan/", "", false},

@@ -20,9 +20,10 @@ type EmbedOptions struct {
 }
 
 // embedHost is the host (and port) an embed address may have: ASCII letters,
-// digits, dots and hyphens, or an IPv6 literal. Nothing in it can end a CSP
+// digits, dots and hyphens. IPv6 literals are refused: a CSP host-source
+// cannot express them, so the frame would never load. Nothing in it can end a CSP
 // source or start a new directive.
-var embedHost = regexp.MustCompile(`^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?$`)
+var embedHost = regexp.MustCompile(`^[A-Za-z0-9.-]+(?::[0-9]{1,5})?$`)
 
 // EmbedOrigin returns the origin ("scheme://host[:port]", lower case) of an
 // embed address, and false if the address is not an acceptable one: absolute

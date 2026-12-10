@@ -988,7 +988,7 @@
 		"name": "embed ipv6",
 		"type": "embed",
 		"options": { "url": "http://[fd00::1]:8080/status" },
-		"problems": {}
+		"problems": { "url": "invalid_url" }
 	},
 	{
 		"name": "embed url required",

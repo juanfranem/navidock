@@ -146,7 +146,7 @@ export function validateCountdown(
 }
 
 const EMBED_KEYS = ['title', 'url', 'public'];
-const EMBED_HOST = /^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?$/;
+const EMBED_HOST = /^[A-Za-z0-9.-]+(?::[0-9]{1,5})?$/;
 
 /**
  * The origin of an embed address, or undefined when it is not acceptable:

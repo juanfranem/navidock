@@ -67,7 +67,7 @@ Plugin authors: the views a plugin card can use are shown in the [views gallery]
 
 ![An embedded page card: the title "Status page" above a small status page showing three services as operational](../images/cards/embed.png)
 
-**Embedded page.** Another web page shown inside the card, for example a Grafana panel, an Uptime Kuma status page or a camera page. Only `http://` and `https://` addresses work. The page is shown in a sandbox (it may run scripts, keep its own login, submit forms and open pop-ups, but it cannot navigate NaviDock away, and it is not told where NaviDock is). Only embed pages you trust: they run their own scripts. See [Embedded pages](dashboards.md#embedded-pages).
+**Embedded page.** Another web page shown inside the card, for example a Grafana panel, an Uptime Kuma status page or a camera page. Only `http://` and `https://` addresses work. IPv6 addresses (such as `http://[fd00::1]/`) cannot be embedded; use a host name instead. The page is shown in a sandbox (it may run scripts, keep its own login, submit forms and open pop-ups, but it cannot navigate NaviDock away, and it is not told where NaviDock is). Only embed pages you trust: they run their own scripts. See [Embedded pages](dashboards.md#embedded-pages).
 
 | Option | Meaning | Default |
 |---|---|---|
