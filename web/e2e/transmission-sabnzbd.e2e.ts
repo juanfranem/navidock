@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // The built-in Transmission and SABnzbd integrations (M14a2) against local
 // fake servers, never the network. Transmission asks for HTTP Basic and the
@@ -105,8 +105,7 @@ async function addConnection(
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 	const form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Service').selectOption({ label: service });
@@ -117,7 +116,7 @@ async function addConnection(
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await expect(list.getByTestId('connection')).toContainText(service);
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 	return toolbar;
 }
 

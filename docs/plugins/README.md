@@ -41,7 +41,7 @@ If the service you want needs more than that, open an issue: it may fit a built-
    gh release create v1.0.0 navidock-plugin.json --title "v1.0.0" --notes "First release"
    ```
 
-5. In NaviDock: **Edit** → **Plugins** → **Add plugin**, type `you/navidock-weather`, **Review**, read the preview, **Install**. The card types are in **+ Add card** at once.
+5. In NaviDock: **Settings** → **Plugins** → **Add plugin**, type `you/navidock-weather`, **Review**, read the preview, **Install**. The card types are in **+ Add card** at once.
 
 ## Package envelope
 
@@ -210,7 +210,7 @@ With `"stat": true`, a card can be shown in the compact stat style: one big valu
 
 ## Connections and secrets
 
-Self-hosted services need the user's server address and, usually, an API key. Do not put either in card fields: declare a **connection**. The user creates it once in **Edit** → **Connections** (address and secret) and picks it in each card; the secret is stored apart from the dashboard, never exported, and added to requests by NaviDock. [with-connection.json](examples/with-connection.json) is a complete example.
+Self-hosted services need the user's server address and, usually, an API key. Do not put either in card fields: declare a **connection**. The user creates it once in **Settings** → **Connections** (address and secret) and picks it in each card; the secret is stored apart from the dashboard, never exported, and added to requests by NaviDock. [with-connection.json](examples/with-connection.json) is a complete example.
 
 ```json
 "connection": {
@@ -302,7 +302,7 @@ Write `labelKey` texts and the description so this preview makes sense to someon
 
 ## Updates, rollback and the cache
 
-- NaviDock never checks for updates by itself. In **Edit** → **Plugins**, **Check for updates** lists your newer releases; the user reviews the same preview (with hosts new in that version highlighted) and updates. An update must come from the same repository and have a higher version (`not_newer`).
+- NaviDock never checks for updates by itself. In **Settings** → **Plugins**, **Check for updates** lists your newer releases; the user reviews the same preview (with hosts new in that version highlighted) and updates. An update must come from the same repository and have a higher version (`not_newer`).
 - NaviDock keeps the previous version: **Roll back** switches to it without contacting GitHub.
 - Installed packages are kept in NaviDock's data directory and re-checked at every start; a running dashboard never contacts GitHub.
 - Card values are cached per card for `ttlSec` (at least 5 minutes). A cached value belongs to a plugin version: after an update or rollback, cards fetch again. After an error, NaviDock waits 5 minutes before trying again, then longer, up to `ttlSec`, while still showing the last good value.

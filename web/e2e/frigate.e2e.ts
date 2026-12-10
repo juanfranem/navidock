@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // The built-in Frigate integration (M6c, M6d) against the real server and a
 // local Frigate this file starts, never the network. It answers GET
@@ -187,8 +187,7 @@ test('a Frigate connection and an events card against a local Frigate', async ({
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
@@ -203,7 +202,7 @@ test('a Frigate connection and an events card against a local Frigate', async ({
 	await form.getByRole('button', { name: 'Apply' }).click();
 	// An optional key that is not set is no warning.
 	await expect(list.locator('.state.warn')).toHaveCount(0);
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	await page

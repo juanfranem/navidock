@@ -12,10 +12,10 @@
 	import { editMode, stopEditing } from '#lib/config/mode.svelte.js';
 	import { moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
 	import { configState } from '#lib/config/state.svelte.js';
-	import { sessionState } from '#lib/auth/session.svelte.js';
 	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import { openConnection } from '#lib/settings/links.js';
 	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
 	import { defaultOptions } from '#lib/integrations/fields.js';
 	import IntegrationDialog from '#lib/integrations/IntegrationDialog.svelte';
@@ -34,7 +34,6 @@
 	import SaveBar from './SaveBar.svelte';
 	import SaveMessages from './SaveMessages.svelte';
 	import SectionDialog from './SectionDialog.svelte';
-	import LoginDialog from './LoginDialog.svelte';
 	import { sortable, type DropTarget } from './sortable.js';
 	import type {
 		BoardValue,
@@ -114,18 +113,8 @@
 		| { kind: 'board'; isNew: boolean; value: BoardValue }
 		| { kind: 'section'; id?: string; value: SectionValue }
 		| { kind: 'card'; section: string; id?: string; value: CardValue }
-		| { kind: 'picker'; section: string }
-		| { kind: 'login' }
-		| { kind: 'plugins' }
-		/** open: a connection whose form opens at once. */
-		| { kind: 'connections'; open?: string };
-	// Opened from a card's "Key missing" button.
-	let form = $state<Form | null>(
-		editMode.openConnections === null
-			? null
-			: { kind: 'connections', open: editMode.openConnections || undefined }
-	);
-	editMode.openConnections = null;
+		| { kind: 'picker'; section: string };
+	let form = $state<Form | null>(null);
 
 	const otherSlugs = (exceptId?: string) =>
 		draft.boards.filter((b) => b.id !== exceptId).map((b) => b.slug);
@@ -530,24 +519,10 @@
 	<a class="settings-link" href={resolve('/settings/[section]', { section: 'general' })}>
 		{$t('menu.settings')}
 	</a>
-	<button type="button" onclick={() => (form = { kind: 'login' })}>
-		{$t('edit.usersLogin')}
-	</button>
-	{#if catalogState.manifests.some((m) => m.connection)}
-		<button type="button" onclick={() => (form = { kind: 'connections' })}>
-			{$t('connections.title')}
-		</button>
-	{/if}
-	<!-- Plugin routes need a signed-in user (Q3 = B); the server enforces it. -->
-	{#if sessionState.current.user}
-		<button type="button" onclick={() => (form = { kind: 'plugins' })}>
-			{$t('edit.plugins')}
-		</button>
-	{/if}
 	<span class="spacer"></span>
 	<SaveBar {editor} onsaved={stopEditing} onleave={leave} />
 </div>
-<SaveMessages {editor} onconnection={(id: string) => (form = { kind: 'connections', open: id })} />
+<SaveMessages {editor} onconnection={(id: string) => openConnection(id)} />
 
 <p class="visually-hidden" aria-live="assertive" data-testid="live">{live}</p>
 
@@ -812,17 +787,6 @@
 			ondelete={f.id ? () => deleteCard(f.id!, (f.value as LinkValue).options.label) : undefined}
 		/>
 	{/if}
-{:else if form?.kind === 'login'}
-	<LoginDialog onclose={() => (form = null)} />
-{:else if form?.kind === 'connections'}
-	{@const f = form}
-	{#await import('#lib/integrations/ConnectionsDialog.svelte') then { default: ConnectionsDialog }}
-		<ConnectionsDialog {editor} open={f.open} onclose={() => (form = null)} />
-	{/await}
-{:else if form?.kind === 'plugins'}
-	{#await import('#lib/components/PluginsDialog.svelte') then { default: PluginsDialog }}
-		<PluginsDialog onclose={() => (form = null)} />
-	{/await}
 {/if}
 
 <style>

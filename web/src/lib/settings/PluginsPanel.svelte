@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import FormDialog from '#lib/edit/FormDialog.svelte';
 	import { locale, t } from '#lib/i18n/index.js';
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import {
@@ -13,17 +12,17 @@
 	} from '#lib/plugins/api.js';
 	import { pluginText, problemMessage, type Message } from '#lib/plugins/messages.js';
 	import { sourceURL } from '#lib/plugins/sources.js';
-	import AddPluginDialog from './plugins/AddPluginDialog.svelte';
-	import PluginErrorView from './plugins/PluginErrorView.svelte';
-	import UpdatePluginDialog from './plugins/UpdatePluginDialog.svelte';
+	import AddPluginDialog from '#lib/components/plugins/AddPluginDialog.svelte';
+	import PluginErrorView from '#lib/components/plugins/PluginErrorView.svelte';
+	import UpdatePluginDialog from '#lib/components/plugins/UpdatePluginDialog.svelte';
 
 	/**
-	 * "Plugins" (M8e): the installed plugins, and adding, updating, rolling
-	 * back and removing them. Changes go to the server at once, then the
-	 * integration catalog reloads so card types appear or go without a page
-	 * reload. Loaded with import() only when opened.
+	 * "Plugins" (M8e; a settings section since M22f): the installed plugins, and
+	 * adding, updating, rolling back and removing them. Changes go to the server
+	 * at once (the page's Save button does not apply), then the integration
+	 * catalog reloads so card types appear or go without a page reload. Loaded
+	 * with import() only when opened.
 	 */
-	let { onclose }: { onclose: () => void } = $props();
 
 	let list = $state<PluginList | null>(null);
 	let error = $state<PluginError | null>(null);
@@ -92,13 +91,16 @@
 		} finally {
 			pending = false;
 		}
-		// The pressed button is gone: keep focus in the dialog.
+		// The pressed button is gone: keep focus on the page's Add button.
 		await tick();
 		addButton?.focus();
 	}
 </script>
 
-<FormDialog title={$t('plugins.title')} onapply={() => true} readonly {onclose}>
+<h1>{$t('settings.plugins')}</h1>
+<p class="hint" data-testid="saved-at-once">{$t('settings.savedAtOnce')}</p>
+
+<div class="panel">
 	{#if list}
 		{#if list.plugins.length === 0}
 			<p class="hint" data-testid="plugins-empty">{$t('plugins.empty')}</p>
@@ -177,7 +179,7 @@
 		{#if notice}{$t(notice.key, notice.params)}{/if}
 	</p>
 	{#if error}<PluginErrorView {error} />{/if}
-</FormDialog>
+</div>
 
 {#if form?.kind === 'add'}
 	<AddPluginDialog onchanged={changed} onclose={() => (form = null)} />
@@ -192,6 +194,14 @@
 {/if}
 
 <style>
+	h1 {
+		margin: 0 0 0.5rem;
+		font-size: 1.25rem;
+	}
+	.hint {
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
 	.plugins {
 		margin: 0 0 0.75rem;
 		padding: 0;

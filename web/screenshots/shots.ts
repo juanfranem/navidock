@@ -137,10 +137,9 @@ test.describe('signed in', () => {
 
 	test('connections.png', async ({ page, request }) => {
 		await fillSecrets(request);
-		const toolbar = await startEditing(page);
-		await toolbar.getByRole('button', { name: 'Connections' }).click();
-		const dlg = page.getByRole('dialog', { name: 'Connections' });
-		await expect(dlg.getByTestId('connection')).toHaveCount(7);
+		await page.goto('/settings/connections');
+		await expect(page.getByRole('heading', { level: 1, name: 'Connections' })).toBeVisible();
+		await expect(page.getByTestId('connection')).toHaveCount(7);
 		await idle(page);
 		await shoot(page, 'connections.png');
 	});
@@ -162,20 +161,16 @@ test.describe('signed in', () => {
 	});
 
 	test('users-login.png', async ({ page }) => {
-		const toolbar = await startEditing(page);
-		await toolbar.getByRole('button', { name: 'Users & login' }).click();
-		await expect(page.getByRole('dialog', { name: 'Users & login' })).toBeVisible();
+		await page.goto('/settings/users');
+		await expect(page.getByRole('heading', { level: 1, name: 'Users and login' })).toBeVisible();
 		await idle(page);
 		await shoot(page, 'users-login.png');
 	});
 
 	test('plugin-preview.png', async ({ page }) => {
-		await startEditing(page);
-		await page.getByRole('button', { name: 'Plugins', exact: true }).click();
-		await page
-			.getByRole('dialog', { name: 'Plugins' })
-			.getByRole('button', { name: /Add plugin/ })
-			.click();
+		await page.goto('/settings/plugins');
+		await expect(page.getByRole('heading', { level: 1, name: 'Plugins' })).toBeVisible();
+		await page.getByRole('button', { name: /Add plugin/ }).click();
 		const add = page.getByRole('dialog', { name: 'Add plugin' });
 		await add.getByLabel('GitHub repository').fill('https://github.com/example/navidock-tides');
 		await add.getByRole('button', { name: 'Review' }).click();

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // The Audiobookshelf cards against the real server (M19a3): the API is served
 // by a local server this file starts, never the network. It answers only GET
@@ -74,8 +74,7 @@ test('Audiobookshelf cards: recently added, libraries and listening', async ({ p
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 	const form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Service').selectOption({ label: 'Audiobookshelf server' });
@@ -83,7 +82,7 @@ test('Audiobookshelf cards: recently added, libraries and listening', async ({ p
 	await form.getByLabel('Server address').fill(base);
 	await form.getByLabel('API token').fill(TOKEN);
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 
 	for (const name of [
 		'Audiobookshelf: recently added',

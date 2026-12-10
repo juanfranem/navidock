@@ -31,7 +31,7 @@ Stop NaviDock and run `navidock -reset-auth` (Docker: `docker run --rm -v <data>
 Open the dashboard with `?safe` at the end of the address (`http://navidock.home.lan:8080/?safe`): your custom CSS is turned off while you fix or remove it in **Settings** → **CSS**. See [Themes](themes.md#broken-custom-css).
 
 ## A plugin gets in the way
-Start NaviDock with `-no-plugins` (or `NAVIDOCK_NO_PLUGINS=1`), remove or roll back the plugin in **Edit** → **Plugins**, then restart without the flag. See [Plugins](plugins.md#when-a-plugin-causes-trouble).
+Start NaviDock with `-no-plugins` (or `NAVIDOCK_NO_PLUGINS=1`), remove or roll back the plugin in **Settings** → **Plugins**, then restart without the flag. See [Plugins](plugins.md#when-a-plugin-causes-trouble).
 
 ## Reading the logs
 NaviDock writes its log to standard error, one line per event with its details as `key=value` pairs: start-up (`msg="navidock listening" addr=… version=…`), refused host names, plugins that did not load, actions on Home Assistant and Unraid cards with who did them, user changes, and errors. Keys and passwords are never logged.
@@ -44,7 +44,7 @@ Common messages:
 - `request refused: host not allowed (set NAVIDOCK_ALLOWED_HOSTS)`: add the name you open NaviDock by to `NAVIDOCK_ALLOWED_HOSTS` (see [Host names](login.md#host-names)).
 - `cannot load auth state` or `cannot load config` with `cannot write data dir` or `permission denied`: the data directory is not writable by the user NaviDock runs as (see [Data volume and user](install.md#data-volume-and-user)).
 - `cannot load config` otherwise: `config.json` is damaged or was written by a newer version (see [Upgrading](#upgrading)); restore `config.json.bak` or a backup.
-- A card says "Key missing — set it in Connections": type the connection's key again in **Edit** → **Connections** (see [Connections and secrets](integrations.md#connections-and-secrets)).
+- A card says "Key missing — set it in Connections": type the connection's key again in **Settings** → **Connections** (see [Connections and secrets](integrations.md#connections-and-secrets)).
 
 ## Reporting a bug
 Open an issue with the [bug report template](https://github.com/juanfranem/navidock/issues/new/choose). Include the NaviDock version (the dashboard footer shows it), how you run it (Docker, Unraid, binary), what you did and what happened, and the relevant log lines. Remove addresses, user names and anything secret from logs and screenshots first. Security problems go privately, as described in [SECURITY.md](https://github.com/juanfranem/navidock/blob/main/SECURITY.md).

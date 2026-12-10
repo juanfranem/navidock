@@ -80,9 +80,9 @@ These are not environment variables. General options, the theme and custom CSS a
 | Load icons from other sites | **Settings** → **General** (see [Icons and privacy](dashboards.md#icons-and-privacy)) |
 | Colour scheme and colours, themes from a web address | **Settings** → **Appearance** |
 | Custom CSS | **Settings** → **CSS** |
-| Services cards connect to, and their keys | **Edit** → **Connections** (see [Connections and secrets](integrations.md#connections-and-secrets)) |
-| Login on/off, guest view, users | **Edit** → **Users & login** (see [Login](login.md)) |
-| Plugins | **Edit** → **Plugins** (see [Plugins](plugins.md)) |
+| Services cards connect to, and their keys | **Settings** → **Connections** (see [Connections and secrets](integrations.md#connections-and-secrets)) |
+| Login on/off, guest view, users | **Settings** → **Users and login** (see [Login](login.md)) |
+| Plugins | **Settings** → **Plugins** (see [Plugins](plugins.md)) |
 | Your password, single sign-on link | the menu with your name |
 | Export and import the whole dashboard | **Settings** → **General**, **Export config** / **Import config** (see [Import and export](dashboards.md#import-and-export)) |
 

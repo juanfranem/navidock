@@ -248,3 +248,101 @@ test('a stale copy offers overwrite and reload on the settings page', async ({ p
 	};
 	expect(doc.settings?.blockRemoteIcons).toBe(true);
 });
+
+const content = (page: Page) => page.locator('section.content');
+const withConnection = () =>
+	JSON.stringify({
+		...(JSON.parse(fixture('config.json')) as object),
+		connections: [
+			{
+				id: 'k1',
+				integration: 'sonarr',
+				name: 'Home Sonarr',
+				options: { url: 'http://sonarr.lan' }
+			}
+		]
+	});
+
+test('Plugins and Connections show General when the visitor has no such section', async ({
+	page
+}) => {
+	// Login is off, so there is no signed-in user: no Plugins (AC2).
+	await page.goto('/settings/plugins');
+	await expect(page.getByRole('heading', { level: 1, name: 'General' })).toBeVisible();
+	await expect(menu(page).getByRole('link', { name: 'Plugins' })).toHaveCount(0);
+	await expect(menu(page).getByRole('link', { name: 'Users and login' })).toBeVisible();
+	await expect(menu(page).getByRole('link', { name: 'Connections' })).toBeVisible();
+
+	// No integration that has a connection: no Connections.
+	await page.route('**/api/integrations', (route) =>
+		route.fulfill({ json: { contract: 1, integrations: [] } })
+	);
+	await page.goto('/settings/connections');
+	await expect(page.getByRole('heading', { level: 1, name: 'General' })).toBeVisible();
+	await expect(menu(page).getByRole('link', { name: 'Connections' })).toHaveCount(0);
+});
+
+test('?open=<id> opens that connection of the draft; an unknown id opens nothing', async ({
+	page,
+	request
+}) => {
+	await seed(request, withConnection());
+	await page.goto('/settings/connections?open=k1');
+	await expect(page.getByRole('dialog', { name: 'Edit connection' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Connections' })).toBeVisible();
+	// The parameter is spent: a reload does not open the form again.
+	await expect(page).toHaveURL(/\/settings\/connections$/);
+
+	await page.goto('/settings/connections?open=nope');
+	await expect(content(page).getByTestId('connection')).toHaveCount(1);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(saveButton(page)).toBeDisabled();
+});
+
+test('editing a connection enables Save; Users and login and Plugins do not need it', async ({
+	page,
+	request
+}) => {
+	await seed(request, withConnection());
+	await openSettings(page, 'connections');
+	await expect(saveButton(page)).toBeDisabled();
+	await content(page).getByRole('button', { name: 'Edit Home Sonarr' }).click();
+	const form = page.getByRole('dialog', { name: 'Edit connection' });
+	await form.getByLabel('Name', { exact: true }).fill('Renamed');
+	await form.getByRole('button', { name: 'Apply' }).click();
+	await expect(saveButton(page)).toBeEnabled();
+
+	await menu(page).getByRole('link', { name: 'Users and login' }).click();
+	await expect(content(page).getByTestId('saved-at-once')).toBeVisible();
+	await expect(saveButton(page)).toBeEnabled();
+});
+
+test('signing out on the settings page closes the editor and leaves the page', async ({ page }) => {
+	await page.request.put('/api/auth/settings', {
+		data: { enabled: true, guestView: true, admin: { username: USER, password: PASSWORD } }
+	});
+	await page.goto('/settings/users');
+	await expect(saveButton(page)).toBeVisible();
+	await page.getByLabel(`Account menu for ${USER}`).click();
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(saveButton(page)).toHaveCount(0);
+	await expect(toolbar(page)).toHaveCount(0);
+});
+
+test('signing out without a guest view asks to sign in, and comes back', async ({ page }) => {
+	await page.request.put('/api/auth/settings', {
+		data: { enabled: true, guestView: false, admin: { username: USER, password: PASSWORD } }
+	});
+	await page.goto('/settings/users');
+	await expect(saveButton(page)).toBeVisible();
+	await page.getByLabel(`Account menu for ${USER}`).click();
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page).toHaveURL(/\/login\?next=%2Fsettings%2Fusers/);
+	await page.getByLabel('Username').fill(USER);
+	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page).toHaveURL(/\/settings\/users$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Users and login' })).toBeVisible();
+	await expect(menu(page).getByRole('link', { name: 'Plugins' })).toBeVisible();
+});

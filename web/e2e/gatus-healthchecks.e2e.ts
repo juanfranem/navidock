@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // The Gatus and Healthchecks cards against the real server (M19e1): both APIs
 // are served by a local server this file starts, never the network. Gatus'
@@ -82,8 +82,7 @@ test('Gatus and Healthchecks cards show states as plain text', async ({ page, re
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 
 	const addConnection = async (
 		service: string,
@@ -102,7 +101,7 @@ test('Gatus and Healthchecks cards show states as plain text', async ({ page, re
 	};
 	await addConnection('Gatus server', 'Status', `${base}/gatus`, /^Access token/, GATUS_TOKEN);
 	await addConnection('Healthchecks project', 'Jobs', `${base}/hc`, /^API key/, HC_KEY);
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 
 	const addCard = async (name: string, connection: string) => {
 		await page.getByRole('button', { name: '+ Add card' }).click();

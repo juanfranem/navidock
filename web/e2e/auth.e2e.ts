@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
+import { expect, fixture, openSettings, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -40,11 +40,14 @@ test.afterEach(async ({ page }) => {
 	await loginOff(page.request);
 });
 
-test('turning login on from edit mode signs the owner in', async ({ page }) => {
-	await page.goto('/');
-	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page.getByRole('button', { name: 'Users & login' }).click();
-	const dlg = page.getByRole('dialog', { name: 'Users & login' });
+const panel = (page: Page) => page.locator('section.content');
+const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
+
+test('turning login on from the settings page signs the owner in, without Save', async ({
+	page
+}) => {
+	await openSettings(page, 'users');
+	const dlg = panel(page);
 	await dlg.getByLabel('Require sign-in').check();
 	await dlg.getByLabel('Username').fill(USER);
 	await dlg.getByLabel('Password', { exact: true }).fill(PASSWORD);
@@ -58,14 +61,24 @@ test('turning login on from edit mode signs the owner in', async ({ page }) => {
 		await repeat.fill(PASSWORD);
 	}
 	await dlg.getByRole('button', { name: 'Apply' }).click();
-	await expect(dlg).toBeHidden();
+	await expect(dlg.getByTestId('login-applied')).toHaveText('Saved.');
 	await expect(page.getByLabel(`Account menu for ${USER}`)).toBeVisible();
+	await expect(page).toHaveURL(/\/settings\/users$/);
+	await expect(dlg.getByTestId('saved-at-once')).toBeVisible();
+	await expect(saveButton(page)).toBeDisabled();
 
 	// Another visitor (no cookie) may not even read the dashboard now.
 	const anonymous = await page.context().browser()!.newContext();
 	const res = await anonymous.request.get(new URL('/api/config', page.url()).href);
 	expect(res.status()).toBe(401);
 	await anonymous.close();
+
+	// Off and on again without a reload: the administrator now exists.
+	await dlg.getByLabel('Require sign-in').uncheck();
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(dlg.getByTestId('login-applied')).toHaveText('Saved.');
+	await dlg.getByLabel('Require sign-in').check();
+	await expect(repeat).toBeHidden();
 });
 
 test('signed-out visitors go to the sign-in page and back', async ({ page }) => {
@@ -212,29 +225,27 @@ test('signing out with guest view on leaves a guest dashboard', async ({ page })
 	await loginOn(page, true);
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await expect(page.getByRole('button', { name: 'Users & login' })).toBeVisible();
+	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
+	await expect(toolbar.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
 	await openUserMenu(page);
 	await page.getByRole('button', { name: 'Sign out' }).click();
 	// The editor of the old session closes; the guest sees the dashboard.
-	await expect(page.getByRole('button', { name: 'Users & login' })).toBeHidden();
+	await expect(toolbar).toBeHidden();
+	await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeHidden();
 	await expect(page.getByRole('link', { name: /Jellyfin/ })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeHidden();
 });
 
-test('turning login off and on again from the dialog keeps the users', async ({ page }) => {
+test('turning login off and on again from the page keeps the users', async ({ page }) => {
 	await loginOn(page, false);
-	await page.goto('/');
-	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page.getByRole('button', { name: 'Users & login' }).click();
-	let dlg = page.getByRole('dialog', { name: 'Users & login' });
+	await openSettings(page, 'users');
+	const dlg = panel(page);
 	await dlg.getByLabel('Require sign-in').uncheck();
 	await dlg.getByRole('button', { name: 'Apply' }).click();
-	await expect(dlg).toBeHidden();
+	await expect(dlg.getByTestId('login-applied')).toHaveText('Saved.');
 	await expect(page.getByLabel(`Account menu for ${USER}`)).toBeHidden();
 
-	await page.getByRole('button', { name: 'Users & login' }).click();
-	dlg = page.getByRole('dialog', { name: 'Users & login' });
 	await dlg.getByLabel('Require sign-in').check();
 	await expect(
 		dlg.getByText('Sign in with an existing user to turn sign-in back on.')
@@ -244,7 +255,7 @@ test('turning login off and on again from the dialog keeps the users', async ({ 
 	await dlg.getByLabel('Username').fill(USER);
 	await dlg.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await dlg.getByRole('button', { name: 'Apply' }).click();
-	await expect(dlg).toBeHidden();
+	await expect(dlg.getByTestId('login-applied')).toHaveText('Saved.');
 	await expect(page.getByLabel(`Account menu for ${USER}`)).toBeVisible();
 	const session: unknown = await (await page.request.get('/api/auth/session')).json();
 	expect(session).toMatchObject({ enabled: true, guestView: true, user: { name: USER } });
@@ -273,10 +284,8 @@ async function freshBob(page: Page) {
 }
 
 async function openUsers(page: Page) {
-	await page.goto('/');
-	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page.getByRole('button', { name: 'Users & login' }).click();
-	return page.getByRole('dialog', { name: 'Users & login' });
+	await openSettings(page, 'users');
+	return panel(page);
 }
 
 test('signed-in users add, reset and remove users', async ({ page, browser }) => {

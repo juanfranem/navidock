@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, SCHEMA_VERSION, test } from './helpers';
+import { expect, openSettings, SCHEMA_VERSION, test } from './helpers';
 
-// The "Allow actions" switch of the Connections dialog (M17a, ADR 0073). No
+// The "Allow actions" switch of the Connections section of the settings page (M17a, ADR 0073). No
 // built-in offers the switch yet, so the catalog, config and session are mocked.
 
 test.use({ locale: 'en-US', viewport: { width: 1280, height: 900 } });
@@ -78,13 +78,8 @@ async function mock(page: Page, opts: { login: boolean; allowActions?: boolean }
 }
 
 async function openForm(page: Page, edit: boolean) {
-	await page.goto('/');
-	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page
-		.getByRole('toolbar', { name: 'Edit mode' })
-		.getByRole('button', { name: 'Connections' })
-		.click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	await openSettings(page, 'connections');
+	const list = page.locator('section.content');
 	if (edit) {
 		await list.getByRole('button', { name: 'Edit Home ops' }).click();
 		return page.getByRole('dialog', { name: 'Edit connection' });
@@ -112,12 +107,8 @@ test('checking it saves allowActions: true; unchecking drops the key', async ({ 
 	const form = await openForm(page, true);
 	await form.getByLabel('Allow actions').check();
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await page
-		.getByRole('dialog', { name: 'Connections' })
-		.getByRole('button', { name: 'Close' })
-		.click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	expect(puts).toHaveLength(1);
 	expect(puts[0].connections[0].allowActions).toBe(true);
 
@@ -125,12 +116,8 @@ test('checking it saves allowActions: true; unchecking drops the key', async ({ 
 	await expect(again.getByLabel('Allow actions')).toBeChecked();
 	await again.getByLabel('Allow actions').uncheck();
 	await again.getByRole('button', { name: 'Apply' }).click();
-	await page
-		.getByRole('dialog', { name: 'Connections' })
-		.getByRole('button', { name: 'Close' })
-		.click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	expect(puts).toHaveLength(2);
 	expect(Object.hasOwn(puts[1].connections[0], 'allowActions')).toBe(false);
 });

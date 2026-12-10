@@ -3,7 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test } from './helpers';
+import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
 
 // The Jellyfin "now playing" card against the real server (M5b): the
 // Jellyfin API is served by a local server this file starts, never the
@@ -86,9 +86,7 @@ test('a Jellyfin now playing card: live, private by default', async ({ page }) =
 	await page.clock.install();
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	await toolbar.getByRole('button', { name: 'Connections' }).click();
-	const list = page.getByRole('dialog', { name: 'Connections' });
+	const list = await openConnections(page);
 	await list.getByRole('button', { name: '+ Add connection' }).click();
 	const form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Service').selectOption({ label: 'Jellyfin server' });
@@ -96,7 +94,7 @@ test('a Jellyfin now playing card: live, private by default', async ({ page }) =
 	await form.getByLabel('Server address').fill(base);
 	await form.getByLabel('API key').fill(KEY);
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await list.getByRole('button', { name: 'Close' }).click();
+	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
 	await page
