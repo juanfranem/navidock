@@ -23,7 +23,7 @@ The default dashboard has depth and a clear hierarchy of text, and a theme can c
 - Decisions: [ADR 0089](../adr/0089-style-refresh.md) parts 1 and 2; rules inherited from [ADR 0057](../adr/0057-theme-style-options.md).
 - Card faces paint `background: var(--card-surface)` and `backdrop-filter: var(--card-backdrop)`: one line in each card component (`LinkCard`, `IntegrationCard`, the host cards) and in `card.css`.
 - Words: `styleOptions` in `internal/config/theme.go`, `STYLE_OPTIONS` in `web/src/lib/theme/tokens.ts`, `cases.json`, `theme.css`, `ThemeDialog.svelte`, i18n.
-- Theme file version: `internal/server/themeimport.go` and the export in the theme editor choose the lowest version able to express the theme.
+- Theme file version: `internal/server/themeimport.go` checks the version against the words. The app has no theme export (themes are shared as hand-written files, see the themes guide), so AC8's export half is the guide telling authors to write version 3 when they use a new word.
 
 ## Tests
 - Go: table tests for the words, the migration and theme import versions (AC4, AC7, AC8).
