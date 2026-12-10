@@ -9,7 +9,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
-| M22e | [Settings page](specs/m22e-settings-page.md): General, Appearance, CSS | M22d | todo |
+| M22e | [Settings page](specs/m22e-settings-page.md): General, Appearance, CSS | M22d | doing |
 | M22f | [Settings page](specs/m22f-settings-users-connections-plugins.md): Users and login, Connections, Plugins | M22e | todo |
 | M22g | [Connections by service](specs/m22g-connections-by-service.md): grid with status and search | M22f | todo |
 | M22h | [Add card in two steps](specs/m22h-add-card-two-steps.md): service, then its cards with a picture | M22d | todo |
