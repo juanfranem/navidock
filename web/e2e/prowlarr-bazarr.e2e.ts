@@ -154,7 +154,7 @@ test('Prowlarr and Bazarr connections and counts cards', async ({ page, request 
 		const kinds = page.getByRole('dialog', { name: 'What kind of card?' });
 		const search = kinds.getByRole('searchbox');
 		await search.fill(app.other);
-		await expect(kinds.locator('button.svc')).toHaveCount(1);
+		await expect(kinds.getByRole('button', { name: app.other })).toBeVisible();
 		await search.fill('');
 		await pickCard(kinds, app.card);
 		const card = page.getByRole('dialog', { name: `New card: ${app.card}` });

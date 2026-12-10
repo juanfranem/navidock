@@ -488,6 +488,12 @@ test.describe('editing', () => {
 		const picker = page.getByRole('dialog', { name: 'What kind of card?' });
 		const search = picker.getByRole('searchbox');
 		const list = picker.locator('.list');
+		// Changing step must not close and reopen the modal (focus would leave it).
+		await picker.evaluate((d) => {
+			(window as unknown as { closes: number }).closes = 0;
+			d.addEventListener('close', () => (window as unknown as { closes: number }).closes++);
+		});
+		const closes = () => page.evaluate(() => (window as unknown as { closes: number }).closes);
 		await picker.locator('button.svc[data-service-id="svc25"]').scrollIntoViewIfNeeded();
 		const before = await list.evaluate((el) => el.scrollTop);
 		expect(before).toBeGreaterThan(0);
@@ -498,6 +504,7 @@ test.describe('editing', () => {
 		await page.keyboard.press('Enter');
 		await expect(search).toBeFocused();
 		await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(before);
+		expect(await closes()).toBe(0);
 		await page.keyboard.press('Escape');
 		await expect(picker).toHaveCount(0);
 	});

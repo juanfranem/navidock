@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { editMode } from '#lib/config/mode.svelte.js';
 	import { locale, t, type MessageKey } from '#lib/i18n/index.js';
 	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
@@ -52,7 +52,8 @@
 			: m.cards.length === 1
 				? integrationText(m, m.cards[0].labelKey, $locale)
 				: m.id.charAt(0).toUpperCase() + m.id.slice(1);
-	const groups = $derived(pickerServices(entries, query, serviceName, title));
+	// The services show only while the search box is empty; typing lists cards (`hits`).
+	const groups = $derived(pickerServices(entries, '', serviceName, title));
 	// Typing lists the matching cards at once, whichever service they belong to.
 	const hits = $derived(groupEntries(entries, query, title));
 	const cardsText = (n: number) =>
@@ -84,7 +85,8 @@
 	$effect(() => {
 		const opener = document.activeElement as HTMLElement | null;
 		dialog.showModal();
-		search?.focus();
+		// Untracked: `search` is rebound on every step change, which must not reopen the modal.
+		untrack(() => search?.focus());
 		return () => {
 			dialog.close();
 			if (opener?.isConnected) opener.focus();
