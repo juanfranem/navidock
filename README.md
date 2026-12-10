@@ -106,6 +106,7 @@ More in the [tour](docs/user/tour.md), with a short video. Every screenshot and 
 | [AdGuard Home](docs/user/integrations/adguard.md) | DNS queries and blocked, protection state, activity chart |
 | [Technitium DNS](docs/user/integrations/technitium.md) | DNS queries and blocked in the last 24 hours, activity chart |
 | [UniFi Network](docs/user/integrations/unifi.md) | devices and their state, client counts, gateway load, WAN traffic |
+| [Traefik](docs/user/integrations/traefik.md) | routers, services and middlewares counted, and the ones that are not working |
 | [AEMET](docs/user/integrations/aemet.md) | weather forecast and warnings for Spain |
 | [Open-Meteo](docs/user/integrations/openmeteo.md) | weather forecast anywhere, no key |
 | [Calendar](docs/user/integrations/calendar.md) | upcoming events from a private iCal address, kept as a secret |
