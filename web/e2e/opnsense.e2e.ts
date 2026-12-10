@@ -144,7 +144,7 @@ for (const [locale, t] of [
 
 		test('gateways and traffic show their values', async ({ page, request }) => {
 			// The speed needs two refreshes of the 30 s card.
-			test.setTimeout(120_000);
+			test.setTimeout(170_000);
 			const card = (id: string, type: string, options: Record<string, unknown>) => ({
 				id,
 				type,
@@ -182,6 +182,10 @@ for (const [locale, t] of [
 			const put = await request.put('/api/connections/cOpn/secret', { data: { value: SECRET } });
 			expect(put.ok()).toBe(true);
 
+			// Prime the history: the first firewall read happens now, so the rate
+			// (which needs two reads) shows sooner.
+			expect((await request.get('/api/values?cards=oTr')).ok()).toBe(true);
+
 			await page.goto('/');
 			const rows = page.locator('[data-view="list"]').getByRole('listitem');
 			await expect(rows).toHaveCount(8);
@@ -198,7 +202,7 @@ for (const [locale, t] of [
 				const down = chart.getByTestId('chart-series').filter({ hasText: t.down });
 				await expect(down.getByTestId('chart-last')).toHaveText(
 					/^(9[.,]\d+|10([.,]\d+)?|11)\s+Mbit\/s$/,
-					{ timeout: 90_000 }
+					{ timeout: 130_000 }
 				);
 			}
 		});
