@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { MouseEventHandler } from 'svelte/elements';
 	import { t, type MessageKey } from '#lib/i18n/index.js';
 	import ServiceLogo from '#lib/logos/ServiceLogo.svelte';
 	import type { ServiceStatus } from '#lib/integrations/serviceGroups.js';
@@ -17,7 +18,7 @@
 		name: string;
 		count: number;
 		status: ServiceStatus;
-		onclick?: () => void;
+		onclick?: MouseEventHandler<HTMLButtonElement>;
 	} = $props();
 
 	const STATUS_KEYS: Record<ServiceStatus, MessageKey> = {

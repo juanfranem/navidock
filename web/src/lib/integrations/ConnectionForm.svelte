@@ -28,7 +28,7 @@
 	 * `secret` is undefined to leave the pending change as it is.
 	 */
 	let {
-		manifests,
+		manifest,
 		id,
 		value,
 		editor,
@@ -39,8 +39,8 @@
 		onclose,
 		ondelete
 	}: {
-		/** Integrations with a connection (at least one). */
-		manifests: Manifest[];
+		/** The service of the connection (fixed: a new one starts from its tile). */
+		manifest: Manifest;
 		id: string;
 		/** The connection to edit; absent for a new one. */
 		value?: Connection;
@@ -55,9 +55,7 @@
 		ondelete?: () => void;
 	} = $props();
 
-	// svelte-ignore state_referenced_locally
-	let integration = $state(value?.integration ?? manifests[0].id);
-	const manifest = $derived(manifests.find((m) => m.id === integration) ?? manifests[0]);
+	const integration = $derived(manifest.id);
 	const spec = $derived(manifest.connection!);
 	const text = (key: string) => integrationText(manifest, key, $locale);
 
@@ -86,15 +84,6 @@
 	const pending = editor.pendingSecret(id);
 	let mode = $state<'keep' | 'replace' | 'remove'>(pending?.kind === 'remove' ? 'remove' : 'keep');
 	let secret = $state('');
-
-	function pickIntegration(next: string) {
-		integration = next;
-		const m = manifests.find((x) => x.id === next);
-		if (m) values = initialValues(m);
-		insecureTls = false;
-		allowActions = false;
-		result = null;
-	}
 
 	/** What would be saved: addresses trimmed, as the card form does. */
 	const options = $derived.by(() => {
@@ -262,24 +251,15 @@
 </script>
 
 <FormDialog
-	title={$t(value ? 'connections.editTitle' : 'connections.newTitle')}
+	title={value
+		? $t('connections.editTitle')
+		: $t('connections.newTitle', { service: text(spec.labelKey) })}
 	onapply={apply}
 	{onclose}
 	ondelete={usedBy === 0 ? ondelete : undefined}
 	deleteLabel={$t('connections.delete')}
 >
-	{#if !value && manifests.length > 1}
-		<label>
-			{$t('connections.integration')}
-			<select value={integration} onchange={(e) => pickIntegration(e.currentTarget.value)}>
-				{#each manifests as m (m.id)}
-					<option value={m.id}>{integrationText(m, m.connection!.labelKey, $locale)}</option>
-				{/each}
-			</select>
-		</label>
-	{:else}
-		<p class="kind">{text(spec.labelKey)}</p>
-	{/if}
+	<p class="kind">{text(spec.labelKey)}</p>
 
 	<label>
 		{$t('connections.name')}
