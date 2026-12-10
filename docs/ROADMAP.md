@@ -9,7 +9,6 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
-| M22c | [Section icons](specs/m22c-section-icons.md) | M22b | todo |
 | M22d | [Service logos](specs/m22d-service-logos.md), bundled | M22c | todo |
 | M22e | [Settings page](specs/m22e-settings-page.md): General, Appearance, CSS | M22d | todo |
 | M22f | [Settings page](specs/m22f-settings-users-connections-plugins.md): Users and login, Connections, Plugins | M22e | todo |

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
+	import Glyph from '#lib/icons/Glyph.svelte';
 	import { motionMs } from '#lib/motion/motion.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -244,12 +245,19 @@
 			// Defaults stay out of the file (ADR 0010).
 			if (v.layout === 'grid') delete s.layout;
 			else s.layout = v.layout;
+			if (v.icon) s.icon = v.icon;
+			else delete s.icon;
 		});
 	}
 
 	function sectionValue(section?: Section): SectionValue {
 		return section
-			? { title: section.title, span: section.span, layout: section.layout ?? 'grid' }
+			? {
+					title: section.title,
+					span: section.span,
+					layout: section.layout ?? 'grid',
+					icon: section.icon
+				}
 			: { title: '', span: 1, layout: 'grid' };
 	}
 
@@ -679,7 +687,10 @@
 					>
 						⠿
 					</button>
-					<h2>{section.title || untitled}</h2>
+					<h2>
+						{#if section.title && section.icon}<Glyph id={section.icon} size={20} />{/if}
+						<span>{section.title || untitled}</span>
+					</h2>
 					<button
 						type="button"
 						class="small"
@@ -1003,11 +1014,17 @@
 		margin-bottom: 0.5rem;
 	}
 	h2 {
+		display: flex;
 		flex: 1;
+		align-items: center;
+		gap: 0.375rem;
+		min-width: 0;
 		margin: 0;
-		overflow: hidden;
 		font-size: 1rem;
 		font-weight: 600;
+	}
+	h2 span {
+		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}

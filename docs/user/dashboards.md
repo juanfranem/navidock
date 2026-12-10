@@ -5,6 +5,7 @@ A dashboard is a set of **boards** (tabs, each at its own address `/b/<slug>`). 
 ## Boards and sections
 - Boards are listed in the header in their order; the first one opens at `/`.
 - A section has a title and a width of 1–4 columns. The board uses 1 column on phones and up to 4 on wide screens, so a wide section takes the whole width on a small screen.
+- A section can show an **Icon** before its title, chosen from 24 built-in glyphs in the section's settings (or **None**). A section without a title shows no icon. Nothing is loaded from another site.
 - Inside a section, each card has a width and a height of 1–4 cells.
 
 ## Link cards

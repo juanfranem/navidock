@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { get } from 'svelte/store';
 import en from './en.json';
 import { STYLE_KEYS, STYLE_OPTIONS } from '../theme/tokens.js';
+import { GLYPH_IDS, glyphLabelKey } from '../icons/glyphs.js';
 import { detectLocale, dictionaries, locale, t, translate } from './index';
 
 describe('dictionaries', () => {
@@ -15,6 +16,15 @@ describe('theme style words', () => {
 	it.each(Object.entries(dictionaries))('%s names every word of the theme editor', (_, dict) => {
 		const d = dict as Record<string, string>;
 		for (const key of words) expect(d[key], key).toBeTruthy();
+	});
+});
+
+describe('glyph names', () => {
+	it.each(Object.entries(dictionaries))('%s names every glyph and the picker', (_, dict) => {
+		const d = dict as Record<string, string>;
+		for (const id of GLYPH_IDS) expect(d[glyphLabelKey(id)], id).toBeTruthy();
+		expect(d['form.sectionIcon']).toBeTruthy();
+		expect(d['form.sectionIcon.none']).toBeTruthy();
 	});
 });
 

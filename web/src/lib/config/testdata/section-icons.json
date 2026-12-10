@@ -1,0 +1,37 @@
+{
+	"ids": [
+		"media",
+		"arr",
+		"downloads",
+		"network",
+		"server",
+		"monitoring",
+		"home",
+		"apps",
+		"info",
+		"other",
+		"link",
+		"star",
+		"folder",
+		"cloud",
+		"shield",
+		"camera",
+		"music",
+		"book",
+		"game",
+		"tools",
+		"chart",
+		"weather",
+		"news",
+		"calendar"
+	],
+	"cases": [
+		{ "name": "no icon", "icon": "", "problem": "" },
+		{ "name": "first id", "icon": "media", "problem": "" },
+		{ "name": "last id", "icon": "calendar", "problem": "" },
+		{ "name": "unknown word", "icon": "rocket", "problem": "invalid_format" },
+		{ "name": "wrong case", "icon": "Media", "problem": "invalid_format" },
+		{ "name": "padded", "icon": " star", "problem": "invalid_format" },
+		{ "name": "a path", "icon": "../star", "problem": "invalid_format" }
+	]
+}

@@ -8,13 +8,13 @@ A section can show an icon next to its title, chosen from a built-in set in the 
 - Out (explicitly deferred): custom or uploaded icons, emoji picker, icons for boards, using the glyphs in pickers (M22d, M22g, M22h).
 
 ## Acceptance criteria
-- [ ] AC1: `glyphs.ts` has exactly the 24 ids of [ADR 0089](../adr/0089-style-refresh.md) part 3, each with non-empty path data; `Glyph.svelte` draws an `<svg aria-hidden="true">` that uses `currentColor`.
-- [ ] AC2: the server accepts a section with `icon` set to one of the ids and rejects any other value with `invalid_format` at `boards.N.sections.N.icon`; the web validator gives the same answers (shared cases file).
-- [ ] AC3: `config.CurrentVersion` goes up by one with a no-op migration; `SCHEMA_VERSION` in `web/e2e/helpers.ts` follows; a section without an icon is stored without the key.
-- [ ] AC4: the section form has a labelled group of icon choices plus "None", usable with the keyboard, each choice with a translated accessible name.
-- [ ] AC5: a section with an icon shows it before its title in view mode and in edit mode; a section without a title shows no icon.
-- [ ] AC6: choosing an icon, saving and reloading keeps it; choosing "None" removes it (e2e).
-- [ ] AC7: `docs/about/licenses.md` credits Lucide (ISC, MIT for Feather-derived icons) under "Web interface", and the PR reports the initial JS (gzip) before and after.
+- [x] AC1: `glyphs.ts` has exactly the 24 ids of [ADR 0089](../adr/0089-style-refresh.md) part 3, each with non-empty path data; `Glyph.svelte` draws an `<svg aria-hidden="true">` that uses `currentColor`.
+- [x] AC2: the server accepts a section with `icon` set to one of the ids and rejects any other value with `invalid_format` at `boards.N.sections.N.icon`; the web validator gives the same answers (shared cases file).
+- [x] AC3: `config.CurrentVersion` goes up by one with a no-op migration; `SCHEMA_VERSION` in `web/e2e/helpers.ts` follows; a section without an icon is stored without the key.
+- [x] AC4: the section form has a labelled group of icon choices plus "None", usable with the keyboard, each choice with a translated accessible name.
+- [x] AC5: a section with an icon shows it before its title in view mode and in edit mode; a section without a title shows no icon.
+- [x] AC6: choosing an icon, saving and reloading keeps it; choosing "None" removes it (e2e).
+- [x] AC7: `docs/about/licenses.md` credits Lucide (ISC, MIT for Feather-derived icons) under "Web interface", and the PR reports the initial JS (gzip) before and after.
 
 ## Design notes
 - `web/src/lib/icons/glyphs.ts`: `export const GLYPHS: Record<GlyphId, string>` (24×24 path data, stroke icons), `GLYPH_IDS`. `Glyph.svelte` takes `id` and `size`.

@@ -9,6 +9,7 @@ import type {
 	SearchOptions,
 	SectionLayout
 } from '#lib/config/types.js';
+import type { GlyphId } from '#lib/icons/glyphs.js';
 
 interface CardBase {
 	w: number;
@@ -79,6 +80,7 @@ export interface SectionValue {
 	title: string;
 	span: number;
 	layout: SectionLayout;
+	icon?: GlyphId;
 }
 
 export interface BoardValue {

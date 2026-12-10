@@ -16,6 +16,7 @@ interface Doc {
 			id: string;
 			title: string;
 			span: number;
+			icon?: string;
 			cards: { id: string; w: number; h: number; options: { label: string; url: string } }[];
 		}[];
 	}[];
@@ -435,5 +436,71 @@ test.describe('save errors', () => {
 			'Home › Media › Sonarr · URL: must be an http:// or https:// address'
 		);
 		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+	});
+});
+
+test.describe('section icons', () => {
+	const sectionDialog = (page: Page) => page.getByRole('dialog', { name: 'Edit section' });
+
+	test('the picker is a labelled group that works with the keyboard', async ({ page }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Section settings' }).first().click();
+		const group = sectionDialog(page).getByRole('group', { name: 'Icon' });
+		await expect(group.getByRole('radio')).toHaveCount(25);
+		await expect(group.getByRole('radio', { name: 'None' })).toBeChecked();
+		await group.getByRole('radio', { name: 'None' }).focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(group.getByRole('radio', { name: 'Media' })).toBeChecked();
+		await expect(group.getByRole('radio', { name: 'Music' })).toBeAttached();
+	});
+
+	test('an icon shows in edit and view mode, survives a reload and None removes it', async ({
+		page,
+		request
+	}) => {
+		await startEditing(page);
+		const first = page.getByTestId('section').first();
+		await first.getByRole('button', { name: 'Section settings' }).click();
+		await sectionDialog(page).getByRole('radio', { name: 'Music' }).check();
+		await sectionDialog(page).getByRole('button', { name: 'Apply' }).click();
+		await expect(first.locator('h2 svg[aria-hidden="true"]')).toHaveCount(1);
+		await save(page);
+
+		expect((await serverDoc(request)).boards[0].sections[0].icon).toBe('music');
+		await page.reload();
+		await expect(page.getByTestId('section').first().locator('h2 svg')).toHaveCount(1);
+
+		await startEditing(page);
+		await page
+			.getByTestId('section')
+			.first()
+			.getByRole('button', { name: 'Section settings' })
+			.click();
+		await expect(sectionDialog(page).getByRole('radio', { name: 'Music' })).toBeChecked();
+		await sectionDialog(page).getByRole('radio', { name: 'None' }).check();
+		await sectionDialog(page).getByRole('button', { name: 'Apply' }).click();
+		await save(page);
+
+		expect((await serverDoc(request)).boards[0].sections[0]).not.toHaveProperty('icon');
+		await page.reload();
+		await expect(page.getByTestId('section').first().locator('h2 svg')).toHaveCount(0);
+	});
+
+	test('a section without a title shows no icon in view or edit mode', async ({
+		page,
+		request
+	}) => {
+		const doc = JSON.parse(fixture('config.json')) as Doc;
+		doc.boards[0].sections[0].title = '';
+		doc.boards[0].sections[0].icon = 'music';
+		await seed(request, JSON.stringify(doc));
+
+		await page.goto('/');
+		await expect(page.getByTestId('section').first()).toBeVisible();
+		await expect(page.locator('h2 svg')).toHaveCount(0);
+
+		await startEditing(page);
+		await expect(page.getByTestId('section').first()).toBeVisible();
+		await expect(page.locator('h2 svg')).toHaveCount(0);
 	});
 });
