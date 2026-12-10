@@ -1230,6 +1230,17 @@ At least one of `sonarr`, `radarr` and `lidarr` must be chosen.
 | `connection` | The Gatus server | required |
 | `show` | All endpoints, or only those that are not up | all |
 
+## `beszel.systems`
+
+![The Beszel systems card: every system with an up, down or paused marker and the count of systems that are up](../images/cards/beszel.systems.png)
+
+**Beszel: systems.** The systems Beszel monitors as up, down or paused. Only signed-in users see this card. Setup: [Beszel](integrations/beszel.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `connection` | The Beszel hub | required |
+| `show` | All systems, or only those that are not up | all |
+
 ## `healthchecks.checks`
 
 ![The Healthchecks checks card: every check with its state and the count of checks that are up](../images/cards/healthchecks.checks.png)

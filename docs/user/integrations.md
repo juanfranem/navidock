@@ -543,6 +543,18 @@ Integration cards show live data from your services; add them in edit mode with 
 
     Guests: need sign-in
 
+-   **[Beszel](integrations/beszel.md)**
+
+    ---
+
+    The systems your own Beszel hub monitors, each up, down or paused.
+
+    ![The beszel.systems card](../images/cards/beszel.systems.png)
+
+    `beszel.systems`
+
+    Guests: need sign-in
+
 -   **[Scrutiny](integrations/scrutiny.md)**
 
     ---
@@ -993,6 +1005,10 @@ The `gatus.endpoints` card, with a "Gatus server" connection and an optional acc
 ## Healthchecks
 
 The `healthchecks.checks` card, with a "Healthchecks project" connection and a read-only API key: see [Healthchecks](integrations/healthchecks.md).
+
+## Beszel
+
+The `beszel.systems` card, with a "Beszel hub" connection that signs in with an e-mail and password: see [Beszel](integrations/beszel.md).
 
 ## Scrutiny
 
