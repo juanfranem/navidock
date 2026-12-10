@@ -794,7 +794,13 @@ Every integration that talks to a service of yours starts the same way:
 
 Most integrations talk to a service of yours. You describe that service once as a **connection** (**Settings** → **Connections**: its name, address and key), and then pick it in any card of that integration. Several cards share one connection.
 
-![The Connections page listing one connection per service, each with its address and a saved key](../images/connections.png)
+The Connections page is a grid of services, grouped by category, with the ones you already use first under **Your connections**. Each tile shows the service's logo, how many connections it has and a status as text: **Connected**, **Needs attention** (a key is missing, cannot be read or is waiting to be removed) or **Not connected**. The status comes from the saved key, not from a live check of the service. Type in **Search services** to filter the tiles by the service's name or the name of one of its connections; clearing the box brings back the grid.
+
+![The Connections page: a grid of services with their logo, number of connections and status](../images/connections.png)
+
+- **To add a connection**, click the service's tile. A service with no connection opens a form named after it; fill in the name, address and key, then **Apply**.
+- **To see, edit or delete a connection**, click the tile of a connected service: its connections are listed with their address and the state of their key, each with **Edit** (the form has **Delete connection**). **Add another** adds one more connection to the same service. Deleting is blocked while a card uses the connection.
+- Nothing is stored until you save the dashboard (**Save**), as before.
 
 A card's form then asks which connection to use, plus the card's own options:
 

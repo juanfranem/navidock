@@ -1,4 +1,13 @@
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in AEMET integration against the real server (M4f): the
 // connection and its key are saved for real; the card's value is answered by
@@ -46,20 +55,17 @@ test('an AEMET connection with its key and a forecast card', async ({ page, requ
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'AEMET OpenData account');
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'AEMET OpenData account' });
 	await expect(form).toContainText('AEMET OpenData account');
 	await expect(form).toContainText('Keys expire after 3 months');
 	await expect(form.getByLabel('Skip TLS certificate verification')).toHaveCount(0);
 	await form.getByLabel('Name', { exact: true }).fill('My AEMET');
 	await form.getByLabel('API key').fill(KEY);
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection')).toContainText(
-		'AEMET OpenData account · https://opendata.aemet.es'
-	);
+	await expectConnection(page, 'AEMET OpenData account', 'https://opendata.aemet.es');
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();

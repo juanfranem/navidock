@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in NZBGet integration (M19b) against a local fake server, never
 // the network. NZBGet asks for HTTP Basic on POST /jsonrpc.
@@ -75,10 +84,9 @@ test('an NZBGet connection and a queue card', async ({ page, request }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'NZBGet server');
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'NZBGet server' });
 	await form.getByLabel('Name', { exact: true }).fill('NZBGet server');
 	await form.getByLabel('Server address').fill(base);
 	await form.getByLabel('User name').fill(USER_NAME);
@@ -86,7 +94,7 @@ test('an NZBGet connection and a queue card', async ({ page, request }) => {
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection')).toContainText('NZBGet server');
+	await expectConnection(page, 'NZBGet server');
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();

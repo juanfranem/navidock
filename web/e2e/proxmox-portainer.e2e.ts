@@ -3,7 +3,15 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService
+} from './helpers';
 
 // The Proxmox VE and Portainer cards against the real server (M14e1): both
 // services are local servers this file starts, never the network. Each
@@ -102,10 +110,9 @@ async function addCard(
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, o.service);
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: o.service });
 	await form.getByLabel('Name', { exact: true }).fill('Lab');
 	await form.getByLabel('Server address').fill(o.address);
 	await form.getByLabel(o.keyLabel).fill(o.key);

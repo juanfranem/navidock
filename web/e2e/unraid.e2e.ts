@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in Unraid integration against the real server (M7b): the Unraid
 // GraphQL API is served by a local server this file starts, never the
@@ -101,11 +110,10 @@ test('an Unraid connection and an array card', async ({ page, request }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Unraid server');
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Unraid server' });
 	await expect(form).toContainText(
 		'unraid-api apikey --create --name navidock --permissions "ARRAY:READ_ANY,DISK:READ_ANY,DOCKER:READ_ANY,VMS:READ_ANY,INFO:READ_ANY"'
 	);
@@ -116,7 +124,7 @@ test('an Unraid connection and an array card', async ({ page, request }) => {
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection')).toContainText('Unraid server');
+	await expectConnection(page, 'Unraid server');
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();

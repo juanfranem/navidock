@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in Jellyfin integration against the real server (M5a): the
 // Jellyfin API is served by a local server this file starts, never the
@@ -66,11 +75,10 @@ test('a Jellyfin connection and a recently added card', async ({ page, request }
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Jellyfin server');
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Jellyfin server' });
 	await expect(form).toContainText('Dashboard → API Keys');
 	await form.getByLabel('Name', { exact: true }).fill('Living room');
 	await form.getByLabel('Server address').fill(`${base}/`);
@@ -79,7 +87,7 @@ test('a Jellyfin connection and a recently added card', async ({ page, request }
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection')).toContainText('Jellyfin server');
+	await expectConnection(page, 'Jellyfin server');
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();

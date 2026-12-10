@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in qBittorrent integration against the real server (M14a1): the
 // Web UI API is a local server this file starts, never the network. It signs
@@ -125,11 +134,10 @@ test('a qBittorrent connection and a torrents card', async ({ page, request }) =
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'qBittorrent server');
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'qBittorrent server' });
 	await expect(form).toContainText('NaviDock signs in with it and reads');
 	await form.getByLabel('Name', { exact: true }).fill('Torrents');
 	await form.getByLabel('Server address').fill(`${base}/`);
@@ -142,7 +150,7 @@ test('a qBittorrent connection and a torrents card', async ({ page, request }) =
 	const loginsAfterTest = logins;
 	expect(loginsAfterTest).toBe(1);
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection')).toContainText('qBittorrent server');
+	await expectConnection(page, 'qBittorrent server');
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();

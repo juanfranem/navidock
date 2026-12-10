@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService
+} from './helpers';
 
 // The Jackett and Tdarr cards against the real server (M19c): both APIs are
 // served by a local server this file starts, never the network. Jackett's key
@@ -85,12 +93,11 @@ test('Jackett and Tdarr cards: counts and indexer status', async ({ page, reques
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
+	await openConnections(page);
 
 	const addConnection = async (service: string, name: string, url: string, key: string) => {
-		await list.getByRole('button', { name: '+ Add connection' }).click();
+		await chooseService(page, service);
 		const form = page.getByRole('dialog', { name: 'New connection' });
-		await form.getByLabel('Service').selectOption({ label: service });
 		await form.getByLabel('Name', { exact: true }).fill(name);
 		await form.getByLabel('Server address').fill(url);
 		await form.getByLabel(/^API key/).fill(key);

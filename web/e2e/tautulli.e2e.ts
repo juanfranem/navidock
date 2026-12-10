@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in Tautulli integration against the real server (M14c2): Tautulli
 // is a local server this file starts, never the network. It answers only GET
@@ -88,19 +97,16 @@ test('Tautulli connection and its three cards, in English and Spanish', async ({
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Tautulli server');
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Tautulli server' });
 	await form.getByLabel('Name', { exact: true }).fill('Plex');
 	await form.getByLabel('Server address').fill(`${base}/`);
 	await form.getByLabel('API key').fill(KEY);
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection').filter({ hasText: 'Tautulli server' })).toHaveCount(
-		1
-	);
+	await expectConnection(page, 'Tautulli server');
 	await closeConnections(page);
 
 	for (const name of ['Tautulli: activity', 'Tautulli: history', 'Tautulli: recently added']) {

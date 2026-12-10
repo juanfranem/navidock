@@ -8,14 +8,14 @@ The Connections section is a searchable grid of services grouped by category, ea
 - Out (explicitly deferred): testing every connection in the background to show live reachability (status comes from what the page already knows); bulk actions; changing a connection's service after it was created (not possible today either).
 
 ## Acceptance criteria
-- [ ] AC1: `serviceGroups(manifests, connections, query, label)` returns the services that can have a connection grouped in the order of `GROUP_ORDER`, plugins under "other", each with its connections; empty groups are left out.
-- [ ] AC2: with a query it keeps the services whose name or id, or one of whose connections' names, contains it (case-insensitive, trimmed); no match gives no groups.
-- [ ] AC3: the section starts with the connected services, then every service by category; a tile shows logo, name, the number of connections and a status: connected, needs attention (a key is missing, unreadable or pending removal), or not connected. The status is text or has a text alternative, not colour alone.
-- [ ] AC4: clicking a service without connections opens the connection form for that service; the form has no service drop-down and names the service in its title.
-- [ ] AC5: clicking a connected service lists its connections (name, address, key state, Edit) and **Add another**; the limit of connections still disables adding.
-- [ ] AC6: typing in the labelled search box filters tiles; a "No service matches" status appears when nothing does; clearing it restores the grid.
-- [ ] AC7: adding, editing and deleting a connection still change the draft and are stored on Save exactly as before (the existing connections e2e scenarios pass through the new screen).
-- [ ] AC8: the grid is usable with the keyboard (tiles are buttons in reading order, focus returns to the tile when the form closes) and at mobile width (one or two columns).
+- [x] AC1: `serviceGroups(manifests, connections, query, label)` returns the services that can have a connection grouped in the order of `GROUP_ORDER`, plugins under "other", each with its connections; empty groups are left out.
+- [x] AC2: with a query it keeps the services whose name or id, or one of whose connections' names, contains it (case-insensitive, trimmed); no match gives no groups.
+- [x] AC3: the section starts with the connected services, then every service by category; a tile shows logo, name, the number of connections and a status: connected, needs attention (a key is missing, unreadable or pending removal), or not connected. The status is text or has a text alternative, not colour alone.
+- [x] AC4: clicking a service without connections opens the connection form for that service; the form has no service drop-down and names the service in its title.
+- [x] AC5: clicking a connected service lists its connections (name, address, key state, Edit) and **Add another**; the limit of connections still disables adding.
+- [x] AC6: typing in the labelled search box filters tiles; a "No service matches" status appears when nothing does; clearing it restores the grid.
+- [x] AC7: adding, editing and deleting a connection still change the draft and are stored on Save exactly as before (the existing connections e2e scenarios pass through the new screen).
+- [x] AC8: the grid is usable with the keyboard (tiles are buttons in reading order, focus returns to the tile when the form closes) and at mobile width (one or two columns).
 
 ## Design notes
 - Routing and saving: [ADR 0088](../adr/0088-settings-page.md). Logos and fallbacks: [ADR 0087](../adr/0087-service-logos.md). Categories: [ADR 0070](../adr/0070-integration-categories.md).

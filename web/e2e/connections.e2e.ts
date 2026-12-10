@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { expect, openSettings, SCHEMA_VERSION, test } from './helpers';
+import { chooseService, expect, openSettings, SCHEMA_VERSION, test } from './helpers';
 
 // The Connections section of the settings page (M4d3, M22f). The server has no integration with a
 // connection until M4f, so these tests answer /api/integrations, /api/config,
@@ -108,9 +108,12 @@ async function mock(
 		configError?: unknown;
 		/** Status answered to secret PUT requests instead of success. */
 		secretStatus?: number;
+		/** Replaces the dashboard's connections. */
+		connections?: unknown[];
 	} = {}
 ): Promise<Mock> {
 	let doc: unknown = makeDoc();
+	if (opts.connections) (doc as { connections: unknown[] }).connections = opts.connections;
 	let etag = 1;
 	let release!: () => void;
 	const gate = opts.holdTest ? new Promise<void>((r) => (release = r)) : Promise.resolve();
@@ -172,9 +175,22 @@ async function openConnections(page: Page) {
 	return panel(page);
 }
 
+const tile = (page: Page, name: string) =>
+	panel(page)
+		.getByTestId('service-tile')
+		.filter({ has: page.locator('strong', { hasText: name }) })
+		.first();
+
+/** The detail of a connected service, over the grid. */
+async function openService(page: Page, name: string) {
+	await openConnections(page);
+	await tile(page, name).click();
+	return page.getByRole('dialog', { name });
+}
+
 async function editK1(page: Page) {
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: 'Edit Home media' }).click();
+	const detail = await openService(page, 'Media server');
+	await detail.getByRole('button', { name: 'Edit Home media' }).click();
 	return page.getByRole('dialog', { name: 'Edit connection' });
 }
 
@@ -200,24 +216,35 @@ test('without integrations that use one, the settings have no Connections sectio
 	await expect(menu.getByRole('link', { name: 'Connections' })).toHaveCount(0);
 });
 
-test('lists connections and adds one for the chosen integration', async ({ page }) => {
+test('the grid shows each service with its status; a service opens its connections', async ({
+	page
+}) => {
 	await mock(page, { secret: savedKey });
 	const list = await openConnections(page);
-	const row = list.getByTestId('connection');
+	const media = tile(page, 'Media server');
+	await expect(media).toContainText('1 connection');
+	await expect(media).toContainText('Connected');
+	await expect(tile(page, 'Cloud account')).toContainText('Not connected');
+
+	const detail = await openService(page, 'Media server');
+	const row = detail.getByTestId('connection');
 	await expect(row).toHaveCount(1);
 	await expect(row).toContainText('Home media');
-	await expect(row).toContainText('Media server · https://media.lan');
+	await expect(row).toContainText('https://media.lan');
 	await expect(row).toContainText('Key saved');
+	await detail.getByRole('button', { name: 'Close' }).click();
+	await expect(detail).toHaveCount(0);
+	// Focus is back on the tile that opened it.
+	await expect(media).toBeFocused();
+	await expect(list).toBeVisible();
+});
 
-	await list.getByRole('button', { name: '+ Add connection' }).click();
-	const form = page.getByRole('dialog', { name: 'New connection' });
-	const service = form.getByLabel('Service');
-	await expect(service.getByRole('option')).toHaveText(['Media server', 'Cloud account']);
-	await expect(form.getByLabel('Server address')).toBeVisible();
-	await expect(form.getByLabel('Skip TLS certificate verification')).toBeVisible();
-	await expect(form.getByLabel('API key')).toBeVisible();
-
-	await service.selectOption('cloud');
+test('a service without connections opens its form, with no service choice', async ({ page }) => {
+	await mock(page, { secret: savedKey });
+	await openConnections(page);
+	await chooseService(page, 'Cloud account');
+	const form = page.getByRole('dialog', { name: 'New connection: Cloud account' });
+	await expect(form.getByLabel('Service')).toHaveCount(0);
 	await expect(form.getByLabel('Server address')).toHaveCount(0);
 	await expect(form.getByLabel('Skip TLS certificate verification')).toHaveCount(0);
 	await expect(form.getByLabel('Account key')).toBeVisible();
@@ -228,11 +255,139 @@ test('lists connections and adds one for the chosen integration', async ({ page 
 	await form.getByLabel('Name', { exact: true }).fill('Cloud');
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await expect(form).toHaveCount(0);
-	await expect(list.getByTestId('connection')).toHaveCount(2);
-	await expect(list.getByTestId('connection').nth(1)).toContainText(
-		'Cloud account · https://api.cloud.example'
+	const cloud = tile(page, 'Cloud account');
+	await expect(cloud).toContainText('1 connection');
+	await expect(cloud).toContainText('Needs attention');
+	// The tile that was clicked has the focus again (the grid shows the service twice now).
+	await expect(page.locator('[data-testid="service-tile"]:focus')).toContainText('Cloud account');
+
+	await cloud.click();
+	const row = page.getByRole('dialog', { name: 'Cloud account' }).getByTestId('connection');
+	await expect(row).toContainText('Cloud');
+	await expect(row).toContainText('https://api.cloud.example');
+	await expect(row).toContainText('Key not set');
+});
+
+test('Add another adds a second connection to a connected service', async ({ page }) => {
+	await mock(page, { secret: savedKey });
+	await openConnections(page);
+	await chooseService(page, 'Media server');
+	const form = page.getByRole('dialog', { name: 'New connection: Media server' });
+	await form.getByLabel('Name', { exact: true }).fill('Office');
+	await form.getByLabel('Server address').fill('https://office.lan');
+	await form.getByRole('button', { name: 'Apply' }).click();
+	await tile(page, 'Media server').click();
+	const detail = page.getByRole('dialog', { name: 'Media server' });
+	await expect(detail.getByTestId('connection')).toHaveCount(2);
+	await expect(tile(page, 'Media server')).toContainText('2 connections');
+});
+
+test('a connection is deleted from its form; the last one leaves the service unconnected', async ({
+	page
+}) => {
+	await mock(page, { secret: savedKey });
+	await openConnections(page);
+	await chooseService(page, 'Cloud account');
+	const form = page.getByRole('dialog', { name: 'New connection: Cloud account' });
+	await form.getByLabel('Name', { exact: true }).fill('Temp');
+	await form.getByRole('button', { name: 'Apply' }).click();
+
+	await tile(page, 'Cloud account').click();
+	await page.getByRole('button', { name: 'Edit Temp' }).click();
+	page.once('dialog', (d) => void d.accept());
+	await page
+		.getByRole('dialog', { name: 'Edit connection' })
+		.getByRole('button', { name: 'Delete connection' })
+		.click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(tile(page, 'Cloud account')).toContainText('No connections');
+	// "Your connections" lost the tile that opened the form: focus moves to the one in "All services".
+	await expect(page.locator('[data-testid="service-tile"]:focus')).toContainText('Cloud account');
+	await expect(page.locator('[data-service-id="cloud"]:focus')).toHaveCount(1);
+});
+
+test('at the connection limit no way of adding opens a form', async ({ page }) => {
+	const many = Array.from({ length: 50 }, (_, i) => ({
+		id: `m${i}`,
+		integration: 'media',
+		name: `Media ${i}`,
+		options: { url: 'https://media.lan' }
+	}));
+	await mock(page, { secret: savedKey, connections: many });
+	const list = await openConnections(page);
+	await tile(page, 'Media server').click();
+	const detail = page.getByRole('dialog', { name: 'Media server' });
+	await expect(detail.getByRole('button', { name: 'Add another' })).toBeDisabled();
+	await detail.getByRole('button', { name: 'Close' }).click();
+
+	await tile(page, 'Cloud account').click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(list.getByRole('status')).toHaveText(
+		'The limit of 50 connections is reached: delete one to add another'
 	);
-	await expect(list.getByTestId('connection').nth(1)).toContainText('Key not set');
+});
+
+test('connections of an integration missing from the catalog stay listed, read-only', async ({
+	page
+}) => {
+	await mock(page, {
+		connections: [{ id: 'g1', integration: 'gone-plugin', name: 'Old thing', options: {} }]
+	});
+	const list = await openConnections(page);
+	await expect(list.getByText('No connections yet.')).toHaveCount(0);
+	const row = list.getByTestId('orphan-connection');
+	await expect(row).toHaveCount(1);
+	await expect(row).toContainText('Old thing');
+	await expect(row).toContainText('gone-plugin');
+	await expect(row.getByRole('button')).toHaveCount(0);
+});
+
+test('the search box filters the tiles and says when nothing matches', async ({ page }) => {
+	await mock(page, { secret: savedKey });
+	const list = await openConnections(page);
+	const search = list.getByLabel('Search services');
+	await search.fill('cloud');
+	await expect(list.getByTestId('service-tile')).toHaveCount(1);
+	await expect(tile(page, 'Cloud account')).toBeVisible();
+	await search.fill('zzz');
+	await expect(list.getByRole('status')).toHaveText('No service matches');
+	await expect(list.getByTestId('service-tile')).toHaveCount(0);
+	await search.fill('');
+	await expect(list.getByRole('status')).toHaveText('');
+	// The connected service shows twice: under "Your connections" and by category.
+	await expect(list.getByTestId('service-tile')).toHaveCount(3);
+});
+
+test('Escape in a filled search box clears it and keeps the dialog around it open', async ({
+	page
+}) => {
+	await mock(page, { secret: savedKey });
+	await startEditing(page);
+	await page.getByTestId('integration-face').click();
+	const card = page.getByRole('dialog', { name: 'Edit card: Latest media' });
+	await card.getByRole('button', { name: 'Manage connections' }).click();
+	const list = page.getByRole('dialog', { name: 'Connections' });
+	const search = list.getByLabel('Search services');
+	await search.fill('cloud');
+	await search.press('Escape');
+	await expect(search).toHaveValue('');
+	await expect(list).toBeVisible();
+	await expect(card).toBeVisible();
+});
+
+test('tiles are buttons in reading order, in one or two columns on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 800 });
+	await mock(page, { secret: savedKey });
+	const list = await openConnections(page);
+	const tiles = list.getByTestId('service-tile');
+	await expect(tiles.first()).toHaveJSProperty('tagName', 'BUTTON');
+	const boxes = await Promise.all([0, 1, 2].map((i) => tiles.nth(i).boundingBox()));
+	const lefts = new Set(boxes.map((b) => Math.round(b!.x)));
+	expect(lefts.size).toBeLessThanOrEqual(2);
+	for (const b of boxes) expect(b!.x + b!.width).toBeLessThanOrEqual(375);
+	await tiles.first().focus();
+	await page.keyboard.press('Tab');
+	await expect(tiles.nth(1)).toBeFocused();
 });
 
 test('a new key is typed once and saved after the dashboard', async ({ page }) => {
@@ -252,10 +407,12 @@ test('a new key is typed once and saved after the dashboard', async ({ page }) =
 	await form.getByRole('button', { name: 'Apply' }).click();
 
 	const list = panel(page);
+	await tile(page, 'Media server').click();
 	await expect(list.getByTestId('connection')).toContainText(
 		'Key saved when you save the dashboard'
 	);
 	await expect(list).not.toContainText(KEY);
+	await page.keyboard.press('Escape');
 	await save(page);
 
 	expect(m.log).toEqual(['PUT /api/config', 'PUT /api/connections/k1/secret']);
@@ -270,8 +427,7 @@ test('a key can be removed, and a new connection gets its key', async ({ page })
 	await expect(form.getByTestId('secret-field')).toContainText('Removed when you save');
 	await form.getByRole('button', { name: 'Apply' }).click();
 
-	const list = panel(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await chooseService(page, 'Media server');
 	form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Name', { exact: true }).fill('Office');
 	await form.getByLabel('Server address').fill('https://office.lan');
@@ -327,13 +483,14 @@ test('a saved key is removed when the address changes and no key is typed', asyn
 test('a key waiting for Save does not follow a new address', async ({ page }) => {
 	const m = await mock(page, { secret: {} });
 	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await chooseService(page, 'Media server');
 	let form = page.getByRole('dialog', { name: 'New connection' });
 	await form.getByLabel('Name', { exact: true }).fill('Office');
 	await form.getByLabel('Server address').fill('https://office.lan');
 	await form.getByLabel('API key').fill(KEY);
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await list.getByRole('button', { name: 'Edit Office' }).click();
+	await tile(page, 'Media server').click();
+	await page.getByRole('button', { name: 'Edit Office' }).click();
 
 	form = page.getByRole('dialog', { name: 'Edit connection' });
 	await expect(form.getByTestId('secret-field')).toContainText(
@@ -344,7 +501,9 @@ test('a key waiting for Save does not follow a new address', async ({ page }) =>
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form.getByRole('status')).toHaveText('There is no key to test with: type it first');
 	await form.getByRole('button', { name: 'Apply' }).click();
+	await tile(page, 'Media server').click();
 	await expect(list.getByTestId('connection').nth(1)).toContainText('Key not set');
+	await page.keyboard.press('Escape');
 	await save(page);
 	expect(m.log).toEqual(['PUT /api/config']);
 	expect(m.log.some((l) => l.includes('/test'))).toBe(false);
@@ -357,11 +516,14 @@ test('going back to the saved address keeps the saved key', async ({ page }) => 
 	await form.getByLabel('API key').fill(KEY);
 	await form.getByRole('button', { name: 'Apply' }).click();
 	const list = panel(page);
+	await tile(page, 'Media server').click();
 	await list.getByRole('button', { name: 'Edit Home media' }).click();
 	form = page.getByRole('dialog', { name: 'Edit connection' });
 	await form.getByLabel('Server address').fill('https://media.lan');
 	await form.getByRole('button', { name: 'Apply' }).click();
+	await tile(page, 'Media server').click();
 	await expect(list.getByTestId('connection')).toContainText('Key saved');
+	await page.keyboard.press('Escape');
 	// Nothing changed in the end: no key is sent or removed.
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	expect(m.log).toEqual([]);
@@ -432,8 +594,8 @@ test('warns about plain http and about skipping TLS checks', async ({ page }) =>
 
 test('a key saved for another address asks for it again', async ({ page }) => {
 	await mock(page, { secret: { k1: { set: true, matches: false, updatedAt: '' } } });
-	const list = await openConnections(page);
-	await expect(list.getByTestId('connection')).toContainText(
+	const detail = await openService(page, 'Media server');
+	await expect(detail.getByTestId('connection')).toContainText(
 		'Key saved for another address — enter it again'
 	);
 });
@@ -450,7 +612,8 @@ test.describe('in card forms', () => {
 
 		await card.getByRole('button', { name: 'Manage connections' }).click();
 		const list = page.getByRole('dialog', { name: 'Connections' });
-		await list.getByRole('button', { name: 'Edit Home media' }).click();
+		await list.getByTestId('service-tile').filter({ hasText: 'Media server' }).first().click();
+		await page.getByRole('button', { name: 'Edit Home media' }).click();
 		const form = page.getByRole('dialog', { name: 'Edit connection' });
 		await expect(
 			form.getByText('Cards using it: 1. Change them before deleting it.')

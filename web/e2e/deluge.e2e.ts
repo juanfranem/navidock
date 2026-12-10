@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in Deluge integration (M19b) against a local fake Web UI, never
 // the network. Deluge signs in with POST /json auth.login (password only) and
@@ -86,17 +95,16 @@ test('a Deluge connection and a torrents card', async ({ page, request }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Deluge server');
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Deluge server' });
 	await form.getByLabel('Name', { exact: true }).fill('Deluge server');
 	await form.getByLabel('Server address').fill(base);
 	await form.getByLabel('Password').fill(PASSWORD);
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection')).toContainText('Deluge server');
+	await expectConnection(page, 'Deluge server');
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();

@@ -3,7 +3,15 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService
+} from './helpers';
 
 // The Navidrome cards against the real server (M19a2): the Subsonic API is
 // served by a local server this file starts, never the network. It answers
@@ -79,10 +87,9 @@ test('a wrong Navidrome password is reported as a password, and http warns about
 }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Navidrome server');
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Navidrome server' });
 	await form.getByLabel('Name', { exact: true }).fill('Music');
 	await form.getByLabel('Server address').fill(base);
 	await form.getByLabel('User name').fill(USER);
@@ -96,10 +103,9 @@ test('Navidrome cards: now playing, library and recently added', async ({ page, 
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Navidrome server');
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Navidrome server' });
 	await form.getByLabel('Name', { exact: true }).fill('Music');
 	await form.getByLabel('Server address').fill(base);
 	await form.getByLabel('User name').fill(USER);

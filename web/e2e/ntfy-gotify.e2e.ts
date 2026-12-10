@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService
+} from './helpers';
 
 // The ntfy and Gotify cards against the real server (M19g): both APIs are
 // served by a local server this file starts, never the network. ntfy's token
@@ -84,7 +92,7 @@ test('ntfy and Gotify cards list messages as plain text', async ({ page, request
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
+	await openConnections(page);
 
 	const addConnection = async (
 		service: string,
@@ -93,9 +101,8 @@ test('ntfy and Gotify cards list messages as plain text', async ({ page, request
 		token: RegExp,
 		value: string
 	) => {
-		await list.getByRole('button', { name: '+ Add connection' }).click();
+		await chooseService(page, service);
 		const form = page.getByRole('dialog', { name: 'New connection' });
-		await form.getByLabel('Service').selectOption({ label: service });
 		await form.getByLabel('Name', { exact: true }).fill(name);
 		await form.getByLabel('Server address').fill(url);
 		await form.getByLabel(token).fill(value);

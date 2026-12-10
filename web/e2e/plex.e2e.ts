@@ -3,7 +3,16 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in Plex integration (M14d) against the real server and a fake Plex
 // this file starts, never the network. It answers only GET requests that carry
@@ -164,10 +173,9 @@ test('a Plex connection with its warning, and the three cards', async ({ page, r
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Plex server');
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Plex server' });
 	await form.getByLabel('Name', { exact: true }).fill('Plex');
 	await form.getByLabel('Server address').fill(`${base}/`);
 	await form.getByLabel('Plex token').fill(TOKEN);
@@ -179,7 +187,7 @@ test('a Plex connection with its warning, and the three cards', async ({ page, r
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection').filter({ hasText: 'Plex server' })).toHaveCount(1);
+	await expectConnection(page, 'Plex server');
 	await closeConnections(page);
 
 	for (const name of ['Plex: now playing', 'Plex: recently added', 'Plex: libraries']) {

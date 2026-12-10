@@ -209,7 +209,8 @@ test.describe('tour', () => {
 			await toolbar.getByRole('link', { name: 'Settings', exact: true }).click();
 			const menu = page.getByRole('navigation', { name: 'Settings sections' });
 			await menu.getByRole('link', { name: 'Connections' }).click();
-			await expect(page.getByTestId('connection')).toHaveCount(7);
+			const yours = page.getByRole('region', { name: 'Your connections' });
+			await expect(yours.getByTestId('service-tile').first()).toBeVisible();
 			await beat(page, 2400);
 
 			await chapter('Make it yours', 'Light and dark themes, a colour editor, custom CSS');

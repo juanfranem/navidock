@@ -1,7 +1,15 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService
+} from './helpers';
 
 // The built-in Frigate integration (M6c, M6d) against the real server and a
 // local Frigate this file starts, never the network. It answers GET
@@ -188,10 +196,9 @@ test('a Frigate connection and an events card against a local Frigate', async ({
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
 	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await chooseService(page, 'Frigate');
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Frigate' });
 	await expect(form).toContainText('Port 5000 needs no login');
 	await expect(form).toContainText('Port 8971');
 	await form.getByLabel('Name', { exact: true }).fill('NVR');

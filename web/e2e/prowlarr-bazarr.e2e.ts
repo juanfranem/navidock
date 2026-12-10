@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, seed, SCHEMA_VERSION, test, closeConnections, openConnections } from './helpers';
+import {
+	expect,
+	seed,
+	SCHEMA_VERSION,
+	test,
+	closeConnections,
+	openConnections,
+	chooseService,
+	expectConnection
+} from './helpers';
 
 // The built-in Prowlarr and Bazarr integrations against the real server
 // (M5f): both APIs are served by local servers this file starts, never the
@@ -127,10 +136,9 @@ test('Prowlarr and Bazarr connections and counts cards', async ({ page, request 
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
 
 	for (const app of apps) {
-		const list = await openConnections(page);
-		await list.getByRole('button', { name: '+ Add connection' }).click();
+		await openConnections(page);
+		await chooseService(page, app.service);
 		const form = page.getByRole('dialog', { name: 'New connection' });
-		await form.getByLabel('Service').selectOption({ label: app.service });
 		await expect(form).toContainText('Settings → General → Security → API Key');
 		await form.getByLabel('Name', { exact: true }).fill(app.name);
 		await form.getByLabel('Server address').fill(`${app.url()}/`);
@@ -138,7 +146,7 @@ test('Prowlarr and Bazarr connections and counts cards', async ({ page, request 
 		await form.getByRole('button', { name: 'Test' }).click();
 		await expect(form).toContainText('Connection works');
 		await form.getByRole('button', { name: 'Apply' }).click();
-		await expect(list.getByTestId('connection').filter({ hasText: app.service })).toHaveCount(1);
+		await expectConnection(page, app.service);
 		await closeConnections(page);
 
 		await page.getByRole('button', { name: '+ Add card' }).click();

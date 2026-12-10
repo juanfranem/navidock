@@ -8,7 +8,9 @@ import {
 	SCHEMA_VERSION,
 	test,
 	closeConnections,
-	openConnections
+	openConnections,
+	chooseService,
+	expectConnection
 } from './helpers';
 
 // The built-in Calendar integration (M11e2) against the real server and a
@@ -169,11 +171,10 @@ test('a Calendar connection with a secret address and an events card', async ({
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	const toolbar = page.getByRole('toolbar', { name: 'Edit mode' });
-	const list = await openConnections(page);
-	await list.getByRole('button', { name: '+ Add connection' }).click();
+	await openConnections(page);
+	await chooseService(page, 'Calendar (iCal address)');
 
 	const form = page.getByRole('dialog', { name: 'New connection' });
-	await form.getByLabel('Service').selectOption({ label: 'Calendar (iCal address)' });
 	await expect(form).toContainText('Anyone who has it can read the calendar');
 	await form.getByLabel('Name', { exact: true }).fill('Family');
 	// The address is a visible text box, not a password box.
@@ -199,7 +200,7 @@ test('a Calendar connection with a secret address and an events card', async ({
 	await form.getByRole('button', { name: 'Test' }).click();
 	await expect(form).toContainText('Connection works');
 	await form.getByRole('button', { name: 'Apply' }).click();
-	await expect(list.getByTestId('connection')).toContainText('Calendar (iCal address)');
+	await expectConnection(page, 'Calendar (iCal address)');
 	await closeConnections(page);
 
 	await page.getByRole('button', { name: '+ Add card' }).click();
@@ -272,12 +273,13 @@ test('a Calendar connection with a secret address and an events card', async ({
 	// warning still shows, and the address is nowhere in the page.
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await (
-		await openConnections(page)
-	)
-		.getByTestId('connection')
-		.getByRole('button', { name: /Family/ })
+	await openConnections(page);
+	await page
+		.getByTestId('service-tile')
+		.filter({ hasText: 'Calendar (iCal address)' })
+		.first()
 		.click();
+	await page.getByRole('button', { name: /Family/ }).click();
 	const edit = page.getByRole('dialog', { name: 'Edit connection' });
 	await expect(edit.getByTestId('secret-field')).toContainText('Saved');
 	await expect(edit.getByRole('button', { name: 'Replace' })).toBeVisible();
@@ -389,10 +391,14 @@ test.describe('in Spanish', () => {
 		await expect(items.nth(3)).toContainText('Weekly sync');
 
 		await page.goto('/settings/connections');
-		const list = page.locator('section.content');
-		await list.getByRole('button', { name: '+ Añadir conexión' }).click();
+		await page
+			.getByTestId('service-tile')
+			.filter({ hasText: 'Calendario (dirección iCal)' })
+			.first()
+			.click();
+		// The seeded calendar already has a connection: the tile shows its detail.
+		await page.getByRole('button', { name: 'Añadir otra' }).click();
 		const form = page.getByRole('dialog', { name: 'Nueva conexión' });
-		await form.getByLabel('Servicio').selectOption({ label: 'Calendario (dirección iCal)' });
 		await expect(form.getByLabel('Dirección del calendario')).toHaveAttribute('type', 'text');
 		await expect(form).toContainText('Quien la tenga puede leer el calendario');
 	});
