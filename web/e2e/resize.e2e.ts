@@ -254,7 +254,7 @@ test.describe('resize by dragging (M22o)', () => {
 			const x = box.x + box.width / 2;
 			const y = box.y + box.height / 2;
 			const cdp = await page.context().newCDPSession(page);
-			const touch = (type: string, px: number, py: number) =>
+			const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', px: number, py: number) =>
 				cdp.send('Input.dispatchTouchEvent', {
 					type,
 					touchPoints: type === 'touchEnd' ? [] : [{ x: px, y: py }]
