@@ -136,6 +136,7 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M22n | Background picture upload in Settings → Appearance | [spec](../specs/m22n-background-upload.md) |
 | M22g | Connections by service: grid with status and search | [spec](../specs/m22g-connections-by-service.md) |
 | M22h | Add card in two steps: service, then its cards with a picture | [spec](../specs/m22h-add-card-two-steps.md) |
+| M22i | Card polish: shared header, big numbers, cover backdrops, empty and error states | [spec](../specs/m22i-card-polish.md) |
 
 ## Not taken
 
