@@ -136,7 +136,7 @@ test('Tautulli connection and its three cards, in English and Spanish', async ({
 	await expect(activity).not.toContainText('Chrome');
 	await expect(activity).not.toContainText('ben');
 	// Covers load through the card's own image route and decode.
-	const covers = activity.locator('img');
+	const covers = activity.locator('img:not(.card-header img)');
 	await expect(covers).toHaveCount(3);
 	await expect(covers.first()).toHaveAttribute(
 		'src',
@@ -163,7 +163,7 @@ test('Tautulli connection and its three cards, in English and Spanish', async ({
 	const grid = page.locator('[data-view="posters"]');
 	await expect(grid.getByRole('heading')).toHaveText('Tautulli: recently added');
 	await expect(grid.getByRole('listitem')).toHaveCount(4);
-	const added = grid.locator('img');
+	const added = grid.locator('img:not(.card-header img)');
 	await expect(added).toHaveCount(4);
 	await expect
 		.poll(() =>

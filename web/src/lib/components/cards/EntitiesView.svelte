@@ -60,7 +60,6 @@
 </script>
 
 <div class="entities">
-	<h3 class="title">{title}</h3>
 	<!-- A scrollable region takes the focus so keyboards can scroll it. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="scroll" role="region" aria-label={$t('entities.list', { title })} tabindex="0">
@@ -144,15 +143,6 @@
 		gap: 0.5rem;
 		min-height: 0;
 		font-size: 0.8125rem;
-	}
-	.title {
-		flex-shrink: 0;
-		margin: 0;
-		overflow: hidden;
-		font-size: 0.875rem;
-		font-weight: 600;
-		white-space: nowrap;
-		text-overflow: ellipsis;
 	}
 	.scroll {
 		min-height: 0;

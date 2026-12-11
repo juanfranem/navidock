@@ -24,7 +24,6 @@
 	 */
 	let {
 		status,
-		title,
 		actions,
 		disabled = false,
 		busy = null,
@@ -33,7 +32,6 @@
 		onAction
 	}: {
 		status: Status;
-		title: string;
 		actions?: CardActions;
 		/**
 		 * Every control of the card is disabled (a request or its cool-down):
@@ -116,8 +114,6 @@
 			<h3 class="name">{status.summary.name}</h3>
 			{@render details(status.summary)}
 		</div>
-	{:else}
-		<h3 class="title">{title}</h3>
 	{/if}
 	<ul class="items">
 		{#each status.items as row, i (i)}
@@ -189,8 +185,7 @@
 	.name {
 		grid-area: 1 / 1;
 	}
-	.name,
-	.title {
+	.name {
 		min-width: 0;
 		margin: 0;
 		overflow: hidden;

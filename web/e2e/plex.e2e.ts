@@ -227,7 +227,7 @@ async function expectCards(page: Page) {
 	await expect(grid.getByRole('listitem')).toHaveCount(6);
 	await expect(grid).toContainText('Harbor Lights');
 	await expect(grid).toContainText('Quiet Tides');
-	const covers = grid.locator('img');
+	const covers = grid.locator('img:not(.card-header img)');
 	await expect(covers).toHaveCount(5);
 	await expect
 		.poll(() =>
@@ -292,12 +292,12 @@ test.describe('with login on', () => {
 		expect(res.ok()).toBe(true);
 		await page.goto('/');
 		await expect(page.locator('[data-view="progress"]').getByRole('listitem')).toHaveCount(3);
-		await expect(page.locator('[data-view="posters"] img')).toHaveCount(5);
+		await expect(page.locator('[data-view="posters"] img:not(.card-header img)')).toHaveCount(5);
 
 		await expect
 			.poll(() =>
 				page
-					.locator('[data-view="posters"] img')
+					.locator('[data-view="posters"] img:not(.card-header img)')
 					.evaluateAll((imgs) => imgs.every((i) => (i as HTMLImageElement).naturalWidth > 0))
 			)
 			.toBe(true);
@@ -308,7 +308,7 @@ test.describe('with login on', () => {
 		await expect(page.locator('[data-view="progress"]').getByRole('listitem')).toHaveCount(0);
 		const grid = page.locator('[data-view="posters"]');
 		await expect(grid.getByRole('listitem')).toHaveCount(6);
-		await expect(grid.locator('img')).toHaveCount(0);
+		await expect(grid.locator('img:not(.card-header img)')).toHaveCount(0);
 		await expect(grid.locator('.placeholder')).toHaveCount(6);
 		await expect(grid).toContainText('Harbor Lights');
 		const image = await page.request.get('/api/cards/pLatest/image?target=p-101-1760000101');

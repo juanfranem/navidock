@@ -23,7 +23,7 @@
 <!-- A scrolling region must be reachable by keyboard. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div class="frame" role="region" tabindex="0" aria-label={$t('counts.region', { title })}>
-	<dl class="counts">
+	<dl class="counts" class:single={items.length === 1}>
 		{#each items as item, i (i)}
 			{@const label = labelOf(item)}
 			{@const href = item.url ? safeHref(item.url) : undefined}
@@ -80,10 +80,10 @@
 	}
 	.label {
 		color: var(--muted);
-		font-size: 0.75rem;
+		font-size: var(--count-label-size, 0.75rem);
 	}
 	.value {
-		font-size: var(--text-xl);
+		font-size: var(--count-size, var(--text-xl));
 		font-weight: var(--weight-title);
 		font-variant-numeric: tabular-nums;
 		line-height: 1.2;
@@ -95,19 +95,35 @@
 			grid-template-columns: minmax(0, 1fr);
 			gap: 0.25rem;
 		}
-		.count {
+		.counts:not(.single) .count {
 			flex-direction: row;
 			align-items: baseline;
 			justify-content: space-between;
 			gap: 0.5rem;
 		}
-		.label {
+		.counts:not(.single) .label {
 			font-size: 0.875rem;
 		}
-		.value {
+		.counts:not(.single) .value {
 			flex-shrink: 0;
 			font-size: var(--text-lg);
 		}
+	}
+	/* One figure only (M22i): it is the card's main number, large and centred; a
+	   long one shrinks with the card (never past --text-lg) instead of being cut. */
+	.counts.single {
+		grid-template-columns: minmax(0, 1fr);
+		align-content: center;
+		justify-items: center;
+		text-align: center;
+	}
+	.counts.single .count {
+		align-items: center;
+		max-width: 100%;
+	}
+	:where(.counts.single) {
+		--count-size: clamp(var(--text-lg), 22cqi, var(--text-2xl));
+		--count-label-size: var(--text-sm);
 	}
 	.label a {
 		color: inherit;

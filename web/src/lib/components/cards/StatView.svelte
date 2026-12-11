@@ -18,7 +18,7 @@
 	const shown = $derived(moving ? tween.value.toFixed(decimals) : stat.value);
 </script>
 
-<div class="stat" class:row>
+<div class="stat" class:row class:long={stat.value.length > 6}>
 	<div class="figure">
 		{#if stat.condition}<ConditionIcon name={stat.condition} size={row ? '1.25rem' : '2rem'} />{/if}
 		{#if moving}<span class="value" title={stat.value}>
@@ -40,22 +40,38 @@
 		min-width: 0;
 		text-align: center;
 	}
+	/* Text flow, not a flex row: a long figure wraps and the unit follows its
+	   last line instead of being cut. */
 	.figure {
-		display: flex;
 		max-width: 100%;
 		min-width: 0;
 		overflow: hidden;
-		align-items: center;
-		gap: 0.375rem;
+		line-height: 1.1;
 	}
-	.value {
+	.figure > :global(*) {
+		vertical-align: middle;
+	}
+	.figure > :global(* + *) {
+		margin-inline-start: 0.375rem;
+	}
+	/* :where keeps these overridable from Custom CSS (ADR 0089). */
+	:where(.value) {
 		min-width: 0;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-		font-size: clamp(1rem, 22cqi, 1.75rem);
-		font-weight: 700;
-		line-height: 1;
+		max-width: 100%;
+		/* A long figure breaks onto a second line (and the unit onto its own)
+		   rather than being cut with an ellipsis. */
+		overflow-wrap: anywhere;
+		/* The main figure of the card (M22i): grows with the card up to --text-2xl
+		   and shrinks to 0.75rem before it wraps. */
+		font-size: clamp(0.75rem, 22cqi, var(--text-2xl));
+		font-weight: var(--weight-title);
+		font-variant-numeric: tabular-nums;
+		line-height: 1.1;
+	}
+	/* More than six characters: smaller with the tile's width, down to 0.625rem, so a 1×1 tile can hold
+	   the figure on two lines with its unit and label. */
+	:where(.long .value) {
+		font-size: clamp(0.625rem, 14cqi, var(--text-2xl));
 	}
 	.sr-only {
 		position: absolute;
@@ -66,7 +82,6 @@
 		white-space: nowrap;
 	}
 	.unit {
-		flex-shrink: 0;
 		color: var(--muted);
 		font-size: 0.875rem;
 	}
@@ -86,11 +101,18 @@
 	}
 	/* In a row the value never shrinks or gets cut; the label gives way. */
 	.row .figure {
+		display: flex;
 		flex: none;
+		align-items: center;
+		gap: 0.375rem;
 		max-width: none;
+	}
+	.row .figure > :global(*) {
+		margin-inline-start: 0;
 	}
 	.row .value {
 		overflow: visible;
+		white-space: nowrap;
 		font-size: 1rem;
 	}
 	.row .label {

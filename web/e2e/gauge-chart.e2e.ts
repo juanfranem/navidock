@@ -51,6 +51,13 @@ const doc = {
 					span: 2,
 					layout: 'list',
 					cards: [card('rGauge', 'demo.gauge', 1), card('rChart', 'demo.chart', 1)]
+				},
+				{
+					id: 's3',
+					title: 'Blank',
+					span: 2,
+					layout: 'list',
+					cards: [card('rNoSeries', 'demo.chart', 1)]
 				}
 			]
 		}
@@ -115,7 +122,8 @@ async function mock(page: Page) {
 				cEmptyGauge: value({ items: [] }),
 				cNoNumbers: value({ series: [{ label: 'Pressure', unit: 'hPa', points: [] }] }),
 				rGauge: value(gaugeData),
-				rChart: value(chartData())
+				rChart: value(chartData()),
+				rNoSeries: value({ series: [{ label: 'Pressure', unit: 'hPa', points: [] }] })
 			}
 		})
 	);
@@ -153,6 +161,23 @@ for (const [locale, t] of [
 ] as const) {
 	test.describe(`gauge and chart in ${locale}`, () => {
 		test.use({ locale, viewport: { width: 1280, height: 1000 } });
+
+		test('a one-row chart card draws a trend line; one without a series draws none', async ({
+			page
+		}) => {
+			await mock(page);
+			await page.goto('/');
+			const row = (id: string) => page.locator(`[data-card-id="${id}"]`);
+			await expect(row('rChart').getByTestId('sparkline')).toHaveCount(1);
+			await expect(row('rChart').getByTestId('sparkline').locator('path')).toHaveAttribute(
+				'd',
+				/^M/
+			);
+			await expect(row('rNoSeries')).toBeVisible();
+			await expect(row('rNoSeries').getByTestId('sparkline')).toHaveCount(0);
+			// The full chart card keeps its own chart, no trend line.
+			await expect(row('cChart').getByTestId('sparkline')).toHaveCount(0);
+		});
 
 		test('a gauge card shows meters with their attributes and translated text', async ({
 			page
