@@ -1,6 +1,6 @@
 {
 	"search.title": "Quick search",
-	"search.label": "Search boards and links",
+	"search.quickLabel": "Search boards and links",
 	"search.placeholder": "Type to search…",
 	"search.countOne": "{n} result",
 	"search.countMany": "{n} results",

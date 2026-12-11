@@ -62,7 +62,7 @@
 	<input
 		type="text"
 		role="combobox"
-		aria-label={$t('search.label')}
+		aria-label={$t('search.quickLabel')}
 		aria-expanded={results.length > 0}
 		aria-controls="{id}-list"
 		aria-autocomplete="list"
