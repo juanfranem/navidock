@@ -144,7 +144,7 @@ test.describe('resize by dragging (M22o)', () => {
 				b.x + b.width <= r.x ||
 				r.y + r.height <= b.y ||
 				b.y + b.height <= r.y;
-			expect(apart, await o.getAttribute('aria-label')).toBe(true);
+			expect(apart, (await o.getAttribute('aria-label')) ?? undefined).toBe(true);
 		}
 	});
 

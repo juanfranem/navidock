@@ -796,6 +796,13 @@
 									</span>
 								{/if}
 							</button>
+							<CardActions
+								{label}
+								canEdit={editable(card.type)}
+								onedit={() => openCard(section.id, card)}
+								onduplicate={() => duplicate(card.id)}
+								ondelete={() => deleteCard(card.id, label)}
+							/>
 							{#if (section.layout ?? 'grid') !== 'list'}
 								{#if resizing?.id === card.id}
 									<div
@@ -820,13 +827,6 @@
 									<span aria-hidden="true">◢</span>
 								</button>
 							{/if}
-							<CardActions
-								{label}
-								canEdit={editable(card.type)}
-								onedit={() => openCard(section.id, card)}
-								onduplicate={() => duplicate(card.id)}
-								ondelete={() => deleteCard(card.id, label)}
-							/>
 						</div>
 					{/each}
 				</div>
@@ -1105,6 +1105,8 @@
 			padding: 1.75rem 0.375rem 0.375rem;
 		}
 		.cell .resize {
+			right: 0.125rem;
+			bottom: 0.0625rem;
 			width: 1rem;
 			height: 1rem;
 			font-size: 0.5rem;
