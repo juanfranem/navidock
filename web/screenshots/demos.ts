@@ -38,14 +38,14 @@ async function record(page: Page, name: string, scene: () => Promise<void>) {
 /** Moves the pointer to the middle of `target`, slowly enough to follow. */
 async function pointAt(page: Page, target: Locator) {
 	const box = (await target.boundingBox())!;
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 });
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 });
 }
 
 /** Drags `from` to a point inside `to` (fractions of its box), at viewing speed. */
 async function drag(page: Page, from: Locator, to: Locator, fx: number, fy: number) {
 	const a = (await from.boundingBox())!;
 	const b = (await to.boundingBox())!;
-	await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2, { steps: 20 });
+	await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2, { steps: 12 });
 	await page.mouse.down();
 	await page.mouse.move(a.x + a.width / 2 + 8, a.y + a.height / 2 + 8, { steps: 4 });
 	await page.mouse.move(b.x + b.width * fx, b.y + b.height * fy, { steps: 40 });
@@ -110,6 +110,20 @@ test('demo-edit', async ({ page }) => {
 		// Reorder: the Radarr card goes above the Jellyfin one.
 		await drag(page, handle(page, 'Radarr: queue'), handle(page, 'Jellyfin: now playing'), 0.5, 0);
 		await beat(page);
+
+		// Resize: drag the Radarr card's corner one square wider.
+		const corner = await page
+			.getByRole('button', { name: 'Resize Radarr: queue', exact: true })
+			.boundingBox();
+		if (corner) {
+			const x = corner.x + corner.width / 2;
+			const y = corner.y + corner.height / 2;
+			await page.mouse.move(x, y);
+			await page.mouse.down();
+			await page.mouse.move(x + 90, y, { steps: 12 });
+			await beat(page, 250);
+			await page.mouse.up();
+		}
 
 		// Add a link card.
 		await page.getByRole('button', { name: '+ Add card' }).first().click();

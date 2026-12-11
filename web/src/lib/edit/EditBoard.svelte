@@ -36,6 +36,8 @@
 	import SaveBar from './SaveBar.svelte';
 	import SaveMessages from './SaveMessages.svelte';
 	import SectionDialog from './SectionDialog.svelte';
+	import { resizable } from './resize.js';
+	import { DEFAULT_LIMITS, sizeFromKey, sizeLabel, snapSize } from './sizePicker.js';
 	import { sortable, type DropTarget } from './sortable.js';
 	import type {
 		BoardValue,
@@ -522,6 +524,118 @@
 		void refocus(id);
 	}
 
+	// --- resizing by dragging (M22o) ---
+	/** The drag in progress: the snapped size and the pixels the outline needs. */
+	let resizing = $state<{
+		id: string;
+		kind: 'card' | 'section';
+		start: { w: number; h: number };
+		size: { w: number; h: number };
+		unit: { w: number; h: number };
+		gap: number;
+		height: number;
+	} | null>(null);
+
+	function startResize(kind: 'card' | 'section', id: string, handle: HTMLElement) {
+		if (kind === 'card') {
+			const cells = handle.closest<HTMLElement>('.cards');
+			const card = findCard(id)?.card;
+			if (!cells || !card) return;
+			const cs = getComputedStyle(cells);
+			const gap = parseFloat(cs.columnGap) || 0;
+			const cols = parseInt(cells.style.getPropertyValue('--cols'), 10) || 4;
+			const row = parseFloat(cs.gridAutoRows) || 0;
+			const colW = (cells.clientWidth - gap * (cols - 1)) / cols;
+			const start = { w: card.w, h: card.h };
+			resizing = {
+				id,
+				kind,
+				start,
+				size: start,
+				unit: { w: colW + gap, h: row + (parseFloat(cs.rowGap) || 0) },
+				gap,
+				height: 0
+			};
+		} else {
+			const sec = board?.sections.find((x) => x.id === id);
+			const el = handle.closest<HTMLElement>('.section');
+			if (!sec || !el || !container) return;
+			const gap = parseFloat(getComputedStyle(container).columnGap) || 0;
+			const start = { w: Math.min(sec.span, columns), h: 1 };
+			resizing = {
+				id,
+				kind,
+				start,
+				size: start,
+				unit: { w: (container.clientWidth + gap) / columns, h: 0 },
+				gap,
+				height: el.getBoundingClientRect().height
+			};
+		}
+	}
+
+	/** Cards: the picker limits. Sections: the visible columns, one row (a narrow screen stores at most that). */
+	function resizeLimits(kind: 'card' | 'section') {
+		return kind === 'card' ? DEFAULT_LIMITS : { minW: 1, maxW: columns, minH: 1, maxH: 1 };
+	}
+
+	/** Writes a new size into the draft: a card's w x h or a section's span. */
+	function applySize(kind: 'card' | 'section', id: string, size: { w: number; h: number }) {
+		editor.apply((d) => {
+			for (const b of d.boards)
+				for (const sec of b.sections) {
+					if (kind === 'section' && sec.id === id) sec.span = size.w;
+					for (const c of sec.cards)
+						if (kind === 'card' && c.id === id) {
+							c.w = size.w;
+							c.h = size.h;
+						}
+				}
+		});
+	}
+
+	function moveResize(dx: number, dy: number) {
+		if (!resizing) return;
+		resizing.size = snapSize(resizing.start, dx, dy, resizing.unit, resizeLimits(resizing.kind));
+	}
+
+	function endResize(dx: number, dy: number) {
+		if (!resizing) return;
+		moveResize(dx, dy);
+		const { id, kind, size, start } = resizing;
+		resizing = null;
+		if (size.w === start.w && size.h === start.h) return;
+		applySize(kind, id, size);
+	}
+
+	/** Arrow keys on a focused handle: one unit at a time, within the limits (AC5). */
+	function keyResize(e: KeyboardEvent, kind: 'card' | 'section', id: string, label: string) {
+		if (e.altKey || e.ctrlKey || e.metaKey) return;
+		const found = kind === 'card' ? findCard(id)?.card : undefined;
+		const sec = kind === 'section' ? board?.sections.find((x) => x.id === id) : undefined;
+		const current = found
+			? { w: found.w, h: found.h }
+			: sec
+				? { w: Math.min(sec.span, columns), h: 1 }
+				: null;
+		if (!current) return;
+		const next = sizeFromKey(current, e.key, resizeLimits(kind));
+		if (!next) return;
+		e.preventDefault();
+		if (next.w !== current.w || next.h !== current.h) applySize(kind, id, next);
+		const size =
+			kind === 'card'
+				? sizeLabel(next.w, next.h)
+				: $t(next.w === 1 ? 'edit.columnsOne' : 'edit.columnsMany', { n: next.w });
+		live = $t('edit.resized', { label, size });
+	}
+
+	/** The outline of the snapped size, from the item's top-left corner. */
+	const outlineStyle = (r: NonNullable<typeof resizing>) =>
+		`width:${r.size.w * r.unit.w - r.gap}px;height:${
+			r.kind === 'card' ? r.size.h * r.unit.h - r.gap : r.height
+		}px`;
+
 	/** Space activates buttons on keyup; it is ours on drag handles. */
 	const noSpaceClick = (e: KeyboardEvent) => {
 		if (e.key === ' ') e.preventDefault();
@@ -718,9 +832,59 @@
 								onduplicate={() => duplicate(card.id)}
 								ondelete={() => deleteCard(card.id, label)}
 							/>
+							{#if (section.layout ?? 'grid') !== 'list'}
+								{#if resizing?.id === card.id}
+									<div
+										class="outline"
+										style={outlineStyle(resizing)}
+										data-testid="resize-outline"
+										data-size={`${resizing.size.w}x${resizing.size.h}`}
+									></div>
+								{/if}
+								<button
+									type="button"
+									class="resize"
+									data-testid="resize-handle"
+									aria-label={$t('edit.resizeHandle', { label: label })}
+									onkeydown={(e) => keyResize(e, 'card', card.id, label)}
+									onkeyup={noSpaceClick}
+									use:resizable={{
+										onstart: (h) => startResize('card', card.id, h),
+										onmove: moveResize,
+										onend: endResize,
+										oncancel: () => (resizing = null)
+									}}
+								>
+									<span aria-hidden="true">◢</span>
+								</button>
+							{/if}
 						</div>
 					{/each}
 				</div>
+				{#if resizing?.id === section.id}
+					<div
+						class="outline"
+						style={outlineStyle(resizing)}
+						data-testid="resize-outline"
+						data-size={`${resizing.size.w}x${resizing.size.h}`}
+					></div>
+				{/if}
+				<button
+					type="button"
+					class="resize"
+					data-testid="resize-handle"
+					aria-label={$t('edit.resizeHandle', { label: section.title || untitled })}
+					onkeydown={(e) => keyResize(e, 'section', section.id, section.title || untitled)}
+					onkeyup={noSpaceClick}
+					use:resizable={{
+						onstart: (h) => startResize('section', section.id, h),
+						onmove: moveResize,
+						onend: endResize,
+						oncancel: () => (resizing = null)
+					}}
+				>
+					<span aria-hidden="true">◢</span>
+				</button>
 				<button
 					type="button"
 					class="add"
@@ -909,9 +1073,10 @@
 		align-items: start;
 	}
 	.section {
+		position: relative;
 		grid-column: span var(--span);
 		min-width: 0;
-		padding: 0.5rem;
+		padding: 0.5rem 0.5rem 2rem;
 		border: 1px dashed var(--border);
 		border-radius: var(--radius-lg);
 	}
@@ -937,6 +1102,7 @@
 		white-space: nowrap;
 	}
 	.small {
+		min-height: 1.5rem;
 		padding: 0.125rem 0.5rem;
 		font-size: 0.8125rem;
 	}
@@ -973,6 +1139,12 @@
 		.cell .face {
 			padding: 1.75rem 0.375rem 0.375rem;
 		}
+		.cell .resize {
+			right: auto;
+			bottom: 0.125rem;
+			left: 0.125rem;
+			cursor: nesw-resize;
+		}
 		.face.placeholder {
 			flex-direction: column;
 			justify-content: center;
@@ -1006,6 +1178,8 @@
 	.handle {
 		touch-action: none;
 		cursor: grab;
+		min-width: 1.5rem;
+		min-height: 1.5rem;
 		padding: 0.25rem;
 		border: none;
 		background: transparent;
@@ -1024,6 +1198,35 @@
 		border-radius: var(--radius-md);
 		background: var(--card-bg);
 		opacity: 0.9;
+	}
+	.resize {
+		position: absolute;
+		right: 0.25rem;
+		bottom: 0.25rem;
+		z-index: 1;
+		width: 1.5rem;
+		height: 1.5rem;
+		padding: 0;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--card-bg);
+		line-height: 1;
+		opacity: 0.9;
+		cursor: nwse-resize;
+		touch-action: none;
+	}
+	.outline {
+		position: absolute;
+		top: 0;
+		left: 0;
+		z-index: 2;
+		border: 2px dashed var(--accent);
+		border-radius: var(--radius-lg);
+		pointer-events: none;
+		/* Motion tokens: zero under reduced motion, so the outline jumps (M22o AC8). */
+		transition:
+			width var(--motion-fast) var(--ease-out),
+			height var(--motion-fast) var(--ease-out);
 	}
 	.dragging {
 		opacity: 0.35;

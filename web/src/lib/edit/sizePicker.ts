@@ -40,3 +40,20 @@ export function sizeFromKey(
 	const h = current.h + step[1];
 	return sizeAllowed(w, h, limits) ? { w, h } : { ...current };
 }
+
+/**
+ * The grid size nearest to a dragged corner: the start size plus the drag
+ * measured in units (one cell plus its gap), rounded, kept inside the limits.
+ */
+export function snapSize(
+	start: { w: number; h: number },
+	dx: number,
+	dy: number,
+	unit: { w: number; h: number },
+	limits: SizeLimits
+): { w: number; h: number } {
+	const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+	const w = unit.w > 0 ? Math.round(start.w + dx / unit.w) : start.w;
+	const h = unit.h > 0 ? Math.round(start.h + dy / unit.h) : start.h;
+	return { w: clamp(w, limits.minW, limits.maxW), h: clamp(h, limits.minH, limits.maxH) };
+}

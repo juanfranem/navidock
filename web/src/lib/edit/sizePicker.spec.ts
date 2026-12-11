@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LIMITS, sizeAllowed, sizeFromKey, sizeLabel } from './sizePicker.js';
+import { DEFAULT_LIMITS, sizeAllowed, sizeFromKey, sizeLabel, snapSize } from './sizePicker.js';
 
 describe('sizeFromKey', () => {
 	const narrow = { minW: 1, maxW: 2, minH: 2, maxH: 3 };
@@ -35,5 +35,32 @@ describe('sizeAllowed', () => {
 describe('sizeLabel', () => {
 	it('joins width and height with a multiplication sign', () => {
 		expect(sizeLabel(2, 1)).toBe('2 × 1');
+	});
+});
+
+describe('snapSize', () => {
+	const unit = { w: 100, h: 50 };
+	const narrow = { minW: 2, maxW: 3, minH: 1, maxH: 2 };
+	it.each([
+		['no drag', { w: 2, h: 2 }, 0, 0, DEFAULT_LIMITS, { w: 2, h: 2 }],
+		['just under half a unit stays', { w: 2, h: 2 }, 49, 24, DEFAULT_LIMITS, { w: 2, h: 2 }],
+		['half a unit rounds up', { w: 2, h: 2 }, 50, 25, DEFAULT_LIMITS, { w: 3, h: 3 }],
+		['width only', { w: 1, h: 1 }, 100, 0, DEFAULT_LIMITS, { w: 2, h: 1 }],
+		['height only', { w: 1, h: 1 }, 0, 100, DEFAULT_LIMITS, { w: 1, h: 3 }],
+		['negative drag', { w: 3, h: 3 }, -100, -50, DEFAULT_LIMITS, { w: 2, h: 2 }],
+		[
+			'half a unit back rounds toward the larger',
+			{ w: 3, h: 3 },
+			-50,
+			-25,
+			DEFAULT_LIMITS,
+			{ w: 3, h: 3 }
+		],
+		['clamps at the minimum', { w: 2, h: 2 }, -900, -900, DEFAULT_LIMITS, { w: 1, h: 1 }],
+		['clamps at the maximum', { w: 2, h: 2 }, 900, 900, DEFAULT_LIMITS, { w: 4, h: 4 }],
+		['clamps to narrow limits', { w: 2, h: 1 }, 900, 900, narrow, { w: 3, h: 2 }],
+		['clamps up to a raised minimum', { w: 2, h: 1 }, -900, -900, narrow, { w: 2, h: 1 }]
+	])('%s', (_name, start, dx, dy, limits, want) => {
+		expect(snapSize(start, dx, dy, unit, limits)).toEqual(want);
 	});
 });

@@ -99,15 +99,19 @@
 		color: var(--danger);
 	}
 
-	/* A narrow cell (1x1): the buttons stack in a column inside the card's corner. */
+	/* A narrow cell (1x1, 72 px high): three 24 px targets (WCAG 2.2 target size)
+	 * stack flush in the right edge, with no gap, so none overlaps another; the
+	 * resize handle moves to the bottom-left corner (EditBoard). */
 	@container (max-width: 8rem) {
 		.actions {
+			top: 0;
+			right: 0;
 			flex-direction: column;
-			gap: 0.125rem;
+			gap: 0;
 		}
 		button {
-			min-width: 1.25rem;
-			height: 1.25rem;
+			min-width: 1.5rem;
+			height: 1.5rem;
 			padding: 0;
 			font-size: 0.75rem;
 		}
