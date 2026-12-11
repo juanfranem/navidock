@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveCard, moveSection, type CardPos } from './moves.js';
+import { duplicateCard, MAX_CARDS, moveCard, moveSection, type CardPos } from './moves.js';
 import type { ConfigDocument } from './types.js';
 
 function doc(): ConfigDocument {
@@ -95,5 +95,39 @@ describe('moveSection', () => {
 		['nope', 0, 1]
 	] as const)('rejects board %s %i → %i', (board, from, to) => {
 		expect(() => moveSection(doc(), board, from, to)).toThrow(RangeError);
+	});
+});
+
+describe('duplicateCard', () => {
+	it('places a copy right after the original, with a new id and the same settings', () => {
+		const d = doc();
+		const card = d.boards[0].sections[0].cards[1];
+		card.options = { url: 'https://x.test', connection: 'c1' };
+		card.variant = 'tile';
+		const before = structuredClone(d);
+		const out = duplicateCard(d, 'b', 'N');
+		expect(ids(out)).toEqual(['s1:abNc', 's2:d', 's3:']);
+		expect(out.boards[0].sections[0].cards[2]).toEqual({ ...card, id: 'N' });
+		expect(d).toEqual(before);
+	});
+
+	it('does not share options with the original', () => {
+		const out = duplicateCard(doc(), 'a', 'x');
+		const [a, copy] = out.boards[0].sections[0].cards;
+		expect(copy.options).not.toBe(a.options);
+	});
+
+	it('refuses a full section, an unknown card and a taken id', () => {
+		const full = doc();
+		full.boards[0].sections[2].cards = Array.from({ length: MAX_CARDS }, (_, i) => ({
+			id: 'f' + i,
+			type: 'link',
+			w: 1,
+			h: 1,
+			options: {}
+		}));
+		expect(() => duplicateCard(full, 'f0', 'new')).toThrow(RangeError);
+		expect(() => duplicateCard(doc(), 'zz', 'new')).toThrow(RangeError);
+		expect(() => duplicateCard(doc(), 'a', 'b')).toThrow(RangeError);
 	});
 });

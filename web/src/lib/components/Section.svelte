@@ -1,11 +1,7 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/index.js';
 	import type { Section } from '#lib/config/types.js';
-	import { catalogState } from '#lib/integrations/catalog.svelte.js';
-	import { pluginId } from '#lib/integrations/views.js';
 	import Glyph from '#lib/icons/Glyph.svelte';
-	import IntegrationCard from './cards/IntegrationCard.svelte';
-	import { cardComponents } from './cards/registry.js';
+	import CardBody from './CardBody.svelte';
 
 	let { section, span, first = 0 }: { section: Section; span: number; first?: number } = $props();
 
@@ -26,7 +22,6 @@
 	{/if}
 	<div class="cards" style:--cols={columns}>
 		{#each section.cards as card, i (card.id)}
-			{@const Card = cardComponents[card.type]}
 			<div
 				class="cell"
 				style:--w={Math.min(card.w, columns)}
@@ -36,14 +31,7 @@
 				data-variant={card.variant ?? 'compact'}
 				data-testid="card"
 			>
-				{#if Card}
-					<Card id={card.id} options={card.options} />
-				{:else if catalogState.lookup(card.type) || pluginId(card.type)}
-					<IntegrationCard {card} layout={section.layout ?? 'grid'} />
-				{:else}
-					{@const text = $t('card.unsupported', { type: card.type })}
-					<div class="unsupported" title={text}>{text}</div>
-				{/if}
+				<CardBody {card} layout={section.layout ?? 'grid'} />
 			</div>
 		{/each}
 	</div>
@@ -83,22 +71,5 @@
 			opacity: 0;
 			transform: translateY(0.5rem);
 		}
-	}
-	/* Clamped to whole lines, the full text as a tooltip (1×1 cells are short). */
-	.unsupported {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		box-sizing: border-box;
-		height: 100%;
-		overflow: hidden;
-		line-height: 1.2;
-		overflow-wrap: anywhere;
-		padding: 0.75rem;
-		border: 1px dashed var(--muted);
-		border-radius: var(--radius-lg);
-		color: var(--muted);
-		font-size: 0.75rem;
 	}
 </style>

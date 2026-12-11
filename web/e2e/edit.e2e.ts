@@ -1,5 +1,5 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { expect, fixture, seed, test, pickCard, setSize } from './helpers';
+import { expect, fixture, seed, test, pickCard, setSize, SCHEMA_VERSION } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -688,5 +688,330 @@ test.describe('section icons', () => {
 		await startEditing(page);
 		await expect(page.getByTestId('section').first()).toBeVisible();
 		await expect(page.locator('h2 svg')).toHaveCount(0);
+	});
+});
+
+test.describe('real cards in edit mode (M22k)', () => {
+	const card = (page: Page, text: string) => page.getByTestId('card').filter({ hasText: text });
+
+	test('a saved card shows its real body, dimmed and inert, and a click does not navigate (AC1)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		const sonarr = card(page, 'Sonarr');
+		// The body of the dashboard: the link card's own markup, with its icon and label.
+		const body = sonarr.locator('a.card-face.link');
+		await expect(body).toHaveAttribute('href', 'http://sonarr.home.lan');
+		await expect(body).toContainText('📺');
+		await expect(sonarr.locator('[inert]')).toHaveCount(1);
+		expect(
+			await sonarr.locator('[inert]').evaluate((e) => +getComputedStyle(e).opacity)
+		).toBeLessThan(1);
+		const url = page.url();
+		await sonarr.click({ position: { x: 60, y: 30 } });
+		expect(page.url()).toBe(url);
+		await expect(page.getByRole('dialog', { name: 'Edit card' })).toBeVisible();
+	});
+
+	test('a new card and an embed show a placeholder, never a live body (AC2)', async ({
+		page,
+		request
+	}) => {
+		const doc = JSON.parse(fixture('config.json')) as Doc;
+		(doc.boards[0].sections[0].cards as unknown[]).push({
+			id: 'cEmbed',
+			type: 'embed',
+			w: 2,
+			h: 2,
+			options: { title: 'Status page', url: 'http://embed.test/status' }
+		});
+		await seed(request, JSON.stringify(doc));
+		await startEditing(page);
+		const embed = card(page, 'Status page');
+		await expect(embed.getByTestId('card-placeholder')).toBeVisible();
+		await expect(page.locator('iframe')).toHaveCount(0);
+
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), /Link/);
+		const dlg = page.getByRole('dialog', { name: 'New card' });
+		await dlg.getByLabel('Label').fill('Fresh');
+		await dlg.getByLabel('URL', { exact: true }).fill('https://fresh.lan');
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		const fresh = card(page, 'Fresh');
+		await expect(fresh.getByTestId('card-placeholder')).toBeVisible();
+		await expect(fresh.locator('a')).toHaveCount(0);
+		// A saved card has none.
+		await expect(card(page, 'Sonarr').getByTestId('card-placeholder')).toHaveCount(0);
+	});
+
+	test('editing makes no card data request; leaving resumes updates (AC3)', async ({
+		page,
+		request
+	}) => {
+		const doc = JSON.parse(fixture('config.json')) as Doc;
+		(doc.boards[0].sections[0].cards[0].options as Record<string, unknown>).status = true;
+		await seed(request, JSON.stringify(doc));
+		await page.goto('/');
+		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+		const log: string[] = [];
+		page.on('request', (r) => {
+			if (/\/api\/(status|values|cards)/.test(r.url())) log.push(r.url());
+		});
+		await expect(card(page, 'Jellyfin').locator('[inert]')).toHaveCount(1);
+		await page.waitForTimeout(1500);
+		expect(log).toEqual([]);
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+		await expect.poll(() => log.length).toBeGreaterThan(0);
+	});
+
+	test('editing loads no cover or snapshot from /api/cards/*/image (AC3)', async ({
+		page,
+		request
+	}) => {
+		const T = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+		const conn = (id: string, integration: string) => ({
+			id,
+			integration,
+			name: id,
+			options: { url: 'http://127.0.0.1:9' }
+		});
+		await seed(
+			request,
+			JSON.stringify({
+				version: SCHEMA_VERSION,
+				connections: [conn('k1', 'jellyfin'), conn('k2', 'frigate')],
+				boards: [
+					{
+						id: 'bHome',
+						slug: 'home',
+						title: 'Home',
+						sections: [
+							{
+								id: 's1',
+								title: 'Media',
+								span: 4,
+								cards: [
+									{
+										id: 'cPosters',
+										type: 'jellyfin.latest-posters',
+										w: 4,
+										h: 2,
+										options: { connection: 'k1' }
+									},
+									{
+										id: 'cCam',
+										type: 'frigate.camera',
+										w: 2,
+										h: 2,
+										options: { connection: 'k2', camera: 'front_door' }
+									}
+								]
+							}
+						]
+					}
+				]
+			})
+		);
+		const values: Record<string, unknown> = {
+			cPosters: { items: [{ title: 'Lantern', shape: 'poster', image: `card-image:${T}` }] },
+			cCam: { target: T }
+		};
+		const images: string[] = [];
+		await page.route('**/api/values**', (route) => {
+			const ids = new URL(route.request().url()).searchParams.get('cards')?.split(',') ?? [];
+			return route.fulfill({
+				json: Object.fromEntries(
+					ids
+						.filter((id) => id in values)
+						.map((id) => [
+							id,
+							{ value: { data: values[id] }, fetchedAt: new Date().toISOString(), error: null }
+						])
+				)
+			});
+		});
+		await page.route('**/api/cards/*/image**', (route) => {
+			images.push(route.request().url());
+			return route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.alloc(0) });
+		});
+		await page.goto('/');
+		// On the dashboard the cover does load.
+		await expect.poll(() => images.length).toBeGreaterThan(0);
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+		await expect(card(page, 'Lantern').locator('[inert]')).toHaveCount(1);
+		images.length = 0;
+		await page.waitForTimeout(1500);
+		await expect(page.locator('img[src*="/api/cards/"]')).toHaveCount(0);
+		// The editor preview of a saved posters card loads none either.
+		await page.getByRole('button', { name: /^Edit Jellyfin/ }).click({ force: true });
+		await expect(page.getByRole('dialog', { name: 'Edit card' })).toBeVisible();
+		await page.waitForTimeout(1000);
+		expect(images).toEqual([]);
+	});
+
+	test('pointing at or focusing a card shows Edit, Duplicate and Delete named with its title (AC4)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		const sonarr = card(page, 'Sonarr');
+		const actions = sonarr.getByRole('group', { name: 'Actions for Sonarr' });
+		await expect(actions).toHaveCSS('opacity', '0');
+		await sonarr.hover();
+		await expect(actions).toHaveCSS('opacity', '1');
+		for (const verb of ['Edit', 'Duplicate', 'Delete'])
+			await expect(
+				sonarr.getByRole('button', { name: `${verb} Sonarr`, exact: true })
+			).toBeVisible();
+
+		// Tab order: the move handle, then Edit, Duplicate, Delete.
+		await page.mouse.move(0, 0);
+		await expect(actions).toHaveCSS('opacity', '0');
+		await handle(page, 'Sonarr').focus();
+		await page.keyboard.press('Tab');
+		await expect(sonarr.getByRole('button', { name: 'Edit Sonarr' })).toBeFocused();
+		await expect(actions).toHaveCSS('opacity', '1');
+		await page.keyboard.press('Tab');
+		await expect(sonarr.getByRole('button', { name: 'Duplicate Sonarr' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(sonarr.getByRole('button', { name: 'Delete Sonarr' })).toBeFocused();
+
+		await sonarr.getByRole('button', { name: 'Edit Sonarr' }).click();
+		await expect(page.getByRole('dialog', { name: 'Edit card' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		page.once('dialog', (d) => void d.accept());
+		await sonarr.getByRole('button', { name: 'Delete Sonarr' }).click({ force: true });
+		await expect(card(page, 'Sonarr')).toHaveCount(0);
+	});
+
+	test('Delete moves focus to the next card, else the previous, else Add card, and announces it', async ({
+		page
+	}) => {
+		await startEditing(page);
+		const live = page.getByTestId('live');
+		const del = async (title: string) => {
+			page.once('dialog', (d) => void d.accept());
+			const b = card(page, title).getByRole('button', { name: `Delete ${title}`, exact: true });
+			await b.focus();
+			await page.keyboard.press('Enter');
+		};
+		await del('Sonarr');
+		await expect(handle(page, 'radarr')).toBeFocused();
+		await expect(live).toHaveText('Deleted "Sonarr".');
+		await del('radarr');
+		await expect(handle(page, 'Jellyfin')).toBeFocused();
+		await del('Jellyfin');
+		await expect(page.getByRole('button', { name: '+ Add card' }).first()).toBeFocused();
+	});
+
+	test('actions show when focus is on the move handle (cell focus-within)', async ({ page }) => {
+		await startEditing(page);
+		await page.mouse.move(0, 0);
+		const actions = card(page, 'Sonarr').getByRole('group', { name: 'Actions for Sonarr' });
+		await expect(actions).toHaveCSS('opacity', '0');
+		await handle(page, 'Sonarr').focus();
+		await expect(actions).toHaveCSS('opacity', '1');
+	});
+
+	for (const width of [375, 1440]) {
+		test(`handle and actions stay inside every card at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await startEditing(page);
+			const cards = page.getByTestId('card');
+			const n = await cards.count();
+			for (let i = 0; i < n; i++) {
+				const c = cards.nth(i);
+				await c.hover();
+				const box = (await c.boundingBox())!;
+				for (const part of [c.locator('.handle'), c.locator('.actions')]) {
+					const b = (await part.boundingBox())!;
+					expect(b.x).toBeGreaterThanOrEqual(Math.max(0, box.x - 0.5));
+					expect(b.x + b.width).toBeLessThanOrEqual(Math.min(width, box.x + box.width) + 0.5);
+					expect(b.y).toBeGreaterThanOrEqual(box.y - 0.5);
+					expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height + 0.5);
+				}
+			}
+		});
+	}
+
+	test('Duplicate adds the copy after the card, focuses it and announces it (AC6)', async ({
+		page,
+		request
+	}) => {
+		await startEditing(page);
+		const live = page.getByTestId('live');
+		await card(page, 'Sonarr').getByRole('button', { name: 'Duplicate Sonarr' }).click();
+		await expect(card(page, 'Sonarr')).toHaveCount(2);
+		await expect(live).toHaveText('Duplicated "Sonarr": position 3 of 4 in Media.');
+		await expect(handle(page, 'Sonarr').nth(1)).toBeFocused();
+		// The copy moves with the keyboard like any card.
+		await page.keyboard.press('Space');
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('Space');
+		await expect(live).toHaveText('Sonarr dropped.');
+		await save(page);
+		expect(await serverOrder(request)).toEqual([
+			'Media: Sonarr,Jellyfin,Sonarr,radarr',
+			'Tools: Router'
+		]);
+	});
+
+	test('a real card is dragged with the mouse (AC6)', async ({ page, request }) => {
+		await startEditing(page);
+		await mouseDrag(page, handle(page, 'radarr'), card(page, 'Jellyfin'), 0.15, 0.5);
+		await save(page);
+		expect(await serverOrder(request)).toEqual(['Media: radarr,Jellyfin,Sonarr', 'Tools: Router']);
+	});
+
+	test.describe('reorder motion', () => {
+		const reorder = async (page: Page) => {
+			await startEditing(page);
+			await handle(page, 'Sonarr').focus();
+			await page.keyboard.press('Space');
+			await page.keyboard.press('ArrowLeft');
+			// Svelte's flip runs on the next frame: sample for a short while.
+			return page.evaluate(
+				() =>
+					new Promise<number[]>((done) => {
+						const seen = new Set<number>();
+						const t0 = performance.now();
+						const tick = () => {
+							for (const a of document.getAnimations()) {
+								const d = Number(a.effect?.getTiming().duration ?? 0);
+								if (d > 0) seen.add(d);
+							}
+							if (performance.now() - t0 < 400) requestAnimationFrame(tick);
+							else done([...seen]);
+						};
+						tick();
+					})
+			);
+		};
+		test.describe('motion on', () => {
+			test.use({ reducedMotion: 'no-preference' });
+			test('the cards slide on the base token (AC7)', async ({ page }) => {
+				expect(await reorder(page)).toContain(200);
+			});
+		});
+		test.describe('reduced motion', () => {
+			test.use({ reducedMotion: 'reduce' });
+			test('the cards jump at once (AC7)', async ({ page }) => {
+				expect(await reorder(page)).toEqual([]);
+			});
+		});
+	});
+
+	test.describe('without hover', () => {
+		test.use({ hasTouch: true, isMobile: true });
+		test('the actions are always visible (AC4)', async ({ page }) => {
+			await startEditing(page);
+			await expect(
+				card(page, 'Sonarr').getByRole('group', { name: 'Actions for Sonarr' })
+			).toHaveCSS('opacity', '1');
+		});
 	});
 });

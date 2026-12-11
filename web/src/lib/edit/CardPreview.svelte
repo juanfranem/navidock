@@ -63,7 +63,7 @@
 			{:else if source === 'options' && Body}
 				<Body id={card.id} options={previewOptions(type, options)} />
 			{:else if source === 'value'}
-				<IntegrationCard {card} {layout} />
+				<IntegrationCard {card} {layout} frozen />
 			{:else if picture}
 				<img src={picture} alt="" />
 			{/if}

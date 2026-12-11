@@ -617,7 +617,8 @@ test('search is added, edited and removed in edit mode, and does not search ther
 
 	// Edit: in edit mode the card is a button that opens its form, not a search box.
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await expect(page.getByTestId('search-input')).toHaveCount(0);
+	// The card shows its real body (M22k), inert: there is no input to type in.
+	await expect(page.locator('[inert] [data-testid="search-input"]')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Web search', exact: true }).last().click();
 	dlg = page.getByRole('dialog', { name: 'Edit card' });
 	await expect(dlg.getByLabel('Search address')).toHaveValue('https://search.test/?q=%s');

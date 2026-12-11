@@ -23,12 +23,15 @@
 		now,
 		cardId,
 		version = '',
+		frozen = false,
 		art = $bindable()
 	}: {
 		items: PosterItem[];
 		now: number;
 		cardId: string;
 		version?: string;
+		/** Edit mode: no cover is requested, the text placeholder shows instead. */
+		frozen?: boolean;
 		/** The URL of the first cover that loads, for the card's backdrop (M22i); never a new request. */
 		art?: string;
 	} = $props();
@@ -63,7 +66,7 @@
 	/** The route URL of an item's cover, or undefined when the tile shows its placeholder. */
 	function coverSrc(item: PosterItem): string | undefined {
 		const target = cardImageTarget(item.image);
-		if (!target) return undefined;
+		if (!target || frozen) return undefined;
 		const s = phaseOf(target);
 		if (s === 'wait' || s === 'dead') return undefined;
 		return cardImageURL(cardId, target, s === 'retry' ? 1 : undefined);

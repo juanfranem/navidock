@@ -8,14 +8,14 @@ Edit mode shows the board as it will look: the real cards, dimmed, instead of gr
 - Out (explicitly deferred): interacting with a card in edit mode (links, buttons and embeds stay inactive); live updates while editing; multi-select.
 
 ## Acceptance criteria
-- [ ] AC1: in edit mode a saved card renders the same body as on the dashboard, with its last received value, dimmed and `inert`; clicking a link card in edit mode does not navigate.
-- [ ] AC2: a card added in this editing session, and any embed (iframe) card, shows a placeholder with logo and name instead of a live body.
-- [ ] AC3: entering edit mode starts no polling and makes no card data request; leaving it resumes updates as today (request log).
-- [ ] AC4: pointing at a card or focusing it shows Edit, Duplicate and Delete as buttons named with the card's title; on devices without hover they are always visible; all three are reachable with Tab in board order.
-- [ ] AC5: `duplicateCard(doc, cardId, newId)` returns the document with a copy placed right after the original in the same section, with a new id, the same options and connection, and no change to any other card (table test, including a full section).
-- [ ] AC6: Duplicate adds the copy to the draft, moves focus to it and announces it; Delete and Edit behave as before; drag and drop and the keyboard move commands work on real cards as they did on boxes.
-- [ ] AC7: reordering animates with the motion tokens and jumps at once with reduced motion.
-- [ ] AC8: the existing edit e2e suite passes with its selectors unchanged (`host-face`, `integration-face` test ids stay on the cell).
+- [x] AC1: in edit mode a saved card renders the same body as on the dashboard, with its last received value, dimmed and `inert`; clicking a link card in edit mode does not navigate.
+- [x] AC2: a card added in this editing session, and any embed (iframe) card, shows a placeholder with logo and name instead of a live body.
+- [x] AC3: entering edit mode starts no polling and makes no card data request; leaving it resumes updates as today (request log).
+- [x] AC4: pointing at a card or focusing it shows Edit, Duplicate and Delete as buttons named with the card's title; on devices without hover they are always visible; all three are reachable with Tab in board order.
+- [x] AC5: `duplicateCard(doc, cardId, newId)` returns the document with a copy placed right after the original in the same section, with a new id, the same options and connection, and no change to any other card (table test, including a full section).
+- [x] AC6: Duplicate adds the copy to the draft, moves focus to it and announces it; Delete and Edit behave as before; drag and drop and the keyboard move commands work on real cards as they did on boxes.
+- [x] AC7: reordering animates with the motion tokens and jumps at once with reduced motion.
+- [x] AC8: the existing edit e2e suite passes with its selectors unchanged (`host-face`, `integration-face` test ids stay on the cell).
 
 ## Design notes
 - `CardBody.svelte` is extracted from the dashboard's card rendering and used by `Dashboard`, `EditBoard` and M22j's `CardPreview`; edit mode passes `frozen` so the body reads `valuesState` without subscribing to updates.

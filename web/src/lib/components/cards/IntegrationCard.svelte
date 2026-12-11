@@ -69,7 +69,16 @@
 	 * poll; until the first one arrives the card shows a skeleton. A card whose
 	 * plugin is not installed shows why the server cannot fetch it (ADR 0021).
 	 */
-	let { card, layout }: { card: Card; layout: SectionLayout } = $props();
+	let {
+		card,
+		layout,
+		frozen = false
+	}: {
+		card: Card;
+		layout: SectionLayout;
+		/** Edit mode: the last received value, and nothing fetched (no snapshot reloads). */
+		frozen?: boolean;
+	} = $props();
 
 	const entry = $derived(catalogState.lookup(card.type));
 	const title = $derived(
@@ -405,6 +414,9 @@
 						disabled={busy !== null || coolingDown}
 						onAction={act}
 					/>
+				{:else if image && frozen}
+					<!-- A snapshot is fetched from the server on every load: not while editing. -->
+					<CardState kind="empty">{title}</CardState>
 				{:else if image}
 					<ImageView {image} cardId={card.id} {title} interactive={!editMode.editor} />
 				{:else}
@@ -417,6 +429,7 @@
 								{now}
 								titleOf={itemTitle}
 								cardId={card.id}
+								{frozen}
 								{actions}
 								{busy}
 								{rowError}
@@ -433,6 +446,7 @@
 								items={progress}
 								{now}
 								cardId={card.id}
+								{frozen}
 								manifest={entry?.manifest}
 								{actions}
 								{busy}
@@ -447,6 +461,7 @@
 								items={posters}
 								{now}
 								cardId={card.id}
+								{frozen}
 								version={result?.fetchedAt ?? ''}
 								bind:art
 							/>
