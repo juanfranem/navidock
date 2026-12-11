@@ -96,7 +96,13 @@ async function setup(page: Page, request: Parameters<typeof seed>[0], css?: stri
 	});
 	await page.route('**/api/cards/*/image**', (route: Route) => {
 		imageRequests.push(new URL(route.request().url()).searchParams.get('target') ?? '');
-		return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
+		// The real route answers no-store (internal/server/images.go): the backdrop must not fetch again.
+		return route.fulfill({
+			status: 200,
+			contentType: 'image/png',
+			headers: { 'Cache-Control': 'no-store' },
+			body: PNG
+		});
 	});
 }
 

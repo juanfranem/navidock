@@ -179,9 +179,9 @@ test.describe('tour', () => {
 
 			await chapter('NaviDock', 'A lightweight, self-hosted dashboard for your homelab');
 			await beat(page, 1200);
-			await pointAt(page, page.getByText('Jellyfin: now playing'));
+			await pointAt(page, page.getByRole('heading', { name: 'Jellyfin: now playing' }));
 			await beat(page);
-			await pointAt(page, page.getByText('Home Assistant entities'));
+			await pointAt(page, page.getByRole('heading', { name: 'Home Assistant entities' }));
 			await beat(page);
 			await scroll(page, 240);
 			await beat(page, 1400);
