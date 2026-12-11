@@ -109,6 +109,7 @@ test.describe('entering and leaving', () => {
 		await page.evaluate(() => ((window as unknown as { marker: boolean }).marker = true));
 		await page.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(alerts(page)).toHaveText('Sign in to save changes.');
+		await expect(page.getByTestId('toasts-error')).toBeEmpty();
 		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
 		await expect(page.getByRole('navigation', { name: 'Boards' }).getByRole('link')).toHaveText([
 			'Lab',

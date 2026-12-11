@@ -472,6 +472,9 @@ test('a key that fails to save stays pending and is reported', async ({ page }) 
 	await expect(alert).toContainText(
 		'The dashboard was saved, but not the key of “Home media”: Saving failed (HTTP 500).'
 	);
+	await expect(page.getByTestId('toasts-error')).toContainText(
+		'The dashboard was saved, but not the key of “Home media”: Saving failed (HTTP 500).'
+	);
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
 	await alert.getByRole('button', { name: 'Connections' }).click();
 	await expect(page.getByRole('dialog', { name: 'Edit connection' })).toBeVisible();
