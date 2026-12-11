@@ -9,7 +9,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
-| M22l | [Toasts](specs/m22l-toasts.md) on save and on errors | M22f, M22k | todo |
+| M22l | [Toasts](specs/m22l-toasts.md) on save and on errors | M22f, M22k | doing |
 | M22m | [Quick search](specs/m22m-quick-search.md) (Ctrl+K), optional | M22l | todo |
 
 ## M22 — UI refresh 🏛
