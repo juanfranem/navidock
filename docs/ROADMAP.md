@@ -9,7 +9,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
-| M22j | [Card editor](specs/m22j-card-editor-panel.md) as a side panel with preview and size picker | M22h, M22i | todo |
+| M22j | [Card editor](specs/m22j-card-editor-panel.md) as a side panel with preview and size picker | M22h, M22i | doing |
 | M22k | [Edit mode with real cards](specs/m22k-edit-mode-real-cards.md), duplicate | M22j | todo |
 | M22o | [Resize by dragging](specs/m22o-resize-by-dragging.md) a card or section corner, snapping to the set sizes | M22j, M22k | todo |
 | M22l | [Toasts](specs/m22l-toasts.md) on save and on errors | M22f, M22k | todo |
