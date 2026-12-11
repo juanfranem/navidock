@@ -14,7 +14,7 @@ The app says what happened: a short message appears when a save works, when a re
 - [x] AC4: a successful Save, from edit mode or from the settings page, shows "Saved".
 - [x] AC5: a save that fails because the server cannot be reached or answers with an error other than validation or conflict shows an error toast with the translated reason; validation problems and the conflict dialog stay as they are and show no toast.
 - [x] AC6: Users and login and Plugins show a toast for each change they store at once, and an error toast when one fails.
-- [ ] AC7: a card action that fails (for example a connection action button) shows an error toast with the existing message instead of failing silently.
+- [x] AC7: a card action that fails (for example a connection action button) shows an error toast with the existing message instead of failing silently.
 - [ ] AC8: toasts enter and leave with the motion tokens, appear at once with reduced motion, never cover the Save bar, and the view-mode cost is reported (initial JS under 150 kB gzip).
 
 ## Design notes
