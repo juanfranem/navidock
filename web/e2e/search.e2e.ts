@@ -65,6 +65,29 @@ test.describe('quick search', () => {
 		await expect(input).toBeFocused();
 	});
 
+	test('on a phone the board tabs stay side by side next to the Search button', async ({
+		page,
+		request
+	}) => {
+		const board = (n: number) => ({
+			id: `b${n}`,
+			slug: `b${n}`,
+			title: `Board ${n}`,
+			sections: []
+		});
+		await seed(
+			request,
+			JSON.stringify({ version: SCHEMA_VERSION, boards: [board(1), board(2), board(3)] })
+		);
+		await page.setViewportSize({ width: 375, height: 812 });
+		await page.goto('/');
+		const tabs = page.getByRole('navigation', { name: 'Boards' }).getByRole('link');
+		await expect(tabs).toHaveCount(3);
+		const ys = await tabs.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+		expect(new Set(ys).size).toBe(1);
+		await expect(page.getByRole('button', { name: 'Quick search' })).toBeVisible();
+	});
+
 	test('AC3: the sign-in page opens nothing, and nothing pops up after signing in', async ({
 		page,
 		request

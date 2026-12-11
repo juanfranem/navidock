@@ -299,8 +299,12 @@
 		opacity: 0.5;
 		cursor: default;
 	}
+	/* Fills the space between the brand and the buttons, but is never
+	   squeezed below its tabs' width: when they do not fit beside the
+	   buttons, the whole list moves to its own row and wraps there. */
 	header :global(nav) {
-		flex: 1;
+		flex: 1 0 auto;
+		max-width: 100%;
 	}
 	main {
 		padding: 1rem;
