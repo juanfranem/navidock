@@ -51,6 +51,7 @@
 			data-type={type}
 			data-variant={variant ?? 'compact'}
 			inert
+			aria-hidden="true"
 		>
 			{#if source === 'options' && Body}
 				<Body id={card.id} {options} />

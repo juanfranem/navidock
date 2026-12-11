@@ -123,6 +123,14 @@
 	dialog.panel[open] {
 		display: flex;
 		flex-direction: column;
+		/* Slides in from the edge; the tokens are 0s with reduced motion (ADR 0086). */
+		animation: panel-in var(--motion-base) var(--ease-out);
+	}
+	@keyframes -global-panel-in {
+		from {
+			opacity: 0;
+			transform: translateX(2rem);
+		}
 	}
 	dialog.panel form {
 		display: flex;

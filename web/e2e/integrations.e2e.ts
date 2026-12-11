@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { expect, SCHEMA_VERSION, test, pickCard } from './helpers';
+import { expect, SCHEMA_VERSION, test, pickCard, setSize } from './helpers';
 
 // These tests answer /api/integrations, /api/values and /api/config
 // themselves, to cover every field type and view (M4c spec). news.e2e.ts
@@ -593,8 +593,7 @@ test.describe('editing', () => {
 		await expect(dlg.getByText('Under each title')).toBeVisible();
 		await expect(dlg.getByLabel('Style')).toHaveValue('compact');
 		await expect(dlg.getByLabel('Style').locator('option')).toHaveText(['Compact', 'Glance']);
-		await expect(dlg.getByLabel('Width')).toHaveValue('2');
-		await expect(dlg.getByLabel('Height')).toHaveValue('2');
+		await expect(dlg.getByRole('radio', { name: '2 × 2' })).toBeChecked();
 
 		// Errors show after the first Apply, then follow the input.
 		await dlg.getByRole('button', { name: 'Apply' }).click();
@@ -670,7 +669,7 @@ test.describe('editing', () => {
 		await expect(preview).toContainText('No link here');
 		await expect(preview).not.toContainText('Preview after saving');
 		// One row tall, the card shows only the first item: the draft's size is previewed.
-		await edit.getByLabel('Height').selectOption('1');
+		await setSize(edit, { h: 1 });
 		await expect(preview).not.toContainText('No link here');
 		await expect(preview).toContainText('Bold');
 	});

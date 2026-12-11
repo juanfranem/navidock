@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { editMode } from '#lib/config/mode.svelte.js';
 	import CardPreview from '#lib/edit/CardPreview.svelte';
+	import SizePicker from '#lib/edit/SizePicker.svelte';
 	import FormDialog from '#lib/edit/FormDialog.svelte';
 	import type { IntegrationValue } from '#lib/edit/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
@@ -122,19 +123,6 @@
 		</label>
 	{/if}
 	{#if !inList}
-		<div class="row">
-			<label>
-				{$t('form.w')}
-				<select bind:value={w}>
-					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-				</select>
-			</label>
-			<label>
-				{$t('form.h')}
-				<select bind:value={h}>
-					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-				</select>
-			</label>
-		</div>
+		<SizePicker bind:w bind:h />
 	{/if}
 </FormDialog>

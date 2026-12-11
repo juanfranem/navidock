@@ -11,7 +11,8 @@ import {
 	closeConnections,
 	openConnections,
 	chooseService,
-	pickCard
+	pickCard,
+	setSize
 } from './helpers';
 
 // The Jellyfin "libraries" card against the real server (M5c): the Jellyfin
@@ -156,7 +157,7 @@ test('a Jellyfin libraries card: counts in the user locale', async ({ page, brow
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByTestId('integration-face').filter({ hasText: 'Jellyfin: libraries' }).click();
 	const edit = page.getByRole('dialog', { name: 'Edit card: Jellyfin: libraries' });
-	await edit.getByLabel('Width').selectOption('4');
+	await setSize(edit, { w: 4 });
 	await edit.getByRole('button', { name: 'Apply' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(toolbar).toHaveCount(0);
@@ -189,7 +190,7 @@ test('a Jellyfin libraries card: counts in the user locale', async ({ page, brow
 	// A one-row cell shows the first library, its number read in full too.
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByTestId('integration-face').filter({ hasText: 'Jellyfin: libraries' }).click();
-	await edit.getByLabel('Height').selectOption('1');
+	await setSize(edit, { h: 1 });
 	await edit.getByRole('button', { name: 'Apply' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(toolbar).toHaveCount(0);
@@ -203,7 +204,7 @@ test('a Jellyfin libraries card: counts in the user locale', async ({ page, brow
 	// At 1×1 the number is never cut: the label gives way, with a tooltip.
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByTestId('integration-face').filter({ hasText: 'Jellyfin: libraries' }).click();
-	await edit.getByLabel('Width').selectOption('1');
+	await setSize(edit, { w: 1 });
 	await edit.getByRole('button', { name: 'Apply' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(toolbar).toHaveCount(0);

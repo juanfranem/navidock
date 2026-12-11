@@ -107,7 +107,7 @@ test('card style and section layout are set in the forms', async ({ page, reques
 	await startEditing(page);
 	await card(page, 'Sonarr').getByRole('button', { name: 'Sonarr', exact: true }).click();
 	let dlg = page.getByRole('dialog', { name: 'Edit card' });
-	await expect(dlg.getByLabel('Width')).toBeVisible();
+	await expect(dlg.getByRole('radiogroup', { name: 'Size' })).toBeVisible();
 	await dlg.getByLabel('Style').selectOption('tile');
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await expect(card(page, 'Sonarr')).toHaveAttribute('data-variant', 'tile');
@@ -123,7 +123,7 @@ test('card style and section layout are set in the forms', async ({ page, reques
 	await card(page, 'Jellyfin').getByRole('button', { name: 'Jellyfin', exact: true }).click();
 	dlg = page.getByRole('dialog', { name: 'Edit card' });
 	await expect(dlg.getByLabel('Style')).toHaveValue('compact');
-	await expect(dlg.getByLabel('Width')).toHaveCount(0);
+	await expect(dlg.getByRole('radiogroup', { name: 'Size' })).toHaveCount(0);
 	await dlg.getByRole('button', { name: 'Cancel' }).click();
 
 	await save(page);

@@ -3,7 +3,9 @@
 	import type { EmbedOptions } from '#lib/config/types.js';
 	import { validateEmbed } from '#lib/config/validate.js';
 	import { t } from '#lib/i18n/index.js';
+	import CardPreview from './CardPreview.svelte';
 	import FormDialog from './FormDialog.svelte';
+	import SizePicker from './SizePicker.svelte';
 	import type { EmbedValue } from './types.js';
 
 	let {
@@ -57,8 +59,13 @@
 	{/if}
 {/snippet}
 
+{#snippet preview()}
+	<CardPreview type="embed" {w} {h} {options} layout={inList ? 'list' : 'grid'} />
+{/snippet}
+
 <FormDialog
 	variant="panel"
+	{preview}
 	title={$t(isNew ? 'edit.newCard' : 'edit.editCard')}
 	onapply={apply}
 	{onclose}
@@ -95,19 +102,6 @@
 	</label>
 	<p class="hint">{$t('form.embedPublicHint')}</p>
 	{#if !inList}
-		<div class="row">
-			<label>
-				{$t('form.w')}
-				<select bind:value={w}>
-					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-				</select>
-			</label>
-			<label>
-				{$t('form.h')}
-				<select bind:value={h}>
-					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-				</select>
-			</label>
-		</div>
+		<SizePicker bind:w bind:h />
 	{/if}
 </FormDialog>

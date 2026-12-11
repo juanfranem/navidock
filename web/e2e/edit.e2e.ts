@@ -1,5 +1,5 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { expect, fixture, seed, test, pickCard } from './helpers';
+import { expect, fixture, seed, test, pickCard, setSize } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -148,7 +148,7 @@ test.describe('boards, sections and cards', () => {
 			'true'
 		);
 		await cardDlg.getByLabel('URL', { exact: true }).fill('https://plex.lan:32400');
-		await cardDlg.getByLabel('Width').selectOption('2');
+		await setSize(cardDlg, { w: 2 });
 		await cardDlg.getByRole('button', { name: 'Apply' }).click();
 		await expect(cardDlg).toHaveCount(0);
 		await save(page);
@@ -349,6 +349,113 @@ test.describe('card editor panel', () => {
 		// Nothing reached the draft yet.
 		await dlg.getByRole('button', { name: 'Cancel' }).click();
 		await expect(handle(page, 'Sonarr')).toBeVisible();
+	});
+
+	test('the preview asks for nothing, is inert and only its label is announced (M22j AC5)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const preview = dlg.getByRole('group', { name: 'Preview' });
+		await expect(preview).toContainText('Sonarr');
+		const requests: string[] = [];
+		page.on('request', (r) => requests.push(r.url()));
+		await dlg.getByLabel('Label').fill('Sonarr 4K');
+		await dlg.getByLabel('Icon (emoji, short text or image URL)').fill('🎬');
+		await expect(preview).toContainText('Sonarr 4K');
+		await preview.locator('.cell').click({ force: true });
+		expect(requests).toEqual([]);
+		await expect(preview.locator('.cell')).toHaveAttribute('inert', '');
+		await expect(preview.getByRole('link')).toHaveCount(0);
+		await expect(preview.getByRole('button')).toHaveCount(0);
+		await expect(preview).toMatchAriaSnapshot('- group "Preview"');
+	});
+
+	test('the size is picked on a grid with the mouse or the arrow keys (M22j AC6)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const sizes = dlg.getByRole('radiogroup', { name: 'Size' });
+		await expect(sizes.getByRole('radio')).toHaveCount(16);
+		await expect(sizes.getByRole('radio', { checked: true })).toHaveAccessibleName('2 × 1');
+		await sizes.getByRole('radio', { name: '3 × 2' }).click();
+		await expect(dlg.locator('output')).toHaveText('3 × 2');
+		await expect(dlg.getByRole('group', { name: 'Preview' }).locator('.cell')).toHaveCSS(
+			'--w',
+			'3'
+		);
+		await page.keyboard.press('ArrowLeft');
+		await expect(sizes.getByRole('radio', { checked: true })).toHaveAccessibleName('2 × 2');
+		await expect(sizes.getByRole('radio', { checked: true })).toBeFocused();
+		await page.keyboard.press('ArrowUp');
+		await expect(dlg.locator('output')).toHaveText('2 × 1');
+		await page.keyboard.press('ArrowUp');
+		await expect(dlg.locator('output')).toHaveText('2 × 1');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowRight');
+		await expect(dlg.locator('output')).toHaveText('4 × 3');
+	});
+
+	test('Apply keeps the size in the draft and Cancel leaves it alone (M22j AC7)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		let dlg = page.getByRole('dialog', { name: 'Edit card' });
+		await dlg.getByRole('radio', { name: '4 × 3' }).click();
+		await dlg.getByRole('button', { name: 'Cancel' }).click();
+		await handle(page, 'Sonarr').click();
+		dlg = page.getByRole('dialog', { name: 'Edit card' });
+		await expect(dlg.getByRole('radio', { checked: true })).toHaveAccessibleName('2 × 1');
+		await dlg.getByRole('radio', { name: '4 × 3' }).click();
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		await handle(page, 'Sonarr').click();
+		await expect(
+			page.getByRole('dialog', { name: 'Edit card' }).getByRole('radio', { checked: true })
+		).toHaveAccessibleName('4 × 3');
+	});
+
+	test('the clock card has a live preview too', async ({ page }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), /Clock/);
+		const dlg = page.getByRole('dialog', { name: 'New card' });
+		const preview = dlg.getByRole('group', { name: 'Preview' });
+		await expect(preview.locator('.cell')).toHaveAttribute('data-type', 'clock');
+		await dlg.getByLabel('Label', { exact: true }).fill('Home time');
+		await expect(preview).toContainText('Home time');
+	});
+
+	test.describe('motion on', () => {
+		test.use({ reducedMotion: 'no-preference' });
+		test('the panel slides in on the motion tokens (M22j AC8)', async ({ page }) => {
+			await startEditing(page);
+			await handle(page, 'Sonarr').click();
+			const dlg = page.getByRole('dialog', { name: 'Edit card' });
+			await expect(dlg).toBeVisible();
+			const a = await dlg.evaluate((d) => {
+				const s = getComputedStyle(d);
+				return { name: s.animationName, duration: s.animationDuration };
+			});
+			expect(a.name).toBe('panel-in');
+			expect(a.duration).toBe('0.2s');
+		});
+	});
+
+	test.describe('reduced motion', () => {
+		test.use({ reducedMotion: 'reduce' });
+		test('the panel appears at once (M22j AC8)', async ({ page }) => {
+			await startEditing(page);
+			await handle(page, 'Sonarr').click();
+			const dlg = page.getByRole('dialog', { name: 'Edit card' });
+			await expect(dlg).toBeVisible();
+			expect(await dlg.evaluate((d) => getComputedStyle(d).animationDuration)).toBe('0s');
+		});
 	});
 
 	test('is a full-width sheet on a narrow window', async ({ page }) => {
