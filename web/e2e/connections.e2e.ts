@@ -1,5 +1,13 @@
 import type { Page, Route } from '@playwright/test';
-import { alerts, chooseService, expect, openSettings, SCHEMA_VERSION, test, pickCard } from './helpers';
+import {
+	alerts,
+	chooseService,
+	expect,
+	openSettings,
+	SCHEMA_VERSION,
+	test,
+	pickCard
+} from './helpers';
 
 // The Connections section of the settings page (M4d3, M22f). The server has no integration with a
 // connection until M4f, so these tests answer /api/integrations, /api/config,
