@@ -68,7 +68,7 @@
 		font-variant-numeric: tabular-nums;
 		line-height: 1.1;
 	}
-	/* Six characters or more: smaller, down to 0.625rem, so a 1×1 tile can hold
+	/* More than six characters: smaller with the tile's width, down to 0.625rem, so a 1×1 tile can hold
 	   the figure on two lines with its unit and label. */
 	:where(.long .value) {
 		font-size: clamp(0.625rem, 14cqi, var(--text-2xl));

@@ -609,9 +609,10 @@
 		font-size: 0.8125rem;
 		cursor: pointer;
 	}
-	/* One-row cells keep the status dot in the corner: leave it room so it does
-	   not touch the last reading. */
-	.row {
+	/* Rows of a list section keep the status dot in the corner: leave it room
+	   so it does not touch the last reading. A one-row grid cell (1×1) has no
+	   width to spare: its value keeps the whole line. */
+	.row.list {
 		padding-inline-end: 1.5rem;
 	}
 </style>

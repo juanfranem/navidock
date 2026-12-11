@@ -340,7 +340,6 @@
 	"form.takeout.tooLarge": "El archivo es demasiado grande (más de 1 MiB). Elige el archivo de suscripciones de tu exportación de Takeout.",
 	"form.takeout.noIds": "No hay ID de canal en este archivo. Elige el archivo de suscripciones de tu exportación de Takeout.",
 	"form.takeout.unreadable": "No se pudo leer el archivo.",
-	"integration.loading": "Cargando…",
 	"card.status.ok": "Actualizado",
 	"card.status.stale": "Mostrando un valor anterior",
 	"card.status.error": "No se pudo actualizar",
