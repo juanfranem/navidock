@@ -15,7 +15,7 @@ Edit mode shows the board as it will look: the real cards, dimmed, instead of gr
 - [x] AC5: `duplicateCard(doc, cardId, newId)` returns the document with a copy placed right after the original in the same section, with a new id, the same options and connection, and no change to any other card (table test, including a full section).
 - [x] AC6: Duplicate adds the copy to the draft, moves focus to it and announces it; Delete and Edit behave as before; drag and drop and the keyboard move commands work on real cards as they did on boxes.
 - [x] AC7: reordering animates with the motion tokens and jumps at once with reduced motion.
-- [ ] AC8: the existing edit e2e suite passes with its selectors unchanged (`host-face`, `integration-face` test ids stay on the cell).
+- [x] AC8: the existing edit e2e suite passes with its selectors unchanged (`host-face`, `integration-face` test ids stay on the cell).
 
 ## Design notes
 - `CardBody.svelte` is extracted from the dashboard's card rendering and used by `Dashboard`, `EditBoard` and M22j's `CardPreview`; edit mode passes `frozen` so the body reads `valuesState` without subscribing to updates.
