@@ -82,7 +82,8 @@
 		{@const title = titleOf(item)}
 		{@const acts = actionsOf(item)}
 		{@const img = listImage(item.image, cardId)}
-		{@const image = img && !frozen && !(img.remote && blockRemote) && !failed[img.src] ? img.src : undefined}
+		{@const image =
+			img && !frozen && !(img.remote && blockRemote) && !failed[img.src] ? img.src : undefined}
 		{@const shape = item.shape ?? 'wide'}
 		<li data-level={item.level} class:has-image={image} data-shape={shape}>
 			{#if image}
