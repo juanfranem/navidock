@@ -91,7 +91,7 @@ test.describe('quick search', () => {
 		await box(page).press('Enter');
 		const tab = await popup;
 		await expect(tab).toHaveURL(/jellyfin\.home\.lan:8096/);
-		expect(await tab.evaluate(() => window.opener)).toBeNull();
+		expect(await tab.evaluate(() => window.opener === null)).toBe(true);
 		await tab.close();
 
 		// Sonarr has no newTab: it opens in the same tab.

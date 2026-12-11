@@ -8,6 +8,15 @@ A dashboard is a set of **boards** (tabs, each at its own address `/b/<slug>`). 
 - A section can show an **Icon** before its title, chosen from 24 built-in glyphs in the section's settings (or **None**). A section without a title shows no icon. Nothing is loaded from another site.
 - Inside a section, each card has a width and a height of 1–4 cells.
 
+## Quick search
+Press **Ctrl+K** (**Cmd+K** on a Mac), or the **Search** button in the header, to find a board or a link without the mouse. Type a few letters of the name: the results list the boards, link cards and each entry of a bookmarks card, those that start with what you typed first, accents and capital letters ignored. Use the up and down arrows to move, **Enter** to choose and **Escape** to close.
+
+![Quick search: a box with the matching boards and links below it](../images/quick-search.png)
+
+- A board opens; a link opens as its card does (in the same tab, or in a new one when the card is set that way).
+- It searches only the boards and links of the dashboard you can see; a signed-out visitor of the guest view finds only what that view shows. Data of integration cards is not searched.
+- The shortcut does nothing in edit mode, on the sign-in page or while another dialog is open. Some browsers use Ctrl+K for their own search box; the header button always works.
+
 ## Link cards
 A card is edited in a panel on the right edge of the window (a full-width sheet on a phone). A **Preview** of the card at the top changes while you type, before you press **Apply**; **Cancel** or Escape closes the panel and leaves the card as it was. A saved integration card shows its last received value, a new one its picture. The **Size** is picked on a 4×4 grid: click a square or use the arrow keys, and the width × height (for example "2 × 1") is read out. Sections laid out as a list have no size. For a link card you set:
 - **Label** and **URL** (`http://` or `https://`; anything else is refused).
