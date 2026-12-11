@@ -334,6 +334,23 @@ test.describe('card editor panel', () => {
 		await expect(handle(page, 'Jellyfin')).toBeFocused();
 	});
 
+	test('the preview of a link card follows the form before Apply (M22j AC3)', async ({ page }) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const preview = dlg.getByRole('group', { name: 'Preview' });
+		await expect(preview).toContainText('Sonarr');
+		await dlg.getByLabel('Label').fill('Sonarr TV');
+		await expect(preview).toContainText('Sonarr TV');
+		await dlg.getByLabel('Icon (emoji, short text or image URL)').fill('🎬');
+		await expect(preview).toContainText('🎬');
+		await dlg.getByLabel('Style').selectOption('tile');
+		await expect(preview.locator('.cell')).toHaveAttribute('data-variant', 'tile');
+		// Nothing reached the draft yet.
+		await dlg.getByRole('button', { name: 'Cancel' }).click();
+		await expect(handle(page, 'Sonarr')).toBeVisible();
+	});
+
 	test('is a full-width sheet on a narrow window', async ({ page }) => {
 		await page.setViewportSize({ width: 480, height: 800 });
 		await startEditing(page);

@@ -88,6 +88,8 @@
 	"edit.editSectionTitle": "Edit section",
 	"edit.newCard": "New card",
 	"edit.editCard": "Edit card",
+	"edit.preview": "Preview",
+	"edit.previewAfterSaving": "Preview after saving",
 	"form.title": "Title",
 	"form.slug": "Address (slug)",
 	"form.slugHint": "Used in the URL: /b/{slug}",

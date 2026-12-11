@@ -658,6 +658,31 @@ test.describe('editing', () => {
 		const saved = m.puts.at(-1) as SavedDoc;
 		expect(saved.boards[0].sections[0].cards[1].options).toEqual({ ...news, label: 'Tech 2' });
 	});
+
+	test('the preview of a saved card shows its last value with the options being edited (M22j AC4)', async ({
+		page
+	}) => {
+		await mock(page);
+		await startEditing(page);
+		await page.getByTestId('integration-face').first().click();
+		const edit = page.getByRole('dialog', { name: 'Edit card: News' });
+		const preview = edit.getByRole('group', { name: 'Preview' });
+		await expect(preview).toContainText('No link here');
+		await expect(preview).not.toContainText('Preview after saving');
+		// One row tall, the card shows only the first item: the draft's size is previewed.
+		await edit.getByLabel('Height').selectOption('1');
+		await expect(preview).not.toContainText('No link here');
+		await expect(preview).toContainText('Bold');
+	});
+
+	test('the preview of a new card is its picture with a note (M22j AC4)', async ({ page }) => {
+		await mock(page);
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'News');
+		const dlg = page.getByRole('dialog', { name: 'New card: News' });
+		await expect(dlg.getByRole('group', { name: 'Preview' })).toContainText('Preview after saving');
+	});
 });
 
 test('card labels follow the locale with an English fallback', async ({ browser }) => {

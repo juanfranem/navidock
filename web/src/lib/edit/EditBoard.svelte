@@ -763,6 +763,7 @@
 	{:else if entry}
 		<IntegrationDialog
 			{entry}
+			id={f.id}
 			value={f.value as IntegrationValue}
 			isNew={!f.id}
 			{inList}

@@ -10,8 +10,8 @@ Editing a card happens in a panel at the side of the board, with a preview of th
 ## Acceptance criteria
 - [x] AC1: the card form opens as a modal panel on the right edge, as high as the window, and as a full-width sheet under 40rem; Escape and the close button cancel it, focus is trapped while open and returns to the card that opened it.
 - [x] AC2: `previewSource(card, saved, hasValue)` returns `options` for link and other host cards, `value` for an integration card that is saved and has a last value, and `picture` otherwise (table test).
-- [ ] AC3: for a link card, typing the title, changing the icon or the colour updates the preview on each change, before Apply.
-- [ ] AC4: for a saved integration card the preview shows its last received value with the options being edited (for example `hideTitle` or a row limit); for a new one it shows the card's picture with a "Preview after saving" note.
+- [x] AC3: for a link card, typing the title, changing the icon or the colour updates the preview on each change, before Apply.
+- [x] AC4: for a saved integration card the preview shows its last received value with the options being edited (for example `hideTitle` or a row limit); for a new one it shows the card's picture with a "Preview after saving" note.
 - [ ] AC5: the preview makes no request of its own (request log), is `inert` and is hidden from the accessibility tree except for a label "Preview".
 - [ ] AC6: the size picker is a 4×4 grid in a `radiogroup` labelled "Size"; clicking or using the arrow keys picks width × height, the choice is announced as text ("2 × 1"), sizes outside the card type's limits are disabled, and the picker is not shown in list sections.
 - [ ] AC7: Apply and Cancel behave as before: Apply changes the draft, Cancel leaves it untouched; every existing card-form e2e scenario passes.
