@@ -79,6 +79,7 @@
 	"edit.cardDeleted": "Deleted \"{title}\".",
 	"edit.sectionFull": "This section already has the maximum number of cards.",
 	"edit.moveHandle": "Move {label}",
+	"edit.resizeHandle": "Resize {label}",
 	"edit.cardActions": "Actions for {label}",
 	"edit.cardEdit": "Edit {label}",
 	"edit.cardDuplicate": "Duplicate {label}",

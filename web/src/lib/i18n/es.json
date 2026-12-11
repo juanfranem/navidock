@@ -79,6 +79,7 @@
 	"edit.cardDeleted": "«{title}» eliminada.",
 	"edit.sectionFull": "Esta sección ya tiene el máximo de tarjetas.",
 	"edit.moveHandle": "Mover {label}",
+	"edit.resizeHandle": "Cambiar el tamaño de {label}",
 	"edit.cardActions": "Acciones de {label}",
 	"edit.cardEdit": "Editar {label}",
 	"edit.cardDuplicate": "Duplicar {label}",

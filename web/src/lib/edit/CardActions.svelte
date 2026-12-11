@@ -101,8 +101,12 @@
 
 	/* A narrow cell (1x1): the buttons stack in a column inside the card's corner. */
 	@container (max-width: 8rem) {
+		/* Leave the bottom-right corner to the resize handle: a second column if needed. */
 		.actions {
 			flex-direction: column;
+			flex-wrap: wrap;
+			justify-content: flex-start;
+			max-height: calc(100% - 1.75rem);
 			gap: 0.125rem;
 		}
 		button {
