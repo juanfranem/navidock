@@ -856,7 +856,8 @@ test.describe('plugin cards', () => {
 			const handle = page.getByRole('button', { name: 'Move cAbsent' });
 			const f = (await face.boundingBox())!;
 			const h = (await handle.boundingBox())!;
-			expect(f.x).toBeGreaterThanOrEqual(h.x + h.width - 0.5);
+			// Clear of the handle's corner: beside it, or (a narrow cell) below it.
+			expect(f.x >= h.x + h.width - 0.5 || f.y >= h.y + h.height - 0.5).toBe(true);
 			await inside(face, page.locator('[data-type="acme-long-plugin-name.some-card"] .face'));
 		});
 	}

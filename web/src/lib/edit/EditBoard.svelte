@@ -965,17 +965,18 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		/* Logo and name stay clear of the handle's corner. */
-		padding-left: 2.25rem;
 		border: 1px dashed var(--muted);
 		background: var(--card-surface);
 	}
+	/* A narrow cell (1x1): the name goes under the handle's corner, under the icon. */
 	@container (max-width: 8rem) {
+		.cell .face {
+			padding: 1.75rem 0.375rem 0.375rem;
+		}
 		.face.placeholder {
 			flex-direction: column;
 			justify-content: center;
 			gap: 0.25rem;
-			padding: 1.75rem 0.375rem 0.375rem;
 		}
 	}
 	.placeholder .type-face {
@@ -985,7 +986,7 @@
 		position: absolute;
 		inset: 0;
 		display: block;
-		padding: 0.75rem;
+		padding: 0.75rem 0.75rem 0.75rem 2.25rem;
 		border: none;
 		border-radius: var(--radius-lg);
 		background: transparent;
