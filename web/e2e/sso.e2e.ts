@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './helpers';
+import { alerts, expect, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -42,7 +42,7 @@ for (const [code, text] of [
 	test(`a failed single sign-on shows why: ${code}`, async ({ page }) => {
 		await signedOut(page, { name: 'Authentik' });
 		await page.goto(`/login?next=%2Fb%2Flab&sso_error=${code}`);
-		await expect(page.getByRole('alert')).toContainText(text);
+		await expect(alerts(page)).toContainText(text);
 		await expect(page).toHaveURL(/\/login\?next=%2Fb%2Flab$/);
 	});
 }
@@ -54,7 +54,7 @@ test.describe('es', () => {
 		await signedOut(page, { name: 'Authentik' });
 		await page.goto('/login?sso_error=not_linked');
 		await expect(page.getByRole('link', { name: 'Entrar con Authentik' })).toBeVisible();
-		await expect(page.getByRole('alert')).toContainText('Entra primero con tu contraseña');
+		await expect(alerts(page)).toContainText('Entra primero con tu contraseña');
 	});
 });
 

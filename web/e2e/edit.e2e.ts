@@ -1,5 +1,5 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { expect, fixture, seed, test, pickCard, setSize, SCHEMA_VERSION } from './helpers';
+import { alerts, expect, fixture, seed, test, pickCard, setSize, SCHEMA_VERSION } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -108,7 +108,7 @@ test.describe('entering and leaving', () => {
 		// A full reload would drop this marker.
 		await page.evaluate(() => ((window as unknown as { marker: boolean }).marker = true));
 		await page.getByRole('button', { name: 'Save', exact: true }).click();
-		await expect(page.getByRole('alert')).toHaveText('Sign in to save changes.');
+		await expect(alerts(page)).toHaveText('Sign in to save changes.');
 		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
 		await expect(page.getByRole('navigation', { name: 'Boards' }).getByRole('link')).toHaveText([
 			'Lab',
@@ -118,6 +118,61 @@ test.describe('entering and leaving', () => {
 			true
 		);
 		expect((await serverDoc(request)).boards.map((b) => b.slug)).toEqual(['home', 'lab']);
+	});
+
+	test('the alert region is in the page before any error, so the first one is announced', async ({
+		page
+	}) => {
+		await page.goto('/');
+		await expect(page.getByTestId('toasts-error')).toHaveAttribute('role', 'alert');
+		await expect(page.getByTestId('toasts-error')).toBeEmpty();
+	});
+
+	for (const [name, answer, reason] of [
+		['a server error', { status: 500, json: { error: 'boom' } }, 'Saving failed (HTTP 500).'],
+		['an unreachable server', { abort: true }, 'The server could not be reached.']
+	] as const) {
+		test(`a save that fails with ${name} shows an error toast`, async ({ page, request }) => {
+			await startEditing(page);
+			await page.getByRole('button', { name: 'Move board right' }).click();
+			await page.route('/api/config', (route) =>
+				route.request().method() === 'PUT'
+					? 'abort' in answer
+						? route.abort('failed')
+						: route.fulfill(answer)
+					: route.fallback()
+			);
+			await page.getByRole('button', { name: 'Save', exact: true }).click();
+			await expect(page.getByTestId('toasts-error')).toContainText(reason);
+			await expect(page.getByTestId('toasts-ok')).toBeEmpty();
+			await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+			expect((await serverDoc(request)).boards.map((b) => b.slug)).toEqual(['home', 'lab']);
+		});
+	}
+
+	test('validation problems and the conflict dialog show no toast', async ({ page }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Move board right' }).click();
+		await page.route('/api/config', (route) =>
+			route.request().method() === 'PUT'
+				? route.fulfill({
+						status: 422,
+						json: { error: 'invalid', details: [{ path: 'boards.0.title', code: 'required' }] }
+					})
+				: route.fallback()
+		);
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByTestId('save-problems')).toBeVisible();
+		await expect(page.getByTestId('toasts-error')).toBeEmpty();
+		await page.unroute('/api/config');
+		await page.route('/api/config', (route) =>
+			route.request().method() === 'PUT'
+				? route.fulfill({ status: 412, json: { error: 'stale' } })
+				: route.fallback()
+		);
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByRole('alertdialog')).toBeVisible();
+		await expect(page.getByTestId('toasts-error')).toBeEmpty();
 	});
 
 	test('closing the tab with unsaved changes asks first', async ({ page }) => {

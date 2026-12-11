@@ -31,8 +31,19 @@
 		onsaved();
 	}
 
+	/** A failure that has no place of its own on the page (unlike validation, the conflict dialog or a login prompt) is also said in a toast. */
+	function failed() {
+		const f = editor.failure;
+		if (f?.kind !== 'http') return;
+		toasts.push({
+			kind: 'error',
+			text: f.status === 0 ? $t('toast.unreachable') : $t('edit.saveFailed', { status: f.status })
+		});
+	}
+
 	async function save() {
 		if (await editor.save()) saved();
+		else failed();
 	}
 
 	async function reload() {
@@ -42,6 +53,7 @@
 
 	async function overwrite() {
 		if (await editor.overwrite()) saved();
+		else failed();
 	}
 
 	const showModal = (d: HTMLDialogElement) => d.showModal();

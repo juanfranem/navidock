@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fixture, openSettings, SCHEMA_VERSION, seed, test } from './helpers';
+import { alerts, expect, fixture, openSettings, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -91,7 +91,7 @@ test('signed-out visitors go to the sign-in page and back', async ({ page }) => 
 	await page.getByLabel('Username').fill(USER);
 	await page.getByLabel('Password').fill('wrong-password');
 	await page.getByRole('button', { name: 'Sign in' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Wrong username or password.');
+	await expect(alerts(page)).toHaveText('Wrong username or password.');
 	await expect(page.getByLabel('Username')).toHaveValue(USER);
 
 	await page.getByLabel('Password').fill(PASSWORD);
@@ -176,7 +176,7 @@ test('too many attempts shows the wait', async ({ page }) => {
 	await page.getByLabel('Username').fill(USER);
 	await page.getByLabel('Password').fill(PASSWORD);
 	await page.getByRole('button', { name: 'Sign in' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Too many attempts. Try again in 15 min.');
+	await expect(alerts(page)).toHaveText('Too many attempts. Try again in 15 min.');
 });
 
 test('guests can view but not edit', async ({ page }) => {

@@ -60,6 +60,7 @@
 	"edit.saving": "Guardando…",
 	"toast.close": "Cerrar mensaje",
 	"toast.saved": "Guardado",
+	"toast.unreachable": "No se pudo contactar con el servidor.",
 	"edit.cancel": "Cancelar",
 	"edit.discardConfirm": "¿Descartar los cambios sin guardar?",
 	"edit.addBoard": "Añadir tablero",

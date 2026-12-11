@@ -14,32 +14,30 @@
 <div class="toaster">
 	{#each regions as r (r.kind)}
 		{@const items = toasts.items.filter((i) => i.kind === r.kind)}
-		<!-- An alert is announced when it appears, so it exists only while it has messages; the
-		     status region stays so that screen readers already watch it. -->
-		{#if r.kind === 'ok' || items.length > 0}
-			<div class="region" role={r.role} data-testid="toasts-{r.kind}">
-				{#each items as item (item.id)}
-					<div
-						class="toast {item.kind}"
-						role="presentation"
-						onpointerenter={() => toasts.pause(item.id)}
-						onpointerleave={() => toasts.resume(item.id)}
-						onfocusin={() => toasts.pause(item.id)}
-						onfocusout={() => toasts.resume(item.id)}
-						transition:fade={{ duration: motionMs('fast') }}
+		<!-- Both regions stay in the DOM, empty: a live region inserted together with its
+		     content may not be announced, one that already exists is. -->
+		<div class="region" role={r.role} data-testid="toasts-{r.kind}">
+			{#each items as item (item.id)}
+				<div
+					class="toast {item.kind}"
+					role="presentation"
+					onpointerenter={() => toasts.pause(item.id)}
+					onpointerleave={() => toasts.resume(item.id)}
+					onfocusin={() => toasts.pause(item.id)}
+					onfocusout={() => toasts.resume(item.id)}
+					transition:fade={{ duration: motionMs('fast') }}
+				>
+					<span class="text">{item.text}</span>
+					<button
+						type="button"
+						aria-label={$t('toast.close')}
+						onclick={() => toasts.dismiss(item.id)}
 					>
-						<span class="text">{item.text}</span>
-						<button
-							type="button"
-							aria-label={$t('toast.close')}
-							onclick={() => toasts.dismiss(item.id)}
-						>
-							×
-						</button>
-					</div>
-				{/each}
-			</div>
-		{/if}
+						×
+					</button>
+				</div>
+			{/each}
+		</div>
 	{/each}
 </div>
 

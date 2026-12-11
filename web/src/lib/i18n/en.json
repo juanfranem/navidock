@@ -60,6 +60,7 @@
 	"edit.saving": "Saving…",
 	"toast.close": "Dismiss message",
 	"toast.saved": "Saved",
+	"toast.unreachable": "The server could not be reached.",
 	"edit.cancel": "Cancel",
 	"edit.discardConfirm": "Discard your unsaved changes?",
 	"edit.addBoard": "Add board",
