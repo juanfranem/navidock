@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { configState } from '#lib/config/state.svelte.js';
 	import { t } from '#lib/i18n/index.js';
+	import { toasts } from '#lib/toast/toasts.svelte.js';
 	import type { Editor } from './editor.svelte.js';
 
 	/**
@@ -25,8 +26,13 @@
 		onleave();
 	}
 
+	function saved() {
+		toasts.push({ kind: 'ok', text: $t('toast.saved') });
+		onsaved();
+	}
+
 	async function save() {
-		if (await editor.save()) onsaved();
+		if (await editor.save()) saved();
 	}
 
 	async function reload() {
@@ -35,7 +41,7 @@
 	}
 
 	async function overwrite() {
-		if (await editor.overwrite()) onsaved();
+		if (await editor.overwrite()) saved();
 	}
 
 	const showModal = (d: HTMLDialogElement) => d.showModal();

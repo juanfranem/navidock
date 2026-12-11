@@ -58,6 +58,8 @@
 	"edit.toolbar": "Modo edición",
 	"edit.save": "Guardar",
 	"edit.saving": "Guardando…",
+	"toast.close": "Cerrar mensaje",
+	"toast.saved": "Guardado",
 	"edit.cancel": "Cancelar",
 	"edit.discardConfirm": "¿Descartar los cambios sin guardar?",
 	"edit.addBoard": "Añadir tablero",

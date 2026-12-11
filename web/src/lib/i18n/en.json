@@ -58,6 +58,8 @@
 	"edit.toolbar": "Edit mode",
 	"edit.save": "Save",
 	"edit.saving": "Saving…",
+	"toast.close": "Dismiss message",
+	"toast.saved": "Saved",
 	"edit.cancel": "Cancel",
 	"edit.discardConfirm": "Discard your unsaved changes?",
 	"edit.addBoard": "Add board",

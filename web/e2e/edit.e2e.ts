@@ -73,6 +73,17 @@ test.describe('entering and leaving', () => {
 		expect(scripts.length).toBeGreaterThan(before);
 	});
 
+	test('a successful save says "Saved" in a status region', async ({ page }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: 'Move board right' }).click();
+		await save(page);
+		await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+		await expect(page.getByRole('alert').filter({ hasText: 'Saved' })).toHaveCount(0);
+		// Close button has a name; the message goes away.
+		await page.getByRole('button', { name: 'Dismiss message' }).click();
+		await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toHaveCount(0);
+	});
+
 	test('cancel discards the draft after confirming', async ({ page, request }) => {
 		await startEditing(page);
 		await page.getByRole('button', { name: 'Move board right' }).click();
