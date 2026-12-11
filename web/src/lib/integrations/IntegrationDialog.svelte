@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { editMode } from '#lib/config/mode.svelte.js';
+	import CardPreview from '#lib/edit/CardPreview.svelte';
+	import SizePicker from '#lib/edit/SizePicker.svelte';
 	import FormDialog from '#lib/edit/FormDialog.svelte';
 	import type { IntegrationValue } from '#lib/edit/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
@@ -12,6 +14,7 @@
 	let {
 		entry,
 		value,
+		id,
 		isNew,
 		inList = false,
 		onapply,
@@ -20,6 +23,8 @@
 	}: {
 		entry: CardEntry;
 		value: IntegrationValue;
+		/** The card's id when it is already in the draft (it then has values of its own). */
+		id?: string;
 		isNew: boolean;
 		/** The card is in a list section, where width and height have no effect. */
 		inList?: boolean;
@@ -85,7 +90,21 @@
 	const typeLabel = $derived(integrationText(entry.manifest, entry.spec.labelKey, $locale));
 </script>
 
+{#snippet preview()}
+	<CardPreview
+		type={entry.spec.type}
+		{id}
+		{w}
+		{h}
+		variant={variant === 'stat' ? 'stat' : 'compact'}
+		{options}
+		layout={inList ? 'list' : 'grid'}
+	/>
+{/snippet}
+
 <FormDialog
+	variant="panel"
+	{preview}
 	title={`${$t(isNew ? 'edit.newCard' : 'edit.editCard')}: ${typeLabel}`}
 	onapply={apply}
 	{onclose}
@@ -104,19 +123,6 @@
 		</label>
 	{/if}
 	{#if !inList}
-		<div class="row">
-			<label>
-				{$t('form.w')}
-				<select bind:value={w}>
-					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-				</select>
-			</label>
-			<label>
-				{$t('form.h')}
-				<select bind:value={h}>
-					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-				</select>
-			</label>
-		</div>
+		<SizePicker bind:w bind:h />
 	{/if}
 </FormDialog>

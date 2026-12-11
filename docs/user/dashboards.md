@@ -9,10 +9,10 @@ A dashboard is a set of **boards** (tabs, each at its own address `/b/<slug>`). 
 - Inside a section, each card has a width and a height of 1–4 cells.
 
 ## Link cards
-A link card opens one of your services. In its dialog you set:
+A card is edited in a panel on the right edge of the window (a full-width sheet on a phone). A **Preview** of the card at the top changes while you type, before you press **Apply**; **Cancel** or Escape closes the panel and leaves the card as it was. A saved integration card shows its last received value, a new one its picture. The **Size** is picked on a 4×4 grid: click a square or use the arrow keys, and the width × height (for example "2 × 1") is read out. Sections laid out as a list have no size. For a link card you set:
 - **Label** and **URL** (`http://` or `https://`; anything else is refused).
 - **Icon**: an emoji or short text, an image address (`https://…/icon.png`, see [Icons and privacy](#icons-and-privacy)), or nothing (the first letter of the label).
-- **Open in a new tab**, **Width** and **Height**.
+- **Open in a new tab** and **Size**.
 - **Show if the service is online**: a status dot (see [Status checks](#status-checks)).
 
 ## Clock and note cards

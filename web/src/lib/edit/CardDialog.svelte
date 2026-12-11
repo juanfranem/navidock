@@ -3,7 +3,9 @@
 	import type { LinkOptions } from '#lib/config/types.js';
 	import { validateLink } from '#lib/config/validate.js';
 	import { t } from '#lib/i18n/index.js';
+	import CardPreview from './CardPreview.svelte';
 	import FormDialog from './FormDialog.svelte';
+	import SizePicker from './SizePicker.svelte';
 	import type { LinkValue } from './types.js';
 
 	let {
@@ -62,6 +64,10 @@
 	}
 </script>
 
+{#snippet preview()}
+	<CardPreview type="link" {w} {h} {variant} {options} layout={inList ? 'list' : 'grid'} />
+{/snippet}
+
 {#snippet error(field: 'label' | 'url' | 'icon')}
 	{#if touched && problems[field]}
 		<span class="error" id="err-{field}">{$t(problemKey(problems[field]))}</span>
@@ -69,6 +75,8 @@
 {/snippet}
 
 <FormDialog
+	variant="panel"
+	{preview}
 	title={$t(isNew ? 'edit.newCard' : 'edit.editCard')}
 	onapply={apply}
 	{onclose}
@@ -131,19 +139,6 @@
 		</select>
 	</label>
 	{#if !inList}
-		<div class="row">
-			<label>
-				{$t('form.w')}
-				<select bind:value={w}>
-					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-				</select>
-			</label>
-			<label>
-				{$t('form.h')}
-				<select bind:value={h}>
-					{#each [1, 2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}
-				</select>
-			</label>
-		</div>
+		<SizePicker bind:w bind:h />
 	{/if}
 </FormDialog>

@@ -1,5 +1,5 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { expect, fixture, seed, test, pickCard } from './helpers';
+import { expect, fixture, seed, test, pickCard, setSize } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -148,7 +148,7 @@ test.describe('boards, sections and cards', () => {
 			'true'
 		);
 		await cardDlg.getByLabel('URL', { exact: true }).fill('https://plex.lan:32400');
-		await cardDlg.getByLabel('Width').selectOption('2');
+		await setSize(cardDlg, { w: 2 });
 		await cardDlg.getByRole('button', { name: 'Apply' }).click();
 		await expect(cardDlg).toHaveCount(0);
 		await save(page);
@@ -306,6 +306,195 @@ test.describe('drag and drop with the mouse', () => {
 		await expect(page.getByRole('dialog', { name: 'Edit card' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(handle(page, 'Jellyfin')).toBeFocused();
+	});
+});
+
+test.describe('card editor panel', () => {
+	test('opens as a panel on the right edge and closes with Escape or Close', async ({ page }) => {
+		await startEditing(page);
+		await handle(page, 'Jellyfin').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		await expect(dlg).toBeVisible();
+		const box = (await dlg.boundingBox())!;
+		const view = page.viewportSize()!;
+		expect(Math.round(box.x + box.width)).toBe(view.width);
+		expect(Math.round(box.y)).toBe(0);
+		expect(Math.round(box.height)).toBe(view.height);
+		expect(box.width).toBeLessThan(view.width / 2);
+		// Focus stays inside while open.
+		for (let i = 0; i < 25; i++) await page.keyboard.press('Tab');
+		expect(await dlg.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+		await page.keyboard.press('Escape');
+		await expect(dlg).toHaveCount(0);
+		await expect(handle(page, 'Jellyfin')).toBeFocused();
+		// The Cancel button also leaves it.
+		await handle(page, 'Jellyfin').click();
+		await dlg.getByRole('button', { name: 'Cancel' }).click();
+		await expect(dlg).toHaveCount(0);
+		await expect(handle(page, 'Jellyfin')).toBeFocused();
+	});
+
+	test('the preview of a link card follows the form before Apply (M22j AC3)', async ({ page }) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const preview = dlg.getByRole('group', { name: 'Preview' });
+		await expect(preview).toContainText('Sonarr');
+		await dlg.getByLabel('Label').fill('Sonarr TV');
+		await expect(preview).toContainText('Sonarr TV');
+		await dlg.getByLabel('Icon (emoji, short text or image URL)').fill('🎬');
+		await expect(preview).toContainText('🎬');
+		await dlg.getByLabel('Style').selectOption('tile');
+		await expect(preview.locator('.cell')).toHaveAttribute('data-variant', 'tile');
+		// Nothing reached the draft yet.
+		await dlg.getByRole('button', { name: 'Cancel' }).click();
+		await expect(handle(page, 'Sonarr')).toBeVisible();
+	});
+
+	test('the preview asks for nothing, is inert and only its label is announced (M22j AC5)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const preview = dlg.getByRole('group', { name: 'Preview' });
+		await expect(preview).toContainText('Sonarr');
+		const requests: string[] = [];
+		page.on('request', (r) => requests.push(r.url()));
+		await dlg.getByLabel('Label').fill('Sonarr 4K');
+		await dlg.getByLabel('Icon (emoji, short text or image URL)').fill('🎬');
+		await expect(preview).toContainText('Sonarr 4K');
+		await preview.locator('.cell').click({ force: true });
+		expect(requests).toEqual([]);
+		await expect(preview.locator('.cell')).toHaveAttribute('inert', '');
+		await expect(preview.getByRole('link')).toHaveCount(0);
+		await expect(preview.getByRole('button')).toHaveCount(0);
+		await expect(preview).toMatchAriaSnapshot('- group "Preview"');
+	});
+
+	test('typing an image URL in Icon never loads it in the preview (M22j AC5)', async ({ page }) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const preview = dlg.getByRole('group', { name: 'Preview' });
+		const requests: string[] = [];
+		page.on('request', (r) => requests.push(r.url()));
+		await dlg
+			.getByLabel('Icon (emoji, short text or image URL)')
+			.pressSequentially('https://icons.invalid/sonarr.png');
+		await dlg.getByLabel('Label').fill('Sonarr 5');
+		await expect(preview).toContainText('Sonarr 5');
+		await expect(preview.locator('img')).toHaveCount(0);
+		expect(requests.filter((u) => u.includes('icons.invalid'))).toEqual([]);
+	});
+
+	test('on a short screen the form keeps room for its fields (M22j)', async ({ page }) => {
+		await page.setViewportSize({ width: 800, height: 375 });
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const label = dlg.getByLabel('Label');
+		await label.scrollIntoViewIfNeeded();
+		await label.fill('Sonarr short');
+		await expect(label).toHaveValue('Sonarr short');
+		const box = await dlg.locator('.fields').boundingBox();
+		expect(box?.height ?? 0).toBeGreaterThanOrEqual(150);
+	});
+
+	test('the size is picked on a grid with the mouse or the arrow keys (M22j AC6)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const sizes = dlg.getByRole('radiogroup', { name: 'Size' });
+		await expect(sizes.getByRole('radio')).toHaveCount(16);
+		await expect(sizes.getByRole('radio', { checked: true })).toHaveAccessibleName('2 × 1');
+		await sizes.getByRole('radio', { name: '3 × 2' }).click();
+		await expect(dlg.locator('[data-size-value]')).toHaveText('3 × 2');
+		await expect(dlg.getByRole('group', { name: 'Preview' }).locator('.cell')).toHaveCSS(
+			'--w',
+			'3'
+		);
+		await page.keyboard.press('ArrowLeft');
+		await expect(sizes.getByRole('radio', { checked: true })).toHaveAccessibleName('2 × 2');
+		await expect(sizes.getByRole('radio', { checked: true })).toBeFocused();
+		await page.keyboard.press('ArrowUp');
+		await expect(dlg.locator('[data-size-value]')).toHaveText('2 × 1');
+		await page.keyboard.press('ArrowUp');
+		await expect(dlg.locator('[data-size-value]')).toHaveText('2 × 1');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowRight');
+		await expect(dlg.locator('[data-size-value]')).toHaveText('4 × 3');
+	});
+
+	test('Apply keeps the size in the draft and Cancel leaves it alone (M22j AC7)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		let dlg = page.getByRole('dialog', { name: 'Edit card' });
+		await dlg.getByRole('radio', { name: '4 × 3' }).click();
+		await dlg.getByRole('button', { name: 'Cancel' }).click();
+		await handle(page, 'Sonarr').click();
+		dlg = page.getByRole('dialog', { name: 'Edit card' });
+		await expect(dlg.getByRole('radio', { checked: true })).toHaveAccessibleName('2 × 1');
+		await dlg.getByRole('radio', { name: '4 × 3' }).click();
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		await handle(page, 'Sonarr').click();
+		await expect(
+			page.getByRole('dialog', { name: 'Edit card' }).getByRole('radio', { checked: true })
+		).toHaveAccessibleName('4 × 3');
+	});
+
+	test('the clock card has a live preview too', async ({ page }) => {
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), /Clock/);
+		const dlg = page.getByRole('dialog', { name: 'New card' });
+		const preview = dlg.getByRole('group', { name: 'Preview' });
+		await expect(preview.locator('.cell')).toHaveAttribute('data-type', 'clock');
+		await dlg.getByLabel('Label', { exact: true }).fill('Home time');
+		await expect(preview).toContainText('Home time');
+	});
+
+	test.describe('motion on', () => {
+		test.use({ reducedMotion: 'no-preference' });
+		test('the panel slides in on the motion tokens (M22j AC8)', async ({ page }) => {
+			await startEditing(page);
+			await handle(page, 'Sonarr').click();
+			const dlg = page.getByRole('dialog', { name: 'Edit card' });
+			await expect(dlg).toBeVisible();
+			const a = await dlg.evaluate((d) => {
+				const s = getComputedStyle(d);
+				return { name: s.animationName, duration: s.animationDuration };
+			});
+			expect(a.name).toBe('panel-in');
+			expect(a.duration).toBe('0.2s');
+		});
+	});
+
+	test.describe('reduced motion', () => {
+		test.use({ reducedMotion: 'reduce' });
+		test('the panel appears at once (M22j AC8)', async ({ page }) => {
+			await startEditing(page);
+			await handle(page, 'Sonarr').click();
+			const dlg = page.getByRole('dialog', { name: 'Edit card' });
+			await expect(dlg).toBeVisible();
+			expect(await dlg.evaluate((d) => getComputedStyle(d).animationDuration)).toBe('0s');
+		});
+	});
+
+	test('is a full-width sheet on a narrow window', async ({ page }) => {
+		await page.setViewportSize({ width: 480, height: 800 });
+		await startEditing(page);
+		await handle(page, 'Jellyfin').click();
+		const box = (await page.getByRole('dialog', { name: 'Edit card' }).boundingBox())!;
+		expect(Math.round(box.x)).toBe(0);
+		expect(Math.round(box.width)).toBe(480);
+		expect(Math.round(box.height)).toBe(800);
 	});
 });
 

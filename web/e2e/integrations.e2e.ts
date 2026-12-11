@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { expect, SCHEMA_VERSION, test, pickCard } from './helpers';
+import { expect, SCHEMA_VERSION, test, pickCard, setSize } from './helpers';
 
 // These tests answer /api/integrations, /api/values and /api/config
 // themselves, to cover every field type and view (M4c spec). news.e2e.ts
@@ -593,8 +593,7 @@ test.describe('editing', () => {
 		await expect(dlg.getByText('Under each title')).toBeVisible();
 		await expect(dlg.getByLabel('Style')).toHaveValue('compact');
 		await expect(dlg.getByLabel('Style').locator('option')).toHaveText(['Compact', 'Glance']);
-		await expect(dlg.getByLabel('Width')).toHaveValue('2');
-		await expect(dlg.getByLabel('Height')).toHaveValue('2');
+		await expect(dlg.getByRole('radio', { name: '2 × 2' })).toBeChecked();
 
 		// Errors show after the first Apply, then follow the input.
 		await dlg.getByRole('button', { name: 'Apply' }).click();
@@ -657,6 +656,35 @@ test.describe('editing', () => {
 		await save(page);
 		const saved = m.puts.at(-1) as SavedDoc;
 		expect(saved.boards[0].sections[0].cards[1].options).toEqual({ ...news, label: 'Tech 2' });
+	});
+
+	test('the preview of a saved card shows its last value with the options being edited (M22j AC4)', async ({
+		page
+	}) => {
+		await mock(page);
+		await startEditing(page);
+		await page.getByTestId('integration-face').first().click();
+		const edit = page.getByRole('dialog', { name: 'Edit card: News' });
+		const preview = edit.getByRole('group', { name: 'Preview' });
+		await expect(preview).toContainText('No link here');
+		await expect(preview).not.toContainText('Preview after saving');
+		// One row tall, the card shows only the first item: the draft's size is previewed.
+		await setSize(edit, { h: 1 });
+		await expect(preview).not.toContainText('No link here');
+		await expect(preview).toContainText('Bold');
+		// The style of the form changes it too.
+		await expect(preview.locator('.cell')).toHaveAttribute('data-variant', 'compact');
+		await edit.getByLabel('Style').selectOption('stat');
+		await expect(preview.locator('.cell')).toHaveAttribute('data-variant', 'stat');
+	});
+
+	test('the preview of a new card is its picture with a note (M22j AC4)', async ({ page }) => {
+		await mock(page);
+		await startEditing(page);
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), 'News');
+		const dlg = page.getByRole('dialog', { name: 'New card: News' });
+		await expect(dlg.getByRole('group', { name: 'Preview' })).toContainText('Preview after saving');
 	});
 });
 

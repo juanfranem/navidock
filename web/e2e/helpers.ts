@@ -173,3 +173,13 @@ export const test = base.extend<{ cspGuard: void }>({
 });
 
 export { expect };
+
+/**
+ * Picks a card's size on the editor's grid, keeping the width or the height
+ * that is not given (M22j).
+ */
+export async function setSize(dialog: Locator, size: { w?: number; h?: number }) {
+	const current = await dialog.getByRole('radio', { checked: true }).getAttribute('aria-label');
+	const [cw, ch] = current!.split(' × ').map(Number);
+	await dialog.getByRole('radio', { name: `${size.w ?? cw} × ${size.h ?? ch}` }).click();
+}

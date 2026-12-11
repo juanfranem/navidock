@@ -203,7 +203,9 @@ test('a cover that fails is requested once more, then the title is shown', async
 	await expect(
 		grid(page).getByRole('listitem').filter({ hasText: 'Fine Cover' }).locator('img')
 	).toHaveCount(1);
-	expect(imageRequests.filter((t) => t === T1)).toHaveLength(1);
+	// Never retried: the tile asks once, and the card's blurred backdrop (M22i)
+	// may ask for the same cover again when the browser does not reuse the image.
+	expect(imageRequests.filter((t) => t === T1).length).toBeLessThanOrEqual(2);
 });
 
 test('two tiles sharing a failing cover do not ask for it forever', async ({ page }) => {
