@@ -214,6 +214,58 @@ test.describe('resize by dragging (M22o)', () => {
 			expect(b.width, name).toBeGreaterThanOrEqual(24);
 			expect(b.height, name).toBeGreaterThanOrEqual(24);
 		}
+		for (const name of ['Move Grid', 'Section settings', 'Resize Grid']) {
+			const b = (await page.getByRole('button', { name, exact: true }).first().boundingBox())!;
+			expect(b.width, name).toBeGreaterThanOrEqual(24);
+			expect(b.height, name).toBeGreaterThanOrEqual(24);
+		}
+	});
+
+	test.describe('narrow screen (2 columns)', () => {
+		test.use({ viewport: { width: 800, height: 900 } });
+
+		test.beforeEach(async ({ request }) => {
+			await seed(
+				request,
+				JSON.stringify({
+					version: SCHEMA_VERSION,
+					boards: [
+						{
+							id: 'bHome',
+							slug: 'home',
+							title: 'Home',
+							sections: [{ id: 's1', title: 'Grid', span: 4, cards: [link('cA', 'Alpha', 1, 1)] }]
+						}
+					]
+				})
+			);
+		});
+
+		test('resizing works on the visible columns and clamps there', async ({ page, request }) => {
+			await edit(page);
+			const section = page.getByTestId('section').first();
+			const w = (await section.boundingBox())!.width;
+			const outline = page.getByTestId('resize-outline');
+			// Starts at the visible width (2 columns), not the saved span of 4.
+			await drag(page, 'Resize Grid', 0, 0, false);
+			await expect(outline).toHaveAttribute('data-size', '2x1');
+			expect(Math.abs((await outline.boundingBox())!.width - w)).toBeLessThan(2);
+			await page.mouse.up();
+			// One column to the left changes the visible width at once.
+			await drag(page, 'Resize Grid', -w / 2, 0, false);
+			await expect(outline).toHaveAttribute('data-size', '1x1');
+			expect((await outline.boundingBox())!.width).toBeLessThan(w * 0.75);
+			await page.mouse.up();
+			// Arrow keys clamp at the visible column count.
+			const handle = page.getByRole('button', { name: 'Resize Grid', exact: true });
+			await handle.focus();
+			await page.keyboard.press('ArrowRight');
+			await expect(page.getByTestId('live')).toContainText('2 columns');
+			await page.keyboard.press('ArrowRight');
+			await expect(page.getByTestId('live')).toContainText('2 columns');
+			await save(page);
+			expect((await serverDoc(request))[0].span).toBe(2);
+		});
 	});
 
 	test.describe('motion', () => {

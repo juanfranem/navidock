@@ -561,7 +561,7 @@
 			const el = handle.closest<HTMLElement>('.section');
 			if (!sec || !el || !container) return;
 			const gap = parseFloat(getComputedStyle(container).columnGap) || 0;
-			const start = { w: sec.span, h: 1 };
+			const start = { w: Math.min(sec.span, columns), h: 1 };
 			resizing = {
 				id,
 				kind,
@@ -574,21 +574,15 @@
 		}
 	}
 
-	function moveResize(dx: number, dy: number) {
-		if (!resizing) return;
-		const limits =
-			resizing.kind === 'card' ? DEFAULT_LIMITS : { minW: 1, maxW: 4, minH: 1, maxH: 1 };
-		resizing.size = snapSize(resizing.start, dx, dy, resizing.unit, limits);
+	/** Cards: the picker limits. Sections: the visible columns, one row (a narrow screen stores at most that). */
+	function resizeLimits(kind: 'card' | 'section') {
+		return kind === 'card' ? DEFAULT_LIMITS : { minW: 1, maxW: columns, minH: 1, maxH: 1 };
 	}
 
-	function endResize(dx: number, dy: number) {
-		if (!resizing) return;
-		moveResize(dx, dy);
-		const { id, kind, size, start } = resizing;
-		resizing = null;
-		if (size.w === start.w && size.h === start.h) return;
+	/** Writes a new size into the draft: a card's w x h or a section's span. */
+	function applySize(kind: 'card' | 'section', id: string, size: { w: number; h: number }) {
 		editor.apply((d) => {
-			for (const b of d.boards) {
+			for (const b of d.boards)
 				for (const sec of b.sections) {
 					if (kind === 'section' && sec.id === id) sec.span = size.w;
 					for (const c of sec.cards)
@@ -597,8 +591,21 @@
 							c.h = size.h;
 						}
 				}
-			}
 		});
+	}
+
+	function moveResize(dx: number, dy: number) {
+		if (!resizing) return;
+		resizing.size = snapSize(resizing.start, dx, dy, resizing.unit, resizeLimits(resizing.kind));
+	}
+
+	function endResize(dx: number, dy: number) {
+		if (!resizing) return;
+		moveResize(dx, dy);
+		const { id, kind, size, start } = resizing;
+		resizing = null;
+		if (size.w === start.w && size.h === start.h) return;
+		applySize(kind, id, size);
 	}
 
 	/** Arrow keys on a focused handle: one unit at a time, within the limits (AC5). */
@@ -606,25 +613,16 @@
 		if (e.altKey || e.ctrlKey || e.metaKey) return;
 		const found = kind === 'card' ? findCard(id)?.card : undefined;
 		const sec = kind === 'section' ? board?.sections.find((x) => x.id === id) : undefined;
-		const current = found ? { w: found.w, h: found.h } : sec ? { w: sec.span, h: 1 } : null;
+		const current = found
+			? { w: found.w, h: found.h }
+			: sec
+				? { w: Math.min(sec.span, columns), h: 1 }
+				: null;
 		if (!current) return;
-		const limits = kind === 'card' ? DEFAULT_LIMITS : { minW: 1, maxW: 4, minH: 1, maxH: 1 };
-		const next = sizeFromKey(current, e.key, limits);
+		const next = sizeFromKey(current, e.key, resizeLimits(kind));
 		if (!next) return;
 		e.preventDefault();
-		if (next.w !== current.w || next.h !== current.h) {
-			editor.apply((d) => {
-				for (const b of d.boards)
-					for (const s of b.sections) {
-						if (kind === 'section' && s.id === id) s.span = next.w;
-						for (const c of s.cards)
-							if (kind === 'card' && c.id === id) {
-								c.w = next.w;
-								c.h = next.h;
-							}
-					}
-			});
-		}
+		if (next.w !== current.w || next.h !== current.h) applySize(kind, id, next);
 		const size =
 			kind === 'card'
 				? sizeLabel(next.w, next.h)
@@ -1075,9 +1073,10 @@
 		align-items: start;
 	}
 	.section {
+		position: relative;
 		grid-column: span var(--span);
 		min-width: 0;
-		padding: 0.5rem;
+		padding: 0.5rem 0.5rem 2rem;
 		border: 1px dashed var(--border);
 		border-radius: var(--radius-lg);
 	}
@@ -1103,6 +1102,7 @@
 		white-space: nowrap;
 	}
 	.small {
+		min-height: 1.5rem;
 		padding: 0.125rem 0.5rem;
 		font-size: 0.8125rem;
 	}
@@ -1178,6 +1178,8 @@
 	.handle {
 		touch-action: none;
 		cursor: grab;
+		min-width: 1.5rem;
+		min-height: 1.5rem;
 		padding: 0.25rem;
 		border: none;
 		background: transparent;
@@ -1212,10 +1214,6 @@
 		opacity: 0.9;
 		cursor: nwse-resize;
 		touch-action: none;
-	}
-	.section {
-		position: relative;
-		padding-bottom: 2rem;
 	}
 	.outline {
 		position: absolute;

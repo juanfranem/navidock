@@ -34,4 +34,4 @@ Regenerate `edit-mode.png`; re-record `demo-edit.gif` with a resize; update the 
 No new request, input type or stored value: the sizes are the existing `w`, `h` and `span`, checked by the server as today. No open decision.
 
 ## Risks / open questions
-- On a narrow screen the board has fewer columns than 4; the snapped span is still stored in board units, so the outline shows what the desktop layout will use.
+- Narrow screens: a section is drawn at `min(span, visible columns)`, so resizing there works on the visible columns (drag and arrow keys start from and clamp at that count). A resize made on a narrow screen therefore stores at most the visible column count; a release without movement writes nothing.
