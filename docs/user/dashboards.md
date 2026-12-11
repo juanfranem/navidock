@@ -60,11 +60,12 @@ An answer below 500 (redirects included) counts as online; a 5xx answer, a conne
 Choose **Edit** to change the dashboard. Every change goes to a draft: **Save** stores all of it at once, **Cancel** throws it away (closing the tab with unsaved changes asks first). With login on, editing needs a signed-in user (see [Login](login.md)).
 
 - **Add board**, **Add section**, **Add card**, and each one's settings button to rename, resize or delete it. Board slugs are checked before saving.
+- **Cards look as they will on the dashboard**, a little dimmed and inactive: a link does not open and a button does not act. Cards added in this session and embedded pages show their logo and name instead. Point at a card, or focus it with `Tab`, to show **Edit**, **Duplicate** and **Delete** on it (always visible on a touch screen). **Duplicate** puts a copy right after the card, with the same settings, and moves focus to it; a section holds at most 200 cards.
 - **Moving cards and sections** with a mouse or touch: drag the handle. A card moves within its section or to another one (also an empty one); the page scrolls when you drag near its edge. A short tap opens the card's editor instead.
 - **With the keyboard**: focus a handle, press `Space` to pick it up, the arrow keys to move it (at the end of a section it crosses to the next one), `Space` to drop it, `Escape` to cancel. Each step is announced to screen readers.
 - If someone saved the dashboard from another tab or device while you were editing, NaviDock asks whether to **Reload and discard my changes** or **Overwrite** theirs.
 
-![Edit mode: the toolbar on top, each section and card with its handle and settings button](../images/edit-mode.png)
+![Edit mode: the toolbar on top, the cards as they will look, each with its handle and its Edit, Duplicate and Delete buttons](../images/edit-mode.png)
 
 **Add card** works in two steps:
 
