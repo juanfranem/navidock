@@ -2,6 +2,18 @@
 
 All notable changes to NaviDock are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and NaviDock follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described in [ADR 0051](docs/adr/0051-versioning.md). Sections are written at release time by `make release-prepare` from the Conventional Commits on `main` and may be edited in the release PR.
 
+## [1.5.0] - 2026-12-11
+
+### Features
+
+- M22m quick search (Ctrl+K) ([#225](https://github.com/juanfranem/navidock/pull/225))
+- M22l toasts on save and on errors ([#224](https://github.com/juanfranem/navidock/pull/224))
+- M22o resize by dragging ([#223](https://github.com/juanfranem/navidock/pull/223))
+- M22k edit mode with real cards and duplicate ([#222](https://github.com/juanfranem/navidock/pull/222))
+- M22j card editor panel ([#221](https://github.com/juanfranem/navidock/pull/221))
+- M22i card polish ([#220](https://github.com/juanfranem/navidock/pull/220))
+- M22h add card in two steps ([#219](https://github.com/juanfranem/navidock/pull/219))
+
 ## [1.4.0] - 2026-12-10
 
 ### Features
