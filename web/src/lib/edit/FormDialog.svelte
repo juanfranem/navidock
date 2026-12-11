@@ -141,7 +141,7 @@
 	}
 	dialog.panel .fields {
 		flex: 1;
-		min-height: 0;
+		min-height: 10rem;
 		overflow-y: auto;
 		/* Room for focus rings at the edges of the scroll area. */
 		margin-inline: -0.25rem;

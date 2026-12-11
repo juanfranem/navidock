@@ -5,7 +5,8 @@
 	import { t } from '#lib/i18n/index.js';
 	import { cardPicture } from '#lib/integrations/cardPictures.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
-	import { previewSource } from './preview.js';
+	import { catalogState } from '#lib/integrations/catalog.svelte.js';
+	import { previewOptions, previewSource } from './preview.js';
 
 	/**
 	 * The card as the form describes it, above the fields (M22j): the card's own
@@ -34,7 +35,9 @@
 	const hasValue = $derived(
 		!!id && Object.hasOwn(valuesState.results, id) && !!valuesState.results[id].value
 	);
-	const source = $derived(previewSource({ type }, !!id, hasValue));
+	const source = $derived(
+		previewSource({ type, view: catalogState.lookup(type)?.spec.view }, !!id, hasValue)
+	);
 	const card = $derived<Card>({ id: id ?? 'preview', type, w, h, variant, options });
 	const Body = $derived(cardComponents[type]);
 	const picture = $derived(cardPicture(type));
@@ -57,7 +60,7 @@
 				<!-- A frame would load the page, and the server's CSP allows only saved hosts. -->
 				<p class="hint frame">{$t('edit.previewEmbed')}</p>
 			{:else if source === 'options' && Body}
-				<Body id={card.id} {options} />
+				<Body id={card.id} options={previewOptions(type, options)} />
 			{:else if source === 'value'}
 				<IntegrationCard {card} {layout} />
 			{:else if picture}
@@ -76,9 +79,12 @@
 		padding: 0.75rem;
 		border: 1px dashed var(--border);
 		border-radius: var(--radius-md);
+		/* Short screens: the fields keep their room. */
+		max-height: 35dvh;
+		overflow: hidden;
 	}
 	.cell {
-		width: min(100%, calc(var(--w) * 9rem));
+		width: min(100%, calc(var(--w) / 4 * 100%));
 		height: calc(var(--h) * var(--row-h));
 		/* Lets the card adapt to its own width, like a cell of the board. */
 		container-type: inline-size;

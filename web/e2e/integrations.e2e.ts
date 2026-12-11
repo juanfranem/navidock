@@ -672,6 +672,10 @@ test.describe('editing', () => {
 		await setSize(edit, { h: 1 });
 		await expect(preview).not.toContainText('No link here');
 		await expect(preview).toContainText('Bold');
+		// The style of the form changes it too.
+		await expect(preview.locator('.cell')).toHaveAttribute('data-variant', 'compact');
+		await edit.getByLabel('Style').selectOption('stat');
+		await expect(preview.locator('.cell')).toHaveAttribute('data-variant', 'stat');
 	});
 
 	test('the preview of a new card is its picture with a note (M22j AC4)', async ({ page }) => {

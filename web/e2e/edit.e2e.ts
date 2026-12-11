@@ -372,6 +372,35 @@ test.describe('card editor panel', () => {
 		await expect(preview).toMatchAriaSnapshot('- group "Preview"');
 	});
 
+	test('typing an image URL in Icon never loads it in the preview (M22j AC5)', async ({ page }) => {
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const preview = dlg.getByRole('group', { name: 'Preview' });
+		const requests: string[] = [];
+		page.on('request', (r) => requests.push(r.url()));
+		await dlg
+			.getByLabel('Icon (emoji, short text or image URL)')
+			.pressSequentially('https://icons.invalid/sonarr.png');
+		await dlg.getByLabel('Label').fill('Sonarr 5');
+		await expect(preview).toContainText('Sonarr 5');
+		await expect(preview.locator('img')).toHaveCount(0);
+		expect(requests.filter((u) => u.includes('icons.invalid'))).toEqual([]);
+	});
+
+	test('on a short screen the form keeps room for its fields (M22j)', async ({ page }) => {
+		await page.setViewportSize({ width: 800, height: 375 });
+		await startEditing(page);
+		await handle(page, 'Sonarr').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		const label = dlg.getByLabel('Label');
+		await label.scrollIntoViewIfNeeded();
+		await label.fill('Sonarr short');
+		await expect(label).toHaveValue('Sonarr short');
+		const box = await dlg.locator('.fields').boundingBox();
+		expect(box?.height ?? 0).toBeGreaterThanOrEqual(150);
+	});
+
 	test('the size is picked on a grid with the mouse or the arrow keys (M22j AC6)', async ({
 		page
 	}) => {
