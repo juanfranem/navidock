@@ -12,10 +12,10 @@ In edit mode the user resizes a card or a section by dragging its corner. The si
 - [x] AC2: in edit mode every card in a grid section has a resize handle on its bottom-right corner; dragging it shows an outline of the snapped size while dragging and, on release, sets the card's `w` × `h` in the draft; sizes outside the card type's limits are never shown or stored.
 - [x] AC3: every section has a resize handle; dragging it sideways changes its `span` (1–4 board columns) the same way; the height of a section is not resized.
 - [x] AC4: cards in a list section have no resize handle (their size is not used there).
-- [ ] AC5: the handle is a button named "Resize" plus the card's or section's title; with focus on it, the arrow keys change the size by one unit within the limits, and the new size is announced as text ("2 × 1", "3 columns").
-- [ ] AC6: Escape during a drag puts the original size back; nothing is saved until the user saves the board, as with every other edit.
-- [ ] AC7: the handle works with touch (pointer events) and does not start a move drag; the move handle does not start a resize.
-- [ ] AC8: the outline animates with the motion tokens and jumps at once with reduced motion.
+- [x] AC5: the handle is a button named "Resize" plus the card's or section's title; with focus on it, the arrow keys change the size by one unit within the limits, and the new size is announced as text ("2 × 1", "3 columns").
+- [x] AC6: Escape during a drag puts the original size back; nothing is saved until the user saves the board, as with every other edit.
+- [x] AC7: the handle works with touch (pointer events) and does not start a move drag; the move handle does not start a resize.
+- [x] AC8: the outline animates with the motion tokens and jumps at once with reduced motion.
 
 ## Design notes
 - Sizes and limits come from the same place as M22j's size picker (the manifest's min/max size fields; 1–4 for sections, as `rangeInt` in `internal/config/validate.go` checks); `snapSize` lives next to `sizeFromKey` in `web/src/lib/edit/`.

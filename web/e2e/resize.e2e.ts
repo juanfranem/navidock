@@ -164,4 +164,112 @@ test.describe('resize by dragging (M22o)', () => {
 		await expect(page.getByTestId('resize-outline')).toHaveCount(0);
 		await page.mouse.up();
 	});
+
+	test('arrow keys on the focused handle resize by one unit and announce it (AC5)', async ({
+		page,
+		request
+	}) => {
+		await edit(page);
+		const live = page.getByTestId('live');
+		const card = page.getByRole('button', { name: 'Resize Alpha', exact: true });
+		await card.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(live).toContainText('2 × 1');
+		await page.keyboard.press('ArrowDown');
+		await expect(live).toContainText('2 × 2');
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('ArrowLeft');
+		await expect(live).toContainText('1 × 2');
+		const section = page.getByRole('button', { name: 'Resize Grid', exact: true });
+		await section.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(live).toContainText('3 columns');
+		await page.keyboard.press('ArrowDown');
+		await expect(live).toContainText('3 columns');
+		await save(page);
+		const [grid] = await serverDoc(request);
+		expect([grid.span, grid.cards[0].w, grid.cards[0].h]).toEqual([3, 1, 2]);
+	});
+
+	test('Escape during a drag puts the original size back (AC6)', async ({ page }) => {
+		await edit(page);
+		const card = page.getByTestId('card').first();
+		const before = (await card.boundingBox())!;
+		await drag(page, 'Resize Alpha', before.width * 1.2, 200, false);
+		await expect(page.getByTestId('resize-outline')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('resize-outline')).toHaveCount(0);
+		await page.mouse.up();
+		await expect(page.getByTestId('resize-outline')).toHaveCount(0);
+		const after = (await card.boundingBox())!;
+		expect([after.width, after.height]).toEqual([before.width, before.height]);
+	});
+
+	test('the targets are at least 24 px (WCAG 2.2 target size)', async ({ page }) => {
+		await edit(page);
+		await page.getByTestId('card').first().hover();
+		for (const name of ['Resize Alpha', 'Move Alpha', 'Edit Alpha', 'Delete Alpha']) {
+			const b = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+			expect(b.width, name).toBeGreaterThanOrEqual(24);
+			expect(b.height, name).toBeGreaterThanOrEqual(24);
+		}
+	});
+
+	test.describe('motion', () => {
+		const duration = async (page: Page) => {
+			await edit(page);
+			await drag(page, 'Resize Alpha', 200, 100, false);
+			return page
+				.getByTestId('resize-outline')
+				.evaluate((el) => getComputedStyle(el).transitionDuration);
+		};
+
+		test.describe('on', () => {
+			test.use({ reducedMotion: 'no-preference' });
+			test('the outline animates with the motion tokens (AC8)', async ({ page }) => {
+				expect(await duration(page)).toBe('0.12s, 0.12s');
+				await page.mouse.up();
+			});
+		});
+
+		test.describe('reduced', () => {
+			test.use({ reducedMotion: 'reduce' });
+			test('the outline jumps at once (AC8)', async ({ page }) => {
+				expect(await duration(page)).toBe('0s, 0s');
+				await page.mouse.up();
+			});
+		});
+	});
+
+	test.describe('touch', () => {
+		test.use({ hasTouch: true });
+
+		test('a touch drag on the handle resizes the card (AC7)', async ({ page, request }) => {
+			await edit(page);
+			const box = (await page
+				.getByRole('button', { name: 'Resize Alpha', exact: true })
+				.boundingBox())!;
+			const cell = (await page.getByTestId('card').first().boundingBox())!;
+			const x = box.x + box.width / 2;
+			const y = box.y + box.height / 2;
+			const cdp = await page.context().newCDPSession(page);
+			const touch = (type: string, px: number, py: number) =>
+				cdp.send('Input.dispatchTouchEvent', {
+					type,
+					touchPoints: type === 'touchEnd' ? [] : [{ x: px, y: py }]
+				});
+			await touch('touchStart', x, y);
+			await touch('touchMove', x + cell.width / 2, y + 60);
+			await touch('touchMove', x + cell.width * 1.2, y + 150);
+			await expect(page.getByTestId('resize-outline')).toBeVisible();
+			await expect(page.getByTestId('card').first()).not.toHaveClass(/dragging/);
+			await touch('touchEnd', 0, 0);
+			await expect(page.getByTestId('resize-outline')).toHaveCount(0);
+			await save(page);
+			const [grid] = await serverDoc(request);
+			expect(grid.cards[0].w).toBeGreaterThanOrEqual(2);
+			expect(grid.cards[0].h).toBeGreaterThanOrEqual(2);
+		});
+	});
 });

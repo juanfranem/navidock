@@ -37,7 +37,7 @@
 	import SaveMessages from './SaveMessages.svelte';
 	import SectionDialog from './SectionDialog.svelte';
 	import { resizable } from './resize.js';
-	import { DEFAULT_LIMITS, snapSize } from './sizePicker.js';
+	import { DEFAULT_LIMITS, sizeFromKey, sizeLabel, snapSize } from './sizePicker.js';
 	import { sortable, type DropTarget } from './sortable.js';
 	import type {
 		BoardValue,
@@ -601,6 +601,37 @@
 		});
 	}
 
+	/** Arrow keys on a focused handle: one unit at a time, within the limits (AC5). */
+	function keyResize(e: KeyboardEvent, kind: 'card' | 'section', id: string, label: string) {
+		if (e.altKey || e.ctrlKey || e.metaKey) return;
+		const found = kind === 'card' ? findCard(id)?.card : undefined;
+		const sec = kind === 'section' ? board?.sections.find((x) => x.id === id) : undefined;
+		const current = found ? { w: found.w, h: found.h } : sec ? { w: sec.span, h: 1 } : null;
+		if (!current) return;
+		const limits = kind === 'card' ? DEFAULT_LIMITS : { minW: 1, maxW: 4, minH: 1, maxH: 1 };
+		const next = sizeFromKey(current, e.key, limits);
+		if (!next) return;
+		e.preventDefault();
+		if (next.w !== current.w || next.h !== current.h) {
+			editor.apply((d) => {
+				for (const b of d.boards)
+					for (const s of b.sections) {
+						if (kind === 'section' && s.id === id) s.span = next.w;
+						for (const c of s.cards)
+							if (kind === 'card' && c.id === id) {
+								c.w = next.w;
+								c.h = next.h;
+							}
+					}
+			});
+		}
+		const size =
+			kind === 'card'
+				? sizeLabel(next.w, next.h)
+				: $t(next.w === 1 ? 'edit.columnsOne' : 'edit.columnsMany', { n: next.w });
+		live = $t('edit.resized', { label, size });
+	}
+
 	/** The outline of the snapped size, from the item's top-left corner. */
 	const outlineStyle = (r: NonNullable<typeof resizing>) =>
 		`width:${r.size.w * r.unit.w - r.gap}px;height:${
@@ -817,6 +848,8 @@
 									class="resize"
 									data-testid="resize-handle"
 									aria-label={$t('edit.resizeHandle', { label: label })}
+									onkeydown={(e) => keyResize(e, 'card', card.id, label)}
+									onkeyup={noSpaceClick}
 									use:resizable={{
 										onstart: (h) => startResize('card', card.id, h),
 										onmove: moveResize,
@@ -843,6 +876,8 @@
 					class="resize"
 					data-testid="resize-handle"
 					aria-label={$t('edit.resizeHandle', { label: section.title || untitled })}
+					onkeydown={(e) => keyResize(e, 'section', section.id, section.title || untitled)}
+					onkeyup={noSpaceClick}
 					use:resizable={{
 						onstart: (h) => startResize('section', section.id, h),
 						onmove: moveResize,
@@ -1105,11 +1140,10 @@
 			padding: 1.75rem 0.375rem 0.375rem;
 		}
 		.cell .resize {
-			right: 0.125rem;
-			bottom: 0.0625rem;
-			width: 1rem;
-			height: 1rem;
-			font-size: 0.5rem;
+			right: auto;
+			bottom: 0.125rem;
+			left: 0.125rem;
+			cursor: nesw-resize;
 		}
 		.face.placeholder {
 			flex-direction: column;
@@ -1191,6 +1225,10 @@
 		border: 2px dashed var(--accent);
 		border-radius: var(--radius-lg);
 		pointer-events: none;
+		/* Motion tokens: zero under reduced motion, so the outline jumps (M22o AC8). */
+		transition:
+			width var(--motion-fast) var(--ease-out),
+			height var(--motion-fast) var(--ease-out);
 	}
 	.dragging {
 		opacity: 0.35;

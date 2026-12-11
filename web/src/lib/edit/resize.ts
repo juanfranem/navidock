@@ -42,6 +42,18 @@ export function resizable(handle: HTMLElement, initial: ResizeParams) {
 		params.oncancel();
 	};
 
+	// Escape puts the original size back; the rest of the gesture is ignored.
+	const key = (e: KeyboardEvent) => {
+		if (!active || e.key !== 'Escape') return;
+		e.preventDefault();
+		e.stopPropagation();
+		const id = active.id;
+		active = null;
+		if (handle.hasPointerCapture(id)) handle.releasePointerCapture(id);
+		params.oncancel();
+	};
+
+	window.addEventListener('keydown', key, true);
 	handle.addEventListener('pointerdown', down);
 	handle.addEventListener('pointermove', move);
 	handle.addEventListener('pointerup', up);
@@ -51,6 +63,7 @@ export function resizable(handle: HTMLElement, initial: ResizeParams) {
 			params = next;
 		},
 		destroy() {
+			window.removeEventListener('keydown', key, true);
 			handle.removeEventListener('pointerdown', down);
 			handle.removeEventListener('pointermove', move);
 			handle.removeEventListener('pointerup', up);
