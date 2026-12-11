@@ -575,6 +575,20 @@ test.describe('plugins section', () => {
 		await expect(upd.getByRole('button', { name: 'Update', exact: true })).toHaveCount(0);
 	});
 
+	test('a removal that fails shows an error toast', async ({ page }) => {
+		const s = await mock(page, { installed: true });
+		s.answers['DELETE /api/plugins/rss'] = { status: 500, json: { error: 'boom' } };
+		await page.goto('/');
+		const dlg = await openPlugins(page);
+		page.once('dialog', (d) => void d.accept());
+		await dlg.getByRole('button', { name: 'Remove RSS reader' }).click();
+		await expect(dlg.getByTestId('plugin-error')).toBeVisible();
+		await expect(page.getByTestId('toasts-error')).toContainText(
+			'Something went wrong (error 500).'
+		);
+		await expect(page.getByTestId('toasts-ok')).toBeEmpty();
+	});
+
 	test('remove asks first; its cards then show as not installed', async ({ page }) => {
 		const s = await mock(page, { installed: true });
 		s.answers['DELETE /api/plugins/rss'] = { status: 204 };
@@ -595,6 +609,7 @@ test.describe('plugins section', () => {
 		await expect(dlg.getByTestId('plugins-notice')).toHaveText(
 			'Removed RSS reader. Its cards show as “not installed”.'
 		);
+		await expect(page.getByTestId('toasts-ok')).toContainText('Removed RSS reader.');
 		expect(asked).toBe(
 			'Remove the plugin “RSS reader”? Its cards stay on the dashboard, shown as “not installed”, until you install it again or delete them.'
 		);

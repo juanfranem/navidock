@@ -10,7 +10,13 @@
 		type PluginError,
 		type PluginList
 	} from '#lib/plugins/api.js';
-	import { pluginText, problemMessage, type Message } from '#lib/plugins/messages.js';
+	import {
+		pluginErrorMessage,
+		pluginText,
+		problemMessage,
+		type Message
+	} from '#lib/plugins/messages.js';
+	import { toasts } from '#lib/toast/toasts.svelte.js';
 	import { sourceURL } from '#lib/plugins/sources.js';
 	import AddPluginDialog from '#lib/components/plugins/AddPluginDialog.svelte';
 	import PluginErrorView from '#lib/components/plugins/PluginErrorView.svelte';
@@ -39,16 +45,24 @@
 	async function load() {
 		const res = await listPlugins();
 		if (res.ok) list = res.value;
-		else error = res.error;
+		else fail(res.error);
 	}
 	void load();
 
 	const nameOf = (p: InstalledPlugin) => pluginText(list?.i18n[p.id], p.nameKey, $locale, p.id);
 	const repoOf = (source: string) => source.replace(/^github\.com\//, '');
 
+	/** The error stays under the list and is also said in a toast. */
+	function fail(e: PluginError) {
+		error = e;
+		const m = pluginErrorMessage(e, $locale);
+		toasts.push({ kind: 'error', text: $t(m.key, m.params) });
+	}
+
 	async function changed(next: PluginList | null, message: Message) {
 		error = null;
 		notice = message;
+		toasts.push({ kind: 'ok', text: $t(message.key, message.params) });
 		if (next) list = next;
 		else await load();
 		await catalogState.load();
@@ -61,7 +75,7 @@
 		try {
 			const res = await rollbackPlugin(p.id);
 			if (!res.ok) {
-				error = res.error;
+				fail(res.error);
 				return;
 			}
 			// The version the server says is current now, not what the list showed.
@@ -84,7 +98,7 @@
 		try {
 			const res = await removePlugin(p.id);
 			if (!res.ok) {
-				error = res.error;
+				fail(res.error);
 				return;
 			}
 			await changed(null, { key: 'plugins.removed', params: { name } });

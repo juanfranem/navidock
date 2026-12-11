@@ -12,6 +12,7 @@
 	import { integrationText } from '#lib/integrations/text.js';
 	import { valuesState } from '#lib/integrations/values.svelte.js';
 	import { openConnection } from '#lib/settings/links.js';
+	import { toasts } from '#lib/toast/toasts.svelte.js';
 	import {
 		actionErrorKey,
 		errorMessageKey,
@@ -272,6 +273,11 @@
 		};
 		clearTimeout(errorTimer);
 		errorTimer = setTimeout(() => (failure = null), 5000);
+		// The inline message is short-lived and per row: say it in a toast too.
+		toasts.push({
+			kind: 'error',
+			text: $t(actionErrorKey(out.code), { status: out.status ?? '', id: card.type })
+		});
 		// Signed out meanwhile: reload the session, which shows the login button.
 		if (out.code === 'unauthenticated') void sessionState.load();
 	}

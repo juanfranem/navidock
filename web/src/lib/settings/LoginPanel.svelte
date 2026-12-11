@@ -4,6 +4,7 @@
 	import { sessionState } from '#lib/auth/session.svelte.js';
 	import UsersPanel from '#lib/auth/UsersPanel.svelte';
 	import { t, type MessageKey } from '#lib/i18n/index.js';
+	import { toasts } from '#lib/toast/toasts.svelte.js';
 
 	/**
 	 * "Users and login" (M3b2, AC7; a settings section since M22f). Saved straight
@@ -60,7 +61,9 @@
 					fieldErrors[field] = fieldMessage(d.code);
 				}
 			} else {
-				message = authMessage(e);
+				const m = authMessage(e);
+				message = m;
+				toasts.push({ kind: 'error', text: $t(m.key, m.params) });
 			}
 			return false;
 		}
@@ -74,6 +77,7 @@
 		};
 		await sessionState.load();
 		applied = true;
+		toasts.push({ kind: 'ok', text: $t('toast.saved') });
 		return true;
 	}
 
@@ -171,7 +175,7 @@
 		<button type="submit" class="primary" disabled={busy}>{$t('form.apply')}</button>
 	{/if}
 	<p class="hint" aria-live="polite" data-testid="login-applied">
-		{#if applied}{$t('settings.applied')}{/if}
+		{#if applied}{$t('toast.saved')}{/if}
 	</p>
 </form>
 

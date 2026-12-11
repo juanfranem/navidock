@@ -15,6 +15,14 @@ import path from 'node:path';
  */
 export const SCHEMA_VERSION = 18;
 
+/**
+ * The page's own alerts. The toast alert region is always in the DOM (so screen
+ * readers announce its first message), so a bare `getByRole('alert')` would match it too.
+ */
+export function alerts(page: Page): Locator {
+	return page.getByRole('alert').and(page.locator(':not([data-testid="toasts-error"])'));
+}
+
 export function fixture(name: string): string {
 	return readFileSync(path.join(import.meta.dirname, 'fixtures', name), 'utf8');
 }
