@@ -429,6 +429,7 @@
 								{now}
 								titleOf={itemTitle}
 								cardId={card.id}
+								{frozen}
 								{actions}
 								{busy}
 								{rowError}
@@ -445,6 +446,7 @@
 								items={progress}
 								{now}
 								cardId={card.id}
+								{frozen}
 								manifest={entry?.manifest}
 								{actions}
 								{busy}
@@ -459,6 +461,7 @@
 								items={posters}
 								{now}
 								cardId={card.id}
+								{frozen}
 								version={result?.fetchedAt ?? ''}
 								bind:art
 							/>

@@ -25,6 +25,7 @@
 		items,
 		now,
 		cardId = '',
+		frozen = false,
 		manifest,
 		actions,
 		disabled = false,
@@ -35,6 +36,8 @@
 		items: ProgressItem[];
 		now: number;
 		cardId?: string;
+		/** Edit mode: no cover is requested. */
+		frozen?: boolean;
 		manifest?: Manifest;
 		actions?: CardActions;
 		/** The card's controls are disabled (a request or its cool-down). */
@@ -91,7 +94,7 @@
 		{@const href = item.url ? safeHref(item.url) : undefined}
 		{@const ends = item.eta ? relativeTime(item.eta, now, $locale) : ''}
 		{@const target = cardImageTarget(item.image)}
-		{@const cover = target && !failed[target] ? cardImageURL(cardId, target) : undefined}
+		{@const cover = target && !frozen && !failed[target] ? cardImageURL(cardId, target) : undefined}
 		<li data-state={item.state} class:has-cover={cover}>
 			{#if cover && target}
 				<img

@@ -22,6 +22,7 @@
 		now,
 		titleOf = (item) => item.title,
 		cardId = '',
+		frozen = false,
 		actions,
 		disabled = false,
 		busy = null,
@@ -33,6 +34,8 @@
 		now: number;
 		titleOf?: (item: ListItem) => string;
 		cardId?: string;
+		/** Edit mode: no image is requested. */
+		frozen?: boolean;
 		actions?: CardActions;
 		/** Every control of the card is disabled (a request or its cool-down). */
 		disabled?: boolean;
@@ -79,7 +82,7 @@
 		{@const title = titleOf(item)}
 		{@const acts = actionsOf(item)}
 		{@const img = listImage(item.image, cardId)}
-		{@const image = img && !(img.remote && blockRemote) && !failed[img.src] ? img.src : undefined}
+		{@const image = img && !frozen && !(img.remote && blockRemote) && !failed[img.src] ? img.src : undefined}
 		{@const shape = item.shape ?? 'wide'}
 		<li data-level={item.level} class:has-image={image} data-shape={shape}>
 			{#if image}

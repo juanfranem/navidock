@@ -1,5 +1,5 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { expect, fixture, seed, test, pickCard, setSize } from './helpers';
+import { expect, fixture, seed, test, pickCard, setSize, SCHEMA_VERSION } from './helpers';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -765,6 +765,92 @@ test.describe('real cards in edit mode (M22k)', () => {
 		await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 		await expect.poll(() => log.length).toBeGreaterThan(0);
+	});
+
+	test('editing loads no cover or snapshot from /api/cards/*/image (AC3)', async ({
+		page,
+		request
+	}) => {
+		const T = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+		const conn = (id: string, integration: string) => ({
+			id,
+			integration,
+			name: id,
+			options: { url: 'http://127.0.0.1:9' }
+		});
+		await seed(
+			request,
+			JSON.stringify({
+				version: SCHEMA_VERSION,
+				connections: [conn('k1', 'jellyfin'), conn('k2', 'frigate')],
+				boards: [
+					{
+						id: 'bHome',
+						slug: 'home',
+						title: 'Home',
+						sections: [
+							{
+								id: 's1',
+								title: 'Media',
+								span: 4,
+								cards: [
+									{
+										id: 'cPosters',
+										type: 'jellyfin.latest-posters',
+										w: 4,
+										h: 2,
+										options: { connection: 'k1' }
+									},
+									{
+										id: 'cCam',
+										type: 'frigate.camera',
+										w: 2,
+										h: 2,
+										options: { connection: 'k2', camera: 'front_door' }
+									}
+								]
+							}
+						]
+					}
+				]
+			})
+		);
+		const values: Record<string, unknown> = {
+			cPosters: { items: [{ title: 'Lantern', shape: 'poster', image: `card-image:${T}` }] },
+			cCam: { target: T }
+		};
+		const images: string[] = [];
+		await page.route('**/api/values**', (route) => {
+			const ids = new URL(route.request().url()).searchParams.get('cards')?.split(',') ?? [];
+			return route.fulfill({
+				json: Object.fromEntries(
+					ids
+						.filter((id) => id in values)
+						.map((id) => [
+							id,
+							{ value: { data: values[id] }, fetchedAt: new Date().toISOString(), error: null }
+						])
+				)
+			});
+		});
+		await page.route('**/api/cards/*/image**', (route) => {
+			images.push(route.request().url());
+			return route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.alloc(0) });
+		});
+		await page.goto('/');
+		// On the dashboard the cover does load.
+		await expect.poll(() => images.length).toBeGreaterThan(0);
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+		await expect(card(page, 'Lantern').locator('[inert]')).toHaveCount(1);
+		images.length = 0;
+		await page.waitForTimeout(1500);
+		await expect(page.locator('img[src*="/api/cards/"]')).toHaveCount(0);
+		// The editor preview of a saved posters card loads none either.
+		await page.getByRole('button', { name: /^Edit Jellyfin/ }).click({ force: true });
+		await expect(page.getByRole('dialog', { name: 'Edit card' })).toBeVisible();
+		await page.waitForTimeout(1000);
+		expect(images).toEqual([]);
 	});
 
 	test('pointing at or focusing a card shows Edit, Duplicate and Delete named with its title (AC4)', async ({
