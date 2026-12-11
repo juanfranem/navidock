@@ -78,6 +78,11 @@
 	function onWindowKeydown(e: KeyboardEvent) {
 		if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
 		if (onLogin || editMode.editor || searchOpen || document.querySelector('dialog[open]')) return;
+		// Ctrl+K in a text field is the field's own (kill line on macOS); Cmd+K is ours.
+		if (!e.metaKey && e.target instanceof HTMLElement) {
+			const el = e.target;
+			if (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
+		}
 		e.preventDefault();
 		searchOpen = true;
 	}
@@ -201,8 +206,14 @@
 		{/if}
 	</header>
 	{#if searchOpen}
-		{#await import('#lib/search/QuickSearch.svelte') then { default: QuickSearch }}
-			<QuickSearch onclose={() => (searchOpen = false)} />
+		<!-- A chunk that fails to load (offline) must not leave searchOpen stuck on. -->
+		{#await import('#lib/search/QuickSearch.svelte').catch(() => {
+			searchOpen = false;
+			return undefined;
+		}) then mod}
+			{#if mod}
+				<mod.default onclose={() => (searchOpen = false)} />
+			{/if}
 		{/await}
 	{/if}
 	{#if ssoReturn}

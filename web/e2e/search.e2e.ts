@@ -1,4 +1,4 @@
-import { expect, fixture, seed, test } from './helpers';
+import { expect, fixture, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -30,9 +30,77 @@ test.describe('quick search', () => {
 		await page.keyboard.press('Control+k');
 		await expect(box(page)).toBeFocused();
 		expect(scripts.length).toBeGreaterThan(before);
-		// Escape closes it and gives the focus back.
+		// Escape closes it (the header-button test checks the focus returns).
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('dialog')).toHaveCount(0);
+	});
+
+	test('AC3: Ctrl+K inside a text field is left to the field', async ({ page, request }) => {
+		await seed(
+			request,
+			JSON.stringify({
+				version: SCHEMA_VERSION,
+				boards: [
+					{
+						id: 'b1',
+						slug: 'home',
+						title: 'Home',
+						sections: [
+							{
+								id: 's1',
+								title: 'Web',
+								span: 4,
+								cards: [{ id: 'q', type: 'search', w: 2, h: 1, options: {} }]
+							}
+						]
+					}
+				]
+			})
+		);
+		await page.goto('/');
+		const input = page.getByRole('searchbox', { name: 'Search the web' });
+		await input.focus();
+		await page.keyboard.press('Control+k');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(input).toBeFocused();
+	});
+
+	test('AC3: the sign-in page opens nothing, and nothing pops up after signing in', async ({
+		page,
+		request
+	}) => {
+		const user = { username: 'admin', password: 'password1' };
+		const off = async () => {
+			const body = { enabled: false, guestView: false };
+			let res = await request.put('/api/auth/settings', { data: body });
+			if (res.status() === 401) {
+				await request.post('/api/auth/login', { data: user });
+				res = await request.put('/api/auth/settings', { data: body });
+			}
+			expect(res.ok()).toBe(true);
+		};
+		await off();
+		try {
+			const on = await request.put('/api/auth/settings', {
+				data: { enabled: true, guestView: false, admin: user }
+			});
+			expect(on.ok()).toBe(true);
+			await page.goto('/');
+			await expect(page).toHaveURL(/\/login/);
+			await page.getByRole('heading').first().click();
+			await page.keyboard.press('Control+k');
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+
+			await page.getByLabel('Username').fill(user.username);
+			await page.getByLabel('Password').fill(user.password);
+			await page.getByRole('button', { name: 'Sign in' }).click();
+			await expect(page).toHaveURL(/\/$/);
+			await expect(page.getByRole('navigation', { name: /Boards|Tableros/ })).toBeVisible();
+			await page.waitForTimeout(500);
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+		} finally {
+			await off();
+		}
 	});
 
 	test('AC3: the header button opens it', async ({ page }) => {
