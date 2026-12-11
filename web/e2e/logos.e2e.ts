@@ -63,7 +63,10 @@ test('logos load only where they are shown, from this origin', async ({ page, ba
 	await page.goto('/');
 	await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 	await page.waitForLoadState('networkidle');
-	expect(svgs).toEqual([]);
+	// Only the logo of the card on the board (its header, M22i) is loaded.
+	expect(svgs).toHaveLength(1);
+	expect(svgs[0]).toMatch(JELLYFIN_URL);
+	svgs.length = 0;
 
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByRole('button', { name: '+ Add card' }).click();

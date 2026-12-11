@@ -238,7 +238,7 @@ test.describe('views', () => {
 		await expect(forecast.getByRole('listitem').first()).toContainText('11°');
 		await expect(forecast.getByRole('listitem').first()).toContainText('3°');
 		await expect(forecast.getByRole('listitem').first()).toContainText('80%');
-		await expect(forecast.locator('svg[aria-hidden="true"]')).toHaveCount(2);
+		await expect(forecast.locator('svg[aria-hidden="true"]:not(.card-header svg)')).toHaveCount(2);
 
 		const stat = page.locator('.cell[data-variant="stat"]');
 		await expect(stat).toContainText('3');

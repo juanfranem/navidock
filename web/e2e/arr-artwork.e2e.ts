@@ -162,7 +162,7 @@ test('a queue and a calendar show posters, an album shows a square cover', async
 	await expect(square).toHaveAttribute('src', /^\/api\/cards\/cAlbums\/image\?target=album-13$/);
 
 	// Covers load lazily, so bring each into view first.
-	const covers = page.locator('img.thumb, [data-view="progress"] img');
+	const covers = page.locator('img.thumb, [data-view="progress"] img:not(.card-header img)');
 	await expect(covers).toHaveCount(3);
 	for (const img of await covers.all()) await img.scrollIntoViewIfNeeded();
 	await expect
@@ -209,6 +209,6 @@ test('a guest gets rows without covers and no image request', async ({ page }) =
 	await expect(rows.first()).toContainText('Harbor Lights');
 	await expect(page.locator('[data-view="list"]')).toHaveCount(2);
 	await expect(page.locator('[data-view="list"]').first()).toContainText('Paper Planets');
-	await expect(page.locator('[data-view] img')).toHaveCount(0);
+	await expect(page.locator('[data-view] img:not(.card-header img)')).toHaveCount(0);
 	expect(imageRequests).toEqual([]);
 });

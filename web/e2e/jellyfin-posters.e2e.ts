@@ -132,7 +132,7 @@ test('a posters card shows its covers, a square album and a placeholder', async 
 	const view = grid(page);
 	await expect(view.getByRole('heading')).toHaveText('Jellyfin: recently added (covers)');
 	await expect(view.getByRole('listitem')).toHaveCount(5);
-	const covers = view.locator('img');
+	const covers = view.locator('img:not(.card-header img)');
 	await expect(covers).toHaveCount(4);
 	// Every cover loads from the card's own route and decodes.
 	await expect
@@ -246,12 +246,12 @@ test('a guest gets placeholders and the page never asks for an image', async ({ 
 	await page.goto('/');
 	const view = grid(page);
 	await expect(view.getByRole('listitem')).toHaveCount(5);
-	await expect(view.locator('img')).toHaveCount(0);
+	await expect(view.locator('img:not(.card-header img)')).toHaveCount(0);
 	await expect(view.locator('.placeholder')).toHaveCount(5);
 	await expect(view).toContainText('The Lantern Keeper');
 	const rows = page.locator('[data-view="progress"]').getByRole('listitem');
 	await expect(rows).toHaveCount(3);
-	await expect(page.locator('[data-view="progress"] img')).toHaveCount(0);
+	await expect(page.locator('[data-view="progress"] img:not(.card-header img)')).toHaveCount(0);
 	expect(imageRequests).toEqual([]);
 });
 

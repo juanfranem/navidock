@@ -242,7 +242,7 @@ test('a Frigate connection and an events card against a local Frigate', async ({
 	await expect(items.nth(2)).toContainText('zebra');
 	// No links; thumbnails only from NaviDock's own image route (M6d).
 	await expect(view.locator('a')).toHaveCount(0);
-	const thumbs = view.locator('img');
+	const thumbs = view.locator('img:not(.card-header img)');
 	await expect(thumbs).toHaveCount(3);
 	for (const src of await thumbs.evaluateAll((els) => els.map((e) => e.getAttribute('src'))))
 		expect(src).toMatch(/^\/api\/cards\/[^/]+\/image\?target=[0-9.]+-[abc]$/);
@@ -297,7 +297,7 @@ test('the camera snapshot and event thumbnails come from NaviDock (M6d)', async 
 	await expectLoaded(camera.locator('img'));
 
 	// Thumbnails load from the same route even with remote images off.
-	const thumbs = page.locator('[data-view="list"]').first().locator('img');
+	const thumbs = page.locator('[data-view="list"]').first().locator('img:not(.card-header img)');
 	await expect(thumbs).toHaveCount(3);
 	await expectLoaded(thumbs);
 
@@ -559,7 +559,7 @@ test.describe('with login on', () => {
 		await page.reload();
 		const camera = page.locator('[data-view="image"]');
 		await expect(camera).toContainText('Sign in to see this card');
-		await expect(page.locator('main img')).toHaveCount(0);
+		await expect(page.locator('main img:not(.card-header img)')).toHaveCount(0);
 		const res = await page.request.get('/api/cards/fCam/image?target=front_door');
 		expect(res.status()).toBe(401);
 		expect(await res.text()).not.toContain('PNG');

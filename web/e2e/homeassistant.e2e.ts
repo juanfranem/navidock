@@ -209,7 +209,7 @@ test('an entities card shows icons, names and values', async ({ page, request })
 	// Markup is text; an unknown icon is the generic one.
 	await expect(items.nth(5)).toContainText('<b>Hall</b>');
 	await expect(items.nth(5)).toContainText('<img src=x onerror=alert(1)>');
-	await expect(view.locator('img, b')).toHaveCount(0);
+	await expect(view.locator('img:not(.card-header img), b')).toHaveCount(0);
 	await expect(items.nth(5).locator('svg[data-icon="generic"]')).toHaveCount(1);
 	// An unlocked lock draws an open padlock, a closed door a closed one.
 	await expect(items.nth(6).locator('svg[data-icon="lock"]')).toHaveAttribute('data-open', 'true');

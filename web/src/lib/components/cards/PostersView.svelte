@@ -36,12 +36,12 @@
 	/** Per cover: waiting to retry, retrying, or given up; no entry while it loads for the first time. */
 	type Phase = 'wait' | 'retry' | 'dead';
 	/** One entry per target, remembered with the version it belongs to: an entry of an older version counts as none. */
-	let state = $state<Record<string, { v: string; phase: Phase }>>({});
+	let phases = $state<Record<string, { v: string; phase: Phase }>>({});
 	const timers: ReturnType<typeof setTimeout>[] = [];
 	onDestroy(() => timers.forEach(clearTimeout));
 
 	const phaseOf = (target: string): Phase | undefined =>
-		state[target]?.v === version ? state[target].phase : undefined;
+		phases[target]?.v === version ? phases[target].phase : undefined;
 
 	function failed(target: string) {
 		const phase = phaseOf(target);
@@ -49,13 +49,13 @@
 		// counts, so a cover that never loads is asked for twice, not forever.
 		if (phase === 'wait' || phase === 'dead') return;
 		if (phase === 'retry') {
-			state[target] = { v: version, phase: 'dead' };
+			phases[target] = { v: version, phase: 'dead' };
 			return;
 		}
-		state[target] = { v: version, phase: 'wait' };
+		phases[target] = { v: version, phase: 'wait' };
 		const timer = setTimeout(() => {
 			timers.splice(timers.indexOf(timer), 1);
-			if (phaseOf(target) === 'wait') state[target] = { v: version, phase: 'retry' };
+			if (phaseOf(target) === 'wait') phases[target] = { v: version, phase: 'retry' };
 		}, 2000);
 		timers.push(timer);
 	}
@@ -70,9 +70,17 @@
 	}
 
 	const keys = $derived(posterKeys(items));
-	// The backdrop reuses the first cover's own URL, so it is the same cached request.
+	// The backdrop reuses the first cover that has loaded, by its own URL: the browser
+	// has it already, so it is no new request (a cover that failed is never used).
+	let loaded = $state<Record<string, string>>({});
 	$effect(() => {
-		art = items.map(coverSrc).find((s) => s !== undefined);
+		art = items
+			.map((item) => {
+				const target = cardImageTarget(item.image);
+				const src = coverSrc(item);
+				return target && src && loaded[target] === src ? src : undefined;
+			})
+			.find((s) => s !== undefined);
 		return () => (art = undefined);
 	});
 </script>
@@ -91,6 +99,7 @@
 				decoding="async"
 				width="104"
 				height={shape === 'square' ? 104 : 156}
+				onload={() => (loaded[target] = src)}
 				onerror={() => failed(target)}
 			/>
 		{:else}
