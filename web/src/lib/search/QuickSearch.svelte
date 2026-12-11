@@ -18,6 +18,8 @@
 		searchIndex(configState.doc ?? undefined, (kind) => $t(`search.kind.${kind}`))
 	);
 	const results = $derived(searchRank(index, query));
+	// The results can shrink under the highlight (the document changes while open).
+	const current = $derived(Math.max(0, Math.min(active, results.length - 1)));
 	const count = $derived(
 		results.length === 0
 			? $t('search.none')
@@ -42,15 +44,16 @@
 	}
 
 	function onkeydown(ev: KeyboardEvent) {
+		if (ev.isComposing) return;
 		if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
 			ev.preventDefault();
 			if (results.length === 0) return;
 			const step = ev.key === 'ArrowDown' ? 1 : -1;
-			active = (active + step + results.length) % results.length;
+			active = (current + step + results.length) % results.length;
 			document.getElementById(`${id}-${active}`)?.scrollIntoView({ block: 'nearest' });
 		} else if (ev.key === 'Enter') {
 			ev.preventDefault();
-			choose(results[active]);
+			choose(results[current]);
 		}
 	}
 </script>
@@ -63,7 +66,7 @@
 		aria-expanded={results.length > 0}
 		aria-controls="{id}-list"
 		aria-autocomplete="list"
-		aria-activedescendant={results.length > 0 ? `${id}-${active}` : undefined}
+		aria-activedescendant={results.length > 0 ? `${id}-${current}` : undefined}
 		placeholder={$t('search.placeholder')}
 		autocomplete="off"
 		spellcheck="false"
@@ -79,8 +82,8 @@
 			<li
 				id="{id}-{i}"
 				role="option"
-				aria-selected={i === active}
-				class:active={i === active}
+				aria-selected={i === current}
+				class:active={i === current}
 				onclick={() => choose(r)}
 				onmousemove={() => (active = i)}
 			>
