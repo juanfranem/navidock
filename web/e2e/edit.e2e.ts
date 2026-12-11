@@ -382,7 +382,7 @@ test.describe('card editor panel', () => {
 		await expect(sizes.getByRole('radio')).toHaveCount(16);
 		await expect(sizes.getByRole('radio', { checked: true })).toHaveAccessibleName('2 × 1');
 		await sizes.getByRole('radio', { name: '3 × 2' }).click();
-		await expect(dlg.locator('output')).toHaveText('3 × 2');
+		await expect(dlg.locator('[data-size-value]')).toHaveText('3 × 2');
 		await expect(dlg.getByRole('group', { name: 'Preview' }).locator('.cell')).toHaveCSS(
 			'--w',
 			'3'
@@ -391,14 +391,14 @@ test.describe('card editor panel', () => {
 		await expect(sizes.getByRole('radio', { checked: true })).toHaveAccessibleName('2 × 2');
 		await expect(sizes.getByRole('radio', { checked: true })).toBeFocused();
 		await page.keyboard.press('ArrowUp');
-		await expect(dlg.locator('output')).toHaveText('2 × 1');
+		await expect(dlg.locator('[data-size-value]')).toHaveText('2 × 1');
 		await page.keyboard.press('ArrowUp');
-		await expect(dlg.locator('output')).toHaveText('2 × 1');
+		await expect(dlg.locator('[data-size-value]')).toHaveText('2 × 1');
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.press('ArrowRight');
 		await page.keyboard.press('ArrowRight');
-		await expect(dlg.locator('output')).toHaveText('4 × 3');
+		await expect(dlg.locator('[data-size-value]')).toHaveText('4 × 3');
 	});
 
 	test('Apply keeps the size in the draft and Cancel leaves it alone (M22j AC7)', async ({

@@ -89,6 +89,7 @@
 	"edit.newCard": "Nueva tarjeta",
 	"edit.editCard": "Editar tarjeta",
 	"edit.preview": "Vista previa",
+	"edit.previewEmbed": "La página se muestra en el tablero tras guardar",
 	"edit.previewAfterSaving": "Vista previa tras guardar",
 	"form.title": "Título",
 	"form.slug": "Dirección (slug)",

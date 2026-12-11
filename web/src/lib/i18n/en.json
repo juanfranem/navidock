@@ -89,6 +89,7 @@
 	"edit.newCard": "New card",
 	"edit.editCard": "Edit card",
 	"edit.preview": "Preview",
+	"edit.previewEmbed": "The page is shown on the board after saving",
 	"edit.previewAfterSaving": "Preview after saving",
 	"form.title": "Title",
 	"form.slug": "Address (slug)",

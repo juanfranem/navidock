@@ -64,7 +64,7 @@
 			{/each}
 		{/each}
 	</div>
-	<output class="value" aria-live="polite">{sizeLabel(w, h)}</output>
+	<span class="value" data-size-value aria-live="polite">{sizeLabel(w, h)}</span>
 </div>
 
 <style>

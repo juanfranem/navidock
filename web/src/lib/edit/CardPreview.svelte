@@ -53,7 +53,10 @@
 			inert
 			aria-hidden="true"
 		>
-			{#if source === 'options' && Body}
+			{#if type === 'embed'}
+				<!-- A frame would load the page, and the server's CSP allows only saved hosts. -->
+				<p class="hint frame">{$t('edit.previewEmbed')}</p>
+			{:else if source === 'options' && Body}
 				<Body id={card.id} {options} />
 			{:else if source === 'value'}
 				<IntegrationCard {card} {layout} />
@@ -86,6 +89,13 @@
 		height: 100%;
 		object-fit: contain;
 		border-radius: var(--radius-md);
+	}
+	.frame {
+		display: grid;
+		height: 100%;
+		margin: 0;
+		place-items: center;
+		text-align: center;
 	}
 	.hint {
 		margin: 0.5rem 0 0;
