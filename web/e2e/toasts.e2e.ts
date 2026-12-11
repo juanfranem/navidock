@@ -52,6 +52,31 @@ test.describe('reduced motion', () => {
 	});
 });
 
+test.describe('keyboard and pointer', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	test('closing with the keyboard gives the focus back', async ({ page }) => {
+		await failedSave(page);
+		await save(page).focus();
+		const close = page.getByTestId('toasts-error').getByRole('button');
+		await close.focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByTestId('toasts-error')).toBeEmpty();
+		await expect(save(page)).toBeFocused();
+	});
+
+	test('a toast with the focus stays when the pointer leaves it', async ({ page }) => {
+		await page.clock.install();
+		await failedSave(page);
+		const toast = page.getByTestId('toasts-error').locator('.toast');
+		await page.getByTestId('toasts-error').getByRole('button').focus();
+		await toast.hover();
+		await page.mouse.move(5, 5);
+		await page.clock.runFor(20000);
+		await expect(toast).toHaveCount(1);
+	});
+});
+
 for (const [name, viewport] of [
 	['desktop', { width: 1440, height: 900 }],
 	['phone', { width: 375, height: 667 }]

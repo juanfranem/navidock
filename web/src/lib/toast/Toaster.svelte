@@ -9,9 +9,30 @@
 		{ kind: 'ok', role: 'status' },
 		{ kind: 'error', role: 'alert' }
 	];
+
+	let root: HTMLElement;
+	/** What had the focus before it entered the toasts, to give it back. */
+	let before: HTMLElement | null = null;
+
+	function focusin(e: FocusEvent, id: number) {
+		toasts.pause(id, 'focus');
+		const from = e.relatedTarget;
+		if (from instanceof HTMLElement && !root.contains(from)) before = from;
+	}
+
+	/** Closing with the keyboard must not drop the focus on the page body. */
+	function close(e: MouseEvent, id: number) {
+		const buttons = [...root.querySelectorAll('button')];
+		const i = buttons.indexOf(e.currentTarget as HTMLButtonElement);
+		const next = buttons[i + 1] ?? buttons[i - 1];
+		toasts.dismiss(id);
+		if (e.detail !== 0) return;
+		if (next) next.focus();
+		else if (before?.isConnected) before.focus();
+	}
 </script>
 
-<div class="toaster">
+<div class="toaster" bind:this={root}>
 	{#each regions as r (r.kind)}
 		{@const items = toasts.items.filter((i) => i.kind === r.kind)}
 		<!-- Both regions stay in the DOM, empty: a live region inserted together with its
@@ -21,18 +42,14 @@
 				<div
 					class="toast {item.kind}"
 					role="presentation"
-					onpointerenter={() => toasts.pause(item.id)}
-					onpointerleave={() => toasts.resume(item.id)}
-					onfocusin={() => toasts.pause(item.id)}
-					onfocusout={() => toasts.resume(item.id)}
+					onpointerenter={() => toasts.pause(item.id, 'hover')}
+					onpointerleave={() => toasts.resume(item.id, 'hover')}
+					onfocusin={(e) => focusin(e, item.id)}
+					onfocusout={() => toasts.resume(item.id, 'focus')}
 					transition:fade={{ duration: motionMs('fast') }}
 				>
 					<span class="text">{item.text}</span>
-					<button
-						type="button"
-						aria-label={$t('toast.close')}
-						onclick={() => toasts.dismiss(item.id)}
-					>
+					<button type="button" aria-label={$t('toast.close')} onclick={(e) => close(e, item.id)}>
 						×
 					</button>
 				</div>

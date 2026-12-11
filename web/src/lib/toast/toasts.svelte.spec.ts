@@ -39,13 +39,26 @@ describe('timers', () => {
 		toasts.push({ kind: 'ok', text: 'a' });
 		const id = toasts.items[0].id;
 		vi.advanceTimersByTime(3000);
-		toasts.pause(id);
+		toasts.pause(id, 'hover');
 		vi.advanceTimersByTime(60000);
 		expect(toasts.items).toHaveLength(1);
-		toasts.resume(id);
+		toasts.resume(id, 'hover');
 		vi.advanceTimersByTime(999);
 		expect(toasts.items).toHaveLength(1);
 		vi.advanceTimersByTime(1);
+		expect(toasts.items).toHaveLength(0);
+	});
+
+	it('stays paused until both hover and focus are gone', () => {
+		toasts.push({ kind: 'ok', text: 'a' });
+		const id = toasts.items[0].id;
+		toasts.pause(id, 'focus');
+		toasts.pause(id, 'hover');
+		toasts.resume(id, 'hover');
+		vi.advanceTimersByTime(60000);
+		expect(toasts.items).toHaveLength(1);
+		toasts.resume(id, 'focus');
+		vi.advanceTimersByTime(4000);
 		expect(toasts.items).toHaveLength(0);
 	});
 

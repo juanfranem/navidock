@@ -14,7 +14,11 @@ interface Timer {
 	handle?: ReturnType<typeof setTimeout>;
 	left: number;
 	started: number;
+	/** Why it is held: the pointer is over it, the focus is inside it. */
+	holds: Set<PauseReason>;
 }
+
+export type PauseReason = 'hover' | 'focus';
 
 class Toasts {
 	items = $state<Toast[]>([]);
@@ -35,18 +39,22 @@ class Toasts {
 		this.items = this.items.filter((i) => i.id !== id);
 	}
 
-	/** The pointer or the focus is on the message: keep it. */
-	pause(id: number): void {
+	/** The pointer or the focus is on the message: keep it until both are gone. */
+	pause(id: number, reason: PauseReason): void {
 		const timer = this.#timers.get(id);
-		if (!timer || timer.handle === undefined) return;
+		if (!timer) return;
+		timer.holds.add(reason);
+		if (timer.handle === undefined) return;
 		clearTimeout(timer.handle);
 		timer.handle = undefined;
 		timer.left = Math.max(0, timer.left - (Date.now() - timer.started));
 	}
 
-	resume(id: number): void {
+	resume(id: number, reason: PauseReason): void {
 		const timer = this.#timers.get(id);
-		if (timer && timer.handle === undefined) this.#start(id, timer.left);
+		if (!timer) return;
+		timer.holds.delete(reason);
+		if (timer.holds.size === 0 && timer.handle === undefined) this.#start(id, timer.left);
 	}
 
 	clear(): void {
@@ -56,6 +64,7 @@ class Toasts {
 
 	#start(id: number, ms: number): void {
 		this.#timers.set(id, {
+			holds: this.#timers.get(id)?.holds ?? new Set(),
 			left: ms,
 			started: Date.now(),
 			handle: setTimeout(() => this.dismiss(id), ms)
