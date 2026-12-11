@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { ConnectionError } from '#lib/api/connections.js';
 	import { problemKey } from '#lib/config/errors.js';
 	import { t } from '#lib/i18n/index.js';
 	import type { Editor } from './editor.svelte.js';
 	import { locate } from './paths.js';
+	import { secretFailedText } from './secretFailed.js';
 
 	/**
 	 * What a failed save says: validation problems and a key that was not stored.
@@ -46,19 +46,6 @@
 		const last = field.split('.').pop() ?? '';
 		return Object.hasOwn(FIELDS, last) ? $t(FIELDS[last as keyof typeof FIELDS]) : '';
 	}
-	/** Why a connection's key was not saved, translated. */
-	function secretReason(e: ConnectionError): string {
-		switch (e.kind) {
-			case 'unauthenticated':
-				return $t('errors.unauthenticated');
-			case 'unknown_connection':
-				return $t('problem.unknown_connection');
-			case 'invalid':
-				return $t(problemKey(e.details[0]?.code ?? e.code));
-			default:
-				return $t('edit.saveFailed', { status: e.status });
-		}
-	}
 </script>
 
 {#if editor.failure?.kind === 'invalid'}
@@ -82,10 +69,7 @@
 {:else if editor.failure?.kind === 'secret'}
 	{@const f = editor.failure}
 	<p class="problems" role="alert">
-		{$t('connections.secretFailed', {
-			name: editor.draft.connections?.find((c) => c.id === f.connection)?.name ?? f.connection,
-			reason: secretReason(f.error)
-		})}
+		{secretFailedText($t, editor, f)}
 		{#if onconnection}
 			<button type="button" onclick={() => onconnection(f.connection)}>
 				{$t('connections.title')}

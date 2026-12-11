@@ -277,6 +277,9 @@ test('entities rows with actions get a switch and buttons', async ({ page, reque
 		route.fulfill({ json: { ok: false, error: { code: 'upstream_unauthorized' } } });
 	await items.nth(3).getByRole('button').click();
 	await expect(items.nth(3).getByRole('alert')).toHaveText('The service refused the credentials');
+	await expect(page.getByTestId('toasts-error')).toContainText(
+		'The service refused the credentials'
+	);
 	expect(posts[1]).toEqual({ target: 'script.backup', action: 'run' });
 	answer = (route) =>
 		route.fulfill({

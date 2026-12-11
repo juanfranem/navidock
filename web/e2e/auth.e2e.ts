@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fixture, openSettings, SCHEMA_VERSION, seed, test } from './helpers';
+import { alerts, expect, fixture, openSettings, SCHEMA_VERSION, seed, test } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -62,6 +62,7 @@ test('turning login on from the settings page signs the owner in, without Save',
 	}
 	await dlg.getByRole('button', { name: 'Apply' }).click();
 	await expect(dlg.getByTestId('login-applied')).toHaveText('Saved.');
+	await expect(page.getByTestId('toasts-ok')).toContainText('Saved.');
 	await expect(page.getByLabel(`Account menu for ${USER}`)).toBeVisible();
 	await expect(page).toHaveURL(/\/settings\/users$/);
 	await expect(dlg.getByTestId('saved-at-once')).toBeVisible();
@@ -91,7 +92,7 @@ test('signed-out visitors go to the sign-in page and back', async ({ page }) => 
 	await page.getByLabel('Username').fill(USER);
 	await page.getByLabel('Password').fill('wrong-password');
 	await page.getByRole('button', { name: 'Sign in' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Wrong username or password.');
+	await expect(alerts(page)).toHaveText('Wrong username or password.');
 	await expect(page.getByLabel('Username')).toHaveValue(USER);
 
 	await page.getByLabel('Password').fill(PASSWORD);
@@ -176,7 +177,7 @@ test('too many attempts shows the wait', async ({ page }) => {
 	await page.getByLabel('Username').fill(USER);
 	await page.getByLabel('Password').fill(PASSWORD);
 	await page.getByRole('button', { name: 'Sign in' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Too many attempts. Try again in 15 min.');
+	await expect(alerts(page)).toHaveText('Too many attempts. Try again in 15 min.');
 });
 
 test('guests can view but not edit', async ({ page }) => {
@@ -309,6 +310,7 @@ test('signed-in users add, reset and remove users', async ({ page, browser }) =>
 	await add.getByRole('button', { name: 'Apply' }).click();
 	await expect(add).toBeHidden();
 	await expect(dlg.getByRole('status')).toHaveText('User "bob" added.');
+	await expect(page.getByTestId('toasts-ok')).toContainText('User "bob" added.');
 	await expect(dlg.getByRole('listitem')).toHaveCount(2);
 	await expect(dlg.getByRole('listitem').nth(1)).toContainText('bob');
 	await expect(dlg.getByRole('button', { name: `Remove ${USER}` })).toBeVisible();
@@ -342,7 +344,36 @@ test('signed-in users add, reset and remove users', async ({ page, browser }) =>
 	page.once('dialog', (d) => void d.accept());
 	await dlg.getByRole('button', { name: 'Remove bob' }).click();
 	await expect(dlg.getByRole('status')).toHaveText('User "bob" removed.');
+	await expect(page.getByTestId('toasts-ok')).toContainText('User "bob" removed.');
 	await expect(dlg.getByRole('listitem')).toHaveText([`${USER} (you)`]);
+});
+
+test('a change to users or login that fails shows an error toast', async ({ page }) => {
+	await loginOn(page, false);
+	await freshBob(page);
+	const dlg = await openUsers(page);
+	await page.route('/api/auth/users/bob', (route) =>
+		route.request().method() === 'DELETE'
+			? route.fulfill({ status: 500, json: { error: 'boom' } })
+			: route.fallback()
+	);
+	page.once('dialog', (d) => void d.accept());
+	await dlg.getByRole('button', { name: 'Remove bob' }).click();
+	await expect(dlg.getByRole('alert')).toBeVisible();
+	await expect(page.getByTestId('toasts-error')).toContainText('Something went wrong. Try again.');
+	await expect(page.getByTestId('toasts-ok')).toBeEmpty();
+	await page.unroute('/api/auth/users/bob');
+
+	await page.route('/api/auth/settings', (route) =>
+		route.request().method() === 'PUT'
+			? route.fulfill({ status: 500, json: { error: 'boom' } })
+			: route.fallback()
+	);
+	await dlg.getByLabel('Guests can view the dashboard').check();
+	await page.getByTestId('toasts-error').getByRole('button').click();
+	await dlg.getByRole('button', { name: 'Apply' }).click();
+	await expect(page.getByTestId('toasts-error')).toContainText('Something went wrong. Try again.');
+	await page.request.delete('/api/auth/users/bob');
 });
 
 test('removing your own user signs you out', async ({ page, browser }) => {

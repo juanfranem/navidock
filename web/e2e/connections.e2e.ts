@@ -1,5 +1,13 @@
 import type { Page, Route } from '@playwright/test';
-import { chooseService, expect, openSettings, SCHEMA_VERSION, test, pickCard } from './helpers';
+import {
+	alerts,
+	chooseService,
+	expect,
+	openSettings,
+	SCHEMA_VERSION,
+	test,
+	pickCard
+} from './helpers';
 
 // The Connections section of the settings page (M4d3, M22f). The server has no integration with a
 // connection until M4f, so these tests answer /api/integrations, /api/config,
@@ -460,8 +468,11 @@ test('a key that fails to save stays pending and is reported', async ({ page }) 
 	await form.getByRole('button', { name: 'Apply' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-	const alert = page.getByRole('alert');
+	const alert = alerts(page);
 	await expect(alert).toContainText(
+		'The dashboard was saved, but not the key of “Home media”: Saving failed (HTTP 500).'
+	);
+	await expect(page.getByTestId('toasts-error')).toContainText(
 		'The dashboard was saved, but not the key of “Home media”: Saving failed (HTTP 500).'
 	);
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();

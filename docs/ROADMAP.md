@@ -6,13 +6,7 @@ Status: `todo` · `doing` · `blocked (needs maintainer) #<issue>` (finished row
 Milestones run in order of dependencies; a blocked milestone does not stop independent ones.
 🔒 = contains security/auth decisions → open a `needs-maintainer` issue for those parts.
 🏛 = big or high-impact → the `architect` agent designs it (and may split it into `MNa`, `MNb`…) before implementation.
+No milestone is planned right now. New work starts from an [`idea` issue](https://github.com/juanfranem/navidock/issues?q=is%3Aissue+is%3Aopen+label%3Aidea) or a request from the maintainer, as a new row here:
 
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
-| M22l | [Toasts](specs/m22l-toasts.md) on save and on errors | M22f, M22k | todo |
-| M22m | [Quick search](specs/m22m-quick-search.md) (Ctrl+K), optional | M22a | doing |
-
-## M22 — UI refresh 🏛
-The dashboard and the edit mode work but look plain. M22 adds motion, a richer style, service logos, a settings page, pickers by service and card polish, within the budget (initial JS < 150 kB gzip, no UI kit, no new dependency) and honouring `prefers-reduced-motion`. Nothing loads from another site.
-
-The sub-milestones run in table order (M22o, added later at the maintainer's request, comes after M22k); "Depends on" names what each one really needs. M22m is optional. Decisions: [motion](adr/0086-motion.md), [service logos](adr/0087-service-logos.md), [settings page](adr/0088-settings-page.md), [style and section icons](adr/0089-style-refresh.md), [card pictures in the app](adr/0090-card-pictures-in-the-app.md), [background picture](adr/0091-background-picture.md).

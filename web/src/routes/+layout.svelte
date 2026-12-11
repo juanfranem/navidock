@@ -14,6 +14,7 @@
 	import { catalogState } from '#lib/integrations/catalog.svelte.js';
 	import { applyTheme } from '#lib/theme/apply.js';
 	import { pictureStyle } from '#lib/theme/picture.js';
+	import Toaster from '#lib/toast/Toaster.svelte';
 	import '#lib/theme/theme.css';
 	import '#lib/components/cards/card.css';
 	import type { LayoutProps } from './$types';
@@ -238,6 +239,8 @@
 		</p>
 	</footer>
 {/if}
+
+<Toaster />
 
 <style>
 	:global(*, *::before, *::after) {

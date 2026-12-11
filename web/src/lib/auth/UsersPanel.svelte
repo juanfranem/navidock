@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { deleteUser, listUsers, unlinkUserSSO, type UserEntry } from '#lib/api/auth.js';
 	import { t, type MessageKey } from '#lib/i18n/index.js';
+	import { toasts } from '#lib/toast/toasts.svelte.js';
 	import AddUserDialog from './AddUserDialog.svelte';
 	import { authMessage, type Message } from './messages.js';
 	import ResetPasswordDialog from './ResetPasswordDialog.svelte';
@@ -19,10 +20,16 @@
 	let form = $state<{ kind: 'add' } | { kind: 'reset'; name: string } | null>(null);
 	let addButton = $state<HTMLButtonElement>();
 
+	/** The error stays next to the list and is also said in a toast. */
+	function fail(m: Message) {
+		message = m;
+		toasts.push({ kind: 'error', text: $t(m.key, m.params) });
+	}
+
 	async function load() {
 		const res = await listUsers();
 		if (res.ok) users = res.value;
-		else message = authMessage(res.error);
+		else fail(authMessage(res.error));
 	}
 	void load();
 
@@ -32,7 +39,7 @@
 		message = notice = null;
 		const res = await deleteUser(name);
 		if (!res.ok) {
-			message = authMessage(res.error);
+			fail(authMessage(res.error));
 			if (res.error.kind === 'unknown_user' || res.error.kind === 'last_user') await load();
 			return;
 		}
@@ -41,6 +48,7 @@
 			return;
 		}
 		notice = { key: 'auth.userRemoved', name };
+		toasts.push({ kind: 'ok', text: $t('auth.userRemoved', { name }) });
 		await load();
 		// The pressed button is gone: keep focus in the dialog.
 		await tick();
@@ -53,7 +61,7 @@
 		message = notice = null;
 		const res = await unlinkUserSSO(name);
 		if (!res.ok) {
-			message = authMessage(res.error);
+			fail(authMessage(res.error));
 			if (res.error.kind === 'unknown_user') await load();
 			return;
 		}
@@ -63,6 +71,7 @@
 	function done(key: MessageKey, name: string) {
 		message = null;
 		notice = { key, name };
+		toasts.push({ kind: 'ok', text: $t(key, { name }) });
 		void load();
 	}
 </script>

@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { configState } from '#lib/config/state.svelte.js';
 	import { t } from '#lib/i18n/index.js';
+	import { toasts } from '#lib/toast/toasts.svelte.js';
 	import type { Editor } from './editor.svelte.js';
+	import { secretFailedText } from './secretFailed.js';
 
 	/**
 	 * Save and Cancel and the conflict dialog. What a failed save says lives in
@@ -25,8 +27,31 @@
 		onleave();
 	}
 
+	function saved() {
+		toasts.push({ kind: 'ok', text: $t('toast.saved') });
+		onsaved();
+	}
+
+	/**
+	 * A failure with no place of its own on the page (unlike validation, the
+	 * conflict dialog or a login prompt), an HTTP error or a key that was not
+	 * stored, is also said in a toast. The inline text stays (SaveMessages).
+	 */
+	function failed() {
+		const f = editor.failure;
+		if (f?.kind === 'http') {
+			toasts.push({
+				kind: 'error',
+				text: f.status === 0 ? $t('toast.unreachable') : $t('edit.saveFailed', { status: f.status })
+			});
+		} else if (f?.kind === 'secret') {
+			toasts.push({ kind: 'error', text: secretFailedText($t, editor, f) });
+		}
+	}
+
 	async function save() {
-		if (await editor.save()) onsaved();
+		if (await editor.save()) saved();
+		else failed();
 	}
 
 	async function reload() {
@@ -35,7 +60,8 @@
 	}
 
 	async function overwrite() {
-		if (await editor.overwrite()) onsaved();
+		if (await editor.overwrite()) saved();
+		else failed();
 	}
 
 	const showModal = (d: HTMLDialogElement) => d.showModal();
