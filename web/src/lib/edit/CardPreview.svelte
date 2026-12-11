@@ -41,7 +41,8 @@
 	const card = $derived<Card>({ id: id ?? 'preview', type, w, h, variant, options });
 	const Body = $derived(cardComponents[type]);
 	const picture = $derived(cardPicture(type));
-	const cols = $derived(layout === 'list' ? 1 : w);
+	// A list row takes the whole column, as on the board.
+	const cols = $derived(layout === 'list' ? 4 : w);
 </script>
 
 <div class="preview" role="group" aria-label={$t('edit.preview')} data-source={source}>
@@ -79,8 +80,10 @@
 		padding: 0.75rem;
 		border: 1px dashed var(--border);
 		border-radius: var(--radius-md);
-		/* Short screens: the fields keep their room. */
-		max-height: 35dvh;
+	}
+	/* Short screens: the fields keep their room; the note below stays visible. */
+	.section {
+		max-height: 30dvh;
 		overflow: hidden;
 	}
 	.cell {

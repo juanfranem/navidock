@@ -1,4 +1,5 @@
 import { isHostType } from '#lib/config/hostTypes.js';
+import { iconKind } from '#lib/config/links.js';
 
 /**
  * What the card editor's preview shows (M22j): the card built from the form
@@ -16,9 +17,8 @@ export function previewSource(
 	return saved && hasValue ? 'value' : 'picture';
 }
 
-const REMOTE_IMAGE = /^https?:\/\//i;
 const local = (icon: unknown) =>
-	typeof icon === 'string' && REMOTE_IMAGE.test(icon) ? undefined : icon;
+	typeof icon === 'string' && iconKind(icon) === 'image' ? undefined : icon;
 
 /**
  * The options the preview renders: a remote image icon is dropped (the letter
