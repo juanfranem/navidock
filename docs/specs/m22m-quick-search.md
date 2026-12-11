@@ -16,7 +16,7 @@ This milestone is optional: the maintainer approved it as the last part of M22, 
 - [x] AC4: the box is a combobox with a listbox of results (`aria-activedescendant`); the arrow keys move, Enter chooses, Escape closes and returns focus to where it was; the number of results is announced.
 - [x] AC5: choosing a board goes to it; choosing a link opens it with the card's own target setting (same tab or new tab) and `rel="noopener noreferrer"` when it opens a new one.
 - [x] AC6: a signed-out visitor on the guest view finds only what the guest view contains.
-- [ ] AC7: the dialog's code is a separate chunk loaded on first use; the initial JS (gzip) grows by less than 1 kB and is reported.
+- [x] AC7: the dialog's code is a separate chunk loaded on first use; the initial JS (gzip) grows by less than 1 kB and is reported.
 
 ## Design notes
 - `web/src/lib/search/search.ts` (pure `searchIndex`, `searchRank`, built from the document already in `configState`; no request, no storage) and `QuickSearch.svelte`, imported with `import()` by a small key listener in `routes/+layout.svelte`.
