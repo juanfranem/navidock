@@ -41,6 +41,26 @@ export function moveSection(
 	return next;
 }
 
+/** The server's limit of cards per section (internal/config MaxCards). */
+export const MAX_CARDS = 200;
+
+/**
+ * Returns a new document with a copy of card `cardId` right after it, in the
+ * same section, under `newId`. Throws RangeError on an unknown card, an id
+ * already in use, or a section already at MAX_CARDS; never mutates `doc`.
+ */
+export function duplicateCard(doc: ConfigDocument, cardId: string, newId: string): ConfigDocument {
+	const next = structuredClone(doc);
+	const sections = next.boards.flatMap((b) => b.sections);
+	if (sections.some((s) => s.cards.some((c) => c.id === newId))) throw new RangeError('id in use');
+	const section = sections.find((s) => s.cards.some((c) => c.id === cardId));
+	if (!section) throw new RangeError('unknown card');
+	if (section.cards.length >= MAX_CARDS) throw new RangeError('section is full');
+	const at = section.cards.findIndex((c) => c.id === cardId);
+	section.cards.splice(at + 1, 0, { ...structuredClone(section.cards[at]), id: newId });
+	return next;
+}
+
 function inRange(i: number, max: number): boolean {
 	return Number.isInteger(i) && i >= 0 && i <= max;
 }
