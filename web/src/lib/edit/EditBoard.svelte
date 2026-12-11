@@ -10,7 +10,7 @@
 	import { isHostType } from '#lib/config/hostTypes.js';
 	import { boardColumns } from '#lib/config/layout.js';
 	import { editMode, stopEditing } from '#lib/config/mode.svelte.js';
-	import { moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
+	import { duplicateCard, MAX_CARDS, moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
@@ -233,6 +233,25 @@
 				s.cards = s.cards.filter((c) => c.id !== id);
 		});
 		form = null;
+	}
+
+	/** Adds a copy right after the card, moves focus to it and announces it. */
+	function duplicate(id: string) {
+		const pos = findCard(id);
+		if (!pos) return;
+		if (board!.sections.find((s) => s.id === pos.section)!.cards.length >= MAX_CARDS) {
+			live = $t('edit.sectionFull');
+			return;
+		}
+		const copyId = newId(draft);
+		editor.apply((d) => duplicateCard(d, id, copyId));
+		live = $t('edit.cardDuplicated', {
+			label: cardLabel(pos.card),
+			position: pos.index + 2,
+			total: board!.sections.find((s) => s.id === pos.section)!.cards.length,
+			section: board!.sections.find((s) => s.id === pos.section)!.title || untitled
+		});
+		void refocus(copyId);
 	}
 
 	/** Opens the form of a card, or "Add card": always the type picker (host cards, then integrations). */
@@ -680,7 +699,7 @@
 							<CardActions
 								{label}
 								onedit={() => openCard(section.id, card)}
-								onduplicate={() => {}}
+								onduplicate={() => duplicate(card.id)}
 								ondelete={() => deleteCard(card.id, label)}
 							/>
 						</div>

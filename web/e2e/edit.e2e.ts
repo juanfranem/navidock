@@ -801,6 +801,74 @@ test.describe('real cards in edit mode (M22k)', () => {
 		await expect(card(page, 'Sonarr')).toHaveCount(0);
 	});
 
+	test('Duplicate adds the copy after the card, focuses it and announces it (AC6)', async ({
+		page,
+		request
+	}) => {
+		await startEditing(page);
+		const live = page.getByTestId('live');
+		await card(page, 'Sonarr').getByRole('button', { name: 'Duplicate Sonarr' }).click();
+		await expect(card(page, 'Sonarr')).toHaveCount(2);
+		await expect(live).toHaveText('Duplicated "Sonarr": position 3 of 4 in Media.');
+		await expect(handle(page, 'Sonarr').nth(1)).toBeFocused();
+		// The copy moves with the keyboard like any card.
+		await page.keyboard.press('Space');
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('Space');
+		await expect(live).toHaveText('Sonarr dropped.');
+		await save(page);
+		expect(await serverOrder(request)).toEqual([
+			'Media: Sonarr,Jellyfin,Sonarr,radarr',
+			'Tools: Router'
+		]);
+	});
+
+	test('a real card is dragged with the mouse (AC6)', async ({ page, request }) => {
+		await startEditing(page);
+		await mouseDrag(page, handle(page, 'radarr'), card(page, 'Jellyfin'), 0.15, 0.5);
+		await save(page);
+		expect(await serverOrder(request)).toEqual(['Media: radarr,Jellyfin,Sonarr', 'Tools: Router']);
+	});
+
+	test.describe('reorder motion', () => {
+		const reorder = async (page: Page) => {
+			await startEditing(page);
+			await handle(page, 'Sonarr').focus();
+			await page.keyboard.press('Space');
+			await page.keyboard.press('ArrowLeft');
+			// Svelte's flip runs on the next frame: sample for a short while.
+			return page.evaluate(
+				() =>
+					new Promise<number[]>((done) => {
+						const seen = new Set<number>();
+						const t0 = performance.now();
+						const tick = () => {
+							for (const a of document.getAnimations()) {
+								const d = Number(a.effect?.getTiming().duration ?? 0);
+								if (d > 0) seen.add(d);
+							}
+							if (performance.now() - t0 < 400) requestAnimationFrame(tick);
+							else done([...seen]);
+						};
+						tick();
+					})
+			);
+		};
+		test.describe('motion on', () => {
+			test.use({ reducedMotion: 'no-preference' });
+			test('the cards slide on the base token (AC7)', async ({ page }) => {
+				expect(await reorder(page)).toContain(200);
+			});
+		});
+		test.describe('reduced motion', () => {
+			test.use({ reducedMotion: 'reduce' });
+			test('the cards jump at once (AC7)', async ({ page }) => {
+				expect(await reorder(page)).toEqual([]);
+			});
+		});
+	});
+
 	test.describe('without hover', () => {
 		test.use({ hasTouch: true, isMobile: true });
 		test('the actions are always visible (AC4)', async ({ page }) => {

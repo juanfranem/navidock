@@ -75,6 +75,8 @@
 	"edit.addCard": "Añadir tarjeta",
 	"edit.deleteCard": "Eliminar tarjeta",
 	"edit.deleteCardConfirm": "¿Eliminar la tarjeta «{label}»?",
+	"edit.cardDuplicated": "«{label}» duplicada: posición {position} de {total} en {section}.",
+	"edit.sectionFull": "Esta sección ya tiene el máximo de tarjetas.",
 	"edit.moveHandle": "Mover {label}",
 	"edit.cardActions": "Acciones de {label}",
 	"edit.cardEdit": "Editar {label}",
