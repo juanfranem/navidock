@@ -56,7 +56,7 @@ async function setup(page: Page, request: Parameters<typeof seed>[0], css?: stri
 						span: 4,
 						cards: [
 							cardOf('cPosters', 'jellyfin.latest-posters', 4, 2),
-							{ ...cardOf('cOne', 'sonarr.wanted', 2, 2), options: { connection: 'k2' } },
+							{ ...cardOf('cOne', 'sonarr.wanted', 1, 2), options: { connection: 'k2' } },
 							{
 								...cardOf('cStat', 'sonarr.wanted', 1, 1),
 								variant: 'stat',
@@ -121,14 +121,7 @@ test.beforeEach(() => {
 	};
 });
 
-const ORDER = ['cPosters', 'cOne', 'cStat', 'cEmpty', 'cFail', 'cOld'];
-const card = (page: Page, id: string) =>
-	page
-		.locator('[data-testid="integration"]')
-		.filter({
-			has: page.locator(`[data-testid="card-header"]`)
-		})
-		.nth(ORDER.indexOf(id));
+const card = (page: Page, id: string) => page.locator(`[data-card-id="${id}"]`);
 const art = (page: Page, id: string) =>
 	card(page, id).evaluate((el) => getComputedStyle(el, '::before').backgroundImage);
 
@@ -174,7 +167,7 @@ test('a card with no items and a failed card show the shared states', async ({ p
 	await expect(failed).toContainText('Key missing');
 });
 
-test('one figure is large and fits a 1×1 card', async ({ page, request }) => {
+test('one figure is large and fits a narrow card', async ({ page, request }) => {
 	await setup(page, request);
 	await page.goto('/');
 	const value = card(page, 'cOne').locator('dd.value');
@@ -183,13 +176,19 @@ test('one figure is large and fits a 1×1 card', async ({ page, request }) => {
 	// --text-2xl is 2rem; a narrow card shrinks it, but it stays large.
 	expect(size).toBeGreaterThanOrEqual(18);
 	expect(await value.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('600');
+	// Not cut: the whole figure fits its box.
+	expect(await value.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 	const box = (await card(page, 'cOne').boundingBox())!;
+	expect(box.width).toBeLessThan(260);
 	const inner = (await value.boundingBox())!;
 	expect(inner.x + inner.width).toBeLessThanOrEqual(box.x + box.width + 1);
 	expect(inner.y + inner.height).toBeLessThanOrEqual(box.y + box.height + 1);
 });
 
-test('a long number in a 1×1 stat tile does not overflow', async ({ page, request }) => {
+test('a long number in a 1×1 stat tile is readable and does not overflow', async ({
+	page,
+	request
+}) => {
 	await setup(page, request);
 	await page.goto('/');
 	const tile = card(page, 'cStat');
@@ -197,13 +196,50 @@ test('a long number in a 1×1 stat tile does not overflow', async ({ page, reque
 	await expect(value).toBeVisible();
 	const size = await value.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
 	expect(size).toBeLessThanOrEqual(32);
+	expect(size).toBeGreaterThanOrEqual(10);
+	// No ellipsis: the whole figure is laid out inside its box (it wraps).
+	expect(await value.evaluate((el) => getComputedStyle(el).textOverflow)).not.toBe('ellipsis');
+	expect(await value.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	await expect(value).toHaveText('12345678901234');
 	const box = (await tile.boundingBox())!;
-	for (const part of [value, tile.locator('.stat .label')]) {
+	for (const part of [value, tile.locator('.stat .unit'), tile.locator('.stat .label')]) {
 		const b = (await part.boundingBox())!;
 		expect(b.x).toBeGreaterThanOrEqual(box.x - 1);
 		expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 1);
 		expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height + 1);
 	}
+});
+
+test('custom CSS can resize the big number', async ({ page, request }) => {
+	await setup(page, request, '.stat .value { font-size: 13px; }');
+	await page.goto('/');
+	const value = card(page, 'cStat').locator('.stat .value');
+	await expect.poll(() => value.evaluate((el) => getComputedStyle(el).fontSize)).toBe('13px');
+});
+
+test('the dashboard asks only for its own app, API and bundled assets', async ({
+	page,
+	request
+}) => {
+	await setup(page, request);
+	const seen: string[] = [];
+	page.on('request', (r) => seen.push(r.url()));
+	await page.goto('/');
+	await expect(card(page, 'cPosters').getByTestId('card-header')).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	const origin = new URL(page.url()).origin;
+	const allowed = [
+		/^\/$/,
+		/^\/_app\//, // the app and its bundled assets, logos included
+		/^\/api\// // config, session, values and the card image route
+	];
+	const stray = seen.filter((u) => {
+		if (u.startsWith('data:') || u.startsWith('blob:')) return false;
+		const url = new URL(u);
+		return url.origin !== origin || !allowed.some((re) => re.test(url.pathname));
+	});
+	expect(stray).toEqual([]);
+	expect(seen.some((u) => u.includes('/_app/'))).toBe(true);
 });
 
 test('a card with covers has a backdrop from its first cover, with no extra request', async ({
