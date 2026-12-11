@@ -690,3 +690,124 @@ test.describe('section icons', () => {
 		await expect(page.locator('h2 svg')).toHaveCount(0);
 	});
 });
+
+test.describe('real cards in edit mode (M22k)', () => {
+	const card = (page: Page, text: string) => page.getByTestId('card').filter({ hasText: text });
+
+	test('a saved card shows its real body, dimmed and inert, and a click does not navigate (AC1)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		const sonarr = card(page, 'Sonarr');
+		// The body of the dashboard: the link card's own markup, with its icon and label.
+		const body = sonarr.locator('a.card-face.link');
+		await expect(body).toHaveAttribute('href', 'http://sonarr.home.lan');
+		await expect(body).toContainText('📺');
+		await expect(sonarr.locator('[inert]')).toHaveCount(1);
+		expect(
+			await sonarr.locator('[inert]').evaluate((e) => +getComputedStyle(e).opacity)
+		).toBeLessThan(1);
+		const url = page.url();
+		await sonarr.click({ position: { x: 60, y: 30 } });
+		expect(page.url()).toBe(url);
+		await expect(page.getByRole('dialog', { name: 'Edit card' })).toBeVisible();
+	});
+
+	test('a new card and an embed show a placeholder, never a live body (AC2)', async ({
+		page,
+		request
+	}) => {
+		const doc = JSON.parse(fixture('config.json')) as Doc;
+		(doc.boards[0].sections[0].cards as unknown[]).push({
+			id: 'cEmbed',
+			type: 'embed',
+			w: 2,
+			h: 2,
+			options: { title: 'Status page', url: 'http://embed.test/status' }
+		});
+		await seed(request, JSON.stringify(doc));
+		await startEditing(page);
+		const embed = card(page, 'Status page');
+		await expect(embed.getByTestId('card-placeholder')).toBeVisible();
+		await expect(page.locator('iframe')).toHaveCount(0);
+
+		await page.getByRole('button', { name: '+ Add card' }).first().click();
+		await pickCard(page.getByRole('dialog', { name: 'What kind of card?' }), /Link/);
+		const dlg = page.getByRole('dialog', { name: 'New card' });
+		await dlg.getByLabel('Label').fill('Fresh');
+		await dlg.getByLabel('URL', { exact: true }).fill('https://fresh.lan');
+		await dlg.getByRole('button', { name: 'Apply' }).click();
+		const fresh = card(page, 'Fresh');
+		await expect(fresh.getByTestId('card-placeholder')).toBeVisible();
+		await expect(fresh.locator('a')).toHaveCount(0);
+		// A saved card has none.
+		await expect(card(page, 'Sonarr').getByTestId('card-placeholder')).toHaveCount(0);
+	});
+
+	test('editing makes no card data request; leaving resumes updates (AC3)', async ({
+		page,
+		request
+	}) => {
+		const doc = JSON.parse(fixture('config.json')) as Doc;
+		(doc.boards[0].sections[0].cards[0].options as Record<string, unknown>).status = true;
+		await seed(request, JSON.stringify(doc));
+		await page.goto('/');
+		await expect(page.getByRole('link', { name: 'Jellyfin' })).toBeVisible();
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
+		await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
+		const log: string[] = [];
+		page.on('request', (r) => {
+			if (/\/api\/(status|values|cards)/.test(r.url())) log.push(r.url());
+		});
+		await expect(card(page, 'Jellyfin').locator('[inert]')).toHaveCount(1);
+		await page.waitForTimeout(1500);
+		expect(log).toEqual([]);
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+		await expect.poll(() => log.length).toBeGreaterThan(0);
+	});
+
+	test('pointing at or focusing a card shows Edit, Duplicate and Delete named with its title (AC4)', async ({
+		page
+	}) => {
+		await startEditing(page);
+		const sonarr = card(page, 'Sonarr');
+		const actions = sonarr.getByRole('group', { name: 'Actions for Sonarr' });
+		await expect(actions).toHaveCSS('opacity', '0');
+		await sonarr.hover();
+		await expect(actions).toHaveCSS('opacity', '1');
+		for (const verb of ['Edit', 'Duplicate', 'Delete'])
+			await expect(
+				sonarr.getByRole('button', { name: `${verb} Sonarr`, exact: true })
+			).toBeVisible();
+
+		// Tab order: the move handle, then Edit, Duplicate, Delete.
+		await page.mouse.move(0, 0);
+		await expect(actions).toHaveCSS('opacity', '0');
+		await handle(page, 'Sonarr').focus();
+		await page.keyboard.press('Tab');
+		await expect(sonarr.getByRole('button', { name: 'Edit Sonarr' })).toBeFocused();
+		await expect(actions).toHaveCSS('opacity', '1');
+		await page.keyboard.press('Tab');
+		await expect(sonarr.getByRole('button', { name: 'Duplicate Sonarr' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(sonarr.getByRole('button', { name: 'Delete Sonarr' })).toBeFocused();
+
+		await sonarr.getByRole('button', { name: 'Edit Sonarr' }).click();
+		await expect(page.getByRole('dialog', { name: 'Edit card' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		page.once('dialog', (d) => void d.accept());
+		await sonarr.getByRole('button', { name: 'Delete Sonarr' }).click({ force: true });
+		await expect(card(page, 'Sonarr')).toHaveCount(0);
+	});
+
+	test.describe('without hover', () => {
+		test.use({ hasTouch: true, isMobile: true });
+		test('the actions are always visible (AC4)', async ({ page }) => {
+			await startEditing(page);
+			await expect(
+				card(page, 'Sonarr').getByRole('group', { name: 'Actions for Sonarr' })
+			).toHaveCSS('opacity', '1');
+		});
+	});
+});

@@ -22,7 +22,9 @@
 	import MissingPluginDialog from '#lib/integrations/MissingPluginDialog.svelte';
 	import { integrationText } from '#lib/integrations/text.js';
 	import TypePicker from '#lib/integrations/TypePicker.svelte';
+	import CardBody from '#lib/components/CardBody.svelte';
 	import BoardDialog from './BoardDialog.svelte';
+	import CardActions from './CardActions.svelte';
 	import CardDialog from './CardDialog.svelte';
 	import BookmarksDialog from './BookmarksDialog.svelte';
 	import SearchDialog from './SearchDialog.svelte';
@@ -253,6 +255,17 @@
 			}
 		};
 	}
+
+	// Cards that are in the saved file: only they have a body worth showing. A card
+	// added in this session has no value yet, and a frame would load a page.
+	const savedIds = $derived(
+		new Set(
+			(configState.doc?.boards ?? []).flatMap((b) =>
+				b.sections.flatMap((s) => s.cards.map((c) => c.id))
+			)
+		)
+	);
+	const isPlaceholder = (c: Card) => c.type === 'embed' || !savedIds.has(c.id);
 
 	/** Host cards, known types, and (once the catalog has loaded) types known to be missing. */
 	const editable = (type: string) =>
@@ -617,25 +630,44 @@
 							>
 								⠿
 							</button>
+							<!-- The card as the dashboard shows it: dimmed, inert, its last saved value. -->
+							{#if !isPlaceholder(card)}
+								<div class="body" inert aria-hidden="true">
+									<CardBody {card} layout={section.layout ?? 'grid'} frozen />
+								</div>
+							{/if}
+							<!-- Over the body, transparent: names the card and opens its form. A card without a body shows logo and name here. -->
 							<button
 								type="button"
-								class="face card-face"
+								class="face"
+								class:placeholder={isPlaceholder(card)}
+								tabindex="-1"
 								disabled={!editable(card.type)}
+								data-testid={isPlaceholder(card) ? 'card-placeholder' : undefined}
 								onclick={() => openCard(section.id, card)}
 							>
 								{#if card.type === 'link'}
-									<LinkFace options={card.options as LinkOptions} />
-								{:else if card.type === 'clock' || card.type === 'countdown' || card.type === 'embed' || card.type === 'note' || card.type === 'bookmarks' || card.type === 'search'}
+									{#if isPlaceholder(card)}
+										<LinkFace options={card.options as LinkOptions} />
+									{:else}
+										<span class="type-face" title={label}>{label}</span>
+									{/if}
+								{:else if isHostType(card.type)}
+									{#if isPlaceholder(card)}
+										<ServiceLogo manifest={{ id: card.type, name: label }} />
+									{/if}
 									<span class="type-face" title={label} data-testid="host-face">{label}</span>
 								{:else}
-									{@const m = catalogState.lookup(card.type)?.manifest}
-									<ServiceLogo
-										manifest={{
-											id: m?.id ?? card.type,
-											category: m?.category,
-											name: typeLabel(card.type)
-										}}
-									/>
+									{#if isPlaceholder(card)}
+										{@const m = catalogState.lookup(card.type)?.manifest}
+										<ServiceLogo
+											manifest={{
+												id: m?.id ?? card.type,
+												category: m?.category,
+												name: typeLabel(card.type)
+											}}
+										/>
+									{/if}
 									<span
 										class="type-face"
 										title={typeLabel(card.type)}
@@ -645,6 +677,12 @@
 									</span>
 								{/if}
 							</button>
+							<CardActions
+								{label}
+								onedit={() => openCard(section.id, card)}
+								onduplicate={() => {}}
+								ondelete={() => deleteCard(card.id, label)}
+							/>
 						</div>
 					{/each}
 				</div>
@@ -876,34 +914,41 @@
 		min-width: 0;
 		container-type: inline-size;
 	}
-	.face {
+	/* The real body, dimmed; the face above it takes the clicks. */
+	.body {
+		height: 100%;
+		opacity: 0.55;
+		pointer-events: none;
+	}
+	/* No body to show: logo and name, as the box showed before real cards. */
+	.face.placeholder {
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		width: 100%;
-		height: 100%;
+		border: 1px dashed var(--muted);
+		background: var(--card-surface);
+	}
+	.placeholder .type-face {
+		color: inherit;
+	}
+	.face {
+		position: absolute;
+		inset: 0;
+		display: block;
 		padding: 0.75rem 0.75rem 0.75rem 1.75rem;
 		border: none;
 		border-radius: var(--radius-lg);
-		background: var(--card-surface);
-		backdrop-filter: var(--card-backdrop);
-		box-shadow: var(--card-shadow);
+		background: transparent;
 		text-align: left;
 		overflow: hidden;
 	}
-	@container (max-width: 8rem) {
-		.face {
-			flex-direction: column;
-			justify-content: center;
-			gap: 0.25rem;
-			padding: 0.375rem 0.375rem 0.375rem 1.5rem;
-		}
-	}
-	/* Long type names end in an ellipsis instead of running under the handle. */
+	/* The card's name for assistive tech and tests; the body already shows it. */
 	.type-face {
+		display: block;
 		min-width: 0;
 		max-width: 100%;
 		overflow: hidden;
+		color: transparent;
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
