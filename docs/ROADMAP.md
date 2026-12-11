@@ -10,7 +10,7 @@ Milestones run in order of dependencies; a blocked milestone does not stop indep
 | # | Milestone | Depends on | Status |
 |---|-----------|------------|--------|
 | M22l | [Toasts](specs/m22l-toasts.md) on save and on errors | M22f, M22k | todo |
-| M22m | [Quick search](specs/m22m-quick-search.md) (Ctrl+K), optional | M22l | todo |
+| M22m | [Quick search](specs/m22m-quick-search.md) (Ctrl+K), optional | M22a | doing |
 
 ## M22 — UI refresh 🏛
 The dashboard and the edit mode work but look plain. M22 adds motion, a richer style, service logos, a settings page, pickers by service and card polish, within the budget (initial JS < 150 kB gzip, no UI kit, no new dependency) and honouring `prefers-reduced-motion`. Nothing loads from another site.
