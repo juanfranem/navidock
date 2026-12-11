@@ -179,6 +179,22 @@ describe('big numbers use the type tokens (AC3)', () => {
 			new URL('../components/cards/CountsView.svelte', import.meta.url),
 			'utf8'
 		);
-		expect(src).toMatch(/\.value \{[^}]*font-size: var\(--text-xl\)/);
+		expect(src).toMatch(/\.value \{[^}]*font-size: var\(--count-size, var\(--text-xl\)\)/);
+	});
+
+	// M22i AC3: the one main figure of a card is --text-2xl at most, in --weight-title.
+	it.each(['StatView', 'CountsView'])('%s sizes a single figure with --text-2xl', (name) => {
+		const src = readFileSync(
+			new URL(`../components/cards/${name}.svelte`, import.meta.url),
+			'utf8'
+		);
+		expect(src).toMatch(/clamp\(.*var\(--text-2xl\)\)/);
+	});
+	it('StatView weighs its figure with --weight-title', () => {
+		const src = readFileSync(
+			new URL('../components/cards/StatView.svelte', import.meta.url),
+			'utf8'
+		);
+		expect(src).toMatch(/\.value \{[^}]*font-weight: var\(--weight-title\)/);
 	});
 });

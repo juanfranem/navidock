@@ -22,8 +22,16 @@
 		items,
 		now,
 		cardId,
-		version = ''
-	}: { items: PosterItem[]; now: number; cardId: string; version?: string } = $props();
+		version = '',
+		art = $bindable()
+	}: {
+		items: PosterItem[];
+		now: number;
+		cardId: string;
+		version?: string;
+		/** The URL of the first cover that loads, for the card's backdrop (M22i); never a new request. */
+		art?: string;
+	} = $props();
 
 	/** Per cover: waiting to retry, retrying, or given up; no entry while it loads for the first time. */
 	type Phase = 'wait' | 'retry' | 'dead';
@@ -62,6 +70,11 @@
 	}
 
 	const keys = $derived(posterKeys(items));
+	// The backdrop reuses the first cover's own URL, so it is the same cached request.
+	$effect(() => {
+		art = items.map(coverSrc).find((s) => s !== undefined);
+		return () => (art = undefined);
+	});
 </script>
 
 {#snippet tile(item: PosterItem)}

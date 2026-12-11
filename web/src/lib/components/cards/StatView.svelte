@@ -53,8 +53,10 @@
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
-		font-size: clamp(1rem, 22cqi, 1.75rem);
-		font-weight: 700;
+		/* The main figure of the card (M22i): grows with the card up to --text-2xl. */
+		font-size: clamp(1rem, 22cqi, var(--text-2xl));
+		font-weight: var(--weight-title);
+		font-variant-numeric: tabular-nums;
 		line-height: 1;
 	}
 	.sr-only {

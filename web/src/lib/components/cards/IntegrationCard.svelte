@@ -45,6 +45,10 @@
 		type ChartSeries
 	} from '#lib/integrations/chart.js';
 	import { gaugeLabel, readGauge, type GaugeItem } from '#lib/integrations/gauge.js';
+	import { statusOf } from '#lib/integrations/cardStatus.js';
+	import Sparkline from './Sparkline.svelte';
+	import CardHeader from './CardHeader.svelte';
+	import CardState from './CardState.svelte';
 	import ChartView from './ChartView.svelte';
 	import ConditionIcon from './ConditionIcon.svelte';
 	import CountNumber from './CountNumber.svelte';
@@ -122,7 +126,11 @@
 		const sum = s && chartSummary(s.points);
 		if (!s || !sum) return null;
 		const n = formatChartValue(sum.last, $locale);
-		return { name: seriesName(s) || title, text: s.unit ? `${n}\u00a0${s.unit}` : n };
+		return {
+			name: seriesName(s) || title,
+			text: s.unit ? `${n}\u00a0${s.unit}` : n,
+			points: s.points.map((p) => p.v)
+		};
 	});
 	const entities = $derived(
 		entry?.spec.view === 'entities' && value ? readEntities(value.data) : null
@@ -275,6 +283,29 @@
 		if (own !== 'empty') return own;
 		return $t(progress ? 'integration.emptyProgress' : 'integration.empty');
 	});
+	// The first cover a posters view shows, for the card's backdrop (M22i).
+	let art = $state<string | undefined>();
+	// The shared header (M22i): logo, title, status dot. A plugin card has no
+	// bundled logo; its manifest id gives the category glyph or first letter.
+	const headerManifest = $derived({
+		id: entry?.manifest.id ?? card.type,
+		category: entry?.manifest.category,
+		name: title
+	});
+	const dot = $derived(
+		statusOf({
+			result,
+			unreachable,
+			invalid: !!value && !readable && !result?.error
+		})
+	);
+	// The status summary row is its own heading (the host's name, ADR 0042).
+	// A stat tile has no heading either: its label names it.
+	const plainTitle = $derived(
+		(!!status?.summary && !empty && !entities && !image) || (card.variant === 'stat' && !!stat)
+	);
+	// No room for a header in one-row cells and one-high stat tiles: the dot only.
+	const compactHeader = $derived(oneRow || (card.variant === 'stat' && card.h === 1));
 </script>
 
 <div
@@ -282,10 +313,19 @@
 	class:row={oneRow}
 	class:list={layout === 'list'}
 	class:erred={!!errorText}
+	class:has-art={!!art && !errorText}
+	style:--card-cover={art && !errorText ? `url("${art.replaceAll('"', '%22')}")` : undefined}
 	data-view={entry?.spec.view}
 	aria-busy={!result && !unreachable}
 	data-testid="integration"
 >
+	<CardHeader
+		manifest={headerManifest}
+		title={forecast?.place || title}
+		status={dot}
+		heading={!plainTitle}
+		compact={compactHeader}
+	/>
 	{#if !result && !unreachable}
 		<div class="skeleton" data-testid="integration-loading">
 			<span class="sr-only">{$t('integration.loading')}</span>
@@ -333,6 +373,7 @@
 						{:else if chartRow}
 							<span class="row-text count-row">
 								<span class="count-label" title={chartRow.name}>{chartRow.name}</span>
+								<Sparkline points={chartRow.points} width={36} height={14} />
 								<span class="count-number">{chartRow.text}</span>
 							</span>
 						{:else if forecast?.days[0]}
@@ -347,7 +388,6 @@
 				{:else if status && !empty}
 					<StatusView
 						{status}
-						{title}
 						{actions}
 						{busy}
 						{rowError}
@@ -366,14 +406,10 @@
 						onAction={act}
 					/>
 				{:else if image}
-					<h3 class="title">{title}</h3>
 					<ImageView {image} cardId={card.id} {title} interactive={!editMode.editor} />
 				{:else}
-					<h3 class="title">{forecast?.place || title}</h3>
 					{#if empty}
-						<p class="muted">
-							{emptyText}
-						</p>
+						<CardState kind="empty">{emptyText}</CardState>
 					{:else if list}
 						<div class="scroll">
 							<ListView
@@ -412,6 +448,7 @@
 								{now}
 								cardId={card.id}
 								version={result?.fetchedAt ?? ''}
+								bind:art
 							/>
 						</div>
 					{:else if counts}
@@ -436,15 +473,18 @@
 			</div>
 		{:else if oneRow}
 			<span class="row-title">{title}</span>
-		{:else}
-			<h3 class="title">{title}</h3>
 		{/if}
 		{#if errorText}
-			<p class="error" role="status" title={errorText} data-testid="integration-error">
+			<CardState
+				kind="error"
+				lines={oneRow ? (layout === 'list' ? 1 : 2) : undefined}
+				title={errorText}
+				testid="integration-error"
+			>
 				{#if permissionParts}{permissionParts[0]}<code>
 						{permission}
 					</code>{permissionParts[1]}{:else}{errorText}{/if}
-			</p>
+			</CardState>
 			{#if missingKey && !oneRow && canEdit(sessionState.current) && !configState.redacted}
 				<button
 					type="button"
@@ -461,6 +501,8 @@
 
 <style>
 	.card {
+		position: relative;
+		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
@@ -483,55 +525,35 @@
 	.dimmed {
 		opacity: 0.75;
 	}
-	.title {
-		flex-shrink: 0;
-		margin: 0;
-		overflow: hidden;
-		font-size: var(--text-md);
-		font-weight: var(--weight-title);
-		/* Up to two lines, so a long card name such as "Upcoming (Sonarr,
-		   Radarr, Lidarr)" is not cut in a card two units wide. */
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		overflow-wrap: anywhere;
-	}
 	.scroll {
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
 	}
-	.muted {
-		margin: 0;
-		color: var(--muted);
-		font-size: 0.875rem;
-	}
-	.error {
-		flex-shrink: 0;
-		margin: 0;
-		overflow-wrap: anywhere;
-		color: var(--danger);
-		font-size: 0.8125rem;
-	}
-	/* One-row cells are short: the error gets two smaller lines (one in list
-	   sections), clamped, with the whole text as a tooltip. */
+	/* One-row cells are short: the error gets less room (see CardState). */
 	.row.erred {
 		gap: 0.125rem;
 		padding-block: 0.5rem;
 	}
-	.row .error {
-		display: -webkit-box;
-		overflow: hidden;
-		font-size: 0.75rem;
-		line-height: 1.2;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+	/* Artwork behind a media card (M22i): the cover the card already shows, blurred
+	   and veiled with the card colour. The veil keeps text above 4.5:1 on any
+	   cover (see art.spec.ts), so the secondary text colour is stronger here.
+	   `--card-art` is the whole background: Custom CSS sets it to `none` to drop it. */
+	:where(.card.has-art) {
+		--card-art-veil: color-mix(in srgb, var(--card-bg) 82%, transparent);
+		--card-art:
+			linear-gradient(var(--card-art-veil), var(--card-art-veil)),
+			var(--card-cover) center / cover no-repeat;
+		--muted: color-mix(in srgb, var(--fg) 88%, var(--card-bg));
 	}
-	.row.list .error {
-		-webkit-line-clamp: 1;
-		line-clamp: 1;
+	:where(.card.has-art)::before {
+		content: '';
+		position: absolute;
+		inset: -1rem;
+		z-index: -1;
+		background: var(--card-art, none);
+		filter: blur(1rem);
+		pointer-events: none;
 	}
 	.row .body {
 		flex-direction: row;
