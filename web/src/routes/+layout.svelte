@@ -161,7 +161,12 @@
 		</a>
 		<BoardNav {boards} {activeSlug} />
 		{#if !editMode.editor}
-			<button type="button" class="search" onclick={() => (searchOpen = true)}>
+			<button
+				type="button"
+				class="search"
+				aria-label={$t('search.openLabel')}
+				onclick={() => (searchOpen = true)}
+			>
 				{$t('search.open')}
 			</button>
 		{/if}

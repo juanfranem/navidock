@@ -46,6 +46,7 @@
 	"menu.edit": "Editar",
 	"menu.settings": "Ajustes",
 	"search.open": "Buscar",
+	"search.openLabel": "Búsqueda rápida",
 	"settings.nav": "Secciones de ajustes",
 	"settings.general": "General",
 	"settings.backupDirty": "Exportar e importar usan el panel guardado; guarda o cancela antes tus cambios.",

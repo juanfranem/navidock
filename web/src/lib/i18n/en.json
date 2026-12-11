@@ -46,6 +46,7 @@
 	"menu.edit": "Edit",
 	"menu.settings": "Settings",
 	"search.open": "Search",
+	"search.openLabel": "Quick search",
 	"settings.nav": "Settings sections",
 	"settings.general": "General",
 	"settings.backupDirty": "Export and import use the saved dashboard; save or cancel your changes first.",

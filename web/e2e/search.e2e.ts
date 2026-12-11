@@ -37,15 +37,15 @@ test.describe('quick search', () => {
 
 	test('AC3: the header button opens it', async ({ page }) => {
 		await load(page);
-		await page.getByRole('button', { name: 'Search' }).click();
+		await page.getByRole('button', { name: 'Quick search' }).click();
 		await expect(box(page)).toBeFocused();
 		await page.keyboard.press('Escape');
-		await expect(page.getByRole('button', { name: 'Search' })).toBeFocused();
+		await expect(page.getByRole('button', { name: 'Quick search' })).toBeFocused();
 	});
 
 	test('AC3: does nothing in edit mode or while another dialog is open', async ({ page }) => {
 		await load(page);
-		await page.getByRole('button', { name: 'Search' }).click();
+		await page.getByRole('button', { name: 'Quick search' }).click();
 		await expect(box(page)).toBeFocused();
 		// Another dialog (the open one) is up: a second press must not stack a new one.
 		await page.keyboard.press('Control+k');
@@ -115,7 +115,7 @@ test.describe('quick search (es)', () => {
 
 	test('is translated', async ({ page }) => {
 		await load(page);
-		await page.getByRole('button', { name: 'Buscar' }).click();
+		await page.getByRole('button', { name: 'Búsqueda rápida' }).click();
 		await expect(page.getByRole('dialog', { name: 'Búsqueda rápida' })).toBeVisible();
 		await expect(page.getByRole('dialog').getByRole('status')).toContainText('2 resultados');
 	});
