@@ -86,6 +86,7 @@
 </script>
 
 <FormDialog
+	variant="panel"
 	title={`${$t(isNew ? 'edit.newCard' : 'edit.editCard')}: ${typeLabel}`}
 	onapply={apply}
 	{onclose}

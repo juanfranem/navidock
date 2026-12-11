@@ -14,6 +14,8 @@
 		deleteLabel = '',
 		readonly = false,
 		applyLabel = '',
+		variant = 'dialog',
+		preview,
 		children
 	}: {
 		title: string;
@@ -27,6 +29,10 @@
 		readonly?: boolean;
 		/** The submit button's text instead of "Apply" (e.g. "Install"). */
 		applyLabel?: string;
+		/** `panel`: a sheet on the right edge (the card editor, M22j); full width on narrow windows. */
+		variant?: 'dialog' | 'panel';
+		/** Panel only: shown above the fields and outside their scroll (the card preview). */
+		preview?: Snippet;
 		children: Snippet;
 	} = $props();
 
@@ -68,12 +74,16 @@
 
 <dialog
 	bind:this={dialog}
+	class={variant}
 	aria-labelledby={id}
 	oncancel={(e) => e.target === e.currentTarget && onclose()}
 >
 	<form onsubmit={submit} novalidate>
 		<h2 {id}>{title}</h2>
-		{@render children()}
+		{#if preview}{@render preview()}{/if}
+		<div class="fields">
+			{@render children()}
+		</div>
 		<div class="buttons">
 			{#if ondelete}
 				<button type="button" class="danger" onclick={ondelete}>{deleteLabel}</button>
@@ -97,6 +107,46 @@
 		border-radius: var(--radius-lg);
 		background: var(--bg);
 		color: inherit;
+	}
+	/* A sheet on the right edge: as high as the window, the fields scroll, the
+	   title, preview and buttons stay in reach. */
+	dialog.panel {
+		width: min(30rem, 100vw);
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		margin: 0 0 0 auto;
+		padding: 0;
+		border-width: 0 0 0 1px;
+		border-radius: 0;
+	}
+	dialog.panel[open] {
+		display: flex;
+		flex-direction: column;
+	}
+	dialog.panel form {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+		padding: 1rem;
+	}
+	dialog.panel .fields {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		/* Room for focus rings at the edges of the scroll area. */
+		margin-inline: -0.25rem;
+		padding-inline: 0.25rem;
+	}
+	dialog.panel .buttons {
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--border);
+	}
+	@media (max-width: 40rem) {
+		dialog.panel {
+			width: 100vw;
+		}
 	}
 	h2 {
 		margin: 0 0 1rem;

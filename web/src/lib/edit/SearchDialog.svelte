@@ -70,6 +70,7 @@
 {/snippet}
 
 <FormDialog
+	variant="panel"
 	title={$t(isNew ? 'edit.newCard' : 'edit.editCard')}
 	onapply={apply}
 	{onclose}

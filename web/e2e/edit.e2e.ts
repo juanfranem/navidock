@@ -309,6 +309,42 @@ test.describe('drag and drop with the mouse', () => {
 	});
 });
 
+test.describe('card editor panel', () => {
+	test('opens as a panel on the right edge and closes with Escape or Close', async ({ page }) => {
+		await startEditing(page);
+		await handle(page, 'Jellyfin').click();
+		const dlg = page.getByRole('dialog', { name: 'Edit card' });
+		await expect(dlg).toBeVisible();
+		const box = (await dlg.boundingBox())!;
+		const view = page.viewportSize()!;
+		expect(Math.round(box.x + box.width)).toBe(view.width);
+		expect(Math.round(box.y)).toBe(0);
+		expect(Math.round(box.height)).toBe(view.height);
+		expect(box.width).toBeLessThan(view.width / 2);
+		// Focus stays inside while open.
+		for (let i = 0; i < 25; i++) await page.keyboard.press('Tab');
+		expect(await dlg.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+		await page.keyboard.press('Escape');
+		await expect(dlg).toHaveCount(0);
+		await expect(handle(page, 'Jellyfin')).toBeFocused();
+		// The Cancel button also leaves it.
+		await handle(page, 'Jellyfin').click();
+		await dlg.getByRole('button', { name: 'Cancel' }).click();
+		await expect(dlg).toHaveCount(0);
+		await expect(handle(page, 'Jellyfin')).toBeFocused();
+	});
+
+	test('is a full-width sheet on a narrow window', async ({ page }) => {
+		await page.setViewportSize({ width: 480, height: 800 });
+		await startEditing(page);
+		await handle(page, 'Jellyfin').click();
+		const box = (await page.getByRole('dialog', { name: 'Edit card' }).boundingBox())!;
+		expect(Math.round(box.x)).toBe(0);
+		expect(Math.round(box.width)).toBe(480);
+		expect(Math.round(box.height)).toBe(800);
+	});
+});
+
 test.describe('drag and drop with touch', () => {
 	test.use({ hasTouch: true });
 
