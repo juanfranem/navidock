@@ -139,6 +139,7 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M22i | Card polish: shared header, big numbers, cover backdrops, empty and error states | [spec](../specs/m22i-card-polish.md) |
 | M22j | Card editor as a side panel with live preview and size grid | [spec](../specs/m22j-card-editor-panel.md) |
 | M22k | Edit mode with real cards and duplicate | [spec](../specs/m22k-edit-mode-real-cards.md) |
+| M22o | Resize by dragging a card or section corner, snapping to the set sizes | [spec](../specs/m22o-resize-by-dragging.md) |
 
 ## Not taken
 
