@@ -45,6 +45,7 @@
 	"problem.unknown": "valor no válido",
 	"menu.edit": "Editar",
 	"menu.settings": "Ajustes",
+	"search.open": "Buscar",
 	"settings.nav": "Secciones de ajustes",
 	"settings.general": "General",
 	"settings.backupDirty": "Exportar e importar usan el panel guardado; guarda o cancela antes tus cambios.",

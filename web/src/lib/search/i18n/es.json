@@ -1,0 +1,11 @@
+{
+	"search.title": "Búsqueda rápida",
+	"search.label": "Buscar tableros y enlaces",
+	"search.placeholder": "Escribe para buscar…",
+	"search.countOne": "{n} resultado",
+	"search.countMany": "{n} resultados",
+	"search.none": "Sin resultados",
+	"search.kind.board": "Tablero",
+	"search.kind.link": "Enlace",
+	"search.kind.bookmark": "Marcador"
+}

@@ -72,6 +72,16 @@
 		void sessionState.load();
 	});
 
+	// Quick search (M22m): Ctrl+K / Cmd+K or the header button. The dialog's
+	// code is a separate chunk, fetched on first use.
+	let searchOpen = $state(false);
+	function onWindowKeydown(e: KeyboardEvent) {
+		if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+		if (onLogin || editMode.editor || searchOpen || document.querySelector('dialog[open]')) return;
+		e.preventDefault();
+		searchOpen = true;
+	}
+
 	let health = $state<Health | undefined>();
 	void fetchHealth().then((h) => (health = h));
 
@@ -125,6 +135,8 @@
 	);
 </script>
 
+<svelte:window onkeydown={onWindowKeydown} />
+
 <svelte:head>
 	<link rel="icon" type="image/png" href={icon} />
 	<link rel="apple-touch-icon" href={asset('apple-touch-icon.png')} />
@@ -148,6 +160,11 @@
 			<img src={icon} alt="" width="24" height="24" />{$t('app.title')}
 		</a>
 		<BoardNav {boards} {activeSlug} />
+		{#if !editMode.editor}
+			<button type="button" class="search" onclick={() => (searchOpen = true)}>
+				{$t('search.open')}
+			</button>
+		{/if}
 		{#if !editMode.editor && canEdit(sessionState.current) && !configState.redacted}
 			<button
 				type="button"
@@ -178,6 +195,11 @@
 			<a class="sign-in" href={loginHref()}>{$t('auth.signIn')}</a>
 		{/if}
 	</header>
+	{#if searchOpen}
+		{#await import('#lib/search/QuickSearch.svelte') then { default: QuickSearch }}
+			<QuickSearch onclose={() => (searchOpen = false)} />
+		{/await}
+	{/if}
 	{#if ssoReturn}
 		{#await import('#lib/auth/SSONotice.svelte') then { default: SSONotice }}
 			<SSONotice />
@@ -234,6 +256,7 @@
 		font-weight: 700;
 		text-decoration: none;
 	}
+	.search,
 	.edit {
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--btn-border);
