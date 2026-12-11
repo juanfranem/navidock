@@ -77,7 +77,7 @@
 		};
 		await sessionState.load();
 		applied = true;
-		toasts.push({ kind: 'ok', text: $t('settings.applied') });
+		toasts.push({ kind: 'ok', text: $t('toast.saved') });
 		return true;
 	}
 
@@ -175,7 +175,7 @@
 		<button type="submit" class="primary" disabled={busy}>{$t('form.apply')}</button>
 	{/if}
 	<p class="hint" aria-live="polite" data-testid="login-applied">
-		{#if applied}{$t('settings.applied')}{/if}
+		{#if applied}{$t('toast.saved')}{/if}
 	</p>
 </form>
 

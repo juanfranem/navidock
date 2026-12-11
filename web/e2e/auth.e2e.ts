@@ -360,7 +360,7 @@ test('a change to users or login that fails shows an error toast', async ({ page
 	page.once('dialog', (d) => void d.accept());
 	await dlg.getByRole('button', { name: 'Remove bob' }).click();
 	await expect(dlg.getByRole('alert')).toBeVisible();
-	await expect(page.getByTestId('toasts-error')).not.toBeEmpty();
+	await expect(page.getByTestId('toasts-error')).toContainText('Something went wrong. Try again.');
 	await expect(page.getByTestId('toasts-ok')).toBeEmpty();
 	await page.unroute('/api/auth/users/bob');
 
@@ -372,7 +372,7 @@ test('a change to users or login that fails shows an error toast', async ({ page
 	await dlg.getByLabel('Guests can view the dashboard').check();
 	await page.getByTestId('toasts-error').getByRole('button').click();
 	await dlg.getByRole('button', { name: 'Apply' }).click();
-	await expect(page.getByTestId('toasts-error')).not.toBeEmpty();
+	await expect(page.getByTestId('toasts-error')).toContainText('Something went wrong. Try again.');
 	await page.request.delete('/api/auth/users/bob');
 });
 

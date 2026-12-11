@@ -583,7 +583,9 @@ test.describe('plugins section', () => {
 		page.once('dialog', (d) => void d.accept());
 		await dlg.getByRole('button', { name: 'Remove RSS reader' }).click();
 		await expect(dlg.getByTestId('plugin-error')).toBeVisible();
-		await expect(page.getByTestId('toasts-error')).not.toBeEmpty();
+		await expect(page.getByTestId('toasts-error')).toContainText(
+			'Something went wrong (error 500).'
+		);
 		await expect(page.getByTestId('toasts-ok')).toBeEmpty();
 	});
 
