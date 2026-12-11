@@ -141,6 +141,7 @@ One line per finished milestone, oldest first. The detail lives in each spec and
 | M22k | Edit mode with real cards and duplicate | [spec](../specs/m22k-edit-mode-real-cards.md) |
 | M22o | Resize by dragging a card or section corner, snapping to the set sizes | [spec](../specs/m22o-resize-by-dragging.md) |
 | M22l | Toasts on save and on errors | [spec](../specs/m22l-toasts.md) |
+| M22m | Quick search (Ctrl+K) | [spec](../specs/m22m-quick-search.md) |
 
 ## Not taken
 

@@ -11,6 +11,18 @@ describe('dictionaries', () => {
 	});
 });
 
+describe('lazy dictionaries', () => {
+	// addMessages merges them into the main ones, so a shared key would
+	// overwrite a main message for the rest of the page's life.
+	const lazy = import.meta.glob<Record<string, string>>('../*/i18n/*.json', {
+		eager: true,
+		import: 'default'
+	});
+	it.each(Object.entries(lazy))('%s shares no key with the main dictionary', (_, dict) => {
+		expect(Object.keys(dict).filter((k) => Object.hasOwn(en, k))).toEqual([]);
+	});
+});
+
 describe('theme style words', () => {
 	const words = STYLE_KEYS.flatMap((o) => STYLE_OPTIONS[o].map((w) => `theme.style.${o}.${w}`));
 	it.each(Object.entries(dictionaries))('%s names every word of the theme editor', (_, dict) => {

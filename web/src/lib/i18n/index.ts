@@ -12,7 +12,10 @@ export type Locale = keyof typeof dictionaries;
  * Keys of the main dictionaries, plus those of dictionaries that lazily
  * loaded code adds with addMessages (only that code uses them).
  */
-export type MessageKey = keyof typeof en | keyof typeof import('#lib/plugins/i18n/en.json');
+export type MessageKey =
+	| keyof typeof en
+	| keyof typeof import('#lib/plugins/i18n/en.json')
+	| keyof typeof import('#lib/search/i18n/en.json');
 
 const fallback: Locale = 'en';
 

@@ -98,6 +98,15 @@ test('dashboard-light.png', async ({ page }) => {
 	await shoot(page, 'dashboard-light.png', true);
 });
 
+test('quick-search.png', async ({ page }) => {
+	await page.goto('/');
+	await settled(page);
+	await page.keyboard.press('Control+k');
+	await page.getByRole('combobox').fill('p');
+	await expect(page.getByRole('option').first()).toBeVisible();
+	await shoot(page, 'quick-search.png');
+});
+
 test.describe('dark', () => {
 	test.use({ colorScheme: 'dark' });
 
