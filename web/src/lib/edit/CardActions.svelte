@@ -8,11 +8,18 @@
 	 */
 	let {
 		label,
+		canEdit = true,
 		onedit,
 		onduplicate,
 		ondelete
-	}: { label: string; onedit: () => void; onduplicate: () => void; ondelete: () => void } =
-		$props();
+	}: {
+		label: string;
+		/** False for a card type the editor cannot open (a missing plugin, say). */
+		canEdit?: boolean;
+		onedit: () => void;
+		onduplicate: () => void;
+		ondelete: () => void;
+	} = $props();
 </script>
 
 <div class="actions" role="group" aria-label={$t('edit.cardActions', { label })}>
@@ -20,6 +27,7 @@
 		type="button"
 		aria-label={$t('edit.cardEdit', { label })}
 		title={$t('edit.cardEdit', { label })}
+		disabled={!canEdit}
 		onclick={onedit}
 	>
 		✎
@@ -56,6 +64,7 @@
 	}
 	/* The cell is the parent: :global lets the parent's state show the overlay. */
 	:global(.cell:hover) > .actions,
+	:global(.cell:focus-within) > .actions,
 	.actions:focus-within {
 		opacity: 1;
 	}
@@ -63,6 +72,10 @@
 		.actions {
 			opacity: 1;
 		}
+	}
+	button:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
 	}
 	button {
 		min-width: 1.75rem;
@@ -84,5 +97,19 @@
 	.danger:focus-visible {
 		border-color: var(--danger);
 		color: var(--danger);
+	}
+
+	/* A narrow cell (1x1): the buttons stack in a column inside the card's corner. */
+	@container (max-width: 8rem) {
+		.actions {
+			flex-direction: column;
+			gap: 0.125rem;
+		}
+		button {
+			min-width: 1.25rem;
+			height: 1.25rem;
+			padding: 0;
+			font-size: 0.75rem;
+		}
 	}
 </style>

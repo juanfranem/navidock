@@ -887,6 +887,56 @@ test.describe('real cards in edit mode (M22k)', () => {
 		await expect(card(page, 'Sonarr')).toHaveCount(0);
 	});
 
+	test('Delete moves focus to the next card, else the previous, else Add card, and announces it', async ({
+		page
+	}) => {
+		await startEditing(page);
+		const live = page.getByTestId('live');
+		const del = async (title: string) => {
+			page.once('dialog', (d) => void d.accept());
+			const b = card(page, title).getByRole('button', { name: `Delete ${title}`, exact: true });
+			await b.focus();
+			await page.keyboard.press('Enter');
+		};
+		await del('Sonarr');
+		await expect(handle(page, 'radarr')).toBeFocused();
+		await expect(live).toHaveText('Deleted "Sonarr".');
+		await del('radarr');
+		await expect(handle(page, 'Jellyfin')).toBeFocused();
+		await del('Jellyfin');
+		await expect(page.getByRole('button', { name: '+ Add card' }).first()).toBeFocused();
+	});
+
+	test('actions show when focus is on the move handle (cell focus-within)', async ({ page }) => {
+		await startEditing(page);
+		await page.mouse.move(0, 0);
+		const actions = card(page, 'Sonarr').getByRole('group', { name: 'Actions for Sonarr' });
+		await expect(actions).toHaveCSS('opacity', '0');
+		await handle(page, 'Sonarr').focus();
+		await expect(actions).toHaveCSS('opacity', '1');
+	});
+
+	for (const width of [375, 1440]) {
+		test(`handle and actions stay inside every card at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await startEditing(page);
+			const cards = page.getByTestId('card');
+			const n = await cards.count();
+			for (let i = 0; i < n; i++) {
+				const c = cards.nth(i);
+				await c.hover();
+				const box = (await c.boundingBox())!;
+				for (const part of [c.locator('.handle'), c.locator('.actions')]) {
+					const b = (await part.boundingBox())!;
+					expect(b.x).toBeGreaterThanOrEqual(Math.max(0, box.x - 0.5));
+					expect(b.x + b.width).toBeLessThanOrEqual(Math.min(width, box.x + box.width) + 0.5);
+					expect(b.y).toBeGreaterThanOrEqual(box.y - 0.5);
+					expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height + 0.5);
+				}
+			}
+		});
+	}
+
 	test('Duplicate adds the copy after the card, focuses it and announces it (AC6)', async ({
 		page,
 		request

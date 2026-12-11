@@ -10,13 +10,7 @@
 	import { isHostType } from '#lib/config/hostTypes.js';
 	import { boardColumns } from '#lib/config/layout.js';
 	import { editMode, stopEditing } from '#lib/config/mode.svelte.js';
-	import {
-		duplicateCard,
-		MAX_CARDS,
-		moveCard,
-		moveSection,
-		type CardPos
-	} from '#lib/config/moves.js';
+	import { duplicateCard, moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
 	import { locale, t } from '#lib/i18n/index.js';
@@ -232,25 +226,40 @@
 		});
 	}
 
+	/** Deletes a card, then focuses the next card's move handle, else the previous one's, else "+ Add card". */
 	function deleteCard(id: string, label: string) {
 		if (!confirm($t('edit.deleteCardConfirm', { label }))) return;
+		const pos = findCard(id);
+		const siblings = board?.sections.find((s) => s.id === pos?.section)?.cards ?? [];
+		const at = siblings.findIndex((c) => c.id === id);
+		const neighbour = siblings[at + 1] ?? siblings[at - 1];
 		editor.apply((d) => {
 			for (const s of d.boards.flatMap((b) => b.sections))
 				s.cards = s.cards.filter((c) => c.id !== id);
 		});
 		form = null;
+		live = $t('edit.cardDeleted', { title: label });
+		void (async () => {
+			await tick();
+			const target = neighbour
+				? document.querySelector<HTMLElement>(`[data-handle="${neighbour.id}"]`)
+				: document.querySelector<HTMLElement>(`[data-add="${pos?.section}"]`);
+			target?.focus();
+		})();
 	}
 
 	/** Adds a copy right after the card, moves focus to it and announces it. */
 	function duplicate(id: string) {
 		const pos = findCard(id);
 		if (!pos) return;
-		if (board!.sections.find((s) => s.id === pos.section)!.cards.length >= MAX_CARDS) {
+		const copyId = newId(draft);
+		try {
+			editor.apply((d) => duplicateCard(d, id, copyId));
+		} catch (e) {
+			if (!(e instanceof RangeError)) throw e;
 			live = $t('edit.sectionFull');
 			return;
 		}
-		const copyId = newId(draft);
-		editor.apply((d) => duplicateCard(d, id, copyId));
 		live = $t('edit.cardDuplicated', {
 			label: cardLabel(pos.card),
 			position: pos.index + 2,
@@ -704,6 +713,7 @@
 							</button>
 							<CardActions
 								{label}
+								canEdit={editable(card.type)}
 								onedit={() => openCard(section.id, card)}
 								onduplicate={() => duplicate(card.id)}
 								ondelete={() => deleteCard(card.id, label)}
@@ -711,7 +721,12 @@
 						</div>
 					{/each}
 				</div>
-				<button type="button" class="add" onclick={() => openCard(section.id)}>
+				<button
+					type="button"
+					class="add"
+					data-add={section.id}
+					onclick={() => openCard(section.id)}
+				>
 					+ {$t('edit.addCard')}
 				</button>
 			</section>
@@ -950,8 +965,18 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
+		/* Logo and name stay clear of the handle's corner. */
+		padding-left: 2.25rem;
 		border: 1px dashed var(--muted);
 		background: var(--card-surface);
+	}
+	@container (max-width: 8rem) {
+		.face.placeholder {
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.25rem;
+			padding: 1.75rem 0.375rem 0.375rem;
+		}
 	}
 	.placeholder .type-face {
 		color: inherit;
@@ -960,7 +985,7 @@
 		position: absolute;
 		inset: 0;
 		display: block;
-		padding: 0.75rem 0.75rem 0.75rem 1.75rem;
+		padding: 0.75rem;
 		border: none;
 		border-radius: var(--radius-lg);
 		background: transparent;
@@ -985,14 +1010,19 @@
 		background: transparent;
 		line-height: 1;
 	}
+	/* Its own corner of the card, on a solid chip so it never reads as part of the content. */
 	.cell .handle {
 		position: absolute;
-		top: 0;
-		left: 0;
-		bottom: 0;
+		top: 0.25rem;
+		left: 0.25rem;
 		z-index: 1;
 		width: 1.5rem;
-		border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+		height: 1.5rem;
+		padding: 0;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--card-bg);
+		opacity: 0.9;
 	}
 	.dragging {
 		opacity: 0.35;

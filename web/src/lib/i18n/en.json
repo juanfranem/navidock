@@ -76,6 +76,7 @@
 	"edit.deleteCard": "Delete card",
 	"edit.deleteCardConfirm": "Delete the card \"{label}\"?",
 	"edit.cardDuplicated": "Duplicated \"{label}\": position {position} of {total} in {section}.",
+	"edit.cardDeleted": "Deleted \"{title}\".",
 	"edit.sectionFull": "This section already has the maximum number of cards.",
 	"edit.moveHandle": "Move {label}",
 	"edit.cardActions": "Actions for {label}",
