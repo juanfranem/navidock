@@ -10,7 +10,13 @@
 	import { isHostType } from '#lib/config/hostTypes.js';
 	import { boardColumns } from '#lib/config/layout.js';
 	import { editMode, stopEditing } from '#lib/config/mode.svelte.js';
-	import { duplicateCard, MAX_CARDS, moveCard, moveSection, type CardPos } from '#lib/config/moves.js';
+	import {
+		duplicateCard,
+		MAX_CARDS,
+		moveCard,
+		moveSection,
+		type CardPos
+	} from '#lib/config/moves.js';
 	import { configState } from '#lib/config/state.svelte.js';
 	import type { Card, LinkOptions, Section } from '#lib/config/types.js';
 	import { locale, t } from '#lib/i18n/index.js';

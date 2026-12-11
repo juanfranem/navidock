@@ -102,9 +102,8 @@ describe('duplicateCard', () => {
 	it('places a copy right after the original, with a new id and the same settings', () => {
 		const d = doc();
 		const card = d.boards[0].sections[0].cards[1];
-		card.options = { url: 'https://x.test' };
-		card.variant = 'wide';
-		card.connection = 'c1';
+		card.options = { url: 'https://x.test', connection: 'c1' };
+		card.variant = 'tile';
 		const before = structuredClone(d);
 		const out = duplicateCard(d, 'b', 'N');
 		expect(ids(out)).toEqual(['s1:abNc', 's2:d', 's3:']);
