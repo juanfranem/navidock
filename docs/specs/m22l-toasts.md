@@ -38,3 +38,5 @@ Messages are plain text built by the app and rendered as text, never as HTML, so
 - Both regions (`status` and `alert`) are always in the DOM, empty until a message arrives: a live region inserted together with its content may not be announced by some screen readers. Cost: an empty `role="alert"` always exists, so page-level `getByRole('alert')` in e2e matches it too; those locators use `alerts(page)` from `e2e/helpers.ts`, which leaves the toast region out.
 - A 401 on save keeps only its inline "Sign in to save changes." (a login prompt, not a failure to repeat); only other HTTP errors and an unreachable server (status 0) also toast.
 - Failures inside the Add/Update plugin dialogs stay in their dialogs; their successes toast through the panel.
+- On an HTTP save failure (and on a key that was not stored) the text appears both inline and as a toast. Accepted: the inline text is where the user looks to fix it, the toast is seen even when the page is scrolled away.
+- `ok` and `error` toasts live in two regions (`status` and `alert`), so the on-screen order is by kind (successes above errors), not by arrival.
