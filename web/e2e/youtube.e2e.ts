@@ -288,7 +288,7 @@ test('thumbnails load from i.ytimg.com while remote images are allowed', async (
 	await page.goto('/');
 	const list = page.locator('[data-view="list"]');
 	await expect(list.getByRole('link', { name: 'A video without a thumbnail' })).toBeVisible();
-	const img = list.locator('img');
+	const img = list.locator('img:not(.card-header img)');
 	await expect(img).toHaveCount(1);
 	await expect(img).toHaveAttribute('src', thumbUrl('vidA0000001'));
 	await expect(img).toHaveAttribute('alt', '');
@@ -314,7 +314,7 @@ test('thumbnails load from i.ytimg.com while remote images are allowed', async (
 		.getByRole('navigation', { name: 'Boards' })
 		.getByRole('link', { name: 'Home' })
 		.click();
-	await expect(page.locator('[data-view="list"] img')).toHaveCount(0);
+	await expect(page.locator('[data-view="list"] img:not(.card-header img)')).toHaveCount(0);
 });
 
 test('with remote images off no thumbnail is requested', async ({ page, request }) => {
@@ -327,7 +327,7 @@ test('with remote images off no thumbnail is requested', async ({ page, request 
 	await page.goto('/');
 	const list = page.locator('[data-view="list"]');
 	await expect(list.getByRole('link', { name: 'Building a tiny homelab' })).toBeVisible();
-	await expect(list.locator('img')).toHaveCount(0);
+	await expect(list.locator('img:not(.card-header img)')).toHaveCount(0);
 	// Edit mode keeps them off too.
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await expect(page.getByRole('toolbar', { name: 'Edit mode' })).toBeVisible();
@@ -346,7 +346,7 @@ test('a narrow card hides the thumbnail and keeps the text', async ({ page, requ
 	await expect(link).toBeVisible();
 	const listBox = (await list.getByRole('list').boundingBox())!;
 	expect(listBox.width).toBeLessThan(256);
-	await expect(list.locator('img')).toBeHidden();
+	await expect(list.locator('img:not(.card-header img)')).toBeHidden();
 	const linkBox = (await link.boundingBox())!;
 	expect(linkBox.x).toBeCloseTo(listBox.x, 0);
 });
@@ -363,6 +363,6 @@ test('a thumbnail that fails to load is dropped', async ({ page, request }) => {
 	await page.goto('/');
 	const list = page.locator('[data-view="list"]');
 	await expect.poll(() => failed).toEqual([thumbUrl('vidA0000001')]);
-	await expect(list.locator('img')).toHaveCount(0);
+	await expect(list.locator('img:not(.card-header img)')).toHaveCount(0);
 	await expect(list.getByRole('link', { name: 'Building a tiny homelab' })).toBeVisible();
 });

@@ -175,7 +175,7 @@ test('a news card shows the pictures the feed offers while remote images are all
 	const list = page.locator('[data-view="list"]');
 	await expect(list.getByRole('link', { name: 'Harbour at dawn' })).toBeVisible();
 	await expect(list.getByRole('listitem')).toHaveCount(6);
-	const imgs = list.locator('img');
+	const imgs = list.locator('img:not(.card-header img)');
 	await expect(imgs).toHaveCount(2);
 	await expect(imgs.nth(0)).toHaveAttribute('src', 'https://img.example.org/harbour.png');
 	await expect(imgs.nth(1)).toHaveAttribute('src', 'https://cdn.example.org/market.png');
@@ -217,7 +217,7 @@ test('with remote images off a news card has no image and requests nothing', asy
 	const list = page.locator('[data-view="list"]');
 	await expect(list.getByRole('link', { name: 'Harbour at dawn' })).toBeVisible();
 	await expect(list.getByRole('listitem')).toHaveCount(6);
-	await expect(list.locator('img')).toHaveCount(0);
+	await expect(list.locator('img:not(.card-header img)')).toHaveCount(0);
 	await page.waitForLoadState('networkidle');
 	expect(answered).toEqual([]);
 	expect(seen).toEqual([]);
@@ -231,7 +231,7 @@ test('a news card one column wide shows text only, nothing clipped', async ({ pa
 	const list = page.locator('[data-view="list"]');
 	const link = list.getByRole('link', { name: 'Harbour at dawn' });
 	await expect(link).toBeVisible();
-	await expect(list.locator('img').first()).toBeHidden();
+	await expect(list.locator('img:not(.card-header img)').first()).toBeHidden();
 	const listBox = (await list.getByRole('list').boundingBox())!;
 	const linkBox = (await link.boundingBox())!;
 	expect(linkBox.x).toBeCloseTo(listBox.x, 0);
