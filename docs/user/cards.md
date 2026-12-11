@@ -2,7 +2,7 @@
 
 Every card type NaviDock can show, with a picture of it, what it is for and its options. Each picture is the card at its default look, drawn from made-up data. To add a card, choose **Edit**, then **+ Add card** (see [Dashboards](dashboards.md#edit-mode)). The connection steps for each service (address, key, permissions) are in [Integrations](integrations.md).
 
-Options marked "required" must be filled in. A card's **Style**, **Width** and **Height** work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
+Options marked "required" must be filled in. A card's **Style** and **Size** (width × height, picked on a grid) work the same way for every card, so they are not repeated below. A card type is written as in `config.json`, for example `jellyfin.latest`.
 
 - Your own services and small widgets: [`link`](#link) · [`clock`](#clock) · [`countdown`](#countdown) · [`embed`](#embed) · [`note`](#note) · [`bookmarks`](#bookmarks) · [`search`](#search)
 - News and weather: [`news.feed`](#newsfeed) · [`youtube.videos`](#youtubevideos) · [`aemet.forecast`](#aemetforecast) · [`aemet.hourly`](#aemethourly) · [`aemet.warnings`](#aemetwarnings) · [`openmeteo.forecast`](#openmeteoforecast) · [`openmeteo.air-quality`](#openmeteoair-quality) · [`github.releases`](#githubreleases) · [`images.releases`](#imagesreleases)

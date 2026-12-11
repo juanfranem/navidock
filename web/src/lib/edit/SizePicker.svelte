@@ -40,7 +40,6 @@
 
 <div class="size">
 	<span class="caption" id={labelId}>{$t('form.size')}</span>
-	<!-- svelte-ignore a11y_interactive_supports_focus -->
 	<div
 		class="grid"
 		role="radiogroup"
