@@ -296,7 +296,7 @@
 		statusOf({
 			result,
 			unreachable,
-			invalid: !!value && !readable && !result?.error
+			invalid: !!value && !readable
 		})
 	);
 	// The status summary row is its own heading (the host's name, ADR 0042).
@@ -318,6 +318,7 @@
 	data-view={entry?.spec.view}
 	aria-busy={!result && !unreachable}
 	data-testid="integration"
+	data-card-id={card.id}
 >
 	<CardHeader
 		manifest={headerManifest}
@@ -328,7 +329,6 @@
 	/>
 	{#if !result && !unreachable}
 		<div class="skeleton" data-testid="integration-loading">
-			<span class="sr-only">{$t('integration.loading')}</span>
 			<span class="skeleton-bar"></span><span class="skeleton-bar short"></span><span
 				class="skeleton-bar"
 			></span>
@@ -609,12 +609,9 @@
 		font-size: 0.8125rem;
 		cursor: pointer;
 	}
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
+	/* One-row cells keep the status dot in the corner: leave it room so it does
+	   not touch the last reading. */
+	.row {
+		padding-inline-end: 1.5rem;
 	}
 </style>

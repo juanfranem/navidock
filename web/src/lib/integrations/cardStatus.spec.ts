@@ -27,6 +27,11 @@ describe('statusOf', () => {
 		['an error over an old value', { result: result({ error: err, stale: true }) }, 'stale'],
 		['an error over a value not marked stale', { result: result({ error: err }) }, 'stale'],
 		['a value the card cannot read', { result: result({}), invalid: true }, 'error'],
+		[
+			'an error over a value the card cannot read',
+			{ result: result({ error: err, stale: true }), invalid: true },
+			'error'
+		],
 		['a result wins over unreachable', { result: result({}), unreachable: true }, 'ok']
 	];
 	it.each(cases)('%s', (_name, input, want) => {
