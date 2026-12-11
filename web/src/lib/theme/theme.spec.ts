@@ -195,6 +195,6 @@ describe('big numbers use the type tokens (AC3)', () => {
 			new URL('../components/cards/StatView.svelte', import.meta.url),
 			'utf8'
 		);
-		expect(src).toMatch(/\.value \{[^}]*font-weight: var\(--weight-title\)/);
+		expect(src).toMatch(/:where\(\.value\) \{[^}]*font-weight: var\(--weight-title\)/);
 	});
 });
